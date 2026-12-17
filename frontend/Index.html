@@ -18,6 +18,8 @@
       --text-heading: #231b38;
       --text-muted: #7f7a90;
       --border-light: #e9e4f3;
+      --danger: #e05252;
+      --danger-bg: #fdeded;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -32,6 +34,9 @@
       display: flex;
       -webkit-font-smoothing: antialiased;
     }
+
+    /* === SVG ICON SIZE === */
+    .icon { width: 16px; height: 16px; flex-shrink: 0; }
 
     /* === SIDEBAR === */
     .sidebar {
@@ -183,6 +188,17 @@
       transform: none;
     }
 
+    .btn-ghost {
+      background: #fff;
+      color: var(--text-main);
+      border: 1px solid var(--border-light);
+    }
+
+    .btn-ghost:hover {
+      background: var(--brand-soft);
+      color: var(--brand-dark);
+    }
+
     .status-badge {
       display: inline-block;
       padding: 4px 12px;
@@ -193,6 +209,23 @@
     }
     .status-ok { background: var(--brand-soft); color: var(--brand-dark); }
     .status-wait { background: #fdf3e3; color: #8a4d12; }
+
+    /* === TOAST === */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      z-index: 200;
+      display: none;
+    }
+    .toast.success { background: var(--brand-dark); }
+    .toast.error { background: #e05252; }
 
     /* === DASHBOARD KPI CARDS === */
     .kpi-grid {
@@ -266,12 +299,14 @@
       border-bottom: 1px solid #f2eff8;
     }
 
-    tr:hover td {
-      background: #faf8fd;
-    }
+    tr:hover td { background: #faf8fd; }
+    tr:last-child td { border-bottom: none; }
 
-    tr:last-child td {
-      border-bottom: none;
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 11px;
+      border-radius: 8px;
+      margin-right: 6px;
     }
 
     /* === MODAL === */
@@ -286,9 +321,7 @@
       justify-content: center;
     }
 
-    .modal-backdrop.active {
-      display: flex;
-    }
+    .modal-backdrop.active { display: flex; }
 
     .modal-content {
       background: #fff;
@@ -308,9 +341,7 @@
       color: var(--text-heading);
     }
 
-    .modal-body {
-      padding: 20px 24px;
-    }
+    .modal-body { padding: 20px 24px; }
 
     .modal-footer {
       padding: 14px 24px;
@@ -322,9 +353,7 @@
     }
 
     /* === FORM === */
-    .form-group {
-      margin-bottom: 16px;
-    }
+    .form-group { margin-bottom: 16px; }
 
     .form-label {
       display: block;
@@ -372,13 +401,38 @@
 
     <div class="menu-group">
       <div class="menu-label">Utama</div>
-      <button class="menu-item active" onclick="showPage('dashboard', this)">🏠 Dashboard</button>
-      <button class="menu-item" onclick="showPage('data-murid', this)">👦 Data Murid</button>
+      <button class="menu-item active" onclick="showPage('dashboard', this)">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        Dashboard
+      </button>
+      <button class="menu-item" onclick="showPage('data-murid', this)">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Data Murid
+      </button>
+      <button class="menu-item" onclick="showPage('tahun-ajaran', this)">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Tahun Ajaran
+      </button>
+      <button class="menu-item" onclick="showPage('rombel', this)">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        Rombel
+      </button>
     </div>
 
     <div class="menu-group">
       <div class="menu-label">Perencanaan</div>
-      <button class="menu-item" onclick="showPage('atp', this)">📝 ATP</button>
+      <button class="menu-item" onclick="showPage('atp', this)">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+        ATP
+      </button>
+    </div>
+
+    <div class="menu-group">
+      <div class="menu-label">Pengaturan</div>
+      <button class="menu-item" onclick="showPage('pengaturan', this)">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82-.33l-.06-.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1"/></svg>
+        Pengaturan
+      </button>
     </div>
   </aside>
 
@@ -421,7 +475,7 @@
 
         <div class="card" style="margin-top: 24px;">
           <h3 style="font-size: 15.5px; font-weight: 700; color: var(--text-heading); margin-bottom: 12px;">
-            🎓 Selamat Datang di ARTHA v.2
+            Selamat Datang di ARTHA v.2
           </h3>
           <p style="font-size: 13px; color: var(--text-muted); line-height: 1.6;">
             Memuliakan Guru, Mencerdaskan Generasi. Aplikasi ini membantu Anda mengelola administrasi 
@@ -454,25 +508,110 @@
           </p>
         </div>
 
-<div id="murid-table-wrap" style="display: none;">
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>No</th>
-          <th>Foto</th>
-          <th>Nama Murid</th>
-          <th>Kelas</th>
-          <th>Jenis Kelamin</th>
-          <th>Status</th>
-          <th>Aksi</th>
-        </tr>
-      </thead>
-      <tbody id="murid-tbody">
-      </tbody>
-    </table>
-  </div>
-</div>
+        <div id="murid-table-wrap" style="display: none;">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>Foto</th>
+                  <th>Nama Murid</th>
+                  <th>Kelas</th>
+                  <th>Jenis Kelamin</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="murid-tbody">
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+     PAGE: TAHUN AJARAN
+     ============================================================ -->
+    <div id="page-tahun-ajaran" class="page">
+      <div class="header">
+        <h2>Tahun Ajaran</h2>
+        <p>Kelola periode tahun ajaran dan semester</p>
+      </div>
+
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+          <h3 style="font-size: 15.5px; font-weight: 700; color: var(--text-heading);">
+            Daftar Tahun Ajaran
+          </h3>
+          <button class="btn" onclick="openModalTA()">+ Tambah Tahun Ajaran</button>
+        </div>
+
+        <div id="ta-status">
+          <p style="color: var(--text-muted); text-align: center; padding: 36px;">Memuat data...</p>
+        </div>
+
+        <div id="ta-table-wrap" style="display: none;">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>Tahun</th>
+                  <th>Semester</th>
+                  <th>Tgl Mulai</th>
+                  <th>Tgl Selesai</th>
+                  <th>Status</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="ta-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+     PAGE: ROMBEL
+     ============================================================ -->
+    <div id="page-rombel" class="page">
+      <div class="header">
+        <h2>Rombel</h2>
+        <p>Kelola rombongan belajar / kelas</p>
+      </div>
+
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+          <h3 style="font-size: 15.5px; font-weight: 700; color: var(--text-heading);">
+            Daftar Rombel
+          </h3>
+          <button class="btn" onclick="openModalRombel()">+ Tambah Rombel</button>
+        </div>
+
+        <div id="rombel-status">
+          <p style="color: var(--text-muted); text-align: center; padding: 36px;">Memuat data...</p>
+        </div>
+
+        <div id="rombel-table-wrap" style="display: none;">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>Nama Kelas</th>
+                  <th>Fase</th>
+                  <th>Tingkat</th>
+                  <th>Tahun Ajaran</th>
+                  <th>Semester</th>
+                  <th>Wali Kelas</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="rombel-tbody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -489,102 +628,299 @@
       </div>
     </div>
 
+    <!-- ============================================================
+     PAGE: PENGATURAN (PLACEHOLDER)
+     ============================================================ -->
+    <div id="page-pengaturan" class="page">
+      <div class="header">
+        <h2>Pengaturan</h2>
+        <p>Konfigurasi sekolah dan aplikasi</p>
+      </div>
+      <div class="card" style="text-align: center; padding: 48px 20px;">
+        <p style="color: var(--text-muted);">Fitur ini akan tersedia di Milestone berikutnya.</p>
+      </div>
+    </div>
+
   </main>
 
-<!-- ============================================================
-     MODAL: TAMBAH/EDIT MURID
-     ============================================================ -->
-<div id="modal-murid" class="modal-backdrop">
-  <div class="modal-content">
-    <div class="modal-header" id="modal-murid-title">Tambah Murid Baru</div>
-    <div class="modal-body">
-      <form id="form-murid">
-        <div class="form-group" style="text-align: center; margin-bottom: 20px;">
-          <div id="foto-preview" style="display: none; margin-bottom: 10px;"></div>
-          <label class="form-label" style="display: block; margin-bottom: 8px;">Foto Murid (Opsional)</label>
-          <input type="file" id="foto-input" accept="image/*" style="font-size: 12px;">
-          <p style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Maks 5MB • JPG/PNG</p>
-        </div>
-
-        <div class="form-row">
+  <!-- ============================================================
+   MODAL: TAHUN AJARAN
+   ============================================================ -->
+  <div id="modal-ta" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header" id="modal-ta-title">Tambah Tahun Ajaran</div>
+      <div class="modal-body">
+        <form id="form-ta">
           <div class="form-group">
-            <label class="form-label">Nama Peserta Didik *</label>
-            <input type="text" class="form-input" name="namaPesertaDidik" required>
+            <label class="form-label">Tahun Ajaran *</label>
+            <input type="text" class="form-input" name="tahun" placeholder="Contoh: 2026/2027" required>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Semester</label>
+              <select class="form-input" name="semester">
+                <option value="Ganjil">Ganjil</option>
+                <option value="Genap">Genap</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Status</label>
+              <select class="form-input" name="status">
+                <option value="Aktif">Aktif</option>
+                <option value="Nonaktif">Nonaktif</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Tanggal Mulai</label>
+              <input type="date" class="form-input" name="tglMulai">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tanggal Selesai</label>
+              <input type="date" class="form-input" name="tglSelesai">
+            </div>
           </div>
           <div class="form-group">
-            <label class="form-label">NISN</label>
-            <input type="text" class="form-input" name="nisn">
+            <label class="form-label">Catatan</label>
+            <textarea class="form-input" name="catatan" rows="2"></textarea>
           </div>
-        </div>
-
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label">Jenis Kelamin</label>
-            <select class="form-input" name="jenisKelamin">
-              <option value="">-- Pilih --</option>
-              <option value="Laki-laki">Laki-laki</option>
-              <option value="Perempuan">Perempuan</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Agama</label>
-            <select class="form-input" name="agama">
-              <option value="">-- Pilih --</option>
-              <option value="Islam">Islam</option>
-              <option value="Kristen">Kristen</option>
-              <option value="Katolik">Katolik</option>
-              <option value="Buddha">Buddha</option>
-              <option value="Hindu">Hindu</option>
-              <option value="Khonghucu">Khonghucu</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label">Tempat Lahir</label>
-            <input type="text" class="form-input" name="tempatLahir">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Tanggal Lahir</label>
-            <input type="date" class="form-input" name="tanggalLahir">
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Kelas / Rombel</label>
-          <select class="form-input" name="kelasId" id="select-kelas">
-            <option value="">-- Pilih Kelas --</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Alamat</label>
-          <textarea class="form-input" name="alamatPesertaDidik" rows="2"></textarea>
-        </div>
-      </form>
-    </div>
-    <div class="modal-footer">
-      <button class="btn" style="background: #fff; color: var(--text-main); border: 1px solid var(--border-light);" onclick="closeModalMurid()">Batal</button>
-      <button class="btn" onclick="simpanMurid()">Simpan</button>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModalTA()">Batal</button>
+        <button class="btn" onclick="simpanTA()">Simpan</button>
+      </div>
     </div>
   </div>
-</div>
+
+  <!-- ============================================================
+   MODAL: ROMBEL
+   ============================================================ -->
+  <div id="modal-rombel" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header" id="modal-rombel-title">Tambah Rombel</div>
+      <div class="modal-body">
+        <form id="form-rombel">
+          <div class="form-group">
+            <label class="form-label">Nama Kelas / Rombel *</label>
+            <input type="text" class="form-input" name="namaKelas" placeholder="Contoh: X IPA 1" required>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Fase</label>
+              <select class="form-input" name="fase">
+                <option value="">-- Pilih Fase --</option>
+                <option value="Fase A">Fase A (SD Kelas 1-2)</option>
+                <option value="Fase B">Fase B (SD Kelas 3-4)</option>
+                <option value="Fase C">Fase C (SD Kelas 5-6)</option>
+                <option value="Fase D">Fase D (SMP Kelas 7-9)</option>
+                <option value="Fase E">Fase E (SMA/SMK Kelas 10-12)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tingkat</label>
+              <select class="form-input" name="tingkat">
+                <option value="">-- Pilih Tingkat --</option>
+                <option value="1">Kelas 1</option>
+                <option value="2">Kelas 2</option>
+                <option value="3">Kelas 3</option>
+                <option value="4">Kelas 4</option>
+                <option value="5">Kelas 5</option>
+                <option value="6">Kelas 6</option>
+                <option value="7">Kelas 7</option>
+                <option value="8">Kelas 8</option>
+                <option value="9">Kelas 9</option>
+                <option value="10">Kelas 10</option>
+                <option value="11">Kelas 11</option>
+                <option value="12">Kelas 12</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Jenjang</label>
+              <select class="form-input" name="jenjang">
+                <option value="">-- Pilih Jenjang --</option>
+                <option value="SD">SD</option>
+                <option value="SMP">SMP</option>
+                <option value="SMA">SMA</option>
+                <option value="SMK">SMK</option>
+                <option value="SLB">SLB</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Jenis Sekolah</label>
+              <select class="form-input" name="jenisSekolah">
+                <option value="Sekolah Reguler">Sekolah Reguler</option>
+                <option value="SLB">SLB</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Tahun Ajaran</label>
+              <select class="form-input" name="tahunAjaran" id="ta-select-rombel">
+                <option value="">-- Pilih Tahun Ajaran --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Semester</label>
+              <select class="form-input" name="semester">
+                <option value="Ganjil">Ganjil</option>
+                <option value="Genap">Genap</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Wali Kelas</label>
+            <input type="text" class="form-input" name="waliKelas" placeholder="Nama wali kelas">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Catatan</label>
+            <textarea class="form-input" name="catatan" rows="2"></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModalRombel()">Batal</button>
+        <button class="btn" onclick="simpanRombel()">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+   MODAL: TAMBAH/EDIT MURID
+   ============================================================ -->
+  <div id="modal-murid" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header" id="modal-murid-title">Tambah Murid Baru</div>
+      <div class="modal-body">
+        <form id="form-murid">
+          <div class="form-group" style="text-align: center; margin-bottom: 20px;">
+            <div id="foto-preview" style="display: none; margin-bottom: 10px;"></div>
+            <label class="form-label" style="display: block; margin-bottom: 8px;">Foto Murid (Opsional)</label>
+            <input type="file" id="foto-input" accept="image/*" style="font-size: 12px;">
+            <p style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Maks 5MB • JPG/PNG</p>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Nama Peserta Didik *</label>
+              <input type="text" class="form-input" name="namaPesertaDidik" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">NISN</label>
+              <input type="text" class="form-input" name="nisn">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">NIPD</label>
+              <input type="text" class="form-input" name="nipd">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Jenis Kelamin</label>
+              <select class="form-input" name="jenisKelamin">
+                <option value="">-- Pilih --</option>
+                <option value="Laki-laki">Laki-laki</option>
+                <option value="Perempuan">Perempuan</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Agama</label>
+              <select class="form-input" name="agama">
+                <option value="">-- Pilih --</option>
+                <option value="Islam">Islam</option>
+                <option value="Kristen">Kristen</option>
+                <option value="Katolik">Katolik</option>
+                <option value="Buddha">Buddha</option>
+                <option value="Hindu">Hindu</option>
+                <option value="Khonghucu">Khonghucu</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Status Murid</label>
+              <select class="form-input" name="statusMurid">
+                <option value="Aktif">Aktif</option>
+                <option value="Pindah">Pindah</option>
+                <option value="Lulus">Lulus</option>
+                <option value="Cuti">Cuti</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Tempat Lahir</label>
+              <input type="text" class="form-input" name="tempatLahir">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tanggal Lahir</label>
+              <input type="date" class="form-input" name="tanggalLahir">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Kelas / Rombel</label>
+            <select class="form-input" name="kelasId" id="select-kelas">
+              <option value="">-- Pilih Kelas --</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Tahun Ajaran</label>
+            <input type="text" class="form-input" name="tahunAjaran" placeholder="Contoh: 2026/2027">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Semester</label>
+            <select class="form-input" name="semester">
+              <option value="Ganjil">Ganjil</option>
+              <option value="Genap">Genap</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Alamat</label>
+            <textarea class="form-input" name="alamatPesertaDidik" rows="2"></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" onclick="closeModalMurid()">Batal</button>
+        <button class="btn" onclick="simpanMurid()">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
 
   <script>
     // === NAVIGASI HALAMAN ===
     function showPage(pageId, btn) {
-      // Sembunyikan semua page
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-      // Tampilkan page yang dipilih
       document.getElementById('page-' + pageId).classList.add('active');
-      // Update tombol aktif
       document.querySelectorAll('.menu-item').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
 
-      // Load data saat page dibuka
       if (pageId === 'dashboard') loadDashboard();
       if (pageId === 'data-murid') loadMuridData();
+      if (pageId === 'tahun-ajaran') loadTAData();
+      if (pageId === 'rombel') loadRombelData();
+    }
+
+    // === TOAST ===
+    function showToast(msg, type) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'toast ' + type;
+      t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 3000);
     }
 
     // === DASHBOARD ===
@@ -594,19 +930,18 @@
 
       google.script.run
         .withSuccessHandler(function(res) {
-          // Guru baru yang belum pernah setup → tampilkan tombol aktivasi
           if (res && res.needSetup) {
             contentDiv.style.display = 'none';
             statusDiv.style.display = 'block';
             statusDiv.innerHTML =
               '<div class="card" style="text-align:center;padding:48px 20px;">' +
-                '<h3 style="font-size:16px;font-weight:700;color:var(--text-heading);margin-bottom:8px;">👋 Selamat Datang di ARTHA v.2</h3>' +
+                '<h3 style="font-size:16px;font-weight:700;color:var(--text-heading);margin-bottom:8px;">Selamat Datang di ARTHA v.2</h3>' +
                 '<p style="font-size:13px;color:var(--text-muted);margin-bottom:4px;">' +
                   'Ini pertama kalinya Anda membuka aplikasi ini dengan akun Google tersebut.</p>' +
                 '<p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">' +
                   'Kami akan membuat ruang kerja pribadi (folder + database) di Google Drive Anda. ' +
                   'Semua data 100% milik Anda — pengembang tidak punya akses.</p>' +
-                '<button class="btn" id="btnAktivasi" onclick="jalankanSetup()">🚀 Aktifkan Ruang Kerja Saya</button>' +
+                '<button class="btn" id="btnAktivasi" onclick="jalankanSetup()">Aktifkan Ruang Kerja Saya</button>' +
               '</div>';
             return;
           }
@@ -627,182 +962,413 @@
         .getDashboardData();
     }
 
-    // === AKTIVASI RUANG KERJA (dipanggil tombol needSetup) ===
     function jalankanSetup() {
       const btn = document.getElementById('btnAktivasi');
       btn.disabled = true;
-      btn.innerText = '⏳ Sedang membuat folder & database...';
+      btn.innerText = 'Sedang membuat folder & database...';
 
       google.script.run
         .withSuccessHandler(function() {
-          loadDashboard(); // setelah siap, muat ulang dashboard
+          loadDashboard();
         })
         .withFailureHandler(function(err) {
           alert('❌ Gagal: ' + err.message);
           btn.disabled = false;
-          btn.innerText = '🚀 Aktifkan Ruang Kerja Saya';
+          btn.innerText = 'Aktifkan Ruang Kerja Saya';
         })
         .setupWorkspace();
     }
 
-// === DATA MURID ===
-function loadMuridData() {
-  const statusDiv = document.getElementById('murid-status');
-  const tableWrap = document.getElementById('murid-table-wrap');
+    // === TAHUN AJARAN ===
+    function loadTAData() {
+      const statusDiv = document.getElementById('ta-status');
+      const tableWrap = document.getElementById('ta-table-wrap');
 
-  google.script.run
-    .withSuccessHandler(function(res) {
-      if (res.success) {
-        const tbody = document.getElementById('murid-tbody');
-        tbody.innerHTML = '';
+      google.script.run
+        .withSuccessHandler(function(res) {
+          const tbody = document.getElementById('ta-tbody');
+          tbody.innerHTML = '';
 
-        if (res.muridList.length === 0) {
-          statusDiv.innerHTML = '<p style="color: var(--text-muted); text-align: center; padding: 36px;">Belum ada data murid. Klik "+ Tambah Murid" untuk memulai.</p>';
-          tableWrap.style.display = 'none';
-        } else {
-          res.muridList.forEach((m, idx) => {
-            const tr = document.createElement('tr');
-            const fotoHtml = m.fotoUrl ? 
-              `<img src="${m.fotoUrl}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;">` : 
-              '<div style="width: 40px; height: 40px; border-radius: 50%; background: var(--brand-soft); display: flex; align-items: center; justify-content: center; color: var(--brand-dark); font-weight: 700;">' + m.namaPesertaDidik.charAt(0) + '</div>';
-            
-            tr.innerHTML = `
-              <td>${idx + 1}</td>
-              <td>${fotoHtml}</td>
-              <td><strong>${m.namaPesertaDidik}</strong></td>
-              <td>${m.namaKelas || '-'}</td>
-              <td>${m.jenisKelamin || '-'}</td>
-              <td><span class="status-badge status-ok">${m.statusMurid}</span></td>
-              <td>
-                <button class="btn" style="background: var(--brand-soft); color: var(--brand-dark); padding: 6px 12px; font-size: 11.5px; margin-right: 6px;" onclick="editMurid('${m.id}')">✏️ Edit</button>
-                <button class="btn" style="background: var(--danger-bg); color: var(--danger); padding: 6px 12px; font-size: 11.5px;" onclick="hapusMurid('${m.id}')">🗑️ Hapus</button>
-              </td>
-            `;
-            tbody.appendChild(tr);
+          if (res.length === 0) {
+            statusDiv.innerHTML = '<p style="color: var(--text-muted); text-align: center; padding: 36px;">Belum ada data tahun ajaran.</p>';
+            tableWrap.style.display = 'none';
+          } else {
+            res.forEach((t, idx) => {
+              const isAktif = t.status === 'Aktif';
+              const tr = document.createElement('tr');
+              tr.innerHTML = `
+                <td>${idx + 1}</td>
+                <td><strong>${t.tahun}</strong></td>
+                <td>${t.semester}</td>
+                <td>${t.tglMulai || '-'}</td>
+                <td>${t.tglSelesai || '-'}</td>
+                <td><span class="status-badge ${isAktif ? 'status-ok' : 'status-wait'}">${t.status}</span></td>
+                <td>
+                  <button class="btn btn-sm btn-ghost" onclick="editTA('${t.id}')">Edit</button>
+                  <button class="btn btn-sm" style="background:#fee2e2;color:#dc2626;" onclick="deleteTA('${t.id}')">Hapus</button>
+                </td>
+              `;
+              tbody.appendChild(tr);
+            });
+            statusDiv.style.display = 'none';
+            tableWrap.style.display = 'block';
+          }
+
+          const taSelect = document.getElementById('ta-select-rombel');
+          taSelect.innerHTML = '<option value="">-- Pilih Tahun Ajaran --</option>';
+          res.forEach(t => {
+            taSelect.innerHTML += `<option value="${t.tahun}">${t.tahun} ${t.semester}</option>`;
           });
-          statusDiv.style.display = 'none';
-          tableWrap.style.display = 'block';
-        }
+        })
+        .withFailureHandler(function(err) {
+          statusDiv.innerHTML = '<p style="color: var(--danger); text-align: center; padding: 36px;">❌ Error: ' + err.message + '</p>';
+        })
+        .getTahunAjaranList();
+    }
 
-        // Update dropdown kelas
-        const selectKelas = document.getElementById('select-kelas');
-        selectKelas.innerHTML = '<option value="">-- Pilih Kelas --</option>';
-        res.rombelList.forEach(r => {
-          selectKelas.innerHTML += `<option value="${r.id}">${r.namaKelas}</option>`;
-        });
-      }
-    })
-    .withFailureHandler(function(err) {
-      statusDiv.innerHTML = '<p style="color: var(--danger); text-align: center; padding: 36px;">❌ Error: ' + err.message + '</p>';
-    })
-    .getMuridData();
-}
+    function openModalTA() {
+      document.getElementById('modal-ta').classList.add('active');
+      document.getElementById('modal-ta-title').textContent = 'Tambah Tahun Ajaran';
+      document.getElementById('form-ta').reset();
+      window._editTAId = null;
+    }
 
-function openModalMurid() {
-  document.getElementById('modal-murid').classList.add('active');
-  document.getElementById('form-murid').reset();
-  document.getElementById('modal-murid-title').textContent = 'Tambah Murid Baru';
-  document.getElementById('foto-preview').style.display = 'none';
-  document.getElementById('foto-input').value = '';
-  window._editMuridId = null;
-}
+    function closeModalTA() {
+      document.getElementById('modal-ta').classList.remove('active');
+      window._editTAId = null;
+    }
 
-function editMurid(id) {
-  google.script.run
-    .withSuccessHandler(function(res) {
-      if (res.success) {
-        const murid = res.muridList.find(m => m.id === id);
-        if (!murid) {
-          alert('❌ Murid tidak ditemukan.');
-          return;
-        }
-        
-        const form = document.getElementById('form-murid');
-        form.namaPesertaDidik.value = murid.namaPesertaDidik || '';
-        form.nisn.value = murid.nisn || '';
-        form.jenisKelamin.value = murid.jenisKelamin || '';
-        form.agama.value = murid.agama || '';
-        form.tempatLahir.value = murid.tempatLahir || '';
-        form.tanggalLahir.value = murid.tanggalLahir || '';
-        form.kelasId.value = murid.kelasId || '';
-        form.alamatPesertaDidik.value = murid.alamatPesertaDidik || '';
-        
-        const fotoPreview = document.getElementById('foto-preview');
-        if (murid.fotoUrl) {
-          fotoPreview.innerHTML = `<img src="${murid.fotoUrl}" style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover;">`;
-          fotoPreview.style.display = 'block';
-        } else {
-          fotoPreview.style.display = 'none';
-        }
-        
-        document.getElementById('modal-murid-title').textContent = 'Edit Data Murid';
-        document.getElementById('modal-murid').classList.add('active');
-        window._editMuridId = id;
-      }
-    })
-    .withFailureHandler(function(err) {
-      alert('❌ Error: ' + err.message);
-    })
-    .getMuridData();
-}
+    function editTA(id) {
+      google.script.run
+        .withSuccessHandler(function(res) {
+          const list = res;
+          const t = list.find(x => x.id === id);
+          if (!t) return;
+          const f = document.getElementById('form-ta');
+          f.tahun.value = t.tahun;
+          f.semester.value = t.semester;
+          f.status.value = t.status;
+          f.tglMulai.value = t.tglMulai;
+          f.tglSelesai.value = t.tglSelesai;
+          f.catatan.value = t.catatan;
+          document.getElementById('modal-ta-title').textContent = 'Edit Tahun Ajaran';
+          document.getElementById('modal-ta').classList.add('active');
+          window._editTAId = id;
+        })
+        .getTahunAjaranList();
+    }
 
-function closeModalMurid() {
-  document.getElementById('modal-murid').classList.remove('active');
-  window._editMuridId = null;
-}
+    function simpanTA() {
+      const f = document.getElementById('form-ta');
+      const fd = new FormData(f);
+      const payload = {};
+      fd.forEach((v, k) => { payload[k] = v; });
+      if (window._editTAId) payload.id = window._editTAId;
 
-function simpanMurid() {
-  const form = document.getElementById('form-murid');
-  const formData = new FormData(form);
-  const payload = {};
-  formData.forEach((value, key) => { payload[key] = value; });
-  
-  if (window._editMuridId) {
-    payload.id = window._editMuridId;
-  }
-  
-  const fotoInput = document.getElementById('foto-input');
-  if (fotoInput.files && fotoInput.files[0]) {
-    const file = fotoInput.files[0];
-    const reader = new FileReader();
-    reader.onload = function(e) {
-      payload.fotoData = {
-        dataBase64: e.target.result,
-        fileName: file.name,
-        mimeType: file.type
-      };
-      kirimKeServer(payload);
-    };
-    reader.readAsDataURL(file);
-  } else {
-    kirimKeServer(payload);
-  }
-}
+      google.script.run
+        .withSuccessHandler(function(res) {
+          closeModalTA();
+          loadTAData();
+          showToast('Tahun ajaran berhasil disimpan!', 'success');
+        })
+        .withFailureHandler(function(err) {
+          alert('❌ Error: ' + err.message);
+        })
+        .saveTahunAjaran(payload);
+    }
 
-function kirimKeServer(payload) {
-  google.script.run
-    .withSuccessHandler(function(res) {
-      if (res.success) {
-        alert('✅ ' + res.message);
-        closeModalMurid();
-        loadMuridData();
-      }
-    })
-    .withFailureHandler(function(err) {
-      alert('❌ Error: ' + err.message);
-    })
-    .saveMurid(payload);
-}
+    function deleteTA(id) {
+      if (!confirm('Yakin ingin menghapus tahun ajaran ini?')) return;
+      google.script.run
+        .withSuccessHandler(function() {
+          loadTAData();
+          showToast('Tahun ajaran berhasil dihapus!', 'success');
+        })
+        .withFailureHandler(function(err) {
+          alert('❌ Error: ' + err.message);
+        })
+        .deleteTahunAjaran(id);
+    }
 
-function hapusMurid(id) {
-      if (!confirm('Yakin ingin menghapus murid ini?')) return;
+    // === ROMBEL ===
+    function loadRombelData() {
+      const statusDiv = document.getElementById('rombel-status');
+      const tableWrap = document.getElementById('rombel-table-wrap');
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          const tbody = document.getElementById('rombel-tbody');
+          tbody.innerHTML = '';
+
+          if (res.length === 0) {
+            statusDiv.innerHTML = '<p style="color: var(--text-muted); text-align: center; padding: 36px;">Belum ada data rombel.</p>';
+            tableWrap.style.display = 'none';
+          } else {
+            res.forEach((r, idx) => {
+              const tr = document.createElement('tr');
+              tr.innerHTML = `
+                <td>${idx + 1}</td>
+                <td><strong>${r.namaKelas}</strong></td>
+                <td>${r.fase || '-'}</td>
+                <td>${r.tingkat || '-'}</td>
+                <td>${r.tahunAjaran || '-'}</td>
+                <td>${r.semester || '-'}</td>
+                <td>${r.waliKelas || '-'}</td>
+                <td>
+                  <button class="btn btn-sm btn-ghost" onclick="editRombel('${r.id}')">Edit</button>
+                  <button class="btn btn-sm" style="background:#fee2e2;color:#dc2626;" onclick="deleteRombel('${r.id}')">Hapus</button>
+                </td>
+              `;
+              tbody.appendChild(tr);
+            });
+            statusDiv.style.display = 'none';
+            tableWrap.style.display = 'block';
+          }
+        })
+        .withFailureHandler(function(err) {
+          statusDiv.innerHTML = '<p style="color: var(--danger); text-align: center; padding: 36px;">❌ Error: ' + err.message + '</p>';
+        })
+        .getRombelList();
+    }
+
+    function openModalRombel() {
+      document.getElementById('modal-rombel').classList.add('active');
+      document.getElementById('modal-rombel-title').textContent = 'Tambah Rombel';
+      document.getElementById('form-rombel').reset();
+      window._editRombelId = null;
+    }
+
+    function closeModalRombel() {
+      document.getElementById('modal-rombel').classList.remove('active');
+      window._editRombelId = null;
+    }
+
+    function editRombel(id) {
+      google.script.run
+        .withSuccessHandler(function(res) {
+          const r = res.find(x => x.id === id);
+          if (!r) return;
+          const f = document.getElementById('form-rombel');
+          f.namaKelas.value = r.namaKelas;
+          f.fase.value = r.fase;
+          f.tingkat.value = r.tingkat;
+          f.jenjang.value = r.jenjang;
+          f.jenisSekolah.value = r.jenisSekolah;
+          f.tahunAjaran.value = r.tahunAjaran;
+          f.semester.value = r.semester;
+          f.waliKelas.value = r.waliKelas;
+          f.catatan.value = r.catatan;
+          document.getElementById('modal-rombel-title').textContent = 'Edit Rombel';
+          document.getElementById('modal-rombel').classList.add('active');
+          window._editRombelId = id;
+        })
+        .getRombelList();
+    }
+
+    function simpanRombel() {
+      const f = document.getElementById('form-rombel');
+      const fd = new FormData(f);
+      const payload = {};
+      fd.forEach((v, k) => { payload[k] = v; });
+      if (window._editRombelId) payload.id = window._editRombelId;
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          closeModalRombel();
+          loadRombelData();
+          loadMuridData();
+          showToast('Rombel berhasil disimpan!', 'success');
+        })
+        .withFailureHandler(function(err) {
+          alert('❌ Error: ' + err.message);
+        })
+        .saveRombel(payload);
+    }
+
+    function deleteRombel(id) {
+      if (!confirm('Yakin ingin menghapus rombel ini?')) return;
+      google.script.run
+        .withSuccessHandler(function() {
+          loadRombelData();
+          loadMuridData();
+          showToast('Rombel berhasil dihapus!', 'success');
+        })
+        .withFailureHandler(function(err) {
+          alert('❌ Error: ' + err.message);
+        })
+        .deleteRombel(id);
+    }
+
+    // === DATA MURID ===
+    function loadMuridData() {
+      const statusDiv = document.getElementById('murid-status');
+      const tableWrap = document.getElementById('murid-table-wrap');
 
       google.script.run
         .withSuccessHandler(function(res) {
           if (res.success) {
-            alert('✅ ' + res.message);
-            loadMuridData();
+            const tbody = document.getElementById('murid-tbody');
+            tbody.innerHTML = '';
+
+            if (res.muridList.length === 0) {
+              statusDiv.innerHTML = '<p style="color: var(--text-muted); text-align: center; padding: 36px;">Belum ada data murid. Klik "+ Tambah Murid" untuk memulai.</p>';
+              tableWrap.style.display = 'none';
+            } else {
+              res.muridList.forEach((m, idx) => {
+                const tr = document.createElement('tr');
+                const fotoHtml = m.fotoUrl ? 
+                  `<img src="${m.fotoUrl}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;">` : 
+                  '<div style="width: 40px; height: 40px; border-radius: 50%; background: var(--brand-soft); display: flex; align-items: center; justify-content: center; color: var(--brand-dark); font-weight: 700;">' + m.namaPesertaDidik.charAt(0) + '</div>';
+                
+                tr.innerHTML = `
+                  <td>${idx + 1}</td>
+                  <td>${fotoHtml}</td>
+                  <td><strong>${m.namaPesertaDidik}</strong></td>
+                  <td>${m.namaKelas || '-'}</td>
+                  <td>${m.jenisKelamin || '-'}</td>
+                  <td><span class="status-badge status-ok">${m.statusMurid}</span></td>
+                  <td>
+                    <button class="btn btn-sm btn-ghost" onclick="editMurid('${m.id}')">Edit</button>
+                    <button class="btn btn-sm" style="background:#fee2e2;color:#dc2626;" onclick="hapusMurid('${m.id}')">Hapus</button>
+                  </td>
+                `;
+                tbody.appendChild(tr);
+              });
+              statusDiv.style.display = 'none';
+              tableWrap.style.display = 'block';
+            }
+
+            const selectKelas = document.getElementById('select-kelas');
+            selectKelas.innerHTML = '<option value="">-- Pilih Kelas --</option>';
+            res.rombelList.forEach(r => {
+              selectKelas.innerHTML += `<option value="${r.id}">${r.namaKelas}</option>`;
+            });
           }
+        })
+        .withFailureHandler(function(err) {
+          statusDiv.innerHTML = '<p style="color: var(--danger); text-align: center; padding: 36px;">❌ Error: ' + err.message + '</p>';
+        })
+        .getMuridData();
+    }
+
+    function openModalMurid() {
+      document.getElementById('modal-murid').classList.add('active');
+      document.getElementById('modal-murid-title').textContent = 'Tambah Murid Baru';
+      document.getElementById('form-murid').reset();
+      document.getElementById('foto-preview').style.display = 'none';
+      document.getElementById('foto-input').value = '';
+      window._editMuridId = null;
+    }
+
+    function editMurid(id) {
+      google.script.run
+        .withSuccessHandler(function(res) {
+          const murid = res.muridList.find(m => m.id === id);
+          if (!murid) {
+            alert('❌ Murid tidak ditemukan.');
+            return;
+          }
+          
+          const form = document.getElementById('form-murid');
+          form.namaPesertaDidik.value = murid.namaPesertaDidik || '';
+          form.nisn.value = murid.nisn || '';
+          form.nipd.value = murid.nipd || '';
+          form.jenisKelamin.value = murid.jenisKelamin || '';
+          form.agama.value = murid.agama || '';
+          form.tempatLahir.value = murid.tempatLahir || '';
+          form.tanggalLahir.value = murid.tanggalLahir || '';
+          form.jenisKebutuhanKhusus.value = murid.jenisKebutuhanKhusus || '';
+          form.pendidikanSebelumnya.value = murid.pendidikanSebelumnya || '';
+          form.alamatPesertaDidik.value = murid.alamatPesertaDidik || '';
+          form.kelasId.value = murid.kelasId || '';
+          form.tahunAjaran.value = murid.tahunAjaran || '';
+          form.semester.value = murid.semester || '';
+          form.namaAyah.value = murid.namaAyah || '';
+          form.pekerjaanAyah.value = murid.pekerjaanAyah || '';
+          form.noHPAyah.value = murid.noHPAyah || '';
+          form.namaIbu.value = murid.namaIbu || '';
+          form.pekerjaanIbu.value = murid.pekerjaanIbu || '';
+          form.noHPIbu.value = murid.noHPIbu || '';
+          form.alamatOrangTua.value = murid.alamatOrangTua || '';
+          form.namaWali.value = murid.namaWali || '';
+          form.pekerjaanWali.value = murid.pekerjaanWali || '';
+          form.noHPWali.value = murid.noHPWali || '';
+          form.alamatWali.value = murid.alamatWali || '';
+          form.statusMurid.value = murid.statusMurid || 'Aktif';
+          form.catatan.value = murid.catatan || '';
+          
+          const fotoPreview = document.getElementById('foto-preview');
+          if (murid.fotoUrl) {
+            fotoPreview.innerHTML = `<img src="${murid.fotoUrl}" style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover;">`;
+            fotoPreview.style.display = 'block';
+          } else {
+            fotoPreview.style.display = 'none';
+          }
+          
+          document.getElementById('modal-murid-title').textContent = 'Edit Data Murid';
+          document.getElementById('modal-murid').classList.add('active');
+          window._editMuridId = id;
+        })
+        .withFailureHandler(function(err) {
+          alert('❌ Error: ' + err.message);
+        })
+        .getMuridData();
+    }
+
+    function closeModalMurid() {
+      document.getElementById('modal-murid').classList.remove('active');
+      window._editMuridId = null;
+    }
+
+    function simpanMurid() {
+      const form = document.getElementById('form-murid');
+      const formData = new FormData(form);
+      const payload = {};
+      formData.forEach((value, key) => { payload[key] = value; });
+      
+      if (window._editMuridId) {
+        payload.id = window._editMuridId;
+      }
+      
+      const fotoInput = document.getElementById('foto-input');
+      if (fotoInput.files && fotoInput.files[0]) {
+        const file = fotoInput.files[0];
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          payload.fotoData = {
+            dataBase64: e.target.result,
+            fileName: file.name,
+            mimeType: file.type
+          };
+          kirimKeServer(payload);
+        };
+        reader.readAsDataURL(file);
+      } else {
+        kirimKeServer(payload);
+      }
+    }
+
+    function kirimKeServer(payload) {
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res.success) {
+            closeModalMurid();
+            loadMuridData();
+            showToast('Murid berhasil disimpan!', 'success');
+          }
+        })
+        .withFailureHandler(function(err) {
+          alert('❌ Error: ' + err.message);
+        })
+        .saveMurid(payload);
+    }
+
+    function hapusMurid(id) {
+      if (!confirm('Yakin ingin menghapus murid ini?')) return;
+      google.script.run
+        .withSuccessHandler(function(res) {
+          loadMuridData();
+          showToast('Murid berhasil dihapus!', 'success');
         })
         .withFailureHandler(function(err) {
           alert('❌ Error: ' + err.message);

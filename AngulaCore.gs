@@ -1,39 +1,749 @@
 /**
- * ANGULA CORE — Fitur basis dari ANGULA
+ * ANGULA CORE — Fitur basis dari ANGULA (Ported to ARTHA)
  * 
- * File ini akan berisi:
- * - Tahun Ajaran (CRUD)
- * - Rombel (CRUD)
- * - Murid (CRUD + Upload Foto)
- * - Kurikuler & Master Mapel
- * - Pengorganisasian & Penjadwalan
- * - Presensi
- * - 7KAIH
- * - Jurnal Kelas
- * - Penilaian (Intra, Koku, Ekskul)
- * - Rapor (Catatan, Kenaikan, Serah Terima)
- * 
- * Status: PLACEHOLDER - akan diimplementasi di Milestone berikutnya
+ * Berisi: Tahun Ajaran, Rombel, Murid (CRUD + Foto + Mutasi)
+ * Design: Lavender theme, SVG icons, no emojis
  */
 
-// TODO: Port semua fungsi dari Code.js ANGULA ke file ini
-// Setiap fungsi akan dipecah per modul (TA, Rombel, Murid, dll)
-
-/** Placeholder: get tahun ajaran list. */
+// === TAHUN AJARAN ===
 function getTahunAjaranList() {
-  // Akan diimplementasi di Milestone 3
-  return [];
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const rows = readSheetObjects_(ss, SHEET_NAMES.TAHUN_AJARAN);
+  return rows.map(r => ({
+    id: String(r.ID || ''),
+    tahun: String(r.Tahun || ''),
+    semester: String(r.Semester || 'Ganjil'),
+    tglMulai: formatDateYMD_(r.TglMulai),
+    tglSelesai: formatDateYMD_(r.TglSelesai),
+    status: String(r.Status || 'Nonaktif'),
+    catatan: String(r.Catatan || '')
+  }));
 }
 
-/** Placeholder: get rombel list. */
+function saveTahunAjaran(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = ['ID', 'Tahun', 'Semester', 'TglMulai', 'TglSelesai', 'Status', 'Catatan', 'UpdatedAt'];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.TAHUN_AJARAN, headers);
+    const list = getTahunAjaranList();
+    const id = String(payload.id || '').trim() || ('TA-' + Date.now());
+    const existingIdx = list.findIndex(x => x.id === id);
+    const statusVal = existingIdx >= 0 ? list[existingIdx].status : (list.length === 0 ? 'Aktif' : 'Nonaktif');
+    
+    const item = {
+      ID: id,
+      Tahun: String(payload.tahun || '').trim(),
+      Semester: String(payload.semester || 'Ganjil').trim(),
+      TglMulai: formatDateYMD_(payload.tglMulai),
+      TglSelesai: formatDateYMD_(payload.tglSelesai),
+      Status: statusVal,
+      Catatan: String(payload.catatan || '').trim(),
+      UpdatedAt: new Date().toISOString()
+    };
+    
+    if (existingIdx >= 0) {
+      sh.getRange(_findRowById_(sh, id), 1, 1, headers.length).setValues([headers.map(h => item[h])]);
+    } else {
+      sh.appendRow(headers.map(h => item[h]));
+    }
+    
+    if (statusVal === 'Aktif') {
+      const settings = getSettingsMap_(ss);
+      settings.TahunAjaranAktif = item.Tahun;
+      settings.SemesterAktif = item.Semester;
+      saveSettingsMap_(ss, settings);
+    }
+    
+    return getTahunAjaranList();
+  });
+}
+
+function deleteTahunAjaran(id) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = ['ID', 'Tahun', 'Semester', 'TglMulai', 'TglSelesai', 'Status', 'Catatan', 'UpdatedAt'];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.TAHUN_AJARAN, headers);
+    const list = getTahunAjaranList();
+    const target = list.find(x => x.id === id);
+    const row = _findRowById_(sh, id);
+    if (row > 1) sh.deleteRow(row);
+    
+    const remaining = list.filter(x => x.id !== id);
+    const settings = getSettingsMap_(ss);
+    const aktifTerhapus = !!(target && (target.status === 'Aktif' ||
+      (_eqNorm_(settings.TahunAjaranAktif, target.tahun) && _eqNorm_(settings.SemesterAktif, target.semester))));
+    
+    if (aktifTerhapus) {
+      const pengganti = remaining.find(x => x.status === 'Aktif') || remaining[0] || null;
+      if (!pengganti) {
+        settings.TahunAjaranAktif = '';
+        settings.SemesterAktif = '';
+      } else {
+        if (pengganti.status !== 'Aktif') {
+          const rRow = _findRowById_(sh, pengganti.id);
+          if (rRow > 1) {
+            sh.getRange(rRow, 1, 1, headers.length).setValues([[
+              pengganti.id, pengganti.tahun, pengganti.semester, pengganti.tglMulai,
+              pengganti.tglSelesai, 'Aktif', pengganti.catatan, new Date().toISOString()
+            ]]);
+          }
+        }
+        settings.TahunAjaranAktif = pengganti.tahun;
+        settings.SemesterAktif = pengganti.semester;
+      }
+      saveSettingsMap_(ss, settings);
+    }
+    
+    return getTahunAjaranList();
+  });
+}
+
+// === ROMBEL ===
 function getRombelList() {
-  // Akan diimplementasi di Milestone 3
-  return [];
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const rows = readSheetObjects_(ss, SHEET_NAMES.ROMBEL);
+  return rows.map(r => ({
+    id: String(r.ID || ''),
+    namaKelas: String(r.NamaKelas || ''),
+    fase: String(r.Fase || ''),
+    tingkat: String(r.Tingkat || ''),
+    jenjang: String(r.Jenjang || ''),
+    jenisSekolah: String(r.JenisSekolah || 'Sekolah Reguler'),
+    tahunAjaran: String(r.TahunAjaran || ''),
+    semester: String(r.Semester || 'Ganjil'),
+    waliKelas: String(r.WaliKelas || ''),
+    catatan: String(r.Catatan || '')
+  }));
 }
 
-/** Placeholder: get murid data. */
+function saveRombel(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = [
+      'ID', 'NamaKelas', 'Fase', 'Tingkat', 'Jenjang', 'JenisSekolah',
+      'TahunAjaran', 'Semester', 'WaliKelas', 'Catatan', 'UpdatedAt'
+    ];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.ROMBEL, headers);
+    const list = getRombelList();
+    const id = String(payload.id || '').trim() || ('RMB-' + Date.now());
+    const existingIdx = list.findIndex(x => x.id === id);
+    const namaKelas = String(payload.namaKelas || '').trim();
+    const tahunAjaran = String(payload.tahunAjaran || '').trim();
+    const semester = String(payload.semester || 'Ganjil').trim();
+    
+    if (!namaKelas) throw new Error('Nama kelas / rombel wajib diisi.');
+    
+    const bentrok = list.find(x => x.id !== id && _eqNorm_(x.namaKelas, namaKelas) &&
+      _eqNorm_(x.tahunAjaran, tahunAjaran) && _eqNorm_(x.semester, semester));
+    if (bentrok) {
+      throw new Error('Rombel "' + namaKelas + '" pada tahun ajaran ' + (tahunAjaran || '-') +
+        ' semester ' + semester + ' sudah ada.');
+    }
+    
+    const rowObj = {
+      ID: id,
+      NamaKelas: namaKelas,
+      Fase: String(payload.fase || '').trim(),
+      Tingkat: String(payload.tingkat || '').trim(),
+      Jenjang: String(payload.jenjang || '').trim(),
+      JenisSekolah: String(payload.jenisSekolah || 'Sekolah Reguler').trim(),
+      TahunAjaran: tahunAjaran,
+      Semester: semester,
+      WaliKelas: String(payload.waliKelas || '').trim(),
+      Catatan: String(payload.catatan || '').trim(),
+      UpdatedAt: new Date().toISOString()
+    };
+    
+    if (existingIdx >= 0) {
+      sh.getRange(_findRowById_(sh, id), 1, 1, headers.length).setValues([headers.map(h => rowObj[h])]);
+    } else {
+      sh.appendRow(headers.map(h => rowObj[h]));
+    }
+    
+    return getRombelList();
+  });
+}
+
+function deleteRombel(id) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = [
+      'ID', 'NamaKelas', 'Fase', 'Tingkat', 'Jenjang', 'JenisSekolah',
+      'TahunAjaran', 'Semester', 'WaliKelas', 'Catatan', 'UpdatedAt'
+    ];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.ROMBEL, headers);
+    if (getRombelList().some(x => x.id === id)) {
+      const masihAda = readSheetObjects_(ss, SHEET_NAMES.MURID)
+        .filter(m => String(m.KelasID || '') === String(id));
+      if (masihAda.length > 0) {
+        throw new Error('Rombel ini masih memiliki ' + masihAda.length +
+          ' murid. Pindahkan atau hapus murid terlebih dahulu.');
+      }
+      const row = _findRowById_(sh, id);
+      if (row > 1) sh.deleteRow(row);
+    }
+    return getRombelList();
+  });
+}
+
+// === MURID ===
+function getMuridListMapped_(ss, skipFoto, rombelList) {
+  const rombels = rombelList || getRombelList();
+  const rombelMap = {};
+  rombels.forEach(r => { rombelMap[r.id] = r.namaKelas; });
+  const rows = readSheetObjects_(ss, SHEET_NAMES.MURID);
+  return rows.map(r => {
+    const kelasId = String(r.KelasID || '');
+    let fotoUrl = String(r.FotoUrl || '');
+    if (fotoUrl.indexOf('data:') === 0 && skipFoto) fotoUrl = '';
+    const fotoFileId = String(r.FotoFileId || '');
+    if (fotoFileId && !skipFoto) {
+      const fresh = driveFileToDataUrl_(fotoFileId, 'image/jpeg');
+      if (fresh) fotoUrl = fresh;
+    }
+    return {
+      id: String(r.ID || ''),
+      namaPesertaDidik: String(r.NamaPesertaDidik || ''),
+      nipd: String(r.NIPD || ''),
+      nisn: String(r.NISN || ''),
+      jenisKelamin: String(r.JenisKelamin || ''),
+      agama: String(r.Agama || ''),
+      tempatLahir: String(r.TempatLahir || ''),
+      tanggalLahir: formatDateYMD_(r.TanggalLahir),
+      jenisKebutuhanKhusus: String(r.JenisKebutuhanKhusus || 'Tidak Ada'),
+      pendidikanSebelumnya: String(r.PendidikanSebelumnya || ''),
+      alamatPesertaDidik: String(r.AlamatPesertaDidik || ''),
+      kelasId: kelasId,
+      namaKelas: rombelMap[kelasId] || '',
+      statusMurid: String(r.StatusMurid || 'Aktif'),
+      tahunAjaran: String(r.TahunAjaran || ''),
+      semester: String(r.Semester || 'Ganjil'),
+      namaAyah: String(r.NamaAyah || ''),
+      pekerjaanAyah: String(r.PekerjaanAyah || ''),
+      noHPAyah: String(r.NoHPAyah || ''),
+      namaIbu: String(r.NamaIbu || ''),
+      pekerjaanIbu: String(r.PekerjaanIbu || ''),
+      noHPIbu: String(r.NoHPIbu || ''),
+      alamatOrangTua: String(r.AlamatOrangTua || ''),
+      namaWali: String(r.NamaWali || ''),
+      pekerjaanWali: String(r.PekerjaanWali || ''),
+      noHPWali: String(r.NoHPWali || ''),
+      alamatWali: String(r.AlamatWali || ''),
+      fotoUrl: fotoUrl,
+      fotoFileId: fotoFileId,
+      catatan: String(r.Catatan || '')
+    };
+  });
+}
+
+function getRiwayatMuridMapped_(ss) {
+  const rows = readSheetObjects_(ss, SHEET_NAMES.RIWAYAT_MURID);
+  return rows.map(r => ({
+    id: String(r.ID || ''),
+    muridId: String(r.MuridID || ''),
+    jenisPeristiwa: String(r.JenisPeristiwa || ''),
+    kelasId: String(r.KelasID || ''),
+    namaKelas: String(r.NamaKelas || ''),
+    tahunAjaran: String(r.TahunAjaran || ''),
+    semester: String(r.Semester || ''),
+    tanggalMulai: formatDateYMD_(r.TanggalMulai),
+    status: String(r.Status || ''),
+    catatan: String(r.Catatan || '')
+  }));
+}
+
 function getMuridData() {
-  // Sudah ada di Code.gs (Milestone 2.1)
-  // Akan dipindah ke sini di Milestone 3
-  return { muridList: [], rombelList: [] };
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const rombelList = getRombelList();
+  return {
+    muridList: getMuridListMapped_(ss, false, rombelList),
+    riwayatList: getRiwayatMuridMapped_(ss),
+    rombelList: rombelList
+  };
+}
+
+function saveMurid(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = [
+      'ID', 'NamaPesertaDidik', 'NIPD', 'NISN', 'JenisKelamin', 'Agama',
+      'TempatLahir', 'TanggalLahir', 'JenisKebutuhanKhusus', 'PendidikanSebelumnya',
+      'AlamatPesertaDidik', 'KelasID', 'StatusMurid', 'TahunAjaran', 'Semester',
+      'NamaAyah', 'PekerjaanAyah', 'NoHPAyah', 'NamaIbu', 'PekerjaanIbu', 'NoHPIbu',
+      'AlamatOrangTua', 'NamaWali', 'PekerjaanWali', 'NoHPWali', 'AlamatWali',
+      'FotoUrl', 'FotoFileId', 'Catatan', 'UpdatedAt'
+    ];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.MURID, headers);
+    const currentList = getMuridListMapped_(ss, true);
+    const id = String(payload.id || '').trim() || ('MRD-' + Date.now());
+    const existing = currentList.find(x => x.id === id);
+    const namaMurid = String(payload.namaPesertaDidik || '').trim();
+    const nipd = String(payload.nipd || '').trim();
+    const nisn = String(payload.nisn || '').trim();
+    
+    if (!namaMurid) throw new Error('Nama peserta didik wajib diisi.');
+    
+    const lain = currentList.filter(x => x.id !== id);
+    if (nipd && lain.some(x => _eqNorm_(x.nipd, nipd))) {
+      throw new Error('NIPD ' + nipd + ' sudah dipakai murid lain.');
+    }
+    if (nisn && lain.some(x => _eqNorm_(x.nisn, nisn))) {
+      throw new Error('NISN ' + nisn + ' sudah dipakai murid lain.');
+    }
+    
+    let fotoUrl = existing ? existing.fotoUrl : '';
+    let fotoFileId = existing ? existing.fotoFileId : '';
+    
+    if (payload.hapusFoto) {
+      deleteDriveFileSafe_(fotoFileId);
+      fotoUrl = '';
+      fotoFileId = '';
+    } else if (payload.fotoData && payload.fotoData.dataBase64) {
+      const up = saveBase64Media_(
+        ss,
+        'murid_' + id,
+        payload.fotoData.fileName,
+        payload.fotoData.mimeType,
+        payload.fotoData.dataBase64,
+        fotoFileId
+      );
+      fotoUrl = up.url;
+      fotoFileId = up.fileId;
+    }
+    
+    const rowObj = {
+      ID: id,
+      NamaPesertaDidik: namaMurid,
+      NIPD: nipd,
+      NISN: nisn,
+      JenisKelamin: String(payload.jenisKelamin || '').trim(),
+      Agama: String(payload.agama || '').trim(),
+      TempatLahir: String(payload.tempatLahir || '').trim(),
+      TanggalLahir: formatDateYMD_(payload.tanggalLahir),
+      JenisKebutuhanKhusus: String(payload.jenisKebutuhanKhusus || 'Tidak Ada').trim(),
+      PendidikanSebelumnya: String(payload.pendidikanSebelumnya || '').trim(),
+      AlamatPesertaDidik: String(payload.alamatPesertaDidik || '').trim(),
+      KelasID: String(payload.kelasId || '').trim(),
+      StatusMurid: String(payload.statusMurid || 'Aktif').trim(),
+      TahunAjaran: String(payload.tahunAjaran || '').trim(),
+      Semester: String(payload.semester || 'Ganjil').trim(),
+      NamaAyah: String(payload.namaAyah || '').trim(),
+      PekerjaanAyah: String(payload.pekerjaanAyah || '').trim(),
+      NoHPAyah: String(payload.noHPAyah || '').trim(),
+      NamaIbu: String(payload.namaIbu || '').trim(),
+      PekerjaanIbu: String(payload.pekerjaanIbu || '').trim(),
+      NoHPIbu: String(payload.noHPIbu || '').trim(),
+      AlamatOrangTua: String(payload.alamatOrangTua || '').trim(),
+      NamaWali: String(payload.namaWali || '').trim(),
+      PekerjaanWali: String(payload.pekerjaanWali || '').trim(),
+      NoHPWali: String(payload.noHPWali || '').trim(),
+      AlamatWali: String(payload.alamatWali || '').trim(),
+      FotoUrl: '',
+      FotoFileId: fotoFileId,
+      Catatan: String(payload.catatan || '').trim(),
+      UpdatedAt: new Date().toISOString()
+    };
+    
+    const existingIdx = currentList.findIndex(x => x.id === id);
+    if (existingIdx >= 0) {
+      sh.getRange(_findRowById_(sh, id), 1, 1, headers.length).setValues([headers.map(h => rowObj[h])]);
+    } else {
+      sh.appendRow(headers.map(h => rowObj[h]));
+      const rombels = getRombelList();
+      const rm = rombels.find(r => r.id === rowObj.KelasID);
+      const shRiw = _getOrCreateSheet_(ss, SHEET_NAMES.RIWAYAT_MURID, [
+        'ID', 'MuridID', 'JenisPeristiwa', 'KelasID', 'NamaKelas',
+        'TahunAjaran', 'Semester', 'TanggalMulai', 'Status', 'Catatan', 'CreatedAt'
+      ]);
+      shRiw.appendRow([
+        'RWY-' + Date.now(), id, 'Masuk / Terdaftar', rowObj.KelasID,
+        rm ? rm.namaKelas : '', rowObj.TahunAjaran, rowObj.Semester,
+        formatDateYMD_(new Date()), rowObj.StatusMurid, 'Pendaftaran awal murid', new Date().toISOString()
+      ]);
+    }
+    
+    return {
+      muridList: getMuridListMapped_(ss),
+      riwayatList: getRiwayatMuridMapped_(ss)
+    };
+  });
+}
+
+function mutasiMurid(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = [
+      'ID', 'NamaPesertaDidik', 'NIPD', 'NISN', 'JenisKelamin', 'Agama',
+      'TempatLahir', 'TanggalLahir', 'JenisKebutuhanKhusus', 'PendidikanSebelumnya',
+      'AlamatPesertaDidik', 'KelasID', 'StatusMurid', 'TahunAjaran', 'Semester',
+      'NamaAyah', 'PekerjaanAyah', 'NoHPAyah', 'NamaIbu', 'PekerjaanIbu', 'NoHPIbu',
+      'AlamatOrangTua', 'NamaWali', 'PekerjaanWali', 'NoHPWali', 'AlamatWali',
+      'FotoUrl', 'FotoFileId', 'Catatan', 'UpdatedAt'
+    ];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.MURID, headers);
+    const currentList = getMuridListMapped_(ss, true);
+    const idx = currentList.findIndex(x => x.id === payload.muridId);
+    if (idx < 0) throw new Error('Data murid tidak ditemukan.');
+    
+    const m = currentList[idx];
+    const statusBaru = String(payload.statusMurid || m.statusMurid || 'Aktif').trim();
+    const targetKelasId = statusBaru === 'Aktif' ? String(payload.targetKelasId || m.kelasId || '').trim() : '';
+    const rombels = getRombelList();
+    const rm = rombels.find(r => r.id === targetKelasId);
+    
+    const rowObj = {
+      ID: m.id,
+      NamaPesertaDidik: m.namaPesertaDidik,
+      NIPD: m.nipd,
+      NISN: m.nisn,
+      JenisKelamin: m.jenisKelamin,
+      Agama: m.agama,
+      TempatLahir: m.tempatLahir,
+      TanggalLahir: m.tanggalLahir,
+      JenisKebutuhanKhusus: m.jenisKebutuhanKhusus,
+      PendidikanSebelumnya: m.pendidikanSebelumnya,
+      AlamatPesertaDidik: m.alamatPesertaDidik,
+      KelasID: targetKelasId,
+      StatusMurid: statusBaru,
+      TahunAjaran: String(payload.tahunAjaran || m.tahunAjaran || '').trim(),
+      Semester: String(payload.semester || m.semester || 'Ganjil').trim(),
+      NamaAyah: m.namaAyah,
+      PekerjaanAyah: m.pekerjaanAyah,
+      NoHPAyah: m.noHPAyah,
+      NamaIbu: m.namaIbu,
+      PekerjaanIbu: m.pekerjaanIbu,
+      NoHPIbu: m.noHPIbu,
+      AlamatOrangTua: m.alamatOrangTua,
+      NamaWali: m.namaWali,
+      PekerjaanWali: m.pekerjaanWali,
+      NoHPWali: m.noHPWali,
+      AlamatWali: m.alamatWali,
+      FotoUrl: '',
+      FotoFileId: m.fotoFileId,
+      Catatan: m.catatan,
+      UpdatedAt: new Date().toISOString()
+    };
+    
+    sh.getRange(_findRowById_(sh, m.id), 1, 1, headers.length).setValues([headers.map(h => rowObj[h])]);
+    
+    const shRiw = _getOrCreateSheet_(ss, SHEET_NAMES.RIWAYAT_MURID, [
+      'ID', 'MuridID', 'JenisPeristiwa', 'KelasID', 'NamaKelas',
+      'TahunAjaran', 'Semester', 'TanggalMulai', 'Status', 'Catatan', 'CreatedAt'
+    ]);
+    shRiw.appendRow([
+      'RWY-' + Date.now(),
+      m.id,
+      String(payload.jenisAksi || 'Mutasi').trim(),
+      targetKelasId,
+      rm ? rm.namaKelas : '',
+      rowObj.TahunAjaran,
+      rowObj.Semester,
+      formatDateYMD_(payload.tanggal || new Date()),
+      statusBaru,
+      String(payload.catatan || '').trim(),
+      new Date().toISOString()
+    ]);
+    
+    return {
+      muridList: getMuridListMapped_(ss),
+      riwayatList: getRiwayatMuridMapped_(ss)
+    };
+  });
+}
+
+function deleteMurid(id) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = [
+      'ID', 'NamaPesertaDidik', 'NIPD', 'NISN', 'JenisKelamin', 'Agama',
+      'TempatLahir', 'TanggalLahir', 'JenisKebutuhanKhusus', 'PendidikanSebelumnya',
+      'AlamatPesertaDidik', 'KelasID', 'StatusMurid', 'TahunAjaran', 'Semester',
+      'NamaAyah', 'PekerjaanAyah', 'NoHPAyah', 'NamaIbu', 'PekerjaanIbu', 'NoHPIbu',
+      'AlamatOrangTua', 'NamaWali', 'PekerjaanWali', 'NoHPWali', 'AlamatWali',
+      'FotoUrl', 'FotoFileId', 'Catatan', 'UpdatedAt'
+    ];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.MURID, headers);
+    const target = getMuridListMapped_(ss, true).find(x => x.id === id);
+    if (target && target.fotoFileId) {
+      deleteDriveFileSafe_(target.fotoFileId);
+    }
+    const row = _findRowById_(sh, id);
+    if (row > 1) sh.deleteRow(row);
+    return {
+      muridList: getMuridListMapped_(ss),
+      riwayatList: getRiwayatMuridMapped_(ss)
+    };
+  });
+}
+
+// === HELPER FUNCTIONS (Ported from ANGULA) ===
+function ensureSheetsInitialized_() {
+  const ss = _getSpreadsheet_();
+  const schemaKey = 'artha_schema_v1_' + ss.getId();
+  
+  try {
+    const ada = {};
+    ss.getSheets().forEach(s => { ada[s.getName()] = true; });
+    const required = [
+      SHEET_NAMES.SETTINGS, SHEET_NAMES.TAHUN_AJARAN, SHEET_NAMES.ROMBEL, SHEET_NAMES.MURID,
+      SHEET_NAMES.RIWAYAT_MURID, SHEET_NAMES.KURIKULER, SHEET_NAMES.MASTER_MAPEL,
+      SHEET_NAMES.PENGORGANISASIAN, SHEET_NAMES.PENJADWALAN, SHEET_NAMES.PRESENSI,
+      SHEET_NAMES.KAIH, SHEET_NAMES.JURNAL, SHEET_NAMES.TP_INTRA, SHEET_NAMES.DPL_KOKU,
+      SHEET_NAMES.KOMP_EKSKUL, SHEET_NAMES.RAPOR_MURID
+    ];
+    if (required.every(n => ada[n]) && CacheService.getUserCache().get(schemaKey)) return;
+  } catch (e) {}
+  
+  const shSet = _getOrCreateSheet_(ss, SHEET_NAMES.SETTINGS, ['Key', 'Value']);
+  if (shSet.getLastRow() <= 1) {
+    const defaults = [
+      ['NamaSekolah', ''],
+      ['NPSN', ''],
+      ['NSS', ''],
+      ['Jenjang', ''],
+      ['JenisSekolah', 'Sekolah Reguler'],
+      ['AlamatSekolah', ''],
+      ['Desa', ''],
+      ['Kecamatan', ''],
+      ['Kabupaten', ''],
+      ['Provinsi', ''],
+      ['KodePos', ''],
+      ['EmailSekolah', ''],
+      ['NamaKepsek', ''],
+      ['NIPKepsek', ''],
+      ['NamaGuru', ''],
+      ['NIP', ''],
+      ['NUPTK', ''],
+      ['JenisKelaminGuru', ''],
+      ['Penugasan', 'Guru Kelas'],
+      ['NoHPGuru', ''],
+      ['Sosmed', ''],
+      ['TahunAjaranAktif', '2026/2027'],
+      ['SemesterAktif', 'Ganjil'],
+      ['KelasAktif', ''],
+      ['LogoUrl', ''],
+      ['LogoFileId', ''],
+      ['FotoGuruUrl', ''],
+      ['FotoGuruFileId', ''],
+      ['TtdGuruUrl', ''],
+      ['TtdGuruFileId', ''],
+      ['LogoDinasUrl', ''],
+      ['LogoDinasFileId', ''],
+      ['LogoTutWuriUrl', ''],
+      ['LogoTutWuriFileId', '']
+    ];
+    shSet.getRange(2, 1, defaults.length, 2).setValues(defaults);
+  }
+  
+  _getOrCreateSheet_(ss, SHEET_NAMES.TAHUN_AJARAN, [
+    'ID', 'Tahun', 'Semester', 'TglMulai', 'TglSelesai', 'Status', 'Catatan', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.ROMBEL, [
+    'ID', 'NamaKelas', 'Fase', 'Tingkat', 'Jenjang', 'JenisSekolah',
+    'TahunAjaran', 'Semester', 'WaliKelas', 'Catatan', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.MURID, [
+    'ID', 'NamaPesertaDidik', 'NIPD', 'NISN', 'JenisKelamin', 'Agama',
+    'TempatLahir', 'TanggalLahir', 'JenisKebutuhanKhusus', 'PendidikanSebelumnya',
+    'AlamatPesertaDidik', 'KelasID', 'StatusMurid', 'TahunAjaran', 'Semester',
+    'NamaAyah', 'PekerjaanAyah', 'NoHPAyah', 'NamaIbu', 'PekerjaanIbu', 'NoHPIbu',
+    'AlamatOrangTua', 'NamaWali', 'PekerjaanWali', 'NoHPWali', 'AlamatWali',
+    'FotoUrl', 'FotoFileId', 'Catatan', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.RIWAYAT_MURID, [
+    'ID', 'MuridID', 'JenisPeristiwa', 'KelasID', 'NamaKelas',
+    'TahunAjaran', 'Semester', 'TanggalMulai', 'Status', 'Catatan', 'CreatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.KURIKULER, [
+    'ID', 'Jenis', 'Fase', 'Tingkat', 'NamaKurikuler', 'Kode',
+    'GuruMapel', 'AlokasiIntra', 'AlokasiKoku', 'TotalJP', 'KKTP',
+    'RombelTerkait', 'Catatan', 'UpdatedAt'
+  ]);
+  const shMapel = _getOrCreateSheet_(ss, SHEET_NAMES.MASTER_MAPEL, [
+    'ID', 'NamaMapel', 'Kategori', 'Sumber'
+  ]);
+  if (shMapel.getLastRow() <= 1) {
+    const defaultMapel = [
+      ['MP-01', 'Pendidikan Agama dan Budi Pekerti', 'Standar', 'Sistem'],
+      ['MP-02', 'Pendidikan Pancasila', 'Standar', 'Sistem'],
+      ['MP-03', 'Bahasa Indonesia', 'Standar', 'Sistem'],
+      ['MP-04', 'Matematika', 'Standar', 'Sistem'],
+      ['MP-05', 'Ilmu Pengetahuan Alam dan Sosial (IPAS)', 'Standar', 'Sistem'],
+      ['MP-06', 'Ilmu Pengetahuan Alam (IPA)', 'Standar', 'Sistem'],
+      ['MP-07', 'Ilmu Pengetahuan Sosial (IPS)', 'Standar', 'Sistem'],
+      ['MP-08', 'Bahasa Inggris', 'Standar', 'Sistem'],
+      ['MP-09', 'Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)', 'Standar', 'Sistem'],
+      ['MP-10', 'Seni dan Budaya', 'Standar', 'Sistem'],
+      ['MP-11', 'Informatika / Koding & Kecerdasan Artifisial', 'Standar', 'Sistem'],
+      ['MP-12', 'Program Kebutuhan Khusus', 'Standar', 'Sistem'],
+      ['MP-13', 'Keterampilan Pilihan', 'Standar', 'Sistem'],
+      ['MP-14', 'Muatan Lokal', 'Muatan Lokal', 'Sistem']
+    ];
+    shMapel.getRange(2, 1, defaultMapel.length, 4).setValues(defaultMapel);
+  }
+  _getOrCreateSheet_(ss, SHEET_NAMES.PENGORGANISASIAN, [
+    'ID', 'KelasID', 'TahunAjaran', 'MingguSem1', 'MingguSem2',
+    'IntraSem1', 'IntraSem2', 'MatrixJson', 'EkskulJson', 'Catatan', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.PENJADWALAN, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'PolaJadwal',
+    'ConfigJson', 'GridJson', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.PRESENSI, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'SesiID',
+    'Tanggal', 'Label', 'MuridID', 'Status', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.KAIH, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'Tanggal', 'MuridID',
+    'K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'Catatan', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.JURNAL, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'Tanggal',
+    'EntriesJson', 'CatatanUmum', 'TindakLanjut', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.TP_INTRA, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID',
+    'KodeTP', 'DeskripsiTP', 'Urutan', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.DPL_KOKU, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'DplJson', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.KOMP_EKSKUL, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'NamaEkskul',
+    'KompetensiJson', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.RAPOR_MURID, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'MuridID',
+    'CatatanWali', 'Keputusan', 'KelasTujuan', 'KeputusanCatatan',
+    'TglSerah', 'Penerima', 'Hubungan', 'KetSerah', 'UpdatedAt', 'DeskripsiKoku'
+  ]);
+  
+  try {
+    CacheService.getUserCache().put(schemaKey, '1', 21600);
+  } catch (e) {}
+}
+
+function readSheetObjects_(ss, sheetName, headers) {
+  const sh = _getOrCreateSheet_(ss, sheetName, headers);
+  const lastRow = sh.getLastRow();
+  if (lastRow <= 1) return [];
+  const lastCol = sh.getLastColumn();
+  const hdrs = sh.getRange(1, 1, 1, lastCol).getValues()[0];
+  const data = sh.getRange(2, 1, lastRow - 1, lastCol).getValues();
+  return data
+    .filter(row => row.some(cell => String(cell || '').trim() !== ''))
+    .map(row => {
+      const obj = {};
+      hdrs.forEach((h, idx) => {
+        if (!h) return;
+        let v = row[idx];
+        if (Object.prototype.toString.call(v) === '[object Date]') {
+          v = isNaN(v.getTime()) ? '' : Utilities.formatDate(v, 'Asia/Jakarta', 'yyyy-MM-dd');
+        }
+        obj[h] = v === undefined || v === null ? '' : v;
+      });
+      return obj;
+    });
+}
+
+function getSettingsMap_(ss) {
+  const sh = _getOrCreateSheet_(ss, SHEET_NAMES.SETTINGS, ['Key', 'Value']);
+  const map = {};
+  if (sh.getLastRow() > 1) {
+    const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues();
+    rows.forEach(r => {
+      const k = String(r[0] || '').trim();
+      if (k) map[k] = r[1] === undefined || r[1] === null ? '' : String(r[1]);
+    });
+  }
+  return map;
+}
+
+function saveSettingsMap_(ss, map) {
+  const sh = _getOrCreateSheet_(ss, SHEET_NAMES.SETTINGS, ['Key', 'Value']);
+  const keys = Object.keys(map);
+  const rows = keys.map(k => {
+    let v = map[k] === undefined || map[k] === null ? '' : String(map[k]);
+    if (v.length > 45000 || v.indexOf('data:') === 0) v = '';
+    return [k, v];
+  });
+  const oldLast = sh.getLastRow();
+  if (rows.length > 0) {
+    sh.getRange(2, 1, rows.length, 2).setValues(rows);
+  }
+  if (oldLast > rows.length + 1) {
+    sh.getRange(rows.length + 2, 1, oldLast - rows.length - 1, 2).clearContent();
+  }
+}
+
+function formatDateYMD_(val) {
+  if (!val) return '';
+  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
+    return Utilities.formatDate(val, 'Asia/Jakarta', 'yyyy-MM-dd');
+  }
+  const s = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const parsed = new Date(s);
+  if (!isNaN(parsed.getTime())) {
+    return Utilities.formatDate(parsed, 'Asia/Jakarta', 'yyyy-MM-dd');
+  }
+  return s;
+}
+
+function deleteDriveFileSafe_(fileId) {
+  if (!fileId) return;
+  try {
+    DriveApp.getFileById(fileId).setTrashed(true);
+  } catch (e) {}
+}
+
+function saveBase64Media_(ss, prefix, fileName, mimeType, dataBase64, oldFileId) {
+  const props = PropertiesService.getUserProperties();
+  const folderId = props.getProperty('ARTHA_FOLDER_ID');
+  if (!folderId) throw new Error('Folder ARTHA belum disetup.');
+  
+  const folder = DriveApp.getFolderById(folderId);
+  let fotoFolder;
+  const folders = folder.getFoldersByName('Foto Murid');
+  if (folders.hasNext()) {
+    fotoFolder = folders.next();
+  } else {
+    fotoFolder = folder.createFolder('Foto Murid');
+  }
+  
+  const bytes = Utilities.base64Decode(dataBase64);
+  const ext = (mimeType && mimeType.indexOf('png') !== -1) ? '.png'
+    : (mimeType && mimeType.indexOf('webp') !== -1) ? '.webp' : '.jpg';
+  const cleanName = prefix + '_' + Date.now() + ext;
+  const blob = Utilities.newBlob(bytes, mimeType || 'image/png', cleanName);
+  const file = fotoFolder.createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  
+  if (oldFileId) deleteDriveFileSafe_(oldFileId);
+  
+  const fileId = file.getId();
+  const dataUrl = 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w400';
+  return { fileId: fileId, url: dataUrl };
+}
+
+function driveFileToDataUrl_(fileId, fallbackMime) {
+  if (!fileId) return '';
+  try {
+    const file = DriveApp.getFileById(fileId);
+    const blob = file.getBlob();
+    const mime = blob.getContentType() || fallbackMime || 'image/png';
+    return 'data:' + mime + ';base64,' + Utilities.base64Encode(blob.getBytes());
+  } catch (e) {
+    return '';
+  }
 }

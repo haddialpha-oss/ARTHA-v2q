@@ -6,6 +6,7 @@
  * File ini berisi: doGet, setup, helper dasar
  * Fitur lain ada di file .gs terpisah (GAS otomatis gabung)
  */
+const STAMP_CODE = 'CODE v3.2 · 17-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
@@ -190,4 +191,22 @@ function _findRowById_(sh, id) {
     if (String(ids[i][0]) === String(id)) return i + 2;
   }
   return -1;
+}
+
+/**
+ * DIAGNOSTIK — laporkan versi tiap file backend yang TERPASANG di GAS.
+ * Panggil dari Console browser:
+ *   google.script.run.withSuccessHandler(console.log).getBuildInfo();
+ */
+function getBuildInfo() {
+  return {
+    app: APP_NAME,
+    dicekPada: Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss'),
+    code:          (typeof STAMP_CODE !== 'undefined')          ? STAMP_CODE          : '❌ TIDAK TERPUSH',
+    wisnuLib:      (typeof STAMP_WISNULIB !== 'undefined')      ? STAMP_WISNULIB      : '❌ TIDAK TERPUSH',
+    angulaCore:    (typeof STAMP_ANGULACORE !== 'undefined')    ? STAMP_ANGULACORE    : '❌ TIDAK TERPUSH',
+    dashboard:     (typeof STAMP_DASHBOARD !== 'undefined')     ? STAMP_DASHBOARD     : '❌ TIDAK TERPUSH',
+    arundaModules: (typeof STAMP_ARUNDAMODULES !== 'undefined') ? STAMP_ARUNDAMODULES : '❌ TIDAK TERPUSH',
+    backup:        (typeof STAMP_BACKUP !== 'undefined')        ? STAMP_BACKUP        : '❌ TIDAK TERPUSH'
+  };
 }

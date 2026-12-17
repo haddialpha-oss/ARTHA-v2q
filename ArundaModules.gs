@@ -16,6 +16,7 @@
  * 
  * Status: PLACEHOLDER - akan diimplementasi di Milestone 4-6
  */
+const STAMP_ARUNDAMODULES = 'ARUNDAMODULES v3.0-placeholder · 17-12-2026';
 
 // TODO: Port semua fungsi dari Code.js ARUNDA ke file ini
 // Setiap fungsi akan dipecah per modul (ATP, Prota, Asesmen, dll)

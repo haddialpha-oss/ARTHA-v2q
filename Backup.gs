@@ -8,6 +8,7 @@
  * 
  * Status: PLACEHOLDER - akan diimplementasi di Milestone 7
  */
+const STAMP_BACKUP = 'BACKUP v3.0-placeholder · 17-12-2026';
 
 // TODO: Port fungsi backup/restore dari ANGULA/ARUNDA
 

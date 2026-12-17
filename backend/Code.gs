@@ -3,9 +3,33 @@
  * Backend Google Apps Script
  * Memuliakan Guru, Mencerdaskan Generasi
  * 
- * File ini berisi: doGet, setup, helper dasar
- * Fitur lain ada di file .gs terpisah (GAS otomatis gabung)
+ * ════════════════════════════════════════════════════════════════
+ * LOG KEGIATAN
+ * ════════════════════════════════════════════════════════════════
+ * v3.4 (18/12/2026) M3.4: Tambah menu Kurikuler & Master Mapel
+ *        (port dari ANGULA: getKurikulerData, saveKurikuler, 
+ *        deleteKurikuler, addMasterMapel, deleteMasterMapel)
+ * v3.2-fix (17/12/2026) Fix bug getDashboardData is not a function
+ *        (fungsi hilang saat refactor M2.3, dipulihkan di Dashboard.gs)
+ * v3.2 (17/12/2026) M3.2: Profil Sekolah & Guru (port ANGULA)
+ *        - 5 upload media (logo, logoDinas, logoTutWuri, fotoGuru, ttdGuru)
+ *        - Form 2 tab (Profil Sekolah + Profil Guru)
+ *        - Widget kelengkapan profil di sidebar
+ * v3.1 (17/12/2026) M3.1: Porting fitur inti ANGULA
+ *        - Tahun Ajaran CRUD
+ *        - Rombel CRUD
+ *        - Murid CRUD + Foto + Mutasi
+ *        - Helper: ensureSheetsInitialized_, readSheetObjects_, dll
+ * v3.0 (17/12/2026) M2.3: Refactor - pecah backend jadi 6 file
+ *        - Code.gs, WisnuLib.gs, AngulaCore.gs, ArundaModules.gs, 
+ *          Backup.gs, Dashboard.gs
+ * v2.2 (16/12/2026) M2.2: Edit murid + upload foto
+ * v2.1 (16/12/2026) M2.1: Navigasi + Dashboard + CRUD murid sederhana
+ * v2.0 (16/12/2026) M1: Fondasi multi-tenant (folder + database per guru)
+ * v1.0 (16/12/2026) M0: Setup VSC + Git + GitHub + Clasp
+ * ════════════════════════════════════════════════════════════════
  */
+const STAMP_CODE = 'CODE v3.4 · 18-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
@@ -190,4 +214,22 @@ function _findRowById_(sh, id) {
     if (String(ids[i][0]) === String(id)) return i + 2;
   }
   return -1;
+}
+
+/**
+ * DIAGNOSTIK — laporkan versi tiap file backend yang TERPASANG di GAS.
+ * Panggil dari Console browser:
+ *   google.script.run.withSuccessHandler(console.log).getBuildInfo();
+ */
+function getBuildInfo() {
+  return {
+    app: APP_NAME,
+    dicekPada: Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss'),
+    code:          (typeof STAMP_CODE !== 'undefined')          ? STAMP_CODE          : '❌ TIDAK TERPUSH',
+    wisnuLib:      (typeof STAMP_WISNULIB !== 'undefined')      ? STAMP_WISNULIB      : '❌ TIDAK TERPUSH',
+    angulaCore:    (typeof STAMP_ANGULACORE !== 'undefined')    ? STAMP_ANGULACORE    : '❌ TIDAK TERPUSH',
+    dashboard:     (typeof STAMP_DASHBOARD !== 'undefined')     ? STAMP_DASHBOARD     : '❌ TIDAK TERPUSH',
+    arundaModules: (typeof STAMP_ARUNDAMODULES !== 'undefined') ? STAMP_ARUNDAMODULES : '❌ TIDAK TERPUSH',
+    backup:        (typeof STAMP_BACKUP !== 'undefined')        ? STAMP_BACKUP        : '❌ TIDAK TERPUSH'
+  };
 }

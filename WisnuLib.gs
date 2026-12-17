@@ -4,6 +4,7 @@
  * 
  * Fungsi: memastikan folder 💝_WISNU.../ARTHA ada di Drive user
  */
+const STAMP_WISNULIB = 'WISNULIB v3.0 · 17-12-2026';
 
 const WISNU_PARENT_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
 const WISNU_PARENT_PROP = 'WISNU_PARENT_FOLDER_ID';

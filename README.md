@@ -4,6 +4,9 @@
 Web app administrasi guru (Google Apps Script + Google Sheets, multi-tenant
 per guru). Gabungan fitur ANGULA (basis) + ARUNDA (perangkat ajar & asesmen SLB).
 
+## URL Aplikasi (FINAL — jangan berubah lagi)
+https://script.google.com/macros/s/AKfycbwJbWTXKq0BWAjupwE5vINUSWXXzqqGnMmP5wnFR8KVwRMrKCQTbfmxv0RnB1Mq7pS6/exec
+
 ## Struktur Repo
 - `backend/` — kode Apps Script (6 file .gs, sumber kebenaran)
 - `frontend/` — Index.html (sumber kebenaran)

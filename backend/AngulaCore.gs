@@ -1,9 +1,34 @@
 /**
  * ANGULA CORE — Fitur basis dari ANGULA (Ported to ARTHA)
- * 
- * Berisi: Tahun Ajaran, Rombel, Murid (CRUD + Foto + Mutasi)
- * Design: Lavender theme, SVG icons, no emojis
+ * Berisi: Tahun Ajaran, Rombel, Murid (CRUD + Foto + Mutasi), Profil Sekolah & Guru
+ * Design: Lavender theme (Design.md), SVG icons, no emojis
+ *
+ * ════════════════════════════════════════════════════════════════
+ * LOG KEGIATAN
+ * ════════════════════════════════════════════════════════════════
+ * v3.4 (18/12/2026) M3.4: Tambah Kurikuler & Master Mapel
+ *        - getKurikulerData(), saveKurikuler(), deleteKurikuler()
+ *        - addMasterMapel(), deleteMasterMapel()
+ *        - 14 mapel bawaan (seed otomatis di ensureSheetsInitialized_)
+ * v3.2.1 (17/12/2026) M3.2-fix: tambah `success: true` di
+ *        getMuridData / saveMurid / mutasiMurid / deleteMurid
+ *        (penyebab "Gagal memuat data" di halaman Murid)
+ * v3.2 (17/12/2026) M3.2: PROFIL SEKOLAH & GURU port persis ANGULA
+ *        - MEDIA_TARGETS_ (logo, logoDinas, logoTutWuri, fotoGuru, ttdGuru)
+ *        - getOrCreateDriveFolder_ ("Folder foto")
+ *        - hydrateSettingsMedia_, getProfilSettings, saveSettings, 
+ *          uploadFile, hapusFile
+ * v3.1.1 (17/12/2026) Tambah konstanta KAIH_HEADERS_ & JURNAL_HEADERS_
+ *        di awal file (fix "KAIH_HEADERS_ is not defined")
+ * v3.1 (17/12/2026) M3.1: port Tahun Ajaran (CRUD + set aktif),
+ *        Rombel (CRUD + validasi bentrok + guard murid), Murid
+ *        (CRUD + foto + mutasi + RiwayatMurid), helper inti
+ *        (ensureSheetsInitialized_ 19 sheet + seed 14 mapel,
+ *        readSheetObjects_, getSettingsMap_, saveSettingsMap_,
+ *        formatDateYMD_, driveFileToDataUrl_, withLock_, dst.)
+ * ════════════════════════════════════════════════════════════════
  */
+const STAMP_ANGULACORE = 'ANGULACORE v3.4 · 18-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -263,6 +288,7 @@ function getMuridData() {
   const ss = _getSpreadsheet_();
   const rombelList = getRombelList();
   return {
+    success: true,
     muridList: getMuridListMapped_(ss, false, rombelList),
     riwayatList: getRiwayatMuridMapped_(ss),
     rombelList: rombelList
@@ -371,6 +397,7 @@ function saveMurid(payload) {
     }
     
     return {
+      success: true,
       muridList: getMuridListMapped_(ss),
       riwayatList: getRiwayatMuridMapped_(ss)
     };
@@ -454,6 +481,7 @@ function mutasiMurid(payload) {
     ]);
     
     return {
+      success: true,
       muridList: getMuridListMapped_(ss),
       riwayatList: getRiwayatMuridMapped_(ss)
     };
@@ -480,6 +508,7 @@ function deleteMurid(id) {
     const row = _findRowById_(sh, id);
     if (row > 1) sh.deleteRow(row);
     return {
+      success: true,
       muridList: getMuridListMapped_(ss),
       riwayatList: getRiwayatMuridMapped_(ss)
     };
@@ -708,32 +737,120 @@ function deleteDriveFileSafe_(fileId) {
 }
 
 function saveBase64Media_(ss, prefix, fileName, mimeType, dataBase64, oldFileId) {
-  const props = PropertiesService.getUserProperties();
-  const folderId = props.getProperty('ARTHA_FOLDER_ID');
-  if (!folderId) throw new Error('Folder ARTHA belum disetup.');
-  
-  const folder = DriveApp.getFolderById(folderId);
-  let fotoFolder;
-  const folders = folder.getFoldersByName('Foto Murid');
-  if (folders.hasNext()) {
-    fotoFolder = folders.next();
-  } else {
-    fotoFolder = folder.createFolder('Foto Murid');
-  }
-  
-  const bytes = Utilities.base64Decode(dataBase64);
+  // Strip prefix data URL + whitespace: yang di-decode harus base64 murni
+  const raw = String(dataBase64 || '')
+    .replace(/^data:[^;]+;base64,/, '')
+    .replace(/\s+/g, '');
+  if (!raw) throw new Error('File kosong.');
+  const bytes = Utilities.base64Decode(raw);
+
   const ext = (mimeType && mimeType.indexOf('png') !== -1) ? '.png'
     : (mimeType && mimeType.indexOf('webp') !== -1) ? '.webp' : '.jpg';
   const cleanName = prefix + '_' + Date.now() + ext;
   const blob = Utilities.newBlob(bytes, mimeType || 'image/png', cleanName);
-  const file = fotoFolder.createFile(blob);
+  const file = getOrCreateDriveFolder_().createFile(blob);
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-  
+
   if (oldFileId) deleteDriveFileSafe_(oldFileId);
-  
+
   const fileId = file.getId();
-  const dataUrl = 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w400';
-  return { fileId: fileId, url: dataUrl };
+  return {
+    fileId: fileId,
+    url: 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w400'
+  };
+}
+
+/* ================= PROFIL SEKOLAH & GURU (port dari ANGULA) ================= */
+const MEDIA_TARGETS_ = {
+  logo:        { id: 'LogoFileId',        url: 'LogoUrl',        mime: 'image/png'  },
+  logoDinas:   { id: 'LogoDinasFileId',   url: 'LogoDinasUrl',   mime: 'image/png'  },
+  logoTutWuri: { id: 'LogoTutWuriFileId', url: 'LogoTutWuriUrl', mime: 'image/png'  },
+  fotoGuru:    { id: 'FotoGuruFileId',    url: 'FotoGuruUrl',    mime: 'image/jpeg' },
+  ttdGuru:     { id: 'TtdGuruFileId',     url: 'TtdGuruUrl',     mime: 'image/png'  }
+};
+const ARTHA_MEDIA_FOLDER_PROP_ = 'ARTHA_MEDIA_FOLDER_ID';
+const MEDIA_FOLDER_NAME_ = 'Folder foto';
+
+function getOrCreateDriveFolder_() {
+  const props = PropertiesService.getUserProperties();
+  const tersimpan = wisnuFolderAktif(props.getProperty(ARTHA_MEDIA_FOLDER_PROP_));
+  if (tersimpan) return tersimpan;
+  const folder = wisnuEnsureSubFolder(_getAppFolder_(), MEDIA_FOLDER_NAME_);
+  props.setProperty(ARTHA_MEDIA_FOLDER_PROP_, folder.getId());
+  return folder;
+}
+
+function hydrateSettingsMedia_(settings) {
+  Object.keys(MEDIA_TARGETS_).forEach(t => {
+    const m = MEDIA_TARGETS_[t];
+    if (settings[m.id]) {
+      const u = driveFileToDataUrl_(settings[m.id], m.mime);
+      if (u) settings[m.url] = u;
+    }
+  });
+  return settings;
+}
+
+function getProfilSettings() {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  return hydrateSettingsMedia_(getSettingsMap_(ss));
+}
+
+function saveSettings(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const current = getSettingsMap_(ss);
+    const allowedKeys = [
+      'NamaSekolah', 'NPSN', 'NSS', 'Jenjang', 'JenisSekolah',
+      'AlamatSekolah', 'Desa', 'Kecamatan', 'Kabupaten', 'Provinsi',
+      'KodePos', 'EmailSekolah', 'NamaKepsek', 'NIPKepsek',
+      'NamaGuru', 'NIP', 'NUPTK', 'JenisKelaminGuru', 'Penugasan',
+      'EmailGuru', 'NoHPGuru', 'Sosmed', 'TahunAjaranAktif', 'SemesterAktif',
+      'KelasAktif', 'TempatTTD', 'TanggalTTD'
+    ];
+    allowedKeys.forEach(k => {
+      if (payload && Object.prototype.hasOwnProperty.call(payload, k)) {
+        current[k] = String(payload[k] || '').trim();
+      }
+    });
+    saveSettingsMap_(ss, current);
+    return hydrateSettingsMedia_(current);
+  });
+}
+
+function uploadFile(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const current = getSettingsMap_(ss);
+    const m = MEDIA_TARGETS_[payload && payload.target];
+    if (!m) throw new Error('Target unggahan tidak valid.');
+    if (!payload.dataBase64) throw new Error('File kosong.');
+    const saved = saveBase64Media_(ss, payload.target, payload.fileName,
+      payload.mimeType, payload.dataBase64, current[m.id]);
+    current[m.id] = saved.fileId;
+    current[m.url] = '';
+    saveSettingsMap_(ss, current);
+    return { url: saved.url, fileId: saved.fileId };
+  });
+}
+
+function hapusFile(target) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const current = getSettingsMap_(ss);
+    const m = MEDIA_TARGETS_[target];
+    if (m) {
+      deleteDriveFileSafe_(current[m.id]);
+      current[m.id] = '';
+      current[m.url] = '';
+    }
+    saveSettingsMap_(ss, current);
+    return hydrateSettingsMedia_(current);
+  });
 }
 
 function driveFileToDataUrl_(fileId, fallbackMime) {

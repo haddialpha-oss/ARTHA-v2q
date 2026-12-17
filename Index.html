@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ARTHA v.2</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --brand-frame: #8c74c8;
+      --brand-dark: #6b52a8;
+      --canvas-bg: #f8f6fc;
+      --text-heading: #231b38;
+      --text-muted: #7f7a90;
+      --border-light: #e9e4f3;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      background: linear-gradient(160deg, var(--brand-frame), var(--brand-dark));
+      color: var(--text-heading);
+      height: 100vh;
+      overflow: hidden;
+      padding: 14px 14px 14px 0;
+      display: flex;
+    }
+    .sidebar {
+      width: 270px;
+      color: #fff;
+      padding: 20px 14px;
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 30px;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      background: #fff;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--brand-dark);
+      font-weight: 800;
+      font-size: 18px;
+    }
+    .brand-text h1 {
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .brand-text p {
+      font-size: 11px;
+      opacity: 0.78;
+    }
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      width: 100%;
+      padding: 9px 13px;
+      border: 0;
+      border-radius: 12px;
+      background: transparent;
+      color: rgba(255,255,255,0.88);
+      font: 500 13px inherit;
+      cursor: pointer;
+      margin-bottom: 2px;
+      text-align: left;
+    }
+    .menu-item:hover {
+      background: rgba(255,255,255,0.12);
+    }
+    .menu-item.active {
+      background: #fff;
+      color: var(--brand-dark);
+      font-weight: 700;
+    }
+    .main-shell {
+      flex: 1;
+      background: var(--canvas-bg);
+      border-radius: 26px;
+      padding: 26px 32px 40px;
+      overflow-y: auto;
+    }
+    h1 {
+      font-size: 24px;
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+    .sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid var(--border-light);
+      border-radius: 18px;
+      padding: 22px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 16px;
+      border: 0;
+      border-radius: 10px;
+      font: 600 12.5px inherit;
+      cursor: pointer;
+      background: var(--brand-frame);
+      color: #fff;
+      margin-top: 16px;
+    }
+    .btn:hover {
+      background: var(--brand-dark);
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">A</div>
+      <div class="brand-text">
+        <h1>ARTHA v.2</h1>
+        <p>All-Round Teacher's Assistant</p>
+      </div>
+    </div>
+    <button class="menu-item active">🏠 Dashboard</button>
+    <button class="menu-item">📊 Data Murid</button>
+    <button class="menu-item">📝 Perencanaan</button>
+  </aside>
+  <main class="main-shell">
+    <h1>Selamat Datang di ARTHA v.2</h1>
+    <p class="sub">Memuliakan Guru, Mencerdaskan Generasi</p>
+    <div class="card">
+      <h2 style="font-size: 16px; margin-bottom: 12px;">Ruang Kerja</h2>
+      <p style="font-size: 13px; color: var(--text-muted);">
+        Memeriksa status setup...
+      </p>
+      <button class="btn" id="btnSetup" onclick="jalankanSetup()">
+        🚀 Aktifkan Ruang Kerja
+      </button>
+    </div>
+  </main>
+  <script>
+    function jalankanSetup() {
+      const btn = document.getElementById('btnSetup');
+      btn.disabled = true;
+      btn.innerText = '⏳ Memproses...';
+      
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.innerText = '✅ Berhasil!';
+          alert(res.message);
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          btn.innerText = '🚀 Aktifkan Ruang Kerja';
+          alert('Error: ' + err.message);
+        })
+        .setupWorkspace();
+    }
+  </script>
+</body>
+</html>

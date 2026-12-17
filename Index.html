@@ -6,36 +6,51 @@
   <title>ARTHA v.2</title>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
+    /* === DESIGN TOKENS (Lavender Theme) === */
     :root {
       --brand-frame: #8c74c8;
       --brand-dark: #6b52a8;
+      --brand-light: #a892dc;
+      --brand-soft: #f0ebfa;
       --canvas-bg: #f8f6fc;
+      --card-white: #ffffff;
+      --text-main: #1e293b;
       --text-heading: #231b38;
       --text-muted: #7f7a90;
       --border-light: #e9e4f3;
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    
     body {
       font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-      background: linear-gradient(160deg, var(--brand-frame), var(--brand-dark));
-      color: var(--text-heading);
+      background: linear-gradient(160deg, var(--brand-frame) 0%, var(--brand-dark) 100%);
+      color: var(--text-main);
       height: 100vh;
       overflow: hidden;
       padding: 14px 14px 14px 0;
       display: flex;
+      -webkit-font-smoothing: antialiased;
     }
+
+    /* === SIDEBAR === */
     .sidebar {
       width: 270px;
       color: #fff;
       padding: 20px 14px;
       flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
     }
+
     .brand {
       display: flex;
       align-items: center;
       gap: 12px;
-      margin-bottom: 30px;
+      padding: 0 8px;
     }
+
     .brand-icon {
       width: 40px;
       height: 40px;
@@ -48,14 +63,35 @@
       font-weight: 800;
       font-size: 18px;
     }
+
     .brand-text h1 {
       font-size: 16px;
       font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #fff;
     }
+
     .brand-text p {
       font-size: 11px;
-      opacity: 0.78;
+      color: rgba(255, 255, 255, 0.7);
+      margin-top: 2px;
     }
+
+    .menu-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .menu-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: rgba(255, 255, 255, 0.5);
+      padding: 8px 12px 4px;
+    }
+
     .menu-item {
       display: flex;
       align-items: center;
@@ -65,62 +101,266 @@
       border: 0;
       border-radius: 12px;
       background: transparent;
-      color: rgba(255,255,255,0.88);
+      color: rgba(255, 255, 255, 0.88);
       font: 500 13px inherit;
       cursor: pointer;
-      margin-bottom: 2px;
+      transition: all 0.2s;
       text-align: left;
     }
+
     .menu-item:hover {
-      background: rgba(255,255,255,0.12);
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
     }
+
     .menu-item.active {
       background: #fff;
       color: var(--brand-dark);
       font-weight: 700;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
     }
+
+    /* === MAIN CONTENT === */
     .main-shell {
       flex: 1;
       background: var(--canvas-bg);
       border-radius: 26px;
       padding: 26px 32px 40px;
       overflow-y: auto;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.12);
+      display: flex;
+      flex-direction: column;
     }
-    h1 {
-      font-size: 24px;
-      font-weight: 800;
-      margin-bottom: 8px;
-    }
-    .sub {
-      font-size: 13px;
-      color: var(--text-muted);
+
+    .header {
       margin-bottom: 24px;
     }
+
+    .header h2 {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-heading);
+    }
+
+    .header p {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
     .card {
-      background: #fff;
+      background: var(--card-white);
       border: 1px solid var(--border-light);
       border-radius: 18px;
-      padding: 22px;
+      padding: 24px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
     }
+
     .btn {
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      padding: 9px 16px;
+      gap: 8px;
+      padding: 10px 20px;
       border: 0;
       border-radius: 10px;
-      font: 600 12.5px inherit;
+      font: 600 13px inherit;
       cursor: pointer;
+      transition: all 0.2s;
       background: var(--brand-frame);
       color: #fff;
       margin-top: 16px;
     }
+
     .btn:hover {
       background: var(--brand-dark);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 12px;
+    }
+    .status-ok { background: var(--brand-soft); color: var(--brand-dark); }
+    .status-wait { background: #fdf3e3; color: #8a4d12; }
+
+    /* === DASHBOARD KPI CARDS === */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 18px;
+      margin-top: 20px;
+    }
+
+    .kpi-card {
+      background: var(--card-white);
+      border: 1px solid var(--border-light);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--text-heading);
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-desc {
+      font-size: 11px;
+      color: var(--brand-dark);
+      margin-top: 4px;
+      font-weight: 600;
+    }
+
+    /* === PAGE SECTIONS === */
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* === TABLE === */
+    .table-wrap {
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      overflow-x: auto;
+      margin-top: 16px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th {
+      background: #f3f0f9;
+      padding: 11px 12px;
+      text-align: left;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    td {
+      padding: 11px 12px;
+      border-bottom: 1px solid #f2eff8;
+    }
+
+    tr:hover td {
+      background: #faf8fd;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    /* === MODAL === */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(2px);
+      z-index: 150;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: #fff;
+      border-radius: 20px;
+      max-width: 640px;
+      width: 90%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+    }
+
+    .modal-header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border-light);
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-heading);
+    }
+
+    .modal-body {
+      padding: 20px 24px;
+    }
+
+    .modal-footer {
+      padding: 14px 24px;
+      border-top: 1px solid var(--border-light);
+      background: var(--canvas-bg);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* === FORM === */
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 6px;
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      background: var(--canvas-bg);
+      font: 13.5px inherit;
+      transition: all 0.2s;
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--brand-frame);
+      box-shadow: 0 0 0 3px var(--brand-soft);
+      background: #fff;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
     }
   </style>
 </head>
 <body>
+
+  <!-- SIDEBAR -->
   <aside class="sidebar">
     <div class="brand">
       <div class="brand-icon">A</div>
@@ -129,41 +369,451 @@
         <p>All-Round Teacher's Assistant</p>
       </div>
     </div>
-    <button class="menu-item active">🏠 Dashboard</button>
-    <button class="menu-item">📊 Data Murid</button>
-    <button class="menu-item">📝 Perencanaan</button>
-  </aside>
-  <main class="main-shell">
-    <h1>Selamat Datang di ARTHA v.2</h1>
-    <p class="sub">Memuliakan Guru, Mencerdaskan Generasi</p>
-    <div class="card">
-      <h2 style="font-size: 16px; margin-bottom: 12px;">Ruang Kerja</h2>
-      <p style="font-size: 13px; color: var(--text-muted);">
-        Memeriksa status setup...
-      </p>
-      <button class="btn" id="btnSetup" onclick="jalankanSetup()">
-        🚀 Aktifkan Ruang Kerja
-      </button>
+
+    <div class="menu-group">
+      <div class="menu-label">Utama</div>
+      <button class="menu-item active" onclick="showPage('dashboard', this)">🏠 Dashboard</button>
+      <button class="menu-item" onclick="showPage('data-murid', this)">👦 Data Murid</button>
     </div>
+
+    <div class="menu-group">
+      <div class="menu-label">Perencanaan</div>
+      <button class="menu-item" onclick="showPage('atp', this)">📝 ATP</button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-shell">
+    
+    <!-- ============================================================
+     PAGE: DASHBOARD
+     ============================================================ -->
+    <div id="page-dashboard" class="page active">
+      <div class="header">
+        <h2>Dashboard</h2>
+        <p>Ringkasan data akademik Anda</p>
+      </div>
+
+      <div id="dashboard-status">
+        <div class="card" style="text-align: center; padding: 48px 20px;">
+          <p style="color: var(--brand-dark); font-weight: 600;">⏳ Memuat data...</p>
+        </div>
+      </div>
+
+      <div id="dashboard-content" style="display: none;">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Tahun Ajaran</div>
+            <div class="kpi-value" id="kpi-ta">0</div>
+            <div class="kpi-desc">Periode aktif</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Rombongan Belajar</div>
+            <div class="kpi-value" id="kpi-rombel">0</div>
+            <div class="kpi-desc">Kelas aktif</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Murid Aktif</div>
+            <div class="kpi-value" id="kpi-murid">0</div>
+            <div class="kpi-desc">Siswa terdaftar</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 24px;">
+          <h3 style="font-size: 15.5px; font-weight: 700; color: var(--text-heading); margin-bottom: 12px;">
+            🎓 Selamat Datang di ARTHA v.2
+          </h3>
+          <p style="font-size: 13px; color: var(--text-muted); line-height: 1.6;">
+            Memuliakan Guru, Mencerdaskan Generasi. Aplikasi ini membantu Anda mengelola administrasi 
+            pembelajaran dengan mudah dan terorganisir.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+     PAGE: DATA MURID
+     ============================================================ -->
+    <div id="page-data-murid" class="page">
+      <div class="header">
+        <h2>Data Murid</h2>
+        <p>Kelola data peserta didik</p>
+      </div>
+
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+          <h3 style="font-size: 15.5px; font-weight: 700; color: var(--text-heading);">
+            Daftar Murid
+          </h3>
+          <button class="btn" onclick="openModalMurid()">+ Tambah Murid</button>
+        </div>
+
+        <div id="murid-status">
+          <p style="color: var(--text-muted); text-align: center; padding: 36px;">
+            Memuat data...
+          </p>
+        </div>
+
+<div id="murid-table-wrap" style="display: none;">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>No</th>
+          <th>Foto</th>
+          <th>Nama Murid</th>
+          <th>Kelas</th>
+          <th>Jenis Kelamin</th>
+          <th>Status</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="murid-tbody">
+      </tbody>
+    </table>
+  </div>
+</div>
+      </div>
+    </div>
+
+    <!-- ============================================================
+     PAGE: ATP (PLACEHOLDER)
+     ============================================================ -->
+    <div id="page-atp" class="page">
+      <div class="header">
+        <h2>ATP</h2>
+        <p>Analisis Capaian Pembelajaran</p>
+      </div>
+      <div class="card" style="text-align: center; padding: 48px 20px;">
+        <p style="color: var(--text-muted);">Fitur ini akan tersedia di Milestone berikutnya.</p>
+      </div>
+    </div>
+
   </main>
+
+<!-- ============================================================
+     MODAL: TAMBAH/EDIT MURID
+     ============================================================ -->
+<div id="modal-murid" class="modal-backdrop">
+  <div class="modal-content">
+    <div class="modal-header" id="modal-murid-title">Tambah Murid Baru</div>
+    <div class="modal-body">
+      <form id="form-murid">
+        <div class="form-group" style="text-align: center; margin-bottom: 20px;">
+          <div id="foto-preview" style="display: none; margin-bottom: 10px;"></div>
+          <label class="form-label" style="display: block; margin-bottom: 8px;">Foto Murid (Opsional)</label>
+          <input type="file" id="foto-input" accept="image/*" style="font-size: 12px;">
+          <p style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Maks 5MB • JPG/PNG</p>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Nama Peserta Didik *</label>
+            <input type="text" class="form-input" name="namaPesertaDidik" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">NISN</label>
+            <input type="text" class="form-input" name="nisn">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Jenis Kelamin</label>
+            <select class="form-input" name="jenisKelamin">
+              <option value="">-- Pilih --</option>
+              <option value="Laki-laki">Laki-laki</option>
+              <option value="Perempuan">Perempuan</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Agama</label>
+            <select class="form-input" name="agama">
+              <option value="">-- Pilih --</option>
+              <option value="Islam">Islam</option>
+              <option value="Kristen">Kristen</option>
+              <option value="Katolik">Katolik</option>
+              <option value="Buddha">Buddha</option>
+              <option value="Hindu">Hindu</option>
+              <option value="Khonghucu">Khonghucu</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Tempat Lahir</label>
+            <input type="text" class="form-input" name="tempatLahir">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tanggal Lahir</label>
+            <input type="date" class="form-input" name="tanggalLahir">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Kelas / Rombel</label>
+          <select class="form-input" name="kelasId" id="select-kelas">
+            <option value="">-- Pilih Kelas --</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Alamat</label>
+          <textarea class="form-input" name="alamatPesertaDidik" rows="2"></textarea>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" style="background: #fff; color: var(--text-main); border: 1px solid var(--border-light);" onclick="closeModalMurid()">Batal</button>
+      <button class="btn" onclick="simpanMurid()">Simpan</button>
+    </div>
+  </div>
+</div>
+
   <script>
-    function jalankanSetup() {
-      const btn = document.getElementById('btnSetup');
-      btn.disabled = true;
-      btn.innerText = '⏳ Memproses...';
-      
+    // === NAVIGASI HALAMAN ===
+    function showPage(pageId, btn) {
+      // Sembunyikan semua page
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      // Tampilkan page yang dipilih
+      document.getElementById('page-' + pageId).classList.add('active');
+      // Update tombol aktif
+      document.querySelectorAll('.menu-item').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      // Load data saat page dibuka
+      if (pageId === 'dashboard') loadDashboard();
+      if (pageId === 'data-murid') loadMuridData();
+    }
+
+    // === DASHBOARD ===
+    function loadDashboard() {
+      const statusDiv = document.getElementById('dashboard-status');
+      const contentDiv = document.getElementById('dashboard-content');
+
       google.script.run
         .withSuccessHandler(function(res) {
-          btn.innerText = '✅ Berhasil!';
-          alert(res.message);
+          // Guru baru yang belum pernah setup → tampilkan tombol aktivasi
+          if (res && res.needSetup) {
+            contentDiv.style.display = 'none';
+            statusDiv.style.display = 'block';
+            statusDiv.innerHTML =
+              '<div class="card" style="text-align:center;padding:48px 20px;">' +
+                '<h3 style="font-size:16px;font-weight:700;color:var(--text-heading);margin-bottom:8px;">👋 Selamat Datang di ARTHA v.2</h3>' +
+                '<p style="font-size:13px;color:var(--text-muted);margin-bottom:4px;">' +
+                  'Ini pertama kalinya Anda membuka aplikasi ini dengan akun Google tersebut.</p>' +
+                '<p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">' +
+                  'Kami akan membuat ruang kerja pribadi (folder + database) di Google Drive Anda. ' +
+                  'Semua data 100% milik Anda — pengembang tidak punya akses.</p>' +
+                '<button class="btn" id="btnAktivasi" onclick="jalankanSetup()">🚀 Aktifkan Ruang Kerja Saya</button>' +
+              '</div>';
+            return;
+          }
+
+          if (res && res.success) {
+            document.getElementById('kpi-ta').textContent = res.counts.tahunAjaran;
+            document.getElementById('kpi-rombel').textContent = res.counts.rombel;
+            document.getElementById('kpi-murid').textContent = res.counts.murid;
+            statusDiv.style.display = 'none';
+            contentDiv.style.display = 'block';
+          }
         })
         .withFailureHandler(function(err) {
+          statusDiv.innerHTML =
+            '<div class="card" style="text-align:center;padding:48px 20px;">' +
+            '<p style="color:#e05252;">❌ ' + err.message + '</p></div>';
+        })
+        .getDashboardData();
+    }
+
+    // === AKTIVASI RUANG KERJA (dipanggil tombol needSetup) ===
+    function jalankanSetup() {
+      const btn = document.getElementById('btnAktivasi');
+      btn.disabled = true;
+      btn.innerText = '⏳ Sedang membuat folder & database...';
+
+      google.script.run
+        .withSuccessHandler(function() {
+          loadDashboard(); // setelah siap, muat ulang dashboard
+        })
+        .withFailureHandler(function(err) {
+          alert('❌ Gagal: ' + err.message);
           btn.disabled = false;
-          btn.innerText = '🚀 Aktifkan Ruang Kerja';
-          alert('Error: ' + err.message);
+          btn.innerText = '🚀 Aktifkan Ruang Kerja Saya';
         })
         .setupWorkspace();
     }
+
+// === DATA MURID ===
+function loadMuridData() {
+  const statusDiv = document.getElementById('murid-status');
+  const tableWrap = document.getElementById('murid-table-wrap');
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res.success) {
+        const tbody = document.getElementById('murid-tbody');
+        tbody.innerHTML = '';
+
+        if (res.muridList.length === 0) {
+          statusDiv.innerHTML = '<p style="color: var(--text-muted); text-align: center; padding: 36px;">Belum ada data murid. Klik "+ Tambah Murid" untuk memulai.</p>';
+          tableWrap.style.display = 'none';
+        } else {
+          res.muridList.forEach((m, idx) => {
+            const tr = document.createElement('tr');
+            const fotoHtml = m.fotoUrl ? 
+              `<img src="${m.fotoUrl}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;">` : 
+              '<div style="width: 40px; height: 40px; border-radius: 50%; background: var(--brand-soft); display: flex; align-items: center; justify-content: center; color: var(--brand-dark); font-weight: 700;">' + m.namaPesertaDidik.charAt(0) + '</div>';
+            
+            tr.innerHTML = `
+              <td>${idx + 1}</td>
+              <td>${fotoHtml}</td>
+              <td><strong>${m.namaPesertaDidik}</strong></td>
+              <td>${m.namaKelas || '-'}</td>
+              <td>${m.jenisKelamin || '-'}</td>
+              <td><span class="status-badge status-ok">${m.statusMurid}</span></td>
+              <td>
+                <button class="btn" style="background: var(--brand-soft); color: var(--brand-dark); padding: 6px 12px; font-size: 11.5px; margin-right: 6px;" onclick="editMurid('${m.id}')">✏️ Edit</button>
+                <button class="btn" style="background: var(--danger-bg); color: var(--danger); padding: 6px 12px; font-size: 11.5px;" onclick="hapusMurid('${m.id}')">🗑️ Hapus</button>
+              </td>
+            `;
+            tbody.appendChild(tr);
+          });
+          statusDiv.style.display = 'none';
+          tableWrap.style.display = 'block';
+        }
+
+        // Update dropdown kelas
+        const selectKelas = document.getElementById('select-kelas');
+        selectKelas.innerHTML = '<option value="">-- Pilih Kelas --</option>';
+        res.rombelList.forEach(r => {
+          selectKelas.innerHTML += `<option value="${r.id}">${r.namaKelas}</option>`;
+        });
+      }
+    })
+    .withFailureHandler(function(err) {
+      statusDiv.innerHTML = '<p style="color: var(--danger); text-align: center; padding: 36px;">❌ Error: ' + err.message + '</p>';
+    })
+    .getMuridData();
+}
+
+function openModalMurid() {
+  document.getElementById('modal-murid').classList.add('active');
+  document.getElementById('form-murid').reset();
+  document.getElementById('modal-murid-title').textContent = 'Tambah Murid Baru';
+  document.getElementById('foto-preview').style.display = 'none';
+  document.getElementById('foto-input').value = '';
+  window._editMuridId = null;
+}
+
+function editMurid(id) {
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res.success) {
+        const murid = res.muridList.find(m => m.id === id);
+        if (!murid) {
+          alert('❌ Murid tidak ditemukan.');
+          return;
+        }
+        
+        const form = document.getElementById('form-murid');
+        form.namaPesertaDidik.value = murid.namaPesertaDidik || '';
+        form.nisn.value = murid.nisn || '';
+        form.jenisKelamin.value = murid.jenisKelamin || '';
+        form.agama.value = murid.agama || '';
+        form.tempatLahir.value = murid.tempatLahir || '';
+        form.tanggalLahir.value = murid.tanggalLahir || '';
+        form.kelasId.value = murid.kelasId || '';
+        form.alamatPesertaDidik.value = murid.alamatPesertaDidik || '';
+        
+        const fotoPreview = document.getElementById('foto-preview');
+        if (murid.fotoUrl) {
+          fotoPreview.innerHTML = `<img src="${murid.fotoUrl}" style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover;">`;
+          fotoPreview.style.display = 'block';
+        } else {
+          fotoPreview.style.display = 'none';
+        }
+        
+        document.getElementById('modal-murid-title').textContent = 'Edit Data Murid';
+        document.getElementById('modal-murid').classList.add('active');
+        window._editMuridId = id;
+      }
+    })
+    .withFailureHandler(function(err) {
+      alert('❌ Error: ' + err.message);
+    })
+    .getMuridData();
+}
+
+function closeModalMurid() {
+  document.getElementById('modal-murid').classList.remove('active');
+  window._editMuridId = null;
+}
+
+function simpanMurid() {
+  const form = document.getElementById('form-murid');
+  const formData = new FormData(form);
+  const payload = {};
+  formData.forEach((value, key) => { payload[key] = value; });
+  
+  if (window._editMuridId) {
+    payload.id = window._editMuridId;
+  }
+  
+  const fotoInput = document.getElementById('foto-input');
+  if (fotoInput.files && fotoInput.files[0]) {
+    const file = fotoInput.files[0];
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      payload.fotoData = {
+        dataBase64: e.target.result,
+        fileName: file.name,
+        mimeType: file.type
+      };
+      kirimKeServer(payload);
+    };
+    reader.readAsDataURL(file);
+  } else {
+    kirimKeServer(payload);
+  }
+}
+
+function kirimKeServer(payload) {
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res.success) {
+        alert('✅ ' + res.message);
+        closeModalMurid();
+        loadMuridData();
+      }
+    })
+    .withFailureHandler(function(err) {
+      alert('❌ Error: ' + err.message);
+    })
+    .saveMurid(payload);
+}
+
+function hapusMurid(id) {
+      if (!confirm('Yakin ingin menghapus murid ini?')) return;
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res.success) {
+            alert('✅ ' + res.message);
+            loadMuridData();
+          }
+        })
+        .withFailureHandler(function(err) {
+          alert('❌ Error: ' + err.message);
+        })
+        .deleteMurid(id);
+    }
+
+    // Load dashboard saat pertama kali buka
+    window.onload = function() {
+      loadDashboard();
+    };
   </script>
 </body>
 </html>

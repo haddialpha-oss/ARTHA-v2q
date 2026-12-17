@@ -765,10 +765,82 @@ textarea.form-input{resize:vertical}
   <!-- ===== KURIKULER ===== -->
   <div id="page-kurikuler" class="page">
     <div class="header">
-      <div><h1>Data Kurikuler</h1><p>Kelola mata pelajaran, alokasi waktu, dan guru pengampu</p></div>
-      <div class="header-actions"><button class="btn btn-primary" onclick="showToast('Fitur Kurikuler akan ditambahkan di milestone berikutnya')"><span data-icon="plus"></span> Tambah Kurikuler</button></div>
+      <div>
+        <h1>Data Kurikuler</h1>
+        <p>Kelola mata pelajaran dan alokasi waktu pembelajaran</p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-primary" onclick="openModalKurikuler()">
+          <span data-icon="plus"></span> Tambah Data Kurikuler
+        </button>
+      </div>
     </div>
-    <div class="card"><div class="empty-state"><span data-icon="book" data-size="44"></span><h3>Fitur Segera Hadir</h3><p>Modul Data Kurikuler (Master Mapel, Alokasi, Guru Mapel) akan tersedia di M3.4.</p></div></div>
+
+    <!-- Database Master Mapel -->
+    <div class="card">
+      <h2><span data-icon="book"></span> Database Mata Pelajaran</h2>
+      <div class="toolbar">
+        <button class="btn btn-white" onclick="openModalMasterMapel()">
+          <span data-icon="plus"></span> Tambah Mata Pelajaran Baru
+        </button>
+      </div>
+      <div id="masterMapelStatus">
+        <div class="loading"><span class="spinner"></span>Memuat database...</div>
+      </div>
+      <div class="table-wrap" id="masterMapelTableWrap" style="display:none">
+        <table>
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Nama Mata Pelajaran</th>
+              <th>Kategori</th>
+              <th>Sumber</th>
+              <th style="width:100px">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="masterMapelTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Daftar Kurikuler -->
+    <div class="card">
+      <h2><span data-icon="layers"></span> Daftar Kurikuler per Rombel</h2>
+      <div class="toolbar">
+        <div class="search-box">
+          <span data-icon="search"></span>
+          <input id="kurikulerSearch" placeholder="Cari nama kurikuler..." oninput="renderKurikuler()">
+        </div>
+        <select id="kurikulerFilterFase" onchange="renderKurikuler()">
+          <option value="">Semua Fase</option>
+          <option>A</option><option>B</option><option>C</option>
+          <option>D</option><option>E</option><option>F</option>
+        </select>
+      </div>
+      <div id="kurikulerStatus">
+        <div class="loading"><span class="spinner"></span>Memuat data...</div>
+      </div>
+      <div class="table-wrap" id="kurikulerTableWrap" style="display:none">
+        <table>
+          <thead>
+            <tr>
+              <th>No</th>
+              <th>Nama Kurikuler</th>
+              <th>Kode</th>
+              <th>Fase</th>
+              <th>Tingkat</th>
+              <th>JP Intra</th>
+              <th>JP Koku</th>
+              <th>Total JP</th>
+              <th>KKTP</th>
+              <th>Guru Mapel</th>
+              <th style="width:120px">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="kurikulerTbody"></tbody>
+        </table>
+      </div>
+    </div>
   </div>
 
   <!-- ===== ATP ===== -->
@@ -785,6 +857,116 @@ textarea.form-input{resize:vertical}
     </div>
     <div class="card"><h2><span data-icon="info"></span> Build Backend Terpasang</h2><div class="build-grid" id="buildGridSet"><div class="loading"><span class="spinner"></span>Memuat...</div></div></div>
     <div class="card"><h2><span data-icon="box"></span> Ruang Kerja</h2><div id="workspaceInfo"><div class="loading"><span class="spinner"></span>Memuat...</div></div></div>
+  </div>
+
+  <!-- ===== MODAL KURIKULER ===== -->
+  <div id="modal-kurikuler" class="modal-backdrop">
+    <div class="modal-content wide">
+      <div class="modal-header">
+        <span id="modal-kurikuler-title">Tambah Data Kurikuler</span>
+        <button class="modal-close" onclick="closeModal('modal-kurikuler')" data-icon="x"></button>
+      </div>
+      <div class="modal-body">
+        <form id="form-kurikuler" onsubmit="return false">
+          <input type="hidden" name="id">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Nama Kurikuler *</label>
+              <select class="form-input" name="namaKurikuler" id="kurikulerNamaSelect" required>
+                <option value="">-- Pilih Mata Pelajaran --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Kode</label>
+              <input class="form-input" name="kode" placeholder="Contoh: MTK-01">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Jenis</label>
+              <select class="form-input" name="jenis">
+                <option>Intrakurikuler</option>
+                <option>Kokurikuler</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Fase</label>
+              <select class="form-input" name="fase">
+                <option value="">-- Pilih --</option>
+                <option>A</option><option>B</option><option>C</option>
+                <option>D</option><option>E</option><option>F</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Tingkat</label>
+              <input class="form-input" name="tingkat" placeholder="Contoh: I, II, 1, 2">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Guru Mapel</label>
+              <input class="form-input" name="guruMapel">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Alokasi JP Intra</label>
+              <input type="number" class="form-input" name="alokasiIntra" value="0" min="0">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Alokasi JP Kokurikuler</label>
+              <input type="number" class="form-input" name="alokasiKoku" value="0" min="0">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">KKTP (Kriteria Ketercapaian)</label>
+            <input class="form-input" name="kktp" placeholder="Contoh: 75">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Catatan</label>
+            <textarea class="form-input" name="catatan" rows="2"></textarea>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-white" onclick="closeModal('modal-kurikuler')">Batal</button>
+        <button class="btn btn-primary" onclick="simpanKurikuler()">
+          <span data-icon="save"></span> Simpan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MODAL MASTER MAPEL ===== -->
+  <div id="modal-master-mapel" class="modal-backdrop">
+    <div class="modal-content narrow">
+      <div class="modal-header">
+        <span>Tambah Mata Pelajaran Baru</span>
+        <button class="modal-close" onclick="closeModal('modal-master-mapel')" data-icon="x"></button>
+      </div>
+      <div class="modal-body">
+        <form id="form-master-mapel" onsubmit="return false">
+          <div class="form-group">
+            <label class="form-label">Nama Mata Pelajaran *</label>
+            <input class="form-input" name="namaMapel" placeholder="Contoh: Muatan Lokal Daerah" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Kategori</label>
+            <select class="form-input" name="kategori">
+              <option>Muatan Lokal</option>
+              <option>Tambahan Satuan Pendidikan</option>
+              <option>Standar</option>
+            </select>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-white" onclick="closeModal('modal-master-mapel')">Batal</button>
+        <button class="btn btn-primary" onclick="simpanMasterMapel()">
+          <span data-icon="plus"></span> Tambahkan ke Database
+        </button>
+      </div>
+    </div>
   </div>
 
 </main>
@@ -999,6 +1181,7 @@ function hydrateIcons(root){
 const S={ email:'',setup:false,profil:{},profilEdit:false,profilTab:1,
   ta:[],rombel:[],murid:[],riwayat:[],selection:new Set(),undo:null,drawerId:null,
   muridFoto:null,muridHapusFoto:false };
+let kurikulerData = { items: [], masterMapel: [], rombelList: [] };
 
 /* ---------- RPC ---------- */
 function rpc(fn){
@@ -1488,6 +1671,186 @@ function simpanMutasi(){
     .catch(e=>toast('Error: '+e.message,'error'));
 }
 
+/* ============================================================
+   KURIKULER & MASTER MAPEL (M3.4)
+   ============================================================ */
+
+function loadKurikuler() {
+  setHTML('kurikulerStatus', '<div class="loading"><span class="spinner"></span>Memuat data...</div>');
+  setDisplay('kurikulerStatus', true);
+  setDisplay('kurikulerTableWrap', false);
+  setHTML('masterMapelStatus', '<div class="loading"><span class="spinner"></span>Memuat database...</div>');
+  setDisplay('masterMapelStatus', true);
+  setDisplay('masterMapelTableWrap', false);
+
+  rpc('getKurikulerData').then(res => {
+    kurikulerData = res || { items: [], masterMapel: [], rombelList: [] };
+    renderKurikuler();
+    renderMasterMapel();
+    fillKurikulerSelect();
+  }).catch(e => {
+    setHTML('kurikulerStatus', '<div class="empty-state"><p style="color:var(--danger)">' + esc(e.message) + '</p></div>');
+    setHTML('masterMapelStatus', '<div class="empty-state"><p style="color:var(--danger)">' + esc(e.message) + '</p></div>');
+  });
+}
+
+function renderKurikuler() {
+  const q = String((el('kurikulerSearch') || {}).value || '').toLowerCase();
+  const fase = (el('kurikulerFilterFase') || {}).value || '';
+  const rows = kurikulerData.items.filter(x => {
+    if (fase && x.fase !== fase) return false;
+    if (q && !String(x.namaKurikuler).toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  if (!rows.length) {
+    setHTML('kurikulerStatus', '<div class="empty-state"><span data-icon="layers" data-size="44"></span><h3>Belum Ada Data Kurikuler</h3><p>Klik "Tambah Data Kurikuler" untuk memulai.</p></div>');
+    setDisplay('kurikulerStatus', true);
+    setDisplay('kurikulerTableWrap', false);
+    return;
+  }
+
+  setHTML('kurikulerTbody', rows.map((x, i) =>
+    '<tr>' +
+    '<td>' + (i + 1) + '</td>' +
+    '<td><strong>' + esc(x.namaKurikuler) + '</strong></td>' +
+    '<td>' + esc(x.kode || '-') + '</td>' +
+    '<td>' + esc(x.fase || '-') + '</td>' +
+    '<td>' + esc(x.tingkat || '-') + '</td>' +
+    '<td>' + x.alokasiIntra + '</td>' +
+    '<td>' + x.alokasiKoku + '</td>' +
+    '<td><strong>' + x.totalJP + '</strong></td>' +
+    '<td>' + esc(x.kktp || '-') + '</td>' +
+    '<td>' + esc(x.guruMapel || '-') + '</td>' +
+    '<td><div class="table-actions">' +
+      '<button class="btn btn-sm btn-white btn-icon" title="Edit" onclick="openModalKurikuler(\'' + esc(x.id) + '\')">' + icon('edit', 12) + '</button>' +
+      '<button class="btn btn-sm btn-danger btn-icon" title="Hapus" onclick="hapusKurikuler(\'' + esc(x.id) + '\')">' + icon('trash', 12) + '</button>' +
+    '</div></td>' +
+    '</tr>'
+  ).join(''));
+  setDisplay('kurikulerStatus', false);
+  setDisplay('kurikulerTableWrap', true);
+}
+
+function renderMasterMapel() {
+  const rows = kurikulerData.masterMapel || [];
+  if (!rows.length) {
+    setHTML('masterMapelStatus', '<div class="empty-state"><p>Database kosong</p></div>');
+    setDisplay('masterMapelStatus', true);
+    setDisplay('masterMapelTableWrap', false);
+    return;
+  }
+
+  setHTML('masterMapelTbody', rows.map((x, i) =>
+    '<tr>' +
+    '<td>' + (i + 1) + '</td>' +
+    '<td><strong>' + esc(x.namaMapel) + '</strong></td>' +
+    '<td>' + esc(x.kategori) + '</td>' +
+    '<td><span class="badge ' + (x.sumber === 'Sistem' ? 'badge-aktif' : 'badge-warm') + '">' + esc(x.sumber) + '</span></td>' +
+    '<td><div class="table-actions">' +
+      (x.sumber === 'Custom' ? '<button class="btn btn-sm btn-danger btn-icon" title="Hapus" onclick="hapusMasterMapel(\'' + esc(x.id) + '\')">' + icon('trash', 12) + '</button>' : '') +
+    '</div></td>' +
+    '</tr>'
+  ).join(''));
+  setDisplay('masterMapelStatus', false);
+  setDisplay('masterMapelTableWrap', true);
+}
+
+function fillKurikulerSelect() {
+  const select = el('kurikulerNamaSelect');
+  if (!select) return;
+  select.innerHTML = '<option value="">-- Pilih Mata Pelajaran --</option>' +
+    kurikulerData.masterMapel.map(m => '<option value="' + esc(m.namaMapel) + '">' + esc(m.namaMapel) + '</option>').join('');
+}
+
+function openModalKurikuler(id) {
+  const f = el('form-kurikuler');
+  if (!f) return;
+  f.reset();
+  setText('modal-kurikuler-title', id ? 'Edit Data Kurikuler' : 'Tambah Data Kurikuler');
+  fillKurikulerSelect();
+
+  if (id) {
+    const x = kurikulerData.items.find(t => t.id === id);
+    if (x) {
+      f.id.value = x.id;
+      f.namaKurikuler.value = x.namaKurikuler;
+      f.kode.value = x.kode || '';
+      f.jenis.value = x.jenis || 'Intrakurikuler';
+      f.fase.value = x.fase || '';
+      f.tingkat.value = x.tingkat || '';
+      f.guruMapel.value = x.guruMapel || '';
+      f.alokasiIntra.value = x.alokasiIntra || 0;
+      f.alokasiKoku.value = x.alokasiKoku || 0;
+      f.kktp.value = x.kktp || '';
+      f.catatan.value = x.catatan || '';
+    }
+  }
+  openModal('modal-kurikuler');
+}
+
+function simpanKurikuler() {
+  const f = el('form-kurikuler');
+  if (!f) return;
+  if (!f.namaKurikuler.value.trim()) {
+    toast('Nama kurikuler wajib diisi', 'error');
+    return;
+  }
+  const p = {};
+  Array.from(f.elements).forEach(n => { if (n.name) p[n.name] = n.value; });
+  rpc('saveKurikuler', p).then(res => {
+    closeModal('modal-kurikuler');
+    toast('Data kurikuler disimpan', 'success');
+    loadKurikuler();
+    loadDashboard();
+  }).catch(e => toast('Error: ' + e.message, 'error'));
+}
+
+function hapusKurikuler(id) {
+  confirmDialog('Hapus data kurikuler', 'Yakin ingin menghapus data ini?').then(ok => {
+    if (!ok) return;
+    rpc('deleteKurikuler', id).then(() => {
+      toast('Data kurikuler dihapus', 'success');
+      loadKurikuler();
+      loadDashboard();
+    }).catch(e => toast('Error: ' + e.message, 'error'));
+  });
+}
+
+function openModalMasterMapel() {
+  const f = el('form-master-mapel');
+  if (f) f.reset();
+  openModal('modal-master-mapel');
+}
+
+function simpanMasterMapel() {
+  const f = el('form-master-mapel');
+  if (!f) return;
+  if (!f.namaMapel.value.trim()) {
+    toast('Nama mata pelajaran wajib diisi', 'error');
+    return;
+  }
+  const p = {
+    namaMapel: f.namaMapel.value,
+    kategori: f.kategori.value
+  };
+  rpc('addMasterMapel', p).then(res => {
+    closeModal('modal-master-mapel');
+    toast('Mata pelajaran ditambahkan', 'success');
+    loadKurikuler();
+  }).catch(e => toast('Error: ' + e.message, 'error'));
+}
+
+function hapusMasterMapel(id) {
+  confirmDialog('Hapus mata pelajaran', 'Yakin ingin menghapus mata pelajaran ini dari database?').then(ok => {
+    if (!ok) return;
+    rpc('deleteMasterMapel', id).then(() => {
+      toast('Mata pelajaran dihapus', 'success');
+      loadKurikuler();
+    }).catch(e => toast('Error: ' + e.message, 'error'));
+  });
+}
+
 /* ---------- BOOT ---------- */
 function bootData(){
   loadDashboard();
@@ -1495,6 +1858,10 @@ function bootData(){
   rpc('getTahunAjaranList').then(l=>{ S.ta=l||[]; setText('badgeTa',S.ta.length); }).catch(()=>{});
   rpc('getRombelList').then(l=>{ S.rombel=l||[]; setText('badgeRombel',S.rombel.length); fillKelasSelects(); }).catch(()=>{});
   rpc('getMuridData').then(r=>{ S.murid=(r&&r.muridList)||[]; S.riwayat=(r&&r.riwayatList)||[]; setText('badgeMurid',S.murid.filter(m=>m.statusMurid==='Aktif').length); }).catch(()=>{});
+  rpc('getKurikulerData').then(res => {
+    kurikulerData = res || { items: [], masterMapel: [], rombelList: [] };
+    setText('badgeKurikuler', kurikulerData.items.length);
+  }).catch(()=>{});
 }
 window.addEventListener('load',function(){
   hydrateIcons(document);

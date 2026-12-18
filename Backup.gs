@@ -1,12 +1,13 @@
 /**
  * BACKUP & RESTORE — Backup/restore data ARTHA
  * 
- * File ini akan berisi:
- * - Backup data ke JSON
- * - Restore data dari JSON
- * - Backup ke Drive (opsional)
- * 
- * Status: PLACEHOLDER - akan diimplementasi di Milestone 7
+ * ════════════════════════════════════════════════════════════
+ * LOG KEGIATAN
+ * ════════════════════════════════════════════════════════════
+ * v3.0-placeholder (17/12/2026) M2.3: Placeholder untuk backup/restore
+ *        - Export/Import JSON (akan diimplementasi di M7)
+ *        - Backup ke Drive (akan diimplementasi di M7)
+ * ════════════════════════════════════════════════════════════
  */
 const STAMP_BACKUP = 'BACKUP v3.0-placeholder · 17-12-2026';
 

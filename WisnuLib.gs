@@ -2,7 +2,15 @@
  * WISNULIB — Folder management untuk ARTHA v.2
  * Port dari ANGULA (WisnuLib.js)
  * 
- * Fungsi: memastikan folder 💝_WISNU.../ARTHA ada di Drive user
+ * ════════════════════════════════════════════════════════════
+ * LOG KEGIATAN
+ * ════════════════════════════════════════════════════════════
+ * v3.0 (17/12/2026) M2.3: Port dari ANGULA
+ *        - wisnuEnsureParentFolder()
+ *        - wisnuEnsureSubFolder()
+ *        - wisnuEnsureAppFolder()
+ *        - wisnuFolderAktif()
+ * ════════════════════════════════════════════════════════════
  */
 const STAMP_WISNULIB = 'WISNULIB v3.0 · 17-12-2026';
 

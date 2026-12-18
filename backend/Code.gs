@@ -1,35 +1,13 @@
 /**
- * ARTHA v.2 - All-Round Teacher's Assistant
- * Backend Google Apps Script
- * Memuliakan Guru, Mencerdaskan Generasi
- * 
- * ════════════════════════════════════════════════════════════════
- * LOG KEGIATAN
- * ════════════════════════════════════════════════════════════════
- * v3.4 (18/12/2026) M3.4: Tambah menu Kurikuler & Master Mapel
- *        (port dari ANGULA: getKurikulerData, saveKurikuler, 
- *        deleteKurikuler, addMasterMapel, deleteMasterMapel)
- * v3.2-fix (17/12/2026) Fix bug getDashboardData is not a function
- *        (fungsi hilang saat refactor M2.3, dipulihkan di Dashboard.gs)
- * v3.2 (17/12/2026) M3.2: Profil Sekolah & Guru (port ANGULA)
- *        - 5 upload media (logo, logoDinas, logoTutWuri, fotoGuru, ttdGuru)
- *        - Form 2 tab (Profil Sekolah + Profil Guru)
- *        - Widget kelengkapan profil di sidebar
- * v3.1 (17/12/2026) M3.1: Porting fitur inti ANGULA
- *        - Tahun Ajaran CRUD
- *        - Rombel CRUD
- *        - Murid CRUD + Foto + Mutasi
- *        - Helper: ensureSheetsInitialized_, readSheetObjects_, dll
- * v3.0 (17/12/2026) M2.3: Refactor - pecah backend jadi 6 file
- *        - Code.gs, WisnuLib.gs, AngulaCore.gs, ArundaModules.gs, 
- *          Backup.gs, Dashboard.gs
- * v2.2 (16/12/2026) M2.2: Edit murid + upload foto
- * v2.1 (16/12/2026) M2.1: Navigasi + Dashboard + CRUD murid sederhana
- * v2.0 (16/12/2026) M1: Fondasi multi-tenant (folder + database per guru)
- * v1.0 (16/12/2026) M0: Setup VSC + Git + GitHub + Clasp
- * ════════════════════════════════════════════════════════════════
+ * ARTHA v.2 — Code.gs (inti: doGet, setup, helper, getBuildInfo)
+ * ════════════════════════════════════════════════════
+ * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v3.5.1 18-12-2026: Favicon logo sekolah dari repo (REFERENSI_ARTHA/logo.png).
+ * v3.5   18-12-2026: Brand sidebar = logo+nama sekolah; persist halaman; pill rombel.
+ * v3.4   18-12-2026: Menu Kurikuler & Master Mapel (port ANGULA).
+ * ════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v3.4 · 18-12-2026';
+const STAMP_CODE = 'CODE v3.5.1 · 18-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
@@ -60,12 +38,16 @@ const SHEET_NAMES = {
 };
 
 /** Serve halaman utama. */
+const FAVICON_URL_ = 'https://raw.githubusercontent.com/haddialpha-oss/ARTHA-v2q/main/REFERENSI_ARTHA/logo.png';
 function doGet() {
-  return HtmlService.createTemplateFromFile('Index')
+  const out = HtmlService.createTemplateFromFile('Index')
     .evaluate()
-    .setTitle(APP_NAME + ' | Memuliakan Guru, Mencerdaskan Generasi')
+    .setTitle('ARTHA v.2 | Memuliakan Guru, Mencerdaskan Generasi')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  try { out.setFaviconUrl(FAVICON_URL_); }
+  catch (e) { Logger.log('Favicon gagal dipasang: ' + e.message); }
+  return out;
 }
 
 /** Helper: include file HTML (untuk multi-page jika diperlukan). */

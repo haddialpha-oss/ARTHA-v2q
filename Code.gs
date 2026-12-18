@@ -1,12 +1,13 @@
 /**
- * ARTHA v.2 - All-Round Teacher's Assistant
- * Backend Google Apps Script
- * Memuliakan Guru, Mencerdaskan Generasi
- * 
- * File ini berisi: doGet, setup, helper dasar
- * Fitur lain ada di file .gs terpisah (GAS otomatis gabung)
+ * ARTHA v.2 — Code.gs (inti: doGet, setup, helper, getBuildInfo)
+ * ════════════════════════════════════════════════════
+ * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v3.5.1 18-12-2026: Favicon logo sekolah dari repo (REFERENSI_ARTHA/logo.png).
+ * v3.5   18-12-2026: Brand sidebar = logo+nama sekolah; persist halaman; pill rombel.
+ * v3.4   18-12-2026: Menu Kurikuler & Master Mapel (port ANGULA).
+ * ════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v3.2 · 17-12-2026';
+const STAMP_CODE = 'CODE v3.5.1 · 18-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
@@ -37,12 +38,16 @@ const SHEET_NAMES = {
 };
 
 /** Serve halaman utama. */
+const FAVICON_URL_ = 'https://raw.githubusercontent.com/haddialpha-oss/ARTHA-v2q/main/REFERENSI_ARTHA/logo.png';
 function doGet() {
-  return HtmlService.createTemplateFromFile('Index')
+  const out = HtmlService.createTemplateFromFile('Index')
     .evaluate()
-    .setTitle(APP_NAME + ' | Memuliakan Guru, Mencerdaskan Generasi')
+    .setTitle('ARTHA v.2 | Memuliakan Guru, Mencerdaskan Generasi')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  try { out.setFaviconUrl(FAVICON_URL_); }
+  catch (e) { Logger.log('Favicon gagal dipasang: ' + e.message); }
+  return out;
 }
 
 /** Helper: include file HTML (untuk multi-page jika diperlukan). */

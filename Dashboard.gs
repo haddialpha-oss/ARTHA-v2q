@@ -1,16 +1,13 @@
 /**
  * DASHBOARD — statistik halaman utama ARTHA v.2
- *
- * ════════════════════════════════════════════════════════════
- * LOG KEGIATAN:
- * v3.2-fix (17/12/2026): PEMULIHAN getDashboardData() — fungsi ini
- *        hilang saat refactor M2.3 (pecah file), menyebabkan error
- *        "getDashboardData is not a function" di Console.
- *        Versi ini juga mengirim `settings` untuk widget
- *        Kelengkapan Profil + NPSN + role di sidebar.
- * ════════════════════════════════════════════════════════════
+ * ════════════════════════════════════════════════════
+ * LOG (3 entri terakhir)
+ * v3.5 18-12-2026: Badge Kurikuler di sidebar.
+ * v3.4.1 18-12-2026: Hydrate media di settings dashboard.
+ * v3.2-fix 17-12-2026: Pemulihan getDashboardData() pasca refactor.
+ * ════════════════════════════════════════════════════
  */
-const STAMP_DASHBOARD = 'DASHBOARD v3.2-fix · 17-12-2026';
+const STAMP_DASHBOARD = 'DASHBOARD v3.5 · 18-12-2026';
 
 function getDashboardData() {
   try {
@@ -27,6 +24,9 @@ function getDashboardData() {
   const muridList = readSheetObjects_(ss, SHEET_NAMES.MURID);
   const kurikulerList = readSheetObjects_(ss, SHEET_NAMES.KURIKULER);
 
+  const settings = getSettingsMap_(ss);
+  hydrateSettingsMedia_(settings);
+
   return {
     success: true,
     counts: {
@@ -35,6 +35,6 @@ function getDashboardData() {
       murid: muridList.filter(m => String(m.StatusMurid || 'Aktif') === 'Aktif').length,
       kurikuler: kurikulerList.length
     },
-    settings: getSettingsMap_(ss)
+    settings: settings
   };
 }

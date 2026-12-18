@@ -1575,7 +1575,7 @@ textarea.form-input{resize:vertical}
 
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '3.8.3 · 18-12-2026'; // LOG: jurnal cetak+kop+TTD, ikon tab inline, tombol Aktifkan TA, tingkat dropdown per fase (rombel & kurikuler)
+window.ARTHA_UI_VERSION = '3.8.4 · 19-12-2026'; // LOG: blok kanonik fase→tingkat/kode (fix faseKeTingkat_), reset filter kurikuler, validasi nama manual
 /* ============================================================
    ARTHA v.2 — Frontend (null-safe DOM, satu sumber state)
    ============================================================ */
@@ -1980,10 +1980,6 @@ function autoTingkatRombel(sel) {
   const f = el('form-rombel'); if (!f) return;
   isiTingkatSelect_(f.tingkat, sel.value, '');
 }
-function tingkatSuffix_(t, f) {
-  const toks = String(t || '').toUpperCase().split(/[^IVX]+/).filter(Boolean);
-  return toks.length ? toks[toks.length - 1] : '';
-}
 const MAPEL_SINGKAT_ = {
   'pendidikan agama islam dan budi pekerti': 'PAIB', 'pendidikan agama kristen dan budi pekerti': 'PAKR',
   'pendidikan agama katolik dan budi pekerti': 'PAKT', 'pendidikan agama hindu dan budi pekerti': 'PAHD',
@@ -2023,11 +2019,6 @@ function hapusRombel(id){
     rpc('deleteRombel',id).then(l=>{ S.rombel=l||[]; renderRombel(); setText('badgeRombel',S.rombel.length); fillKelasSelects(); toast('Rombel dihapus','success'); loadDashboard(); })
       .catch(e=>toast('Error: '+e.message,'error'));
   });
-}
-function autoTingkatRombel(sel){
-  const f=el('form-rombel'); if(!f) return;
-  const t=faseKeTingkat_(sel.value);
-  if(t && (!f.tingkat.value || f.tingkat.dataset.auto==='1')){ f.tingkat.value=t; f.tingkat.dataset.auto='1'; }
 }
 function fillKelasSelects(){
   const opts='<option value="">-- Pilih Kelas --</option>'+S.rombel.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.namaKelas)+'</option>').join('');
@@ -2427,13 +2418,25 @@ function kurikulerJenisChange() {
 function simpanKurikuler() {
   const f = el('form-kurikuler');
   if (!f) return;
+  const jenis = String(f.jenis.value || 'Intrakurikuler');
+  const nama = (jenis === 'Intrakurikuler')
+    ? String(f.namaKurikuler.value || '').trim()
+    : String((f.namaKurikulerManual || {}).value || '').trim();
+  if (!nama) { toast(jenis === 'Intrakurikuler' ? 'Pilih mata pelajaran dari database' : 'Nama wajib diisi', 'error'); return; }
   const p = {};
-  Array.from(f.elements).forEach(n => { if (n.name) p[n.name] = n.value; });
-  if (String(f.jenis.value) !== 'Intrakurikuler') p.namaKurikuler = String(f.namaKurikulerManual.value || '').trim();
-  if (!p.namaKurikuler) { toast('Nama wajib diisi', 'error'); return; }
+  Array.from(f.elements).forEach(n => { if (n.name && n.name !== 'namaKurikulerManual') p[n.name] = n.value; });
+  p.namaKurikuler = nama;
   rpc('saveKurikuler', p).then(res => {
     closeModal('modal-kurikuler');
     toast('Data kurikuler disimpan', 'success');
+    const saved = (res.items || []).find(x => x.id === p.id) ||
+      (res.items || []).find(x => x.namaKurikuler === nama && String(x.jenis || '').toLowerCase() === jenis.toLowerCase());
+    if (saved && ((kurikulerState.fase && saved.fase !== kurikulerState.fase) ||
+        (kurikulerState.tingkat && String(saved.tingkat || '').toUpperCase() !== kurikulerState.tingkat) ||
+        String(saved.jenis || '').toLowerCase() !== kurikulerState.jenis.toLowerCase())) {
+      kurikulerState.fase = ''; kurikulerState.tingkat = '';
+      const s = el('kurikulerSearch'); if (s) s.value = '';
+    }
     loadKurikuler();
     loadDashboard();
   }).catch(e => toast('Error: ' + e.message, 'error'));
@@ -2446,7 +2449,7 @@ function autoTingkatKurikuler(sel) {
 }
 function autoKodeKurikuler() {
   const f = el('form-kurikuler'); if (!f) return;
-  const nama = f.namaKurikuler.value;
+  const nama = f.namaKurikuler.value || (f.namaKurikulerManual ? f.namaKurikulerManual.value : '');
   if (!nama) return;
   const t = String(f.tingkat.value || '').trim().toUpperCase();
   const kode = mapelSingkat_(nama) + (t ? '-' + t : '');

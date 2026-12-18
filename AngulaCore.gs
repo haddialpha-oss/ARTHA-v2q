@@ -2,12 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v3.8.4 19-12-2026: Sinkron folder <- root (arsinkronisasi AI selaras kembali).
  * v3.8.2 18-12-2026: getJurnalData + kurikulerItems; setAktifTahunAjaran (aktif/nonaktif TA).
- * v3.8.1 18-12-2026: getPenjadwalanListMapped_ + jadwalList guard.
  * v3.8   18-12-2026: Jurnal Kelas — getJurnalData, saveJurnalKelas, jurnalCleanEntries_.
  * ═════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v3.8.2 · 18-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v3.8.4 · 19-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {

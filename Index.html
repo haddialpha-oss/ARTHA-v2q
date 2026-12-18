@@ -378,6 +378,16 @@ textarea.form-input{resize:vertical}
 .pp-sign-space{height:56px}
 .pp-sign-name{font-weight:800;text-decoration:underline}
 .pp-sign-nip{font-size:11.5px;color:#000}
+
+/* Jurnal Kelas (M4.2) */
+.entri-card{border:1px solid var(--border-light);border-radius:12px;padding:14px 16px;margin-bottom:10px;background:#fff;transition:all .2s}
+.entri-card:hover{box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.entri-header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.entri-jam{background:var(--brand-soft);color:var(--brand-dark);padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.entri-mapel{font-weight:700;color:var(--text-heading);font-size:13.5px}
+.entri-body{font-size:12.5px;color:var(--text-main);line-height:1.55}
+.entri-body b{color:var(--text-muted);font-weight:600;font-size:11.5px}
+.entri-actions{display:flex;gap:6px}
 </style>
 </head>
 <body>
@@ -425,6 +435,10 @@ textarea.form-input{resize:vertical}
       <button class="menu-item" data-page="murid" onclick="showPage('murid',this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         <span class="mi-text">Data &amp; Foto Murid</span><span class="badge" id="badgeMurid">0</span>
+      </button>
+      <button class="menu-item" data-page="jurnal" onclick="showPage('jurnal',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span class="mi-text">Jurnal Kelas</span>
       </button>
       <button class="menu-item" data-page="presensi" onclick="showPage('presensi',this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
@@ -929,6 +943,74 @@ textarea.form-input{resize:vertical}
     </div>
   </div>
 
+<!-- ===== JURNAL KELAS (M4.2 — pola ANGULA) ===== -->
+<div id="page-jurnal" class="page">
+  <div class="header">
+    <div><h1>Jurnal Kelas</h1><p>Catatan pembelajaran harian + ringkasan kehadiran</p></div>
+    <div class="header-actions">
+      <button class="btn btn-slate" onclick="simpanJurnal()"><span data-icon="save"></span> Simpan Jurnal</button>
+    </div>
+  </div>
+
+  <div class="card no-print" style="padding:16px 20px">
+    <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+      <div class="form-group" style="margin:0;min-width:220px">
+        <label class="form-label">Rombel / Kelas</label>
+        <select class="form-input" id="jurnalKelas" onchange="jurnalKelasChange()"><option value="">-- Pilih Rombel --</option></select>
+      </div>
+      <div class="form-group" style="margin:0;min-width:140px">
+        <label class="form-label">Tanggal</label>
+        <input type="date" class="form-input" id="jurnalTanggal" onchange="jurnalTanggalChange()">
+      </div>
+      <span class="badge badge-aktif" id="jurnalInfoPill" style="padding:8px 14px;font-size:12px">TA: - • 0 entri</span>
+      <span class="badge badge-warm" id="jurnalDirtyBadge" style="display:none;padding:8px 14px;font-size:12px">● Belum disimpan</span>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showJurnalTab('entri',this)"><span data-icon="edit"></span> Entri Pembelajaran</button>
+    <button class="tab-btn" onclick="showJurnalTab('kehadiran',this)"><span data-icon="check"></span> Ringkasan Kehadiran</button>
+  </div>
+
+  <!-- Tab Entri -->
+  <div class="tab-panel active" id="jurnalTabEntri">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+        <h2 style="margin:0"><span data-icon="layers"></span> Daftar Kegiatan Pembelajaran</h2>
+        <button class="btn btn-primary btn-sm" onclick="tambahEntriJurnal()"><span data-icon="plus"></span> Tambah Entri</button>
+      </div>
+      <div id="jurnalEntriStatus"><div class="loading"><span class="spinner"></span>Memuat...</div></div>
+      <div id="jurnalEntriList"></div>
+      <div class="form-section-title">Catatan Umum</div>
+      <textarea class="form-input" id="jurnalCatatanUmum" rows="3" placeholder="Catatan umum pembelajaran hari ini..." oninput="jurnalDirty()"></textarea>
+      <div class="form-section-title">Tindak Lanjut</div>
+      <textarea class="form-input" id="jurnalTindakLanjut" rows="2" placeholder="Rencana tindak lanjut / PR / catatan untuk besok..." oninput="jurnalDirty()"></textarea>
+    </div>
+  </div>
+
+  <!-- Tab Kehadiran -->
+  <div class="tab-panel" id="jurnalTabKehadiran">
+    <div class="card">
+      <h2><span data-icon="check"></span> Ringkasan Kehadiran pada Tanggal Ini</h2>
+      <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:14px">Data diambil otomatis dari sheet Presensi. Jika belum ada sesi presensi hari ini, isian akan kosong.</p>
+      <div id="jurnalKehadiranStatus"><div class="loading"><span class="spinner"></span>Memuat...</div></div>
+      <div class="table-wrap" id="jurnalKehadiranTableWrap" style="display:none">
+        <table>
+          <thead><tr>
+            <th style="width:44px">No</th><th>Nama Murid</th>
+            <th style="width:70px;text-align:center">H</th>
+            <th style="width:70px;text-align:center">S</th>
+            <th style="width:70px;text-align:center">I</th>
+            <th style="width:70px;text-align:center">A</th>
+            <th>Status</th>
+          </tr></thead>
+          <tbody id="jurnalKehadiranTbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
   <!-- ===== ATP ===== -->
   <div id="page-atp" class="page">
     <div class="header"><div><h1>ATP</h1><p>Analisis Capaian Pembelajaran</p></div></div>
@@ -1261,8 +1343,31 @@ textarea.form-input{resize:vertical}
           <span data-icon="plus"></span> Tambahkan ke Database
         </button>
       </div>
+  </div>
+</div>
+
+<!-- Modal Tambah/Edit Entri Jurnal -->
+<div id="modal-entri-jurnal" class="modal-backdrop">
+  <div class="modal-content">
+    <div class="modal-header"><span id="modal-entri-jurnal-title">Tambah Entri</span><button class="modal-close" onclick="closeModal('modal-entri-jurnal')" data-icon="x"></button></div>
+    <div class="modal-body">
+      <form id="form-entri-jurnal" onsubmit="return false">
+        <input type="hidden" name="id">
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Jam Ke-</label><input class="form-input" name="jam" placeholder="Contoh: 1-2"></div>
+          <div class="form-group"><label class="form-label">Mata Pelajaran</label><select class="form-input" name="mapel" id="entriMapelSelect"><option value="">-- Pilih --</option></select></div>
+        </div>
+        <div class="form-group"><label class="form-label">Materi Pembelajaran</label><textarea class="form-input" name="materi" rows="2"></textarea></div>
+        <div class="form-group"><label class="form-label">Kegiatan / Metode</label><textarea class="form-input" name="kegiatan" rows="2" placeholder="Contoh: Diskusi kelompok, praktikum, presentasi..."></textarea></div>
+        <div class="form-group"><label class="form-label">Catatan Entri</label><textarea class="form-input" name="catatan" rows="2"></textarea></div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-white" onclick="closeModal('modal-entri-jurnal')">Batal</button>
+      <button class="btn btn-primary" onclick="simpanEntriJurnal()"><span data-icon="save"></span> Simpan Entri</button>
     </div>
   </div>
+</div>
 
 </main>
 
@@ -1426,7 +1531,7 @@ textarea.form-input{resize:vertical}
 
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '3.7.7 · 18-12-2026'; // LOG: kop cetak kartu lembut pola referensi + blok TTD tunggal anti-duplikat
+window.ARTHA_UI_VERSION = '3.8 · 18-12-2026'; // LOG: M4.2 Jurnal Kelas + ringkasan kehadiran dari Presensi
 /* ============================================================
    ARTHA v.2 — Frontend (null-safe DOM, satu sumber state)
    ============================================================ */
@@ -1526,6 +1631,7 @@ function showPage(id,btn){
   if(id==='kurikuler') loadKurikuler();
   if(id==='kelengkapan') loadKelengkapan();
   if(id==='presensi') loadPresensi();
+  if(id==='jurnal') loadJurnal();
   if(id==='pengaturan'){ loadBuildInfo(); loadWorkspaceInfo(); }
 }
 function gotoPage(id){ showPage(id); }
@@ -3399,6 +3505,231 @@ function setPresTab(tab, btn) {
   if (btn) btn.classList.add('active');
   const pnl = el('presTab' + tab.charAt(0).toUpperCase() + tab.slice(1));
   if (pnl) pnl.classList.add('active');
+}
+
+/* ============================================================
+   JURNAL KELAS (M4.2) — pola ANGULA
+   ============================================================ */
+let jurnalData = null;
+let jurnalState = { kelasId:'', tanggal:'', entriList:[], catatanUmum:'', tindakLanjut:'', dirty:false, tab:'entri' };
+
+function loadJurnal() {
+  setHTML('jurnalEntriStatus','<div class="loading"><span class="spinner"></span>Memuat...</div>');
+  setHTML('jurnalEntriList','');
+  setHTML('jurnalKehadiranStatus','<div class="loading"><span class="spinner"></span>Memuat...</div>');
+  setDisplay('jurnalKehadiranTableWrap',false);
+  rpc('getJurnalData', jurnalState.kelasId).then(res => {
+    jurnalData = res || { rombelList:[], muridList:[], jurnalList:[], presensi:[], settings:{} };
+    if (!jurnalState.kelasId) {
+      const ta = String(jurnalData.settings.TahunAjaranAktif || '').trim();
+      let pool = ta ? jurnalData.rombelList.filter(r => r.tahunAjaran === ta) : jurnalData.rombelList;
+      if (!pool.length) pool = jurnalData.rombelList;
+      const kelasAktif = String(jurnalData.settings.KelasAktif || '').trim();
+      const target = pool.find(r => r.namaKelas === kelasAktif) || (pool.length === 1 ? pool[0] : null);
+      if (target) jurnalState.kelasId = target.id;
+    }
+    if (!jurnalState.tanggal) jurnalState.tanggal = presToday_();
+    fillJurnalKelas();
+    const inp = el('jurnalTanggal'); if (inp) inp.value = jurnalState.tanggal;
+    loadJurnalTanggal();
+  }).catch(e => {
+    setHTML('jurnalEntriStatus','<div class="empty-state"><p style="color:var(--danger)">'+esc(e.message)+'</p></div>');
+  });
+}
+
+function fillJurnalKelas() {
+  const sel = el('jurnalKelas'); if (!sel) return;
+  const list = jurnalData.rombelList || [];
+  sel.innerHTML = '<option value="">-- Pilih Rombel --</option>' +
+    list.map(r => '<option value="'+esc(r.id)+'">'+esc(r.namaKelas)+'</option>').join('');
+  if (jurnalState.kelasId) sel.value = jurnalState.kelasId;
+}
+
+function jurnalKelasChange() {
+  jurnalState.kelasId = String((el('jurnalKelas')||{}).value || '');
+  jurnalState.dirty = false;
+  loadJurnalTanggal();
+}
+function jurnalTanggalChange() {
+  jurnalState.tanggal = String((el('jurnalTanggal')||{}).value || '');
+  jurnalState.dirty = false;
+  loadJurnalTanggal();
+}
+
+function loadJurnalTanggal() {
+  if (!jurnalState.kelasId || !jurnalState.tanggal) {
+    setHTML('jurnalEntriStatus','<div class="empty-state"><p>Pilih rombel & tanggal.</p></div>');
+    setHTML('jurnalEntriList','');
+    setHTML('jurnalKehadiranStatus','<div class="empty-state"><p>Pilih rombel & tanggal.</p></div>');
+    setDisplay('jurnalKehadiranTableWrap',false);
+    return;
+  }
+  const jrn = (jurnalData.jurnalList || []).find(j => j.tanggal === jurnalState.tanggal);
+  jurnalState.entriList = jrn ? (jrn.entries || []) : [];
+  jurnalState.catatanUmum = jrn ? (jrn.catatanUmum || '') : '';
+  jurnalState.tindakLanjut = jrn ? (jrn.tindakLanjut || '') : '';
+  const ca = el('jurnalCatatanUmum'); if (ca) ca.value = jurnalState.catatanUmum;
+  const tl = el('jurnalTindakLanjut'); if (tl) tl.value = jurnalState.tindakLanjut;
+  setText('jurnalInfoPill', 'TA: ' + (jurnalData.settings.TahunAjaranAktif || '-') + ' • ' + jurnalState.entriList.length + ' entri');
+  const b = el('jurnalDirtyBadge'); if (b) b.style.display = 'none';
+  jurnalState.dirty = false;
+  renderJurnalEntri();
+  renderJurnalKehadiran();
+  hydrateIcons(document.getElementById('page-jurnal'));
+}
+
+function jurnalDirty() {
+  jurnalState.dirty = true;
+  const b = el('jurnalDirtyBadge'); if (b) b.style.display = 'inline-block';
+}
+
+function renderJurnalEntri() {
+  const list = jurnalState.entriList || [];
+  if (!list.length) {
+    setHTML('jurnalEntriStatus','<div class="empty-state"><span data-icon="layers" data-size="44"></span><h3>Belum Ada Entri</h3><p>Klik "Tambah Entri" untuk mencatat pembelajaran hari ini.</p></div>');
+    return;
+  }
+  setHTML('jurnalEntriStatus','');
+  setHTML('jurnalEntriList', list.map((e, i) =>
+    '<div class="entri-card">' +
+      '<div class="entri-header">' +
+        '<span class="entri-jam">Jam ' + esc(e.jam || (i+1)) + '</span>' +
+        '<span class="entri-mapel">' + esc(e.mapel || '-') + '</span>' +
+        '<div class="entri-actions">' +
+          '<button class="btn btn-sm btn-white btn-icon" onclick="editEntriJurnal('+i+')"><span data-icon="edit" data-size="12"></span></button>' +
+          '<button class="btn btn-sm btn-danger btn-icon" onclick="hapusEntriJurnal('+i+')"><span data-icon="trash" data-size="12"></span></button>' +
+        '</div>' +
+      '</div>' +
+      (e.materi ? '<div class="entri-body"><b>Materi:</b> ' + esc(e.materi) + '</div>' : '') +
+      (e.kegiatan ? '<div class="entri-body"><b>Kegiatan:</b> ' + esc(e.kegiatan) + '</div>' : '') +
+      (e.catatan ? '<div class="entri-body"><b>Catatan:</b> ' + esc(e.catatan) + '</div>' : '') +
+    '</div>'
+  ).join(''));
+}
+
+function renderJurnalKehadiran() {
+  const murid = (jurnalData.muridList || []).filter(m => String(m.kelasId) === String(jurnalState.kelasId) && (m.statusMurid || 'Aktif') === 'Aktif');
+  if (!murid.length) {
+    setHTML('jurnalKehadiranStatus','<div class="empty-state"><p>Belum ada murid aktif di rombel ini.</p></div>');
+    return;
+  }
+  const presensi = jurnalData.presensi || [];
+  const rec = {};
+  presensi.forEach(p => {
+    if (p.tanggal !== jurnalState.tanggal) return;
+    const kode = String(p.status || '').toUpperCase().charAt(0);
+    if ('HSIA'.indexOf(kode) !== -1) rec[p.muridId] = kode;
+  });
+  setHTML('jurnalKehadiranTbody', murid.map((m, i) => {
+    const st = rec[m.id] || '';
+    const stCell = st ? '<span class="badge ' + (st==='H'?'badge-ok':st==='A'?'badge-warm':'badge-aktif') + '">' + st + '</span>' : '<span style="color:var(--text-muted);font-size:11px">Belum diisi</span>';
+    return '<tr>' +
+      '<td style="text-align:center;color:var(--text-muted)">'+(i+1)+'</td>' +
+      '<td><strong>'+esc(m.namaPesertaDidik)+'</strong></td>' +
+      '<td style="text-align:center">'+(st==='H'?'✓':'·')+'</td>' +
+      '<td style="text-align:center">'+(st==='S'?'✓':'·')+'</td>' +
+      '<td style="text-align:center">'+(st==='I'?'✓':'·')+'</td>' +
+      '<td style="text-align:center">'+(st==='A'?'✓':'·')+'</td>' +
+      '<td>'+stCell+'</td></tr>';
+  }).join(''));
+  setDisplay('jurnalKehadiranStatus',false);
+  setDisplay('jurnalKehadiranTableWrap',true);
+}
+
+function showJurnalTab(tab, btn) {
+  jurnalState.tab = tab;
+  document.querySelectorAll('#page-jurnal .tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#page-jurnal .tab-panel').forEach(p => p.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const pnl = el('jurnalTab' + tab.charAt(0).toUpperCase() + tab.slice(1));
+  if (pnl) pnl.classList.add('active');
+}
+
+function tambahEntriJurnal() {
+  const f = el('form-entri-jurnal'); if (!f) return;
+  f.reset();
+  setText('modal-entri-jurnal-title', 'Tambah Entri');
+  fillEntriMapelSelect('');
+  openModal('modal-entri-jurnal');
+}
+
+function editEntriJurnal(i) {
+  const e = jurnalState.entriList[i]; if (!e) return;
+  const f = el('form-entri-jurnal'); if (!f) return;
+  f.id.value = e.id || '';
+  f.jam.value = e.jam || '';
+  f.materi.value = e.materi || '';
+  f.kegiatan.value = e.kegiatan || '';
+  f.catatan.value = e.catatan || '';
+  fillEntriMapelSelect(e.mapel || '');
+  setText('modal-entri-jurnal-title', 'Edit Entri');
+  openModal('modal-entri-jurnal');
+}
+
+function fillEntriMapelSelect(cur) {
+  const sel = el('entriMapelSelect'); if (!sel) return;
+  const items = (jurnalData.kurikulerItems || []).filter(it => /intra/i.test(it.jenis || ''));
+  sel.innerHTML = '<option value="">-- Pilih --</option>' +
+    items.map(m => '<option value="'+esc(m.namaKurikuler)+'"'+(m.namaKurikuler===cur?' selected':'')+'>'+esc(m.namaKurikuler)+'</option>').join('');
+}
+
+function simpanEntriJurnal() {
+  const f = el('form-entri-jurnal'); if (!f) return;
+  const id = f.id.value || ('e' + Date.now());
+  const entri = {
+    id: id,
+    jam: String(f.jam.value || '').trim(),
+    mapel: String(f.mapel.value || '').trim(),
+    materi: String(f.materi.value || '').trim(),
+    kegiatan: String(f.kegiatan.value || '').trim(),
+    catatan: String(f.catatan.value || '').trim()
+  };
+  if (!entri.mapel && !entri.materi && !entri.kegiatan) { toast('Isi minimal mapel atau materi','error'); return; }
+  const idx = jurnalState.entriList.findIndex(e => e.id === id);
+  if (idx >= 0) jurnalState.entriList[idx] = entri;
+  else jurnalState.entriList.push(entri);
+  jurnalState.dirty = true;
+  closeModal('modal-entri-jurnal');
+  renderJurnalEntri();
+  setText('jurnalInfoPill', 'TA: ' + (jurnalData.settings.TahunAjaranAktif || '-') + ' • ' + jurnalState.entriList.length + ' entri');
+  const b = el('jurnalDirtyBadge'); if (b) b.style.display = 'inline-block';
+  toast('Entri ditambahkan','success');
+}
+
+function hapusEntriJurnal(i) {
+  confirmDialog('Hapus Entri','Hapus entri ini dari jurnal?').then(ok => {
+    if (!ok) return;
+    jurnalState.entriList.splice(i,1);
+    jurnalState.dirty = true;
+    renderJurnalEntri();
+    setText('jurnalInfoPill', 'TA: ' + (jurnalData.settings.TahunAjaranAktif || '-') + ' • ' + jurnalState.entriList.length + ' entri');
+    const b = el('jurnalDirtyBadge'); if (b) b.style.display = 'inline-block';
+    toast('Entri dihapus','warn');
+  });
+}
+
+function simpanJurnal() {
+  if (!jurnalState.kelasId) { toast('Pilih rombel dulu','error'); return; }
+  if (!jurnalState.tanggal) { toast('Pilih tanggal dulu','error'); return; }
+  const payload = {
+    kelasId: jurnalState.kelasId,
+    tahunAjaran: String(jurnalData.settings.TahunAjaranAktif || '').trim(),
+    semester: String(jurnalData.settings.SemesterAktif || 'Ganjil').trim(),
+    tanggal: jurnalState.tanggal,
+    entries: jurnalState.entriList,
+    catatanUmum: String((el('jurnalCatatanUmum')||{}).value || '').trim(),
+    tindakLanjut: String((el('jurnalTindakLanjut')||{}).value || '').trim()
+  };
+  rpc('saveJurnalKelas', payload).then(res => {
+    if (res && res.success) {
+      jurnalData.jurnalList = res.jurnalList || [];
+      jurnalState.dirty = false;
+      const b = el('jurnalDirtyBadge'); if (b) b.style.display = 'none';
+      loadJurnalTanggal();
+      toast(res.tersimpan ? 'Jurnal tersimpan' : 'Jurnal dihapus (kosong)','success');
+      loadDashboard();
+    }
+  }).catch(e => toast('Gagal simpan: '+e.message,'error'));
 }
 
 /* ---------- BOOT ---------- */

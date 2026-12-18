@@ -2,13 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v3.8 18-12-2026: M4.2 Jurnal Kelas — getJurnalData, saveJurnalKelas,
- *          jurnalCleanEntries_, JURNAL_HEADERS_, getPenjadwalanListMapped_.
- * v3.7.7 18-12-2026: (tanpa perubahan — fix murni frontend).
- * v3.7.4 18-12-2026: pastikanKolom_ Catatan + payload catatan.
+ * v3.8.1 18-12-2026: getPenjadwalanListMapped_ + jadwalList guard (fix crash saat rombel ada).
+ * v3.8   18-12-2026: Jurnal Kelas — getJurnalData, saveJurnalKelas, jurnalCleanEntries_.
+ * v3.7   18-12-2026: Presensi — getPresensiData, savePresensiMatrix, Catatan.
  * ═════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v3.8 · 18-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v3.8.1 · 18-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -1514,9 +1513,10 @@ function getPenjadwalanListMapped_(ss) {
     kelasId: String(r.KelasID || ''),
     tahunAjaran: String(r.TahunAjaran || ''),
     semester: String(r.Semester || 'Ganjil'),
-    polaJadwal: String(r.PolaJadwal || ''),
-    configJson: String(r.ConfigJson || ''),
-    gridJson: String(r.GridJson || '')
+    polaJadwal: String(r.PolaJadwal || 'POLA_1'),
+    config: parseJsonSafe_(r.ConfigJson, {}),
+    grid: parseJsonSafe_(r.GridJson, {}),
+    updatedAt: String(r.UpdatedAt || '')
   }));
 }
 
@@ -1590,7 +1590,8 @@ function getJurnalData(kelasId) {
     kelasId: kid,
     jurnalList: kid ? getJurnalRowsMapped_(ss, kid) : [],
     presensi: presensi,
-    jadwalList: kid ? getPenjadwalanListMapped_(ss).filter(j => j.kelasId === kid) : []
+    jadwalList: (kid && typeof getPenjadwalanListMapped_ === 'function')
+      ? getPenjadwalanListMapped_(ss).filter(j => j.kelasId === kid) : []
   };
 }
 

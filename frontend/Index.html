@@ -1531,7 +1531,7 @@ textarea.form-input{resize:vertical}
 
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '3.8 · 18-12-2026'; // LOG: M4.2 Jurnal Kelas + ringkasan kehadiran dari Presensi
+window.ARTHA_UI_VERSION = '3.8.1 · 18-12-2026'; // LOG: empty-state "Belum Ada Rombel" di Jurnal
 /* ============================================================
    ARTHA v.2 — Frontend (null-safe DOM, satu sumber state)
    ============================================================ */
@@ -3557,6 +3557,13 @@ function jurnalTanggalChange() {
 }
 
 function loadJurnalTanggal() {
+  if (!(jurnalData.rombelList || []).length) {
+    setHTML('jurnalEntriStatus','<div class="empty-state"><span data-icon="user" data-size="44"></span><h3>Belum Ada Rombel</h3><p>Akun ini belum memiliki rombel. Tambahkan lewat menu <b>Data Rombel</b> terlebih dahulu — setiap guru punya database sendiri.</p></div>');
+    setHTML('jurnalEntriList','');
+    setHTML('jurnalKehadiranStatus','<div class="empty-state"><p>Belum ada rombel pada akun ini.</p></div>');
+    setDisplay('jurnalKehadiranTableWrap',false);
+    return;
+  }
   if (!jurnalState.kelasId || !jurnalState.tanggal) {
     setHTML('jurnalEntriStatus','<div class="empty-state"><p>Pilih rombel & tanggal.</p></div>');
     setHTML('jurnalEntriList','');

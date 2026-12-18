@@ -359,13 +359,16 @@ textarea.form-input{resize:vertical}
   thead{display:table-header-group}
   tr{page-break-inside:avoid}
   .pres-cell{border:1px solid #999}
-  .pres-print-meta{display:block!important;text-align:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:12px}
-  .ppm-title{font-size:16px;font-weight:800;color:#000}
-  .ppm-sub{font-size:12px;color:#222;margin-top:3px}
-  .ppm-sub2{font-size:11px;color:#444;margin-top:2px}
+  .pres-print-kop{display:block!important}
+  .ppk-title{text-align:center;font-size:15px;font-weight:800;color:#000;letter-spacing:.04em}
+  .ppk-rule{border-top:2.5px solid #000;border-bottom:1px solid #000;height:4px;margin:5px 0 0}
+  .ppk-table{width:100%;border-collapse:collapse;margin-bottom:14px}
+  .ppk-table td{border:1px solid #000;border-top:0;padding:6px 10px;width:50%;vertical-align:top}
+  .ppk-k{display:block;font-size:10.5px;font-weight:700;color:#333}
+  .ppk-v{display:block;font-size:12.5px;font-weight:600;color:#000;margin-top:2px}
   .pres-print-sign{display:flex!important;justify-content:flex-end;margin-top:24px;text-align:center;font-size:12px;color:#000}
 }
-.pres-print-meta{display:none}
+.pres-print-kop{display:none}
 </style>
 </head>
 <body>
@@ -1018,10 +1021,23 @@ textarea.form-input{resize:vertical}
     </div>
 
     <div class="tab-panel" id="presTabRekap">
-      <div class="pres-print-meta">
-        <div class="ppm-title">REKAP KEHADIRAN — <span id="ppmKelas">-</span></div>
-        <div class="ppm-sub" id="ppmPeriode">-</div>
-        <div class="ppm-sub2" id="ppmSekolah">-</div>
+      <div class="pres-print-kop">
+        <div class="ppk-title">REKAP KEHADIRAN</div>
+        <div class="ppk-rule"></div>
+        <table class="ppk-table">
+          <tr>
+            <td><span class="ppk-k">Satuan Pendidikan</span><span class="ppk-v" id="ppkSatuan">-</span></td>
+            <td><span class="ppk-k">Kelas / Rombel</span><span class="ppk-v" id="ppkKelas">-</span></td>
+          </tr>
+          <tr>
+            <td><span class="ppk-k" id="ppkGuruLabel">Nama Guru / Wali Kelas</span><span class="ppk-v" id="ppkGuru">-</span></td>
+            <td><span class="ppk-k">Tahun Ajaran</span><span class="ppk-v" id="ppkTa">-</span></td>
+          </tr>
+          <tr>
+            <td><span class="ppk-k">NIP</span><span class="ppk-v" id="ppkNip">-</span></td>
+            <td><span class="ppk-k">Semester</span><span class="ppk-v" id="ppkSmt">-</span></td>
+          </tr>
+        </table>
       </div>
       <div class="card">
         <div id="presRekapControls" class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
@@ -1050,11 +1066,12 @@ textarea.form-input{resize:vertical}
         </div>
       </div>
       <div class="pres-print-sign" style="display:none">
-        <div style="width:220px">
+        <div style="width:250px">
           <div id="presPrintKota">-</div>
-          <div>Wali Kelas,</div>
-          <div style="height:52px"></div>
-          <div id="presPrintGuru" style="font-weight:700;text-decoration:underline">-</div>
+          <div id="presPrintLabel">Wali Kelas,</div>
+          <div style="height:56px"></div>
+          <div id="presPrintGuru" style="font-weight:800;text-decoration:underline;color:#000">-</div>
+          <div style="font-size:11px;color:#000">NIP. <span id="presPrintNip">-</span></div>
         </div>
       </div>
     </div>
@@ -1420,7 +1437,7 @@ textarea.form-input{resize:vertical}
 
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '3.7.4 · 18-12-2026'; // LOG: modal sesi auto-build + blok print final + id presRekapControls
+window.ARTHA_UI_VERSION = '3.7.5 · 18-12-2026'; // LOG: kop cetak 2 kolom + label guru per Penugasan + NIP di TTD
 /* ============================================================
    ARTHA v.2 — Frontend (null-safe DOM, satu sumber state)
    ============================================================ */
@@ -3334,13 +3351,21 @@ function renderPresRekap() {
   rows.forEach(x => { grand.H+=x.r.h; grand.S+=x.r.s; grand.I+=x.r.i; grand.A+=x.r.a; grand.total+=x.r.total; });
   
   const s = (presData && presData.settings) || {};
-  const rm = ((presData && presData.rombelList) || []).find(r => r.id === presState.kelasId);
-  const periodeTxt = presState.rekapMode === 'bulan'
-    ? presBulanPanjang_(presState.rekapBulan)
-    : ('Semester ' + presState.semester + ' TA ' + (s.TahunAjaranAktif || '-'));
-  setText('ppmKelas', rm ? rm.namaKelas : '-');
-  setText('ppmPeriode', periodeTxt + ' • ' + presState.sesiList.length + ' sesi tercatat');
-  setText('ppmSekolah', (s.NamaSekolah || '') + (s.NPSN ? ' • NPSN ' + s.NPSN : '') + ' • Wali: ' + (s.NamaGuru || '-'));
+  const rm = ((presData && presData.rombelList) || []).find(r => r.id === presState.kelasId) || {};
+  const penugasan = String(s.Penugasan || 'Guru Kelas').trim();
+  const namaGuru = String(s.NamaGuru || (S.profil && S.profil.NamaGuru) || '').trim();
+  setText('ppkSatuan', s.NamaSekolah || '-');
+  setText('ppkGuruLabel', /wali/i.test(penugasan) ? 'Nama Guru / Wali Kelas' : ('Nama Guru / ' + penugasan));
+  setText('ppkGuru', namaGuru || '-');
+  setText('ppkNip', s.NIP || '-');
+  setText('ppkKelas', rm.namaKelas || '-');
+  setText('ppkTa', s.TahunAjaranAktif || '-');
+  setText('ppkSmt', presState.semester + (presState.rekapMode === 'bulan' ? ' • ' + presBulanPanjang_(presState.rekapBulan) : ''));
+  const kota = String(s.TempatTTD || '').trim();
+  setText('presPrintKota', (kota ? kota + ', ' : '') + (String(s.TanggalTTD || '').trim() || presToday_()));
+  setText('presPrintLabel', (/wali/i.test(penugasan) ? 'Wali Kelas,' : (penugasan + ',')));
+  setText('presPrintGuru', namaGuru || '-');
+  setText('presPrintNip', s.NIP || '-');
   
   setHTML('presBars', PRES_STATUS_.map(s => {
     const p = grand.total ? Math.round(grand[s.kode]/grand.total*100) : 0;
@@ -3357,10 +3382,6 @@ function renderPresRekap() {
       '<td style="text-align:center"><span class="pres-pct '+presLevel_(x.r.pctH)+'">'+(x.r.total?x.r.pctH+'%':'-')+'</span></td>'+
       '<td>'+(pred ? '<span class="badge" style="background:'+pred.bg+';color:'+pred.fg+'">'+pred.label+'</span>' : '<span style="color:#94a3b8;font-size:12px">Belum ada data</span>')+'</td></tr>';
   }).join('') || '<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--text-muted)">Belum ada murid / sesi.</td></tr>');
-  
-  const st = (presData && presData.settings) || {};
-  setText('presPrintKota', (st.TempatTTD || '') + (st.TanggalTTD ? ', ' + st.TanggalTTD : ''));
-  setText('presPrintGuru', st.NamaGuru || '-');
 }
 
 function setPresTab(tab, btn) {

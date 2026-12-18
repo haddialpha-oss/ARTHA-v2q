@@ -337,36 +337,33 @@ textarea.form-input{resize:vertical}
 .pres-chip-icon{border:0;background:transparent;color:var(--text-muted);padding:5px 8px;cursor:pointer;display:inline-flex;align-items:center}
 .pres-chip-icon:hover{background:rgba(0,0,0,.06);color:var(--brand-dark)}
 .pres-chip-icon.danger:hover{background:#fdecea;color:var(--danger)}
+.pres-chip-group .pres-chip-icon{color:#5E5873}
+.pres-chip-group.active .pres-chip-icon{color:rgba(255,255,255,.85)}
+.pres-chip-group.active .pres-chip-icon:hover{background:rgba(255,255,255,.25);color:#fff}
+.pres-chip-group.active .pres-chip-icon.danger:hover{background:rgba(255,255,255,.3);color:#fff}
 
 /* ---------- PRINT ---------- */
 @media print{
-  @page{size:landscape;margin:7mm}
+  @page{size:landscape;margin:8mm}
   html,body{background:#fff!important;padding:0!important;display:block!important;height:auto!important;overflow:visible!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .sidebar,.mobile-bar,.toast-container,.header-actions,.no-print,.toolbar,.bulk-bar,.drawer,.drawer-scrim,.modal-backdrop,.tabs,.upload-actions{display:none!important}
+  .sidebar,.mobile-bar,.toast-container,.header,.header-actions,.no-print,.toolbar,.bulk-bar,.drawer,.drawer-scrim,.modal-backdrop,.tabs,.upload-actions,.collapse-btn,.sb-scrim{display:none!important}
   .main-shell{box-shadow:none;border-radius:0;padding:0;background:#fff;overflow:visible}
+  .page{display:none!important}
+  .page.active{display:block!important}
+  .tab-panel{display:none!important}
+  .tab-panel.active{display:block!important}
   .card{border:none;box-shadow:none;padding:6px 0}
-  .tab-panel{display:block!important}
-  .table-wrap{max-height:none;overflow:visible;border:none}
-  th{position:static}
-  .tab-panel:not(.active) { display:none !important; }
-  .pres-print-head { display:block !important; page-break-after:always; }
-  .pres-print-sign { display:block !important; page-break-inside:avoid; }
-  button, .pres-chip-wrap, .pres-catatan { display:none !important; }
-  table { border-collapse:collapse; width:100%; }
-  th, td { border:1px solid #999; padding:4px 6px; font-size:11px; }
-  thead { display:table-header-group; }
-  tbody { display:table-row-group; }
+  .table-wrap{max-height:none!important;overflow:visible!important;border:none!important}
+  th{position:static;background:#f3f0f9!important}
+  table{page-break-inside:auto}
+  thead{display:table-header-group}
+  tr{page-break-inside:avoid}
+  .pres-cell{border:1px solid #999}
   .pres-print-meta{display:block!important;text-align:center;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:12px}
   .ppm-title{font-size:16px;font-weight:800;color:#000}
   .ppm-sub{font-size:12px;color:#222;margin-top:3px}
   .ppm-sub2{font-size:11px;color:#444;margin-top:2px}
-  .no-print{display:none!important}
-  .table-wrap{max-height:none!important;overflow:visible!important;border:none!important}
-  .card{overflow:visible!important}
-  table{page-break-inside:auto}
-  thead{display:table-header-group}
-  tfoot{display:table-row-group}
-  tr{page-break-inside:avoid}
+  .pres-print-sign{display:flex!important;justify-content:flex-end;margin-top:24px;text-align:center;font-size:12px;color:#000}
 }
 .pres-print-meta{display:none}
 </style>
@@ -1056,23 +1053,17 @@ textarea.form-input{resize:vertical}
   </div>
 
   <!-- Modal Sesi Presensi -->
-  <div id="modalPresSesi" class="modal" style="display:none">
-    <div class="modal-backdrop" onclick="closeModal('modalPresSesi')"></div>
-    <div class="modal-card" style="max-width:400px">
-      <div class="modal-head"><h3 id="modal-pres-sesi-title">Tambah Sesi Presensi</h3></div>
+  <div id="modal-pres-sesi" class="modal-backdrop" style="display:none">
+    <div class="modal-content narrow">
+      <div class="modal-header"><span id="modal-pres-sesi-title">Tambah Sesi Presensi</span><button class="modal-close" onclick="closeModal('modal-pres-sesi')" data-icon="x"></button></div>
       <div class="modal-body">
-        <div class="form-group" style="margin:0">
-          <label class="form-label">Tanggal</label>
-          <input type="date" class="form-input" id="sesiTanggal">
-        </div>
-        <div class="form-group" style="margin:0">
-          <label class="form-label">Konteks Sesi</label>
-          <input type="text" class="form-input" id="sesiLabel" placeholder="Contoh: Harian / Ujian / Upacara / PKN" value="Harian">
-        </div>
+        <div class="form-group"><label class="form-label">Tanggal Sesi</label><input type="date" class="form-input" id="sesiTanggal"></div>
+        <div class="form-group"><label class="form-label">Konteks / Label</label><input class="form-input" id="sesiLabel" placeholder="Harian"></div>
+        <p class="form-hint">Semua murid otomatis diset Hadir; ubah yang sakit, izin, atau alpa.</p>
       </div>
-      <div class="modal-foot">
-        <button class="btn btn-white" onclick="closeModal('modalPresSesi')">Batal</button>
-        <button class="btn btn-primary" onclick="konfirmasiTambahSesi()"><span data-icon="save"></span> Simpan</button>
+      <div class="modal-footer">
+        <button class="btn btn-white" onclick="closeModal('modal-pres-sesi')">Batal</button>
+        <button class="btn btn-primary" onclick="konfirmasiTambahSesi()"><span data-icon="check"></span> Simpan Sesi</button>
       </div>
     </div>
   </div>
@@ -1437,7 +1428,7 @@ textarea.form-input{resize:vertical}
 
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '3.7.2 · 18-12-2026'; // LOG: kapsul sesi edit/hapus, cetak rekap bersih tanpa panah select
+window.ARTHA_UI_VERSION = '3.7.3 · 18-12-2026'; // LOG: modal sesi nyata + ikon kapsul kontras + blok print final + presBulanPanjang_
 /* ============================================================
    ARTHA v.2 — Frontend (null-safe DOM, satu sumber state)
    ============================================================ */

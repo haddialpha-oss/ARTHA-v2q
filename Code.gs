@@ -2,12 +2,12 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v3.7.6 18-12-2026: (frontend) kop cetak kartu + TTD terpadu.
- * v3.7.1 18-12-2026: Presensi — kolom Catatan per sesi, hapus sesi, cetak rekap.
+ * v3.7.7 18-12-2026: (frontend) kop cetak kartu + TTD anti duplikat-ID.
+ * v3.7.4 18-12-2026: Modal sesi dinamis + blok print final.
  * v3.7   18-12-2026: M4.1 Presensi — getPresensiData, savePresensiMatrix.
  * ════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v3.7.6 · 18-12-2026';
+const STAMP_CODE = 'CODE v3.7.7 · 18-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

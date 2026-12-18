@@ -359,17 +359,25 @@ textarea.form-input{resize:vertical}
   thead{display:table-header-group}
   tr{page-break-inside:avoid}
   .pres-cell{border:1px solid #999}
-  .pres-print-kop{display:block!important;margin-bottom:14px}
-  .ppk-title{text-align:center;font-size:15px;font-weight:800;color:#000;letter-spacing:.04em}
-  .ppk-rule{border-top:2.5px solid #000;border-bottom:1px solid #000;height:4px;margin:5px 0 10px}
-  .ppk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .ppk-item{border:1px solid #000;border-radius:8px;padding:6px 10px;background:#fff}
-  .ppk-k{display:block;font-size:10px;font-weight:700;color:#444;text-transform:none}
-  .ppk-v{display:block;font-size:12.5px;font-weight:700;color:#000;margin-top:2px}
-  .pres-print-sign{display:flex!important;justify-content:flex-end;margin-top:24px;text-align:center;font-size:12px;color:#000}
+  .pres-print-kop{display:block!important}
+  .ppk-card{background:#f8f6fc!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .pres-print-sign{display:flex!important}
 }
+/* Kop cetak: kartu lembut (pola dokumen ANGULA) */
 .pres-print-kop{display:none}
-.pres-print-kop .ppk-item{border-radius:0}
+.ppk-title{text-align:center;font-size:15px;font-weight:800;color:#000;letter-spacing:.03em;margin-bottom:10px}
+.ppk-card{background:#f8f6fc;border:1px solid #e9e4f3;border-radius:14px;padding:12px 18px;margin-bottom:14px}
+.ppk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 28px}
+.ppk-item{display:flex;align-items:baseline;gap:8px;font-size:12px}
+.ppk-k{color:#7f7a90;font-weight:600;white-space:nowrap}
+.ppk-sep{color:#9b93ab}
+.ppk-v{color:#231b38;font-weight:700}
+/* TTD */
+.pres-print-sign{display:none;justify-content:flex-end;margin-top:26px}
+.pp-sign{text-align:center;font-size:12px;color:#000;width:240px}
+.pp-sign-space{height:56px}
+.pp-sign-name{font-weight:800;text-decoration:underline}
+.pp-sign-nip{font-size:11.5px;color:#000}
 </style>
 </head>
 <body>
@@ -1004,34 +1012,20 @@ textarea.form-input{resize:vertical}
           <span style="margin-left:auto">Klik sel untuk memilih; klik lagi untuk mengosongkan.</span>
         </div>
       </div>
-      <div class="pres-print-sign" style="display:none;margin-top:24px;page-break-inside:avoid">
-        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:24px">
-          <div style="text-align:center;min-width:180px">
-            <p style="margin:0 0 40px;font-size:12px;color:#334">Mengetahui,</p>
-            <p style="margin:0;font-weight:600;font-size:13px" id="presPrintKota"></p>
-            <p style="margin:4px 0 0;font-size:12px">Wali Kelas,</p>
-            <p style="margin:50px 0 0;font-weight:600;font-size:13px" id="presPrintGuru"></p>
-          </div>
-          <div style="text-align:center;min-width:180px">
-            <p style="margin:0 0 40px;font-size:12px;color:#334">Mengetahui,</p>
-            <p style="margin:0;font-weight:600;font-size:13px">Kepala Sekolah,</p>
-            <p style="margin:50px 0 0;font-weight:600;font-size:13px"></p>
-          </div>
-        </div>
-      </div>
     </div>
 
     <div class="tab-panel" id="presTabRekap">
       <div class="pres-print-kop">
         <div class="ppk-title">REKAP KEHADIRAN</div>
-        <div class="ppk-rule"></div>
-        <div class="ppk-grid">
-          <div class="ppk-item"><span class="ppk-k">Satuan Pendidikan</span><span class="ppk-v" id="ppkSatuan">-</span></div>
-          <div class="ppk-item"><span class="ppk-k">Kelas / Rombel</span><span class="ppk-v" id="ppkKelas">-</span></div>
-          <div class="ppk-item"><span class="ppk-k" id="ppkGuruLabel">Nama Guru</span><span class="ppk-v" id="ppkGuru">-</span></div>
-          <div class="ppk-item"><span class="ppk-k">Tahun Ajaran</span><span class="ppk-v" id="ppkTa">-</span></div>
-          <div class="ppk-item"><span class="ppk-k">NIP</span><span class="ppk-v" id="ppkNip">-</span></div>
-          <div class="ppk-item"><span class="ppk-k">Semester</span><span class="ppk-v" id="ppkSmt">-</span></div>
+        <div class="ppk-card">
+          <div class="ppk-grid">
+            <div class="ppk-item"><span class="ppk-k">Satuan Pendidikan</span><span class="ppk-sep">:</span><span class="ppk-v" id="ppkSatuan">-</span></div>
+            <div class="ppk-item"><span class="ppk-k">Kelas / Rombel</span><span class="ppk-sep">:</span><span class="ppk-v" id="ppkKelas">-</span></div>
+            <div class="ppk-item"><span class="ppk-k" id="ppkGuruLabel">Nama Guru</span><span class="ppk-sep">:</span><span class="ppk-v" id="ppkGuru">-</span></div>
+            <div class="ppk-item"><span class="ppk-k">Tahun Ajaran</span><span class="ppk-sep">:</span><span class="ppk-v" id="ppkTa">-</span></div>
+            <div class="ppk-item"><span class="ppk-k">NIP</span><span class="ppk-sep">:</span><span class="ppk-v" id="ppkNip">-</span></div>
+            <div class="ppk-item"><span class="ppk-k">Semester</span><span class="ppk-sep">:</span><span class="ppk-v" id="ppkSmt">-</span></div>
+          </div>
         </div>
       </div>
       <div class="card">
@@ -1060,13 +1054,13 @@ textarea.form-input{resize:vertical}
           </table>
         </div>
       </div>
-      <div class="pres-print-sign" style="display:none">
-        <div style="width:250px">
+      <div class="pres-print-sign">
+        <div class="pp-sign">
           <div id="presPrintKota">-</div>
           <div id="presPrintLabel">Wali Kelas,</div>
-          <div style="height:56px"></div>
-          <div id="presPrintGuru" style="font-weight:800;text-decoration:underline;color:#000">-</div>
-          <div style="font-size:11px;color:#000">NIP. <span id="presPrintNip">-</span></div>
+          <div class="pp-sign-space"></div>
+          <div class="pp-sign-name" id="presPrintGuru">-</div>
+          <div class="pp-sign-nip">NIP. <span id="presPrintNip">-</span></div>
         </div>
       </div>
     </div>
@@ -1432,7 +1426,7 @@ textarea.form-input{resize:vertical}
 
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '3.7.6 · 18-12-2026'; // LOG: kop cetak kartu, semua kontrol no-print, TTD via isiKopCetak_
+window.ARTHA_UI_VERSION = '3.7.7 · 18-12-2026'; // LOG: kop cetak kartu lembut pola referensi + blok TTD tunggal anti-duplikat
 /* ============================================================
    ARTHA v.2 — Frontend (null-safe DOM, satu sumber state)
    ============================================================ */
@@ -3336,24 +3330,35 @@ function presBulanPanjang_(ym) {
 }
 
 /** Isi kop cetak + blok TTD. Satu sumber data, fallback berantai. */
+/** Isi kop cetak + blok TTD. Anti-duplikat-ID + fallback berantai. */
+let _kopChecked_ = false;
 function isiKopCetak_() {
+  if (!_kopChecked_) {
+    _kopChecked_ = true;
+    ['ppkGuru','presPrintGuru','presPrintKota','presPrintLabel','presPrintNip'].forEach(id => {
+      if (document.querySelectorAll('#' + id).length > 1)
+        console.warn('⚠️ ID duplikat: #' + id + ' — hapus salinan lama di HTML!');
+    });
+  }
   const st = (presData && presData.settings) || {};
   const pf = S.profil || {};
+  const get = k => String(st[k] || pf[k] || '').trim();
   const rm = ((presData && presData.rombelList) || []).find(r => r.id === presState.kelasId) || {};
-  const penugasan = String(st.Penugasan || pf.Penugasan || 'Guru Kelas').trim();
-  const namaGuru = String(st.NamaGuru || pf.NamaGuru || '').trim();
-  const nip = String(st.NIP || pf.NIP || '').trim();
-  setText('ppkSatuan', st.NamaSekolah || pf.NamaSekolah || '-');
+  const penugasan = get('Penugasan') || 'Guru Kelas';
+  const namaGuru = get('NamaGuru');
+  const nip = get('NIP');
+  setText('ppkSatuan', get('NamaSekolah') || '-');
   setText('ppkKelas', rm.namaKelas || '-');
-  setText('ppkGuruLabel', /wali/i.test(penugasan) ? 'Nama Guru / Wali Kelas' : ('Nama Guru / ' + penugasan));
+  setText('ppkGuruLabel', /wali/i.test(penugasan) ? 'Nama Guru / Wali Kelas' : 'Nama Guru');
   setText('ppkGuru', namaGuru || '-');
   setText('ppkNip', nip || '-');
-  setText('ppkTa', st.TahunAjaranAktif || '-');
+  setText('ppkTa', get('TahunAjaranAktif') || '-');
   setText('ppkSmt', presState.semester + (presState.rekapMode === 'bulan' ? ' • ' + presBulanPanjang_(presState.rekapBulan) : ''));
-  const kota = String(st.TempatTTD || '').trim();
-  setText('presPrintKota', (kota ? kota + ', ' : '') + (String(st.TanggalTTD || '').trim() || presToday_()));
-  setText('presPrintLabel', (/wali/i.test(penugasan) ? 'Wali Kelas,' : (penugasan + ',')));
-  setText('presPrintGuru', namaGuru || '-');
+  const kota = get('TempatTTD');
+  const tgl = get('TanggalTTD') || presToday_();
+  setText('presPrintKota', kota ? kota + ', ' + tgl : tgl);
+  setText('presPrintLabel', /wali/i.test(penugasan) ? 'Wali Kelas,' : penugasan + ',');
+  setText('presPrintGuru', namaGuru || ((el('ppkGuru') || {}).textContent || '') || '-');
   setText('presPrintNip', nip || '-');
 }
 

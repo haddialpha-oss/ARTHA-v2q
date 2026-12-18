@@ -1229,7 +1229,7 @@ textarea.form-input{resize:vertical}
 
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '3.6 · 18-12-2026'; // LOG: DPL 8 dimensi × 5 jenjang (PAUD/SD/SMP/SMA/SMK)
+window.ARTHA_UI_VERSION = '3.6.1 · 18-12-2026'; // LOG: fix dplDesk_ baca array d[15] + pemetaan jenjang SLB→SMA
 /* ============================================================
    ARTHA v.2 — Frontend (null-safe DOM, satu sumber state)
    ============================================================ */
@@ -2517,12 +2517,33 @@ null,null,null,
 }
 ];
 
-/** Ambil deskripsi subdimensi DPL untuk jenjang tertentu. Fallback ke SD bila kosong. */
-function dplDesk_(sub, jenjang) {
-  if (!sub || !sub.d) return null;
-  const d = sub.d[jenjang] || sub.d.SD || null;
-  if (!d) return null;
-  return { B: d.B || '', C: d.C || '', M: d.M || '' };
+/* Peta jenjang rombel (termasuk varian SLB) ke 5 kolom grup database DPL. */
+const DPL_JENJANG_ = ['PAUD','SD','SMP','SMA','SMK'];
+function dplJenjangKey_(rm) {
+  const raw = String((rm && rm.jenjang) || (S.profil && S.profil.Jenjang) || '').toUpperCase().replace(/\s+/g, '');
+  const fase = String((rm && rm.fase) || '').trim().toUpperCase();
+  if (raw.indexOf('PAUD') !== -1 || raw === 'TK' || raw === 'TKLB') return 'PAUD';
+  if (raw.indexOf('SMK') !== -1) return 'SMK';
+  if (raw.indexOf('SMP') !== -1) return 'SMP';
+  if (raw.indexOf('SMA') !== -1) return 'SMA';
+  if (raw.indexOf('SD') !== -1) return 'SD';
+  if (raw.indexOf('SLB') !== -1 || raw.indexOf('LUARBIASA') !== -1) {
+    if (fase === 'A' || fase === 'B') return 'SD';
+    if (fase === 'C') return 'SMP';
+    return 'SMA';
+  }
+  return 'SD';
+}
+
+/* Baca array d[15]: [PAUD B,C,M | SD B,C,M | SMP B,C,M | SMA B,C,M | SMK B,C,M]. */
+function dplDesk_(sub, key) {
+  if (!sub || !Array.isArray(sub.d)) return null;
+  let i = DPL_JENJANG_.indexOf(key);
+  if (i < 0) i = 1;
+  const base = i * 3;
+  const B = String(sub.d[base] || ''), C = String(sub.d[base + 1] || ''), M = String(sub.d[base + 2] || '');
+  if (!B && !C && !M) return null;
+  return { B: B, C: C, M: M };
 }
 
 function kkDplResetDraft(dplItems) {
@@ -2676,7 +2697,7 @@ function simpanSemuaTP() {
 function renderKKDpl() {
   const rm = kkCurrentRombel();
   if (!rm) { setHTML('kkDplCards', '<div class="empty-state"><p>Pilih rombel terlebih dahulu.</p></div>'); return; }
-  const jenjang = String(rm.jenjang || S.profil.Jenjang || 'SD').toUpperCase();
+  const jenjang = dplJenjangKey_(rm);
   const dplSel = (kelengkapanData.dplList || []).find(x => x.kelasId === rm.id && x.semester === kkState.semester);
   const nDpl = Object.keys(kkDplDraft).filter(k => kkDplDraft[k].subs.size > 0).length;
   const nSub = Object.keys(kkDplDraft).reduce((a,k) => a + kkDplDraft[k].subs.size, 0);

@@ -305,6 +305,29 @@ textarea.form-input{resize:vertical}
 .brand-icon img{width:100%;height:100%;object-fit:contain;background:#fff;border-radius:12px}
 .brand-text h1{font-size:13.5px;white-space:normal;line-height:1.3}
 
+/* Presensi (M4.1) */
+.pres-cell{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;border:1px solid var(--border-light);background:#fff;color:var(--text-muted);font-weight:800;font-size:12.5px;cursor:pointer;transition:all .15s}
+.pres-cell:hover{transform:scale(1.08)}
+.pres-cell-H{background:#dcfce7;color:#166534;border-color:#86efac}
+.pres-cell-S{background:#fef3c7;color:#92400e;border-color:#fcd34d}
+.pres-cell-I{background:#dbeafe;color:#1e40af;border-color:#93c5fd}
+.pres-cell-A{background:#fdecea;color:#b91c1c;border-color:#fca5a5}
+.pres-cell-x{background:#f8f6fc;color:#c4bdd6}
+.pres-chip{padding:5px 12px;border-radius:20px;border:1px solid var(--border-light);background:#fff;color:var(--text-muted);font:600 12px inherit;cursor:pointer;transition:all .2s}
+.pres-chip:hover{background:#f1edf9}
+.pres-chip.active{background:var(--brand-frame);color:#fff;border-color:var(--brand-frame)}
+.pres-chip-add{border-style:dashed}
+.pres-pct{display:inline-block;padding:2px 10px;border-radius:20px;font-size:11.5px;font-weight:800}
+.pres-pct.bagus{background:#dcfce7;color:#166534}
+.pres-pct.sedang{background:#fef3c7;color:#92400e}
+.pres-pct.jelek{background:#fdecea;color:#b91c1c}
+.pres-pct.none{background:#f3f0f9;color:var(--text-muted)}
+.pres-bar-card{background:var(--canvas-bg);border:1px solid var(--border-light);border-radius:12px;padding:12px 14px}
+.pres-bar-top{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--text-muted);margin-bottom:8px}
+.pres-bar-top b{color:var(--text-heading)}
+.pres-bar-track{height:6px;background:#e9e4f3;border-radius:20px;overflow:hidden}
+.pres-bar-fill{height:100%;border-radius:20px;transition:width .4s ease}
+
 /* ---------- PRINT ---------- */
 @media print{
   @page{size:landscape;margin:7mm}
@@ -363,6 +386,10 @@ textarea.form-input{resize:vertical}
       <button class="menu-item" data-page="murid" onclick="showPage('murid',this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         <span class="mi-text">Data &amp; Foto Murid</span><span class="badge" id="badgeMurid">0</span>
+      </button>
+      <button class="menu-item" data-page="presensi" onclick="showPage('presensi',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span class="mi-text">Presensi</span>
       </button>
       <button class="menu-item" data-page="kurikuler" onclick="showPage('kurikuler',this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
@@ -869,6 +896,109 @@ textarea.form-input{resize:vertical}
     <div class="card"><div class="empty-state"><span data-icon="file" data-size="44"></span><h3>Fitur Segera Hadir</h3><p>Modul ATP akan tersedia pada milestone berikutnya.</p></div></div>
   </div>
 
+  <!-- ===== PRESENSI (M4.1 — pola ANGULA) ===== -->
+  <div id="page-presensi" class="page">
+    <div class="header">
+      <div><h1>Presensi</h1><p>Catat kehadiran murid per sesi, lihat rekap &amp; predikat</p></div>
+      <div class="header-actions">
+        <button class="btn btn-primary" onclick="tambahSesiPresensi()"><span data-icon="plus"></span> Tambah Sesi</button>
+        <button class="btn btn-slate" onclick="simpanPresensi()"><span data-icon="save"></span> Simpan Presensi</button>
+      </div>
+    </div>
+
+    <div class="card" style="padding:16px 20px">
+      <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+        <div class="form-group" style="margin:0;min-width:220px">
+          <label class="form-label">Rombel / Kelas</label>
+          <select class="form-input" id="presKelas" onchange="presKelasChange()"><option value="">-- Pilih Rombel --</option></select>
+        </div>
+        <div class="form-group" style="margin:0;min-width:140px">
+          <label class="form-label">Semester</label>
+          <select class="form-input" id="presSmt" onchange="presKelasChange()"><option>Ganjil</option><option>Genap</option></select>
+        </div>
+        <span class="badge badge-aktif" id="presInfoPill" style="padding:8px 14px;font-size:12px">TA: - • 0 sesi</span>
+        <span class="badge badge-warm" id="presDirtyBadge" style="display:none;padding:8px 14px;font-size:12px">● Belum disimpan</span>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="setPresTab('harian',this)"><span data-icon="edit"></span> Input Harian</button>
+      <button class="tab-btn" onclick="setPresTab('rekap',this)"><span data-icon="layers"></span> Rekap &amp; Predikat</button>
+    </div>
+
+    <div class="tab-panel active" id="presTabHarian">
+      <div class="card">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
+          <button class="btn btn-white btn-sm" onclick="presShiftTanggal(-1)">‹</button>
+          <input type="date" class="form-input" style="width:auto" id="presTanggal" onchange="presGantiTanggal(this.value)">
+          <button class="btn btn-white btn-sm" onclick="presShiftTanggal(1)">›</button>
+          <button class="btn btn-white btn-sm" onclick="presGantiTanggal(presToday_())">Hari Ini</button>
+          <span style="font-size:12.5px;color:var(--text-muted);margin-left:6px" id="presTanggalLabel">-</span>
+        </div>
+        <div id="presSesiStrip" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px"></div>
+        <div id="presStatus"><div class="loading"><span class="spinner"></span>Memuat data...</div></div>
+        <div class="table-wrap" id="presTableWrap" style="display:none">
+          <table>
+            <thead><tr>
+              <th style="width:44px">No</th><th>Nama Murid</th>
+              <th style="width:70px;text-align:center">H</th>
+              <th style="width:70px;text-align:center">S</th>
+              <th style="width:70px;text-align:center">I</th>
+              <th style="width:70px;text-align:center">A</th>
+              <th style="width:80px;text-align:center">% Hadir</th>
+            </tr></thead>
+            <tbody id="presTbody"></tbody>
+            <tfoot><tr>
+              <td></td><td>Jumlah hari ini</td>
+              <td style="text-align:center" id="presFoot_H">0</td>
+              <td style="text-align:center" id="presFoot_S">0</td>
+              <td style="text-align:center" id="presFoot_I">0</td>
+              <td style="text-align:center" id="presFoot_A">0</td>
+              <td></td>
+            </tr></tfoot>
+          </table>
+        </div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:11.5px;color:var(--text-muted)">
+          <span><span class="pres-cell pres-cell-H">H</span> Hadir</span>
+          <span><span class="pres-cell pres-cell-S">S</span> Sakit</span>
+          <span><span class="pres-cell pres-cell-I">I</span> Izin</span>
+          <span><span class="pres-cell pres-cell-A">A</span> Alpa</span>
+          <span><span class="pres-cell pres-cell-x">·</span> Belum diisi</span>
+          <span style="margin-left:auto">Klik sel untuk memilih; klik lagi untuk mengosongkan.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="presTabRekap">
+      <div class="card">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
+          <select class="form-input" style="width:auto" id="presRekapMode" onchange="renderPresRekap()">
+            <option value="bulan">Per Bulan</option>
+            <option value="semester">Per Semester</option>
+          </select>
+          <input type="month" class="form-input" style="width:auto" id="presRekapBulan" onchange="renderPresRekap()">
+          <button class="btn btn-white btn-sm" onclick="window.print()"><span data-icon="printer"></span> Cetak</button>
+        </div>
+        <div id="presBars" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th style="width:44px">No</th><th>Nama Murid</th>
+              <th style="width:60px;text-align:center">H</th>
+              <th style="width:60px;text-align:center">S</th>
+              <th style="width:60px;text-align:center">I</th>
+              <th style="width:60px;text-align:center">A</th>
+              <th style="width:80px;text-align:center">Total</th>
+              <th style="width:80px;text-align:center">% Hadir</th>
+              <th style="width:120px">Predikat</th>
+            </tr></thead>
+            <tbody id="presRekapTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ===== KELENGKAPAN KURIKULER (pola ANGULA: filter + 3 tab + kartu inline) ===== -->
   <div id="page-kelengkapan" class="page">
     <div class="header">
@@ -1229,7 +1359,7 @@ textarea.form-input{resize:vertical}
 
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '3.6.1 · 18-12-2026'; // LOG: fix dplDesk_ baca array d[15] + pemetaan jenjang SLB→SMA
+window.ARTHA_UI_VERSION = '3.7 · 18-12-2026'; // LOG: M4.1 Presensi harian + rekap predikat
 /* ============================================================
    ARTHA v.2 — Frontend (null-safe DOM, satu sumber state)
    ============================================================ */
@@ -1327,6 +1457,7 @@ function showPage(id,btn){
   if(id==='murid') loadMurid();
   if(id==='kurikuler') loadKurikuler();
   if(id==='kelengkapan') loadKelengkapan();
+  if(id==='presensi') loadPresensi();
   if(id==='pengaturan'){ loadBuildInfo(); loadWorkspaceInfo(); }
 }
 function gotoPage(id){ showPage(id); }
@@ -2797,6 +2928,275 @@ function simpanSemuaEkskul() {
   rpc('saveKompetensiEkskul', { kelasId: rm.id, tahunAjaran: String(kelengkapanData.settings.TahunAjaranAktif || '').trim(), semester: kkState.semester, ekskulGroups: ekskulGroups })
     .then(res => { kelengkapanData.ekskulKompList = res.ekskulKompList || []; buildKKDrafts(); renderKKEkskul(rm); hydrateIcons(document.getElementById('kkEkskulCards')); toast('Kompetensi Ekskul tersimpan', 'success'); })
     .catch(e => toast('Gagal simpan Ekskul: ' + e.message, 'error'));
+}
+
+/* ============================================================
+   PRESENSI (M4.1) — pola ANGULA
+   ============================================================ */
+const PRES_STATUS_ = [
+  { kode:'H', nama:'Hadir',    warna:'#10b981' },
+  { kode:'S', nama:'Sakit',    warna:'#f59e0b' },
+  { kode:'I', nama:'Izin',     warna:'#3b82f6' },
+  { kode:'A', nama:'Alpa',     warna:'#ef4444' }
+];
+const PRES_PREDIKAT_ = [
+  { min:95, label:'Sangat Baik', bg:'#dcfce7', fg:'#166534' },
+  { min:85, label:'Baik',        bg:'#e8f3eb', fg:'#3b744a' },
+  { min:75, label:'Cukup',       bg:'#fdf3e3', fg:'#8a4d12' },
+  { min:0,  label:'Perlu Perhatian', bg:'#fdecea', fg:'#b91c1c' }
+];
+let presData = null;
+let presState = { kelasId:'', semester:'', tanggal:'', sesiId:'', sesiList:[], records:{}, dirty:false, tab:'harian', rekapMode:'bulan', rekapBulan:'' };
+
+function presToday_(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function presYmd_(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+
+function loadPresensi() {
+  setHTML('presStatus','<div class="loading"><span class="spinner"></span>Memuat data...</div>');
+  rpc('getPresensiData').then(res => {
+    presData = res || { rombelList:[], muridList:[], presensiList:[], settings:{} };
+    if (!presState.semester) presState.semester = String(presData.settings.SemesterAktif || 'Ganjil');
+    if (!presState.tanggal) presState.tanggal = presToday_();
+    const smtSel = el('presSmt'); if (smtSel) smtSel.value = presState.semester;
+    fillPresKelas();
+    presBuildSesi();
+    renderPres();
+  }).catch(e => setHTML('presStatus','<div class="empty-state"><p style="color:var(--danger)">'+esc(e.message)+'</p></div>'));
+}
+
+function fillPresKelas() {
+  const sel = el('presKelas'); if (!sel) return;
+  const list = presData.rombelList || [];
+  const ta = String(presData.settings.TahunAjaranAktif || '').trim();
+  let pool = ta ? list.filter(r => r.tahunAjaran === ta) : list;
+  if (!pool.length) pool = list;
+  sel.innerHTML = '<option value="">-- Pilih Rombel --</option>' +
+    pool.map(r => '<option value="'+esc(r.id)+'">'+esc(r.namaKelas)+' ('+esc(r.tahunAjaran||'-')+' • '+esc(r.semester||'-')+')</option>').join('');
+  if (!presState.kelasId) {
+    const kelasAktif = String(presData.settings.KelasAktif || '').trim();
+    const target = pool.find(r => r.namaKelas === kelasAktif) || (pool.length === 1 ? pool[0] : null);
+    if (target) presState.kelasId = target.id;
+  }
+  sel.value = presState.kelasId;
+}
+
+function presKelasChange() {
+  presState.kelasId = String((el('presKelas')||{}).value || '');
+  presState.semester = String((el('presSmt')||{}).value || 'Ganjil');
+  presBuildSesi();
+  renderPres();
+}
+
+function presMuridAktif() {
+  return (presData.muridList || []).filter(m => String(m.kelasId) === String(presState.kelasId) && (m.statusMurid || 'Aktif') === 'Aktif');
+}
+
+function presBuildSesi() {
+  const sesiMap = {};
+  (presData.presensiList || []).forEach(p => {
+    if (String(p.kelasId) !== String(presState.kelasId)) return;
+    if (String(p.semester) !== String(presState.semester)) return;
+    const sid = p.sesiId || ('sesi_'+String(p.tanggal).replace(/[^0-9]/g,''));
+    if (!sesiMap[sid]) sesiMap[sid] = { id:sid, tanggal:p.tanggal, label:p.label || 'Harian', rec:{} };
+    if (p.muridId && p.status) sesiMap[sid].rec[p.muridId] = String(p.status).toUpperCase().charAt(0);
+  });
+  presState.sesiList = Object.values(sesiMap).sort((a,b) => a.tanggal < b.tanggal ? -1 : 1);
+  presState.records = {};
+  presState.sesiList.forEach(s => { presState.records[s.id] = Object.assign({}, s.rec); });
+  if (!presState.sesiList.some(s => s.id === presState.sesiId)) presState.sesiId = '';
+}
+
+function presSesiHariIni() {
+  return presState.sesiList.filter(s => s.tanggal === presState.tanggal);
+}
+function presSesiAktif() {
+  const hari = presSesiHariIni();
+  if (presState.sesiId) return hari.find(s => s.id === presState.sesiId) || null;
+  return hari[0] || null;
+}
+
+function renderPres() {
+  const rm = (presData.rombelList || []).find(r => r.id === presState.kelasId);
+  setText('presInfoPill', 'TA: ' + (presData.settings.TahunAjaranAktif || '-') + ' • ' + presState.sesiList.length + ' sesi');
+  const b = el('presDirtyBadge'); if (b) b.style.display = presState.dirty ? 'inline-block' : 'none';
+  const inp = el('presTanggal'); if (inp && inp.value !== presState.tanggal) inp.value = presState.tanggal;
+  const hari = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  const dt = new Date(presState.tanggal + 'T00:00:00');
+  setText('presTanggalLabel', isNaN(dt) ? '' : hari[dt.getDay()] + ', ' + presState.tanggal);
+  if (!rm) {
+    setHTML('presStatus','<div class="empty-state"><span data-icon="user" data-size="44"></span><h3>Belum Ada Rombel</h3><p>Tambahkan rombel di menu Data Rombel.</p></div>');
+    setDisplay('presStatus',true); setDisplay('presTableWrap',false);
+    setHTML('presSesiStrip',''); return;
+  }
+  renderPresSesiStrip();
+  renderPresHarian();
+  renderPresRekap();
+  hydrateIcons(document.getElementById('page-presensi'));
+}
+
+function renderPresSesiStrip() {
+  const c = el('presSesiStrip'); if (!c) return;
+  const hari = presSesiHariIni();
+  if (!hari.length) {
+    c.innerHTML = '<span style="font-size:12px;color:var(--text-muted)">Belum ada sesi pada tanggal ini. Klik "Tambah Sesi".</span>';
+    return;
+  }
+  c.innerHTML = '<span style="font-size:12px;color:var(--text-muted);align-self:center">Sesi:</span>' +
+    hari.map((s,i) => '<button class="pres-chip'+((presSesiAktif()||{}).id===s.id?' active':'')+'" onclick="presPilihSesi(\''+esc(s.id)+'\')">'+esc(s.label || ('Sesi '+(i+1)))+'</button>').join('') +
+    '<button class="pres-chip pres-chip-add" onclick="tambahSesiPresensi()">+ Sesi baru</button>';
+}
+
+function presPilihSesi(id) { presState.sesiId = id; renderPres(); }
+
+function renderPresHarian() {
+  const sesi = presSesiAktif();
+  const murid = presMuridAktif();
+  if (!sesi) {
+    setHTML('presStatus','<div class="empty-state"><h3>Belum Ada Sesi</h3><p>Klik "Tambah Sesi" untuk membuat presensi tanggal '+esc(presState.tanggal)+'.</p></div>');
+    setDisplay('presStatus',true); setDisplay('presTableWrap',false); return;
+  }
+  if (!murid.length) {
+    setHTML('presStatus','<div class="empty-state"><h3>Belum Ada Murid Aktif</h3><p>Tambahkan murid pada rombel ini.</p></div>');
+    setDisplay('presStatus',true); setDisplay('presTableWrap',false); return;
+  }
+  const rec = presState.records[sesi.id] || {};
+  setHTML('presTbody', murid.map((m,i) => {
+    const st = rec[m.id] || '';
+    const cells = PRES_STATUS_.map(s =>
+      '<td style="text-align:center"><button class="pres-cell '+(st===s.kode?'pres-cell-'+s.kode:'pres-cell-x')+'" onclick="presSetStatus(\''+esc(m.id)+'\',\''+s.kode+'\')">'+(st===s.kode?s.kode:'·')+'</button></td>').join('');
+    const rk = presHitungMurid_(m.id);
+    return '<tr><td style="text-align:center;color:var(--text-muted)">'+(i+1)+'</td>'+
+      '<td><strong>'+esc(m.namaPesertaDidik)+'</strong><div style="font-size:11px;color:var(--text-muted)">'+esc(m.nisn||'-')+'</div></td>'+
+      cells+'<td style="text-align:center"><span class="pres-pct '+presLevel_(rk.pctH)+'">'+(rk.total?rk.pctH+'%':'-')+'</span></td></tr>';
+  }).join(''));
+  setDisplay('presStatus',false); setDisplay('presTableWrap',true);
+  presRefreshFoot();
+}
+
+function presRefreshFoot() {
+  const sesi = presSesiAktif(); if (!sesi) return;
+  const rec = presState.records[sesi.id] || {};
+  const cnt = {H:0,S:0,I:0,A:0};
+  Object.values(rec).forEach(v => { if (cnt[v] !== undefined) cnt[v]++; });
+  PRES_STATUS_.forEach(s => setText('presFoot_'+s.kode, cnt[s.kode]));
+}
+
+function presSetStatus(muridId, kode) {
+  const sesi = presSesiAktif(); if (!sesi) return;
+  if (!presState.records[sesi.id]) presState.records[sesi.id] = {};
+  const cur = presState.records[sesi.id][muridId] || '';
+  presState.records[sesi.id][muridId] = (cur === kode) ? '' : kode;
+  presState.dirty = true;
+  renderPresHarian(); renderPresSesiStrip();
+  const b = el('presDirtyBadge'); if (b) b.style.display = 'inline-block';
+}
+
+function presShiftTanggal(delta) {
+  const d = new Date(presState.tanggal + 'T00:00:00');
+  d.setDate(d.getDate() + delta);
+  presGantiTanggal(presYmd_(d));
+}
+function presGantiTanggal(v) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+  presState.tanggal = v; presState.sesiId = '';
+  renderPres();
+}
+
+function tambahSesiPresensi() {
+  if (!presState.kelasId) { toast('Pilih rombel dulu','error'); return; }
+  const id = 'sesi_' + Date.now() + '_' + Math.floor(Math.random()*1000);
+  const label = prompt('Konteks sesi (mis. Harian / Ujian / Upacara):', 'Harian');
+  if (label === null) return;
+  presState.sesiList.push({ id:id, tanggal:presState.tanggal, label:String(label).trim() || 'Harian' });
+  presState.sesiList.sort((a,b) => a.tanggal < b.tanggal ? -1 : 1);
+  presState.records[id] = {};
+  presMuridAktif().forEach(m => { presState.records[id][m.id] = 'H'; });
+  presState.sesiId = id;
+  presState.dirty = true;
+  renderPres();
+  toast('Sesi ditambahkan (semua murid diset Hadir).','success');
+}
+
+function simpanPresensi() {
+  if (!presState.kelasId) { toast('Pilih rombel dulu','error'); return; }
+  const payload = {
+    kelasId: presState.kelasId,
+    tahunAjaran: String(presData.settings.TahunAjaranAktif || '').trim(),
+    semester: presState.semester,
+    sesiList: JSON.parse(JSON.stringify(presState.sesiList || [])),
+    records: JSON.parse(JSON.stringify(presState.records || {}))
+  };
+  rpc('savePresensiMatrix', payload).then(res => {
+    if (res && res.success) {
+      presData.presensiList = res.presensiList || [];
+      presState.dirty = false;
+      presBuildSesi();
+      renderPres();
+      toast('Presensi semester tersimpan','success');
+      loadDashboard();
+    }
+  }).catch(e => toast('Gagal simpan: '+e.message,'error'));
+}
+
+/* ---- Rekap ---- */
+function presHitungMurid_(muridId) {
+  let h=0,s=0,i=0,a=0,total=0;
+  const mode = presState.rekapMode, bulan = presState.rekapBulan;
+  presState.sesiList.forEach(sesi => {
+    if (mode === 'bulan' && String(sesi.tanggal).slice(0,7) !== bulan) return;
+    const st = (presState.records[sesi.id] || {})[muridId] || '';
+    if (st === 'H') { h++; total++; }
+    else if (st === 'S') { s++; total++; }
+    else if (st === 'I') { i++; total++; }
+    else if (st === 'A') { a++; total++; }
+  });
+  return { h,s,i,a,total, pctH: total ? Math.round(h/total*100) : null };
+}
+function presPredikat_(pct) {
+  if (pct === null) return null;
+  return PRES_PREDIKAT_.find(p => pct >= p.min) || PRES_PREDIKAT_[PRES_PREDIKAT_.length-1];
+}
+function presLevel_(pct) {
+  if (pct === null) return 'none';
+  if (pct >= 85) return 'bagus';
+  if (pct >= 75) return 'sedang';
+  return 'jelek';
+}
+
+function renderPresRekap() {
+  presState.rekapMode = String((el('presRekapMode')||{}).value || 'bulan');
+  const mb = el('presRekapBulan');
+  if (mb) mb.style.display = presState.rekapMode === 'bulan' ? '' : 'none';
+  if (!presState.rekapBulan) presState.rekapBulan = presState.tanggal.slice(0,7);
+  if (mb && mb.value !== presState.rekapBulan) mb.value = presState.rekapBulan;
+  const murid = presMuridAktif();
+  const rows = murid.map(m => ({ m, r: presHitungMurid_(m.id) }));
+  const grand = {H:0,S:0,I:0,A:0,total:0};
+  rows.forEach(x => { grand.H+=x.r.h; grand.S+=x.r.s; grand.I+=x.r.i; grand.A+=x.r.a; grand.total+=x.r.total; });
+  setHTML('presBars', PRES_STATUS_.map(s => {
+    const p = grand.total ? Math.round(grand[s.kode]/grand.total*100) : 0;
+    return '<div class="pres-bar-card"><div class="pres-bar-top"><span>'+s.nama+'</span><b>'+p+'%</b></div>'+
+      '<div class="pres-bar-track"><div class="pres-bar-fill" style="width:'+p+'%;background:'+s.warna+'"></div></div></div>';
+  }).join(''));
+  setHTML('presRekapTbody', rows.map((x,ix) => {
+    const pred = presPredikat_(x.r.pctH);
+    return '<tr><td style="text-align:center;color:var(--text-muted)">'+(ix+1)+'</td>'+
+      '<td><strong>'+esc(x.m.namaPesertaDidik)+'</strong></td>'+
+      '<td style="text-align:center">'+x.r.h+'</td><td style="text-align:center">'+x.r.s+'</td>'+
+      '<td style="text-align:center">'+x.r.i+'</td><td style="text-align:center">'+x.r.a+'</td>'+
+      '<td style="text-align:center"><strong>'+x.r.total+'</strong></td>'+
+      '<td style="text-align:center"><span class="pres-pct '+presLevel_(x.r.pctH)+'">'+(x.r.total?x.r.pctH+'%':'-')+'</span></td>'+
+      '<td>'+(pred ? '<span class="badge" style="background:'+pred.bg+';color:'+pred.fg+'">'+pred.label+'</span>' : '<span style="color:#94a3b8;font-size:12px">Belum ada data</span>')+'</td></tr>';
+  }).join('') || '<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--text-muted)">Belum ada murid / sesi.</td></tr>');
+}
+
+function setPresTab(tab, btn) {
+  presState.tab = tab;
+  document.querySelectorAll('#page-presensi .tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#page-presensi .tab-panel').forEach(p => p.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const pnl = el('presTab' + tab.charAt(0).toUpperCase() + tab.slice(1));
+  if (pnl) pnl.classList.add('active');
 }
 
 /* ---------- BOOT ---------- */

@@ -2,17 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan Kurikuler
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v3.5 18-12-2026: Kelengkapan Kurikuler
- *          - getKelengkapanKurikulerData()
- *          - saveTPIntrakurikuler(), saveDPLKokurikuler(),
- *            saveKompetensiEkskul()
- *          - Helper: getTPListMapped_, getDPLListMapped_,
- *            getEkskulKompListMapped_
- * v3.4 18-12-2026: Kurikuler CRUD + Master Mapel CRUD + imporMapelArunda.
- * v3.3 18-12-2026: Profil media (MEDIA_TARGETS_, uploadFile, hapusFile).
+ * v3.5.1 18-12-2026: getKurikulerData kirim success:true + imporMapelArunda.
+ * v3.5   18-12-2026: Kelengkapan Kurikuler (TP/DPL/Ekskul) port ANGULA.
+ * v3.4   18-12-2026: Kurikuler CRUD + Master Mapel + getDefaultMapelList_.
  * ════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v3.5 · 18-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v3.5.1 · 18-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {

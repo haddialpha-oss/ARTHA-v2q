@@ -2,12 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v3.7.5 18-12-2026: (tanpa perubahan fungsi — fix murni frontend).
+ * v3.7.6 18-12-2026: (tanpa perubahan fungsi — fix murni frontend).
  * v3.7.2 18-12-2026: pastikanKolom_ Catatan + payload catatan.
  * v3.7   18-12-2026: getPresensiData, savePresensiMatrix, barisBerbeda_.
  * ════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v3.7.5 · 18-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v3.7.6 · 18-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {

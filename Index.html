@@ -338,6 +338,14 @@ textarea.form-input{resize:vertical}
   .tab-panel{display:block!important}
   .table-wrap{max-height:none;overflow:visible;border:none}
   th{position:static}
+  .tab-panel:not(.active) { display:none !important; }
+  .pres-print-head { display:block !important; page-break-after:always; }
+  .pres-print-sign { display:block !important; page-break-inside:avoid; }
+  button, .pres-chip-wrap, .pres-catatan { display:none !important; }
+  table { border-collapse:collapse; width:100%; }
+  th, td { border:1px solid #999; padding:4px 6px; font-size:11px; }
+  thead { display:table-header-group; }
+  tbody { display:table-row-group; }
 }
 </style>
 </head>
@@ -927,6 +935,10 @@ textarea.form-input{resize:vertical}
     </div>
 
     <div class="tab-panel active" id="presTabHarian">
+      <div class="pres-print-head" style="display:none;text-align:center;margin-bottom:16px">
+        <h2 id="presPrintTitle" style="margin:0 0 4px;font-size:20px"></h2>
+        <div id="presPrintSub" style="font-size:12px;color:#334;margin-bottom:12px"></div>
+      </div>
       <div class="card">
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
           <button class="btn btn-white btn-sm" onclick="presShiftTanggal(-1)">‹</button>
@@ -945,6 +957,7 @@ textarea.form-input{resize:vertical}
               <th style="width:70px;text-align:center">S</th>
               <th style="width:70px;text-align:center">I</th>
               <th style="width:70px;text-align:center">A</th>
+              <th style="min-width:160px">Catatan</th>
               <th style="width:80px;text-align:center">% Hadir</th>
             </tr></thead>
             <tbody id="presTbody"></tbody>
@@ -954,6 +967,7 @@ textarea.form-input{resize:vertical}
               <td style="text-align:center" id="presFoot_S">0</td>
               <td style="text-align:center" id="presFoot_I">0</td>
               <td style="text-align:center" id="presFoot_A">0</td>
+              <td></td>
               <td></td>
             </tr></tfoot>
           </table>
@@ -965,6 +979,21 @@ textarea.form-input{resize:vertical}
           <span><span class="pres-cell pres-cell-A">A</span> Alpa</span>
           <span><span class="pres-cell pres-cell-x">·</span> Belum diisi</span>
           <span style="margin-left:auto">Klik sel untuk memilih; klik lagi untuk mengosongkan.</span>
+        </div>
+      </div>
+      <div class="pres-print-sign" style="display:none;margin-top:24px;page-break-inside:avoid">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:24px">
+          <div style="text-align:center;min-width:180px">
+            <p style="margin:0 0 40px;font-size:12px;color:#334">Mengetahui,</p>
+            <p style="margin:0;font-weight:600;font-size:13px" id="presPrintKota"></p>
+            <p style="margin:4px 0 0;font-size:12px">Wali Kelas,</p>
+            <p style="margin:50px 0 0;font-weight:600;font-size:13px" id="presPrintGuru"></p>
+          </div>
+          <div style="text-align:center;min-width:180px">
+            <p style="margin:0 0 40px;font-size:12px;color:#334">Mengetahui,</p>
+            <p style="margin:0;font-weight:600;font-size:13px">Kepala Sekolah,</p>
+            <p style="margin:50px 0 0;font-weight:600;font-size:13px"></p>
+          </div>
         </div>
       </div>
     </div>
@@ -995,6 +1024,24 @@ textarea.form-input{resize:vertical}
             <tbody id="presRekapTbody"></tbody>
           </table>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Tambah Sesi Presensi -->
+  <div id="modalPresSesi" class="modal" style="display:none">
+    <div class="modal-backdrop" onclick="setDisplay('modalPresSesi',false)"></div>
+    <div class="modal-card" style="max-width:400px">
+      <div class="modal-head"><h3>Tambah Sesi Presensi</h3></div>
+      <div class="modal-body">
+        <div class="form-group" style="margin:0">
+          <label class="form-label">Konteks Sesi</label>
+          <input type="text" class="form-input" id="modalPresSesiLabel" placeholder="Contoh: Harian / Ujian / Upacara / PKN" value="Harian">
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-white" onclick="setDisplay('modalPresSesi',false)">Batal</button>
+        <button class="btn btn-primary" onclick="konfirmasiTambahSesiPresensi()"><span data-icon="save"></span> Simpan</button>
       </div>
     </div>
   </div>
@@ -1359,7 +1406,7 @@ textarea.form-input{resize:vertical}
 
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '3.7 · 18-12-2026'; // LOG: M4.1 Presensi harian + rekap predikat
+window.ARTHA_UI_VERSION = '3.7.1 · 18-12-2026'; // LOG: M4.2 Presensi Polish — catatan per sesi/murid, modal sesi, hapus sesi, print header/sign/active-tab-only
 /* ============================================================
    ARTHA v.2 — Frontend (null-safe DOM, satu sumber state)
    ============================================================ */
@@ -1397,7 +1444,8 @@ const ICONS={
   school:'<path d="M3 21h18"/><path d="M5 21V7l8-4 8 4v14"/><path d="M9 21v-6h6v6"/><path d="M10 10h.01M14 10h.01"/>',
   award:'<circle cx="12" cy="8" r="6"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/>',
   star:'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
-  book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>'
+  book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>',
+  printer:'<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>'
 };
 function icon(n,s){ const z=s||14; return '<svg width="'+z+'" height="'+z+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[n]||'')+'</svg>'; }
 function hydrateIcons(root){
@@ -2946,7 +2994,7 @@ const PRES_PREDIKAT_ = [
   { min:0,  label:'Perlu Perhatian', bg:'#fdecea', fg:'#b91c1c' }
 ];
 let presData = null;
-let presState = { kelasId:'', semester:'', tanggal:'', sesiId:'', sesiList:[], records:{}, dirty:false, tab:'harian', rekapMode:'bulan', rekapBulan:'' };
+let presState = { kelasId:'', semester:'', tanggal:'', sesiId:'', sesiList:[], records:{}, catatan:{}, dirty:false, tab:'harian', rekapMode:'bulan', rekapBulan:'' };
 
 function presToday_(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function presYmd_(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
@@ -2997,12 +3045,14 @@ function presBuildSesi() {
     if (String(p.kelasId) !== String(presState.kelasId)) return;
     if (String(p.semester) !== String(presState.semester)) return;
     const sid = p.sesiId || ('sesi_'+String(p.tanggal).replace(/[^0-9]/g,''));
-    if (!sesiMap[sid]) sesiMap[sid] = { id:sid, tanggal:p.tanggal, label:p.label || 'Harian', rec:{} };
+    if (!sesiMap[sid]) sesiMap[sid] = { id:sid, tanggal:p.tanggal, label:p.label || 'Harian', rec:{}, cat:{} };
     if (p.muridId && p.status) sesiMap[sid].rec[p.muridId] = String(p.status).toUpperCase().charAt(0);
+    if (p.muridId && p.catatan) sesiMap[sid].cat[p.muridId] = String(p.catatan);
   });
   presState.sesiList = Object.values(sesiMap).sort((a,b) => a.tanggal < b.tanggal ? -1 : 1);
   presState.records = {};
-  presState.sesiList.forEach(s => { presState.records[s.id] = Object.assign({}, s.rec); });
+  presState.catatan = {};
+  presState.sesiList.forEach(s => { presState.records[s.id] = Object.assign({}, s.rec); presState.catatan[s.id] = Object.assign({}, s.cat); });
   if (!presState.sesiList.some(s => s.id === presState.sesiId)) presState.sesiId = '';
 }
 
@@ -3017,6 +3067,7 @@ function presSesiAktif() {
 
 function renderPres() {
   const rm = (presData.rombelList || []).find(r => r.id === presState.kelasId);
+  const s = presData.settings || {};
   setText('presInfoPill', 'TA: ' + (presData.settings.TahunAjaranAktif || '-') + ' • ' + presState.sesiList.length + ' sesi');
   const b = el('presDirtyBadge'); if (b) b.style.display = presState.dirty ? 'inline-block' : 'none';
   const inp = el('presTanggal'); if (inp && inp.value !== presState.tanggal) inp.value = presState.tanggal;
@@ -3028,6 +3079,11 @@ function renderPres() {
     setDisplay('presStatus',true); setDisplay('presTableWrap',false);
     setHTML('presSesiStrip',''); return;
   }
+  setText('presPrintTitle', 'DAFTAR HADIR — ' + rm.namaKelas);
+  setText('presPrintSub', (s.NamaSekolah || '') + ' • TA ' + (s.TahunAjaranAktif || '-') +
+    ' • Semester ' + presState.semester + ' • ' + presState.tanggal + ' • Wali: ' + (s.NamaGuru || '-'));
+  setText('presPrintKota', (s.TempatTTD || '') + (s.TanggalTTD ? ', ' + s.TanggalTTD : ''));
+  setText('presPrintGuru', s.NamaGuru || '-');
   renderPresSesiStrip();
   renderPresHarian();
   renderPresRekap();
@@ -3042,7 +3098,9 @@ function renderPresSesiStrip() {
     return;
   }
   c.innerHTML = '<span style="font-size:12px;color:var(--text-muted);align-self:center">Sesi:</span>' +
-    hari.map((s,i) => '<button class="pres-chip'+((presSesiAktif()||{}).id===s.id?' active':'')+'" onclick="presPilihSesi(\''+esc(s.id)+'\')">'+esc(s.label || ('Sesi '+(i+1)))+'</button>').join('') +
+    hari.map((s,i) => '<div class="pres-chip-wrap"><button class="pres-chip'+((presSesiAktif()||{}).id===s.id?' active':'')+'" onclick="presPilihSesi(\''+esc(s.id)+'\')">'+esc(s.label || ('Sesi '+(i+1)))+'</button>' +
+      '<button class="pres-chip pres-chip-del" data-icon="trash" data-size="12" onclick="event.stopPropagation();hapusSesiPresensi(\''+esc(s.id)+'\')" title="Hapus sesi"></button>' +
+      '<button class="pres-chip pres-chip-print" data-icon="printer" data-size="12" onclick="event.stopPropagation();cetakPresensi(\''+esc(s.id)+'\')" title="Cetak sesi ini"></button></div>').join('') +
     '<button class="pres-chip pres-chip-add" onclick="tambahSesiPresensi()">+ Sesi baru</button>';
 }
 
@@ -3060,14 +3118,17 @@ function renderPresHarian() {
     setDisplay('presStatus',true); setDisplay('presTableWrap',false); return;
   }
   const rec = presState.records[sesi.id] || {};
+  const cat = presState.catatan[sesi.id] || {};
   setHTML('presTbody', murid.map((m,i) => {
     const st = rec[m.id] || '';
     const cells = PRES_STATUS_.map(s =>
       '<td style="text-align:center"><button class="pres-cell '+(st===s.kode?'pres-cell-'+s.kode:'pres-cell-x')+'" onclick="presSetStatus(\''+esc(m.id)+'\',\''+s.kode+'\')">'+(st===s.kode?s.kode:'·')+'</button></td>').join('');
+    const ct = (cat[m.id] || '').replace(/"/g, '&quot;');
     const rk = presHitungMurid_(m.id);
     return '<tr><td style="text-align:center;color:var(--text-muted)">'+(i+1)+'</td>'+
       '<td><strong>'+esc(m.namaPesertaDidik)+'</strong><div style="font-size:11px;color:var(--text-muted)">'+esc(m.nisn||'-')+'</div></td>'+
-      cells+'<td style="text-align:center"><span class="pres-pct '+presLevel_(rk.pctH)+'">'+(rk.total?rk.pctH+'%':'-')+'</span></td></tr>';
+      cells+'<td><input class="pres-catatan" type="text" value="'+ct+'" oninput="presSetCatatan(\''+esc(m.id)+'\',this.value)" placeholder="Catatan" style="width:100%;font-size:12px;padding:4px 6px;border:1px solid var(--border);border-radius:4px;background:#fff"></td>'+
+      '<td style="text-align:center"><span class="pres-pct '+presLevel_(rk.pctH)+'">'+(rk.total?rk.pctH+'%':'-')+'</span></td></tr>';
   }).join(''));
   setDisplay('presStatus',false); setDisplay('presTableWrap',true);
   presRefreshFoot();
@@ -3091,6 +3152,14 @@ function presSetStatus(muridId, kode) {
   const b = el('presDirtyBadge'); if (b) b.style.display = 'inline-block';
 }
 
+function presSetCatatan(muridId, val) {
+  const sesi = presSesiAktif(); if (!sesi) return;
+  if (!presState.catatan[sesi.id]) presState.catatan[sesi.id] = {};
+  presState.catatan[sesi.id][muridId] = String(val || '').slice(0, 500);
+  presState.dirty = true;
+  const b = el('presDirtyBadge'); if (b) b.style.display = 'inline-block';
+}
+
 function presShiftTanggal(delta) {
   const d = new Date(presState.tanggal + 'T00:00:00');
   d.setDate(d.getDate() + delta);
@@ -3105,16 +3174,57 @@ function presGantiTanggal(v) {
 function tambahSesiPresensi() {
   if (!presState.kelasId) { toast('Pilih rombel dulu','error'); return; }
   const id = 'sesi_' + Date.now() + '_' + Math.floor(Math.random()*1000);
-  const label = prompt('Konteks sesi (mis. Harian / Ujian / Upacara):', 'Harian');
-  if (label === null) return;
+  presState._newSesiId = id;
+  setHTML('modalPresSesiLabel', 'Harian');
+  el('modalPresSesiLabel').value = 'Harian';
+  setDisplay('modalPresSesi', true);
+  el('modalPresSesiLabel').focus();
+}
+
+function konfirmasiTambahSesiPresensi() {
+  const id = presState._newSesiId;
+  const label = (el('modalPresSesiLabel')||{}).value || 'Harian';
+  presState._newSesiId = null;
+  if (!id) return;
   presState.sesiList.push({ id:id, tanggal:presState.tanggal, label:String(label).trim() || 'Harian' });
   presState.sesiList.sort((a,b) => a.tanggal < b.tanggal ? -1 : 1);
   presState.records[id] = {};
+  presState.catatan[id] = {};
   presMuridAktif().forEach(m => { presState.records[id][m.id] = 'H'; });
   presState.sesiId = id;
   presState.dirty = true;
+  setDisplay('modalPresSesi', false);
   renderPres();
   toast('Sesi ditambahkan (semua murid diset Hadir).','success');
+}
+
+function hapusSesiPresensi(id) {
+  if (!confirm('Hapus sesi ini beserta data presensinya?')) return;
+  presState.sesiList = presState.sesiList.filter(s => s.id !== id);
+  delete presState.records[id];
+  delete presState.catatan[id];
+  if (presState.sesiId === id) presState.sesiId = '';
+  presState.dirty = true;
+  renderPres();
+  toast('Sesi dihapus.','info');
+}
+
+function cetakPresensi(sesiId) {
+  const sesi = presState.sesiList.find(s => s.id === sesiId);
+  if (!sesi) return;
+  const printWin = window.open('', '_blank');
+  const html = document.getElementById('page-presensi').outerHTML;
+  printWin.document.write('<html><head><title>Cetak Presensi</title>' +
+    '<style>@media print { .tab-panel:not(.active) { display:none !important; } ' +
+    '.pres-print-head { display:block !important; page-break-after:always; } ' +
+    '.pres-print-sign { display:block !important; page-break-inside:avoid; } ' +
+    'button, .pres-chip-wrap, .pres-catatan { display:none !important; } ' +
+    'table { border-collapse:collapse; width:100%; } ' +
+    'th, td { border:1px solid #999; padding:4px 6px; font-size:11px; } ' +
+    'thead { display:table-header-group; } ' +
+    'tbody { display:table-row-group; } } </style></head><body>' + html + '</body></html>');
+  printWin.document.close();
+  setTimeout(() => printWin.print(), 300);
 }
 
 function simpanPresensi() {
@@ -3124,7 +3234,8 @@ function simpanPresensi() {
     tahunAjaran: String(presData.settings.TahunAjaranAktif || '').trim(),
     semester: presState.semester,
     sesiList: JSON.parse(JSON.stringify(presState.sesiList || [])),
-    records: JSON.parse(JSON.stringify(presState.records || {}))
+    records: JSON.parse(JSON.stringify(presState.records || {})),
+    catatan: JSON.parse(JSON.stringify(presState.catatan || {}))
   };
   rpc('savePresensiMatrix', payload).then(res => {
     if (res && res.success) {

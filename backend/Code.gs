@@ -2,13 +2,13 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v3.7.1 18-12-2026: M4.2 Presensi Polish — catatan per sesi/murid, modal sesi, hapus sesi, print header/sign/active-tab.
  * v3.7 18-12-2026: M4.1 Presensi — port getPresensiData,
  *          savePresensiMatrix, barisBerbeda_ (dari ANGULA).
  * v3.6.1 18-12-2026: Sinkron GitHub ← GAS (root resync).
- * v3.6   18-12-2026: Database DPL 8 dimensi × 5 jenjang.
  * ════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v3.7 · 18-12-2026';
+const STAMP_CODE = 'CODE v3.7.1 · 18-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

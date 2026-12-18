@@ -2,13 +2,13 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v3.7.1 18-12-2026: M4.2 Presensi Polish — catatan field, pastikanKolom_ helper, ensureSheetsInitialized_ Catatan header.
  * v3.7 18-12-2026: M4.1 Presensi — getPresensiData, savePresensiMatrix,
  *          getPresensiListMapped_, barisBerbeda_, parseJsonSafe_.
  * v3.6   18-12-2026: Kelengkapan Kurikuler (TP/DPL/Ekskul) + imporMapelArunda.
- * v3.5   18-12-2026: Kurikuler CRUD + Master Mapel + getDefaultMapelList_.
  * ════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v3.7 · 18-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v3.7.1 · 18-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -610,7 +610,7 @@ function ensureSheetsInitialized_() {
   ]);
   _getOrCreateSheet_(ss, SHEET_NAMES.PRESENSI, [
     'ID', 'KelasID', 'TahunAjaran', 'Semester', 'SesiID',
-    'Tanggal', 'Label', 'MuridID', 'Status', 'UpdatedAt'
+    'Tanggal', 'Label', 'MuridID', 'Status', 'Catatan', 'UpdatedAt'
   ]);
   _getOrCreateSheet_(ss, SHEET_NAMES.KAIH, [
     'ID', 'KelasID', 'TahunAjaran', 'Semester', 'Tanggal', 'MuridID',
@@ -1370,6 +1370,16 @@ function barisBerbeda_(lama, baru, skipIdx, kolomTanggal) {
   return false;
 }
 
+/** Pastikan kolom ada di header sheet; tambahkan di kanan bila belum ada. */
+function pastikanKolom_(sh, nama) {
+  const lastCol = Math.max(sh.getLastColumn(), 1);
+  const hdrs = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h || '').trim());
+  if (hdrs.indexOf(nama) !== -1) return;
+  let lastUsed = 0;
+  hdrs.forEach((h, i) => { if (h !== '') lastUsed = i + 1; });
+  sh.getRange(1, lastUsed + 1).setValue(nama);
+}
+
 function getPresensiListMapped_(ss) {
   const rows = readSheetObjects_(ss, SHEET_NAMES.PRESENSI);
   return rows.map(r => ({
@@ -1381,7 +1391,8 @@ function getPresensiListMapped_(ss) {
     tanggal: formatDateYMD_(r.Tanggal),
     label: String(r.Label || ''),
     muridId: String(r.MuridID || ''),
-    status: String(r.Status || '')
+    status: String(r.Status || ''),
+    catatan: String(r.Catatan || '')
   }));
 }
 
@@ -1401,7 +1412,8 @@ function getPresensiData() {
 Simpan matriks presensi satu rombel+TA+semester.
 Hanya baris milik periode itu yang disentuh; periode lain utuh.
 payload: { kelasId, tahunAjaran, semester, sesiList:[{id,tanggal,label}],
-           records: { sesiId: { muridId: 'H'|'S'|'I'|'A' } } }
+           records: { sesiId: { muridId: 'H'|'S'|'I'|'A' } },
+           catatan: { sesiId: { muridId: 'catatan...' } } }
 */
 function savePresensiMatrix(payload) {
   return _withLock_(() => {
@@ -1409,9 +1421,10 @@ function savePresensiMatrix(payload) {
     const ss = _getSpreadsheet_();
     const headers = [
       'ID', 'KelasID', 'TahunAjaran', 'Semester', 'SesiID',
-      'Tanggal', 'Label', 'MuridID', 'Status', 'UpdatedAt'
+      'Tanggal', 'Label', 'MuridID', 'Status', 'Catatan', 'UpdatedAt'
     ];
     const sh = _getOrCreateSheet_(ss, SHEET_NAMES.PRESENSI, headers);
+    pastikanKolom_(sh, 'Catatan');
     const nCol = Math.max(sh.getLastColumn(), headers.length);
     const hdrs = sh.getRange(1, 1, 1, nCol).getValues()[0].map(h => String(h || '').trim());
     const col = name => hdrs.indexOf(name);
@@ -1421,6 +1434,7 @@ function savePresensiMatrix(payload) {
     const semester = String(payload.semester || 'Ganjil').trim();
     const sesiList = Array.isArray(payload.sesiList) ? payload.sesiList : [];
     const records = payload.records || {};
+    const catatan = payload.catatan || {};
     const nowIso = new Date().toISOString();
 
     const lastRow = sh.getLastRow();
@@ -1456,19 +1470,21 @@ function savePresensiMatrix(payload) {
       const tanggal = formatDateYMD_(sesi.tanggal);
       const label = String(sesi.label || '');
       const sesiRec = records[sesiId] || {};
+      const sesiCat = catatan[sesiId] || {};
       const muridIds = Object.keys(sesiRec).filter(mId => String(sesiRec[mId] || '').trim() !== '');
       const dasar = {
         KelasID: kelasId, TahunAjaran: tahunAjaran, Semester: semester,
         SesiID: sesiId, Tanggal: tanggal, Label: label, UpdatedAt: nowIso
       };
       if (muridIds.length === 0) {
-        tulisBaris('PRS-' + sesiId + '-EMPTY', Object.assign({ ID: 'PRS-' + sesiId + '-EMPTY', MuridID: '', Status: '' }, dasar));
+        tulisBaris('PRS-' + sesiId + '-EMPTY', Object.assign({ ID: 'PRS-' + sesiId + '-EMPTY', MuridID: '', Status: '', Catatan: '' }, dasar));
       } else {
         muridIds.forEach(mId => {
           tulisBaris('PRS-' + sesiId + '-' + mId, Object.assign({
             ID: 'PRS-' + sesiId + '-' + mId,
             MuridID: mId,
-            Status: String(sesiRec[mId] || '').trim()
+            Status: String(sesiRec[mId] || '').trim(),
+            Catatan: String(((sesiCat)[mId]) || '').trim().slice(0, 500)
           }, dasar));
         });
       }

@@ -2,13 +2,13 @@
  * ARTHA v.2 — Code.gs (inti: doGet, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v3.5.2 18-12-2026: Favicon logo sekolah (fallback repo angula-assets
- *          sampai REFERENSI_ARTHA/logo.png ter-push).
- * v3.5.1 18-12-2026: Brand sidebar = logo+nama sekolah; persist halaman.
- * v3.5   18-12-2026: Kelengkapan Kurikuler (TP/DPL/Ekskul) port ANGULA.
+ * v3.5.3 18-12-2026: Favicon → ARTHA_logo.png (nama file asli di
+ *          REFERENSI_ARTHA; URL lama logo.png ternyata 404).
+ * v3.5.2 18-12-2026: Favicon + DPL 8 dimensi + kapsul tingkat.
+ * v3.5.1 18-12-2026: Fix duplikat kurikulerData + imporMapelArunda.
  * ════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v3.5.2 · 18-12-2026';
+const STAMP_CODE = 'CODE v3.5.3 · 18-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
@@ -42,7 +42,7 @@ const SHEET_NAMES = {
  * Favicon: logo sekolah. Setelah folder REFERENSI_ARTHA ter-push ke GitHub,
  * ganti baris pertama dengan URL ARTHA (komentar sudah disediakan).
  */
-const FAVICON_URL_ = 'https://raw.githubusercontent.com/haddialpha-oss/ARTHA-v2q/main/REFERENSI_ARTHA/logo.png';
+const FAVICON_URL_ = 'https://raw.githubusercontent.com/haddialpha-oss/ARTHA-v2q/main/REFERENSI_ARTHA/ARTHA_logo.png';
 const FAVICON_FALLBACK_ = 'https://raw.githubusercontent.com/haddialpha-oss/angula-assets/main/logo.png';
 
 function doGet() {

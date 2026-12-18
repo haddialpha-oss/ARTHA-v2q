@@ -1229,7 +1229,7 @@ textarea.form-input{resize:vertical}
 
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '3.5.2 · 18-12-2026'; // LOG: kapsul tingkat Kurikuler + DPL 8 dimensi ala ANGULA + favicon
+window.ARTHA_UI_VERSION = '3.5.3 · 18-12-2026'; // LOG: favicon ARTHA_logo.png + database deskripsi DPL per jenjang
 /* ============================================================
    ARTHA v.2 — Frontend (null-safe DOM, satu sumber state)
    ============================================================ */
@@ -2105,37 +2105,47 @@ const DPL_SEED_ = [
   'Bernalar Kritis', 'Kreatif',
   'Sehat, Bugar, dan Tangguh', 'Peduli Lingkungan & Sosial'
 ];
-/* Database 8 Dimensi Profil Lulusan (pola ANGULA).
-   SESUAIKAN: subdimensi & deskripsi jenjang diambil dari Index.txt ANGULA
-   bila tersedia — struktur sudah dibuat identik agar tinggal isi. */
+/* Database DPL — struktur persis ANGULA: 8 dimensi × subdimensi (DPL-x.y)
+   × deskripsi 3 level (B/C/M) per jenjang. Sumber: Angula_Index.txt. */
 const DPL_DB_ = [
-  { id: '1', nama: 'Keimanan dan Ketakwaan terhadap Tuhan Yang Maha Esa', subs: [
-    { id: '1.1', nama: 'Hubungan dengan Tuhan Yang Maha Esa', kode: 'DPL-1.1' },
-    { id: '1.2', nama: 'Hubungan dengan sesama Manusia', kode: 'DPL-1.2' },
-    { id: '1.3', nama: 'Hubungan dengan Lingkungan Alam', kode: 'DPL-1.3' } ] },
-  { id: '2', nama: 'Kewarganegaraan', subs: [
-    { id: '2.1', nama: 'Identitas dan Kebinekaan', kode: 'DPL-2.1' },   // SESUAIKAN
-    { id: '2.2', nama: 'Demokrasi dan Hak Asasi', kode: 'DPL-2.2' },   // SESUAIKAN
-    { id: '2.3', nama: 'Nilai dan Moralitas Publik', kode: 'DPL-2.3' } ] }, // SESUAIKAN
-  { id: '3', nama: 'Penalaran Kritis', subs: [
-    { id: '3.1', nama: 'Memperoleh dan Mempertimbangkan Informasi', kode: 'DPL-3.1' },
-    { id: '3.2', nama: 'Memproses Konsep dan Pemecahan Masalah', kode: 'DPL-3.2' } ] },
-  { id: '4', nama: 'Kreativitas', subs: [
-    { id: '4.1', nama: 'Menghasilkan Gagasan dan Karya Orisinal', kode: 'DPL-4.1' },
-    { id: '4.2', nama: 'Berkarya dan Berinovasi', kode: 'DPL-4.2' } ] },
-  { id: '5', nama: 'Kolaborasi', subs: [
-    { id: '5.1', nama: 'Kemitraan Positif', kode: 'DPL-5.1' },
-    { id: '5.2', nama: 'Kontribusi pada Kelompok', kode: 'DPL-5.2' } ] },
-  { id: '6', nama: 'Kemandirian', subs: [
-    { id: '6.1', nama: 'Bertanggung Jawab', kode: 'DPL-6.1' },
-    { id: '6.2', nama: 'Regulasi Diri', kode: 'DPL-6.2' },
-    { id: '6.3', nama: 'Adaptif dan Percaya Diri', kode: 'DPL-6.3' } ] },
-  { id: '7', nama: 'Kesehatan dan Kebugaran', subs: [
-    { id: '7.1', nama: 'Kesehatan Fisik dan Mental', kode: 'DPL-7.1' },
-    { id: '7.2', nama: 'Gaya Hidup Sehat dan Bugar', kode: 'DPL-7.2' } ] },
-  { id: '8', nama: 'Komunikasi', subs: [
-    { id: '8.1', nama: 'Menyampaikan Gagasan Secara Efektif', kode: 'DPL-8.1' },
-    { id: '8.2', nama: 'Menyimak dan Berdialog', kode: 'DPL-8.2' } ] }
+  { id:'1', nama:'Keimanan dan Ketakwaan terhadap Tuhan Yang Maha Esa', subs:[
+    { id:'1.1', kode:'DPL-1.1', nama:'Hubungan dengan Tuhan Yang Maha Esa', desk:{
+      SD:{ B:'Mengenal ajaran Tuhan YME melalui cerita, doa, dan praktik ibadah sesuai agamanya serta mulai memahami nilai kebaikan dalam kehidupan nyata.',
+           C:'Membiasakan diri melaksanakan ajaran Tuhan YME dalam kehidupan nyata secara konsisten dengan bimbingan orang tua dan guru serta mampu mensyukurinya.',
+           M:'Melaksanakan ibadah secara mandiri sesuai ajaran Tuhan YME secara konsisten dalam kehidupan nyata serta menjadi contoh dalam beribadah dan sikap religius di sekolah dan keluarga.' } } },
+    { id:'1.2', kode:'DPL-1.2', nama:'Hubungan dengan sesama Manusia', desk:{ SD:{B:'',C:'',M:''} } },   // SESUAIKAN
+    { id:'1.3', kode:'DPL-1.3', nama:'Hubungan dengan Lingkungan Alam', desk:{ SD:{B:'',C:'',M:''} } }   // SESUAIKAN
+  ]},
+  { id:'2', nama:'Kewarganegaraan', subs:[
+    { id:'2.1', kode:'DPL-2.1', nama:'Identitas dan Kebinekaan', desk:{ SD:{B:'',C:'',M:''} } },   // SESUAIKAN
+    { id:'2.2', kode:'DPL-2.2', nama:'Demokrasi dan Hak Asasi', desk:{ SD:{B:'',C:'',M:''} } },   // SESUAIKAN
+    { id:'2.3', kode:'DPL-2.3', nama:'Nilai dan Moralitas Publik', desk:{ SD:{B:'',C:'',M:''} } }  // SESUAIKAN
+  ]},
+  { id:'3', nama:'Penalaran Kritis', subs:[
+    { id:'3.1', kode:'DPL-3.1', nama:'Memperoleh dan Mempertimbangkan Informasi', desk:{ SD:{B:'',C:'',M:''} } }, // SESUAIKAN
+    { id:'3.2', kode:'DPL-3.2', nama:'Memproses Konsep dan Pemecahan Masalah', desk:{ SD:{B:'',C:'',M:''} } }  // SESUAIKAN
+  ]},
+  { id:'4', nama:'Kreativitas', subs:[
+    { id:'4.1', kode:'DPL-4.1', nama:'Menghasilkan Gagasan dan Karya Orisinal', desk:{ SD:{B:'',C:'',M:''} } }, // SESUAIKAN
+    { id:'4.2', kode:'DPL-4.2', nama:'Berkarya dan Berinovasi', desk:{ SD:{B:'',C:'',M:''} } }  // SESUAIKAN
+  ]},
+  { id:'5', nama:'Kolaborasi', subs:[
+    { id:'5.1', kode:'DPL-5.1', nama:'Kemitraan Positif', desk:{ SD:{B:'',C:'',M:''} } }, // SESUAIKAN
+    { id:'5.2', kode:'DPL-5.2', nama:'Kontribusi pada Kelompok', desk:{ SD:{B:'',C:'',M:''} } }  // SESUAIKAN
+  ]},
+  { id:'6', nama:'Kemandirian', subs:[
+    { id:'6.1', kode:'DPL-6.1', nama:'Bertanggung Jawab', desk:{ SD:{B:'',C:'',M:''} } }, // SESUAIKAN
+    { id:'6.2', kode:'DPL-6.2', nama:'Regulasi Diri', desk:{ SD:{B:'',C:'',M:''} } }, // SESUAIKAN
+    { id:'6.3', kode:'DPL-6.3', nama:'Adaptif dan Percaya Diri', desk:{ SD:{B:'',C:'',M:''} } }  // SESUAIKAN
+  ]},
+  { id:'7', nama:'Kesehatan dan Kebugaran', subs:[
+    { id:'7.1', kode:'DPL-7.1', nama:'Kesehatan Fisik dan Mental', desk:{ SD:{B:'',C:'',M:''} } }, // SESUAIKAN
+    { id:'7.2', kode:'DPL-7.2', nama:'Gaya Hidup Sehat dan Bugar', desk:{ SD:{B:'',C:'',M:''} } }  // SESUAIKAN
+  ]},
+  { id:'8', nama:'Komunikasi', subs:[
+    { id:'8.1', kode:'DPL-8.1', nama:'Menyampaikan Gagasan Secara Efektif', desk:{ SD:{B:'',C:'',M:''} } }, // SESUAIKAN
+    { id:'8.2', kode:'DPL-8.2', nama:'Menyimak dan Berdialog', desk:{ SD:{B:'',C:'',M:''} } }  // SESUAIKAN
+  ]}
 ];
 
 function kkDplResetDraft(dplItems) {
@@ -2289,23 +2299,42 @@ function simpanSemuaTP() {
 function renderKKDpl() {
   const rm = kkCurrentRombel();
   if (!rm) { setHTML('kkDplCards', '<div class="empty-state"><p>Pilih rombel terlebih dahulu.</p></div>'); return; }
-  setText('kkDplHint', '8 Dimensi Profil Lulusan (DPL) — ' + rm.namaKelas + ' • Semester ' + kkState.semester + '. Centang subdimensi yang menjadi acuan.');
-  setHTML('kkDplCards', DPL_DB_.map(d => {
-    const sel = kkDplDraft[d.id] || { subs: new Set() };
-    const n = sel.subs.size;
-    return '<div class="card" style="padding:16px 18px;margin-bottom:12px;' + (n ? 'border-color:var(--brand-frame);background:var(--brand-soft)' : '') + '">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">' +
-        '<label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:700;color:var(--text-heading);font-size:13.5px">' +
-          '<input type="checkbox" class="row-check" ' + (n ? 'checked' : '') + ' onchange="kkDplToggleAll(\'' + d.id + '\',this)">' +
-          d.id + '. ' + esc(d.nama) + '</label>' +
-        '<span style="font-size:11px;font-weight:700;color:var(--brand-dark)">' + n + ' / ' + d.subs.length + ' subdimensi dipilih</span></div>' +
-      d.subs.map(s =>
-        '<label style="display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border-light);border-radius:10px;margin-bottom:6px;cursor:pointer;background:#fff;font-size:12.5px">' +
-          '<input type="checkbox" class="row-check" ' + (sel.subs.has(s.id) ? 'checked' : '') + ' onchange="kkDplToggleSub(\'' + d.id + '\',\'' + s.id + '\',this)">' +
-          esc(s.nama) + ' <span style="color:var(--text-muted);font-size:11px;font-family:ui-monospace,monospace">(' + esc(s.kode) + ')</span></label>').join('') +
-      '</div>';
-  }).join(''));
-  hydrateIcons(document.getElementById('kelengkapanTabDpl'));
+  const jenjang = String(rm.jenjang || S.profil.Jenjang || 'SD').toUpperCase();
+  const dplSel = (kelengkapanData.dplList || []).find(x => x.kelasId === rm.id && x.semester === kkState.semester);
+  const nDpl = Object.keys(kkDplDraft).filter(k => kkDplDraft[k].subs.size > 0).length;
+  const nSub = Object.keys(kkDplDraft).reduce((a,k) => a + kkDplDraft[k].subs.size, 0);
+  setText('kkDplHint', 'Semester ' + kkState.semester + ' • Acuan Deskripsi: ' + jenjang + ' • ' + nDpl + ' DPL & ' + nSub + ' Subdimensi dipilih.');
+  setHTML('kkDplCards', '<div class="card" style="padding:0;overflow:hidden"><div class="table-wrap" style="border:none;border-radius:0;max-height:none"><table><thead><tr>' +
+    '<th style="width:44px">No</th><th>Profil Lulusan / Kegiatan</th><th style="width:160px">Alokasi Waktu</th><th>Keterangan</th><th style="width:60px">Aksi</th></tr></thead><tbody>' +
+    DPL_DB_.map((d, di) => {
+      const sel = kkDplDraft[d.id] || { subs: new Set() };
+      const subsHtml = d.subs.map(s => {
+        const on = sel.subs.has(s.id);
+        const dk = (s.desk && (s.desk[jenjang] || s.desk.SD)) || {};
+        const descBlock = on && (dk.B || dk.C || dk.M) ? '<div style="margin:6px 0 2px 26px;font-size:11.5px;color:var(--text-muted);line-height:1.6">' +
+          (dk.B ? '<div><b style="color:var(--text-main)">Berkembang:</b> ' + esc(dk.B) + '</div>' : '') +
+          (dk.C ? '<div><b style="color:var(--text-main)">Cakap:</b> ' + esc(dk.C) + '</div>' : '') +
+          (dk.M ? '<div><b style="color:var(--text-main)">Mahir:</b> ' + esc(dk.M) + '</div>' : '') + '</div>' : '';
+        return '<div style="border:1px solid var(--border-light);border-radius:10px;padding:8px 12px;margin-bottom:6px;background:#fff">' +
+          '<label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:12.5px">' +
+          '<input type="checkbox" class="row-check" ' + (on ? 'checked' : '') + ' onchange="kkDplToggleSub(\'' + d.id + '\',\'' + s.id + '\',this)">' +
+          esc(s.nama || ('Subdimensi ' + s.kode)) + ' <span style="color:var(--text-muted);font-size:11px;font-family:ui-monospace,monospace">(' + esc(s.kode) + ')</span></label>' + descBlock + '</div>';
+      }).join('');
+      return '<tr><td style="text-align:center;color:var(--text-muted)">' + (di + 1) + '</td>' +
+        '<td><label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:700;color:var(--text-heading)">' +
+        '<input type="checkbox" class="row-check" ' + (sel.subs.size ? 'checked' : '') + ' onchange="kkDplToggleAll(\'' + d.id + '\',this)">' +
+        esc(d.id + '. ' + d.nama) + '</label>' +
+        '<div style="margin-top:8px">' + subsHtml + '</div></td>' +
+        '<td><input class="form-input" style="padding:6px 10px" value="' + esc((dplSel && dplSel.dplItems && dplSel.dplItems[di] && dplSel.dplItems[di].alokasiWaktu) || '') + '" oninput="kkDplMeta(' + di + ',\'alokasiWaktu\',this.value)"></td>' +
+        '<td><input class="form-input" style="padding:6px 10px" value="' + esc((dplSel && dplSel.dplItems && dplSel.dplItems[di] && dplSel.dplItems[di].keterangan) || '') + '" oninput="kkDplMeta(' + di + ',\'keterangan\',this.value)"></td>' +
+        '<td></td></tr>';
+    }).join('') + '</tbody></table></div></div>');
+}
+function kkDplMeta(di, f, v) {
+  const rm = kkCurrentRombel(); if (!rm) return;
+  if (!kkDplMeta._map) kkDplMeta._map = {};
+  kkDplMeta._map[di] = kkDplMeta._map[di] || {};
+  kkDplMeta._map[di][f] = v;
 }
 
 function kkDplToggleAll(did, box) {
@@ -2321,20 +2350,24 @@ function kkDplToggleSub(did, sid, box) {
 
 function simpanSemuaDPL() {
   const rm = kkCurrentRombel(); if (!rm) { toast('Pilih rombel dulu', 'error'); return; }
-  const dplItems = DPL_DB_
-    .filter(d => kkDplDraft[d.id] && kkDplDraft[d.id].subs.size > 0)
-    .map(d => ({ d: d.id, nama: d.nama, subs: Array.from(kkDplDraft[d.id].subs) }));
+  const meta = kkDplMeta._map || {};
+  const items = DPL_DB_.map((d, di) => ({
+    d: d.id, nama: d.nama,
+    subs: Array.from((kkDplDraft[d.id] || { subs: new Set() }).subs),
+    alokasiWaktu: (meta[di] || {}).alokasiWaktu || '',
+    keterangan: (meta[di] || {}).keterangan || ''
+  })).filter(x => x.subs.length || x.alokasiWaktu || x.keterangan);
   rpc('saveDPLKokurikuler', {
     kelasId: rm.id,
     tahunAjaran: String((kelengkapanData.settings || {}).TahunAjaranAktif || '').trim(),
     semester: kkState.semester,
-    dplItems: dplItems
+    dplItems: items
   }).then(res => {
     kelengkapanData.dplList = res.dplList || [];
     const cur = kelengkapanData.dplList.find(x => x.kelasId === rm.id && x.semester === kkState.semester);
     kkDplResetDraft(cur && cur.dplItems);
     renderKKDpl();
-    toast('DPL tersimpan (' + dplItems.length + ' dimensi)', 'success');
+    toast('DPL tersimpan (' + items.length + ' dimensi)', 'success');
   }).catch(e => toast('Gagal simpan DPL: ' + e.message, 'error'));
 }
 

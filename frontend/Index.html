@@ -797,6 +797,18 @@ textarea.form-input{resize:vertical}
                 </div>
               </div>
 
+              <div class="form-section-title"><span data-icon="pen"></span> Penandatanganan Dokumen</div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Tempat TTD (Kota)</label>
+                  <input class="form-input" name="TempatTTD" placeholder="Contoh: Lubuk Basung">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Tanggal TTD (Format Teks)</label>
+                  <input class="form-input" name="TanggalTTD" placeholder="Contoh: 18 Desember 2026">
+                </div>
+              </div>
+
               <div style="display:flex;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--border-light)">
                 <button type="button" class="btn btn-primary" onclick="simpanProfil('guru')">
                   <span data-icon="save"></span> Simpan Profil Guru
@@ -1230,7 +1242,7 @@ textarea.form-input{resize:vertical}
           </div>
           <div class="form-group" id="grpNamaSelect">
             <label class="form-label">Nama Mata Pelajaran *</label>
-            <select class="form-input" name="namaKurikuler" id="kurikulerNamaSelect">
+            <select class="form-input" name="namaKurikuler" id="kurikulerNamaSelect" onchange="autoKodeKurikuler()">
               <option value="">-- Pilih dari Database --</option>
             </select>
           </div>
@@ -1240,9 +1252,9 @@ textarea.form-input{resize:vertical}
           </div>
           <div class="form-row">
             <div class="form-group" id="grpFase"><label class="form-label">Fase</label>
-              <select class="form-input" name="fase"><option value="">-- Pilih --</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select></div>
+              <select class="form-input" name="fase" onchange="autoTingkatKurikuler(this)"><option value="">-- Pilih --</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select></div>
             <div class="form-group" id="grpTingkat"><label class="form-label">Tingkat</label>
-              <input class="form-input" name="tingkat" placeholder="Contoh: X, XI, XII"></div>
+              <input class="form-input" name="tingkat" placeholder="Contoh: X, XI, XII" oninput="autoKodeKurikuler()"></div>
           </div>
           <div class="form-row">
             <div class="form-group" id="grpKode"><label class="form-label">Kode Mapel</label>
@@ -1398,7 +1410,7 @@ textarea.form-input{resize:vertical}
       <input type="hidden" name="id">
       <div class="form-group"><label class="form-label">Nama Kelas / Rombel *</label><input class="form-input" name="namaKelas" placeholder="Contoh: 1A" required></div>
       <div class="form-row">
-        <div class="form-group"><label class="form-label">Fase</label><select class="form-input" name="fase"><option value="">-- Pilih --</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select></div>
+        <div class="form-group"><label class="form-label">Fase</label><select class="form-input" name="fase" onchange="autoTingkatRombel(this)"><option value="">-- Pilih --</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select></div>
         <div class="form-group"><label class="form-label">Tingkat</label><input class="form-input" name="tingkat" placeholder="I / II / 1 / 2"></div>
       </div>
       <div class="form-row">
@@ -1531,7 +1543,7 @@ textarea.form-input{resize:vertical}
 
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '3.8.1 · 18-12-2026'; // LOG: empty-state "Belum Ada Rombel" di Jurnal
+window.ARTHA_UI_VERSION = '3.8.2 · 18-12-2026'; // LOG: fix mapel jurnal, field TTD di Profil, tombol Aktifkan TA, auto fase→tingkat/kode
 /* ============================================================
    ARTHA v.2 — Frontend (null-safe DOM, satu sumber state)
    ============================================================ */
@@ -1841,6 +1853,7 @@ function renderTA(){
     '<tr><td><strong>'+esc(x.tahun)+'</strong></td><td>'+esc(x.semester)+'</td><td>'+esc(x.tglMulai||'-')+'</td><td>'+esc(x.tglSelesai||'-')+'</td>'+
     '<td><span class="badge '+(x.status==='Aktif'?'badge-aktif':'badge-nonaktif')+'">'+esc(x.status)+'</span></td>'+
     '<td><div class="table-actions">'+
+      (x.status !== 'Aktif' ? '<button class="btn btn-sm btn-slate btn-icon" title="Jadikan Aktif" onclick="aktifkanTA(\'' + esc(x.id) + '\')">' + icon('check', 12) + '</button>' : '') +
       '<button class="btn btn-sm btn-white btn-icon" title="Edit" onclick="openModalTA(\''+esc(x.id)+'\')">'+icon('edit',12)+'</button>'+
       '<button class="btn btn-sm btn-danger btn-icon" title="Hapus" onclick="hapusTA(\''+esc(x.id)+'\')">'+icon('trash',12)+'</button>'+
     '</div></td></tr>').join(''));
@@ -1864,6 +1877,13 @@ function hapusTA(id){
   confirmDialog('Hapus tahun ajaran','Yakin ingin menghapus tahun ajaran ini?').then(ok=>{
     if(!ok) return;
     rpc('deleteTahunAjaran',id).then(l=>{ S.ta=l||[]; renderTA(); setText('badgeTa',S.ta.length); toast('Tahun ajaran dihapus','success'); loadDashboard(); })
+      .catch(e=>toast('Error: '+e.message,'error'));
+  });
+}
+function aktifkanTA(id){
+  confirmDialog('Aktifkan Tahun Ajaran','Jadikan periode ini sebagai periode aktif? Periode lain otomatis Nonaktif.','Aktifkan').then(ok=>{
+    if(!ok) return;
+    rpc('setAktifTahunAjaran',id).then(l=>{ S.ta=l||[]; renderTA(); toast('Periode aktif diperbarui','success'); loadDashboard(); loadProfil(); })
       .catch(e=>toast('Error: '+e.message,'error'));
   });
 }
@@ -1909,6 +1929,32 @@ function renderRombel(){
     '</div></td></tr>').join(''));
   setDisplay('rombelStatus',false); setDisplay('rombelTableWrap',true);
 }
+
+/* Pemetaan Kurikulum Merdeka: Fase → rentang tingkat */
+const FASE_TINGKAT_ = { A: 'I - II', B: 'III - IV', C: 'V - VI', D: 'VII - IX', E: 'X', F: 'XI - XII' };
+function faseKeTingkat_(f) { return FASE_TINGKAT_[String(f || '').trim().toUpperCase()] || ''; }
+function tingkatSuffix_(t, f) {
+  const toks = String(t || faseKeTingkat_(f) || '').toUpperCase().split(/[^IVX]+/).filter(Boolean);
+  return toks.length ? toks[toks.length - 1] : '';
+}
+const MAPEL_SINGKAT_ = {
+  'pendidikan agama islam dan budi pekerti': 'PAIB', 'pendidikan agama kristen dan budi pekerti': 'PAKR',
+  'pendidikan agama katolik dan budi pekerti': 'PAKT', 'pendidikan agama hindu dan budi pekerti': 'PAHD',
+  'pendidikan agama buddha dan budi pekerti': 'PABD', 'pendidikan agama khonghucu dan budi pekerti': 'PAKH',
+  'pendidikan pancasila': 'PP', 'bahasa indonesia': 'BI', 'matematika': 'MTK',
+  'ilmu pengetahuan alam dan sosial': 'IPAS', 'ilmu pengetahuan alam': 'IPA', 'ilmu pengetahuan sosial': 'IPS',
+  'bahasa inggris': 'BING', 'pendidikan jasmani olahraga dan kesehatan': 'PJOK',
+  'pendidikan jasmani, olahraga, dan kesehatan': 'PJOK', 'seni musik': 'SM', 'seni rupa': 'SR',
+  'seni teater': 'ST', 'seni tari': 'STRI', 'informatika': 'INF', 'koding dan kecerdasan artifisial': 'KKA',
+  'prakarya dan kewirausahaan': 'PKWU', 'muatan lokal': 'MLK', 'program kebutuhan khusus': 'PKK',
+  'keterampilan pilihan': 'KK'
+};
+function mapelSingkat_(nama) {
+  const k = String(nama || '').toLowerCase().trim().replace(/\s+/g, ' ');
+  if (MAPEL_SINGKAT_[k]) return MAPEL_SINGKAT_[k];
+  const inisial = k.split(' ').filter(w => w.length > 2).map(w => w.charAt(0).toUpperCase()).join('');
+  return (inisial || 'MP').slice(0, 4);
+}
 function openModalRombel(id){
   const f=el('form-rombel'); if(!f) return; f.reset();
   setText('modal-rombel-title',id?'Edit Rombel':'Tambah Rombel');
@@ -1929,6 +1975,11 @@ function hapusRombel(id){
     rpc('deleteRombel',id).then(l=>{ S.rombel=l||[]; renderRombel(); setText('badgeRombel',S.rombel.length); fillKelasSelects(); toast('Rombel dihapus','success'); loadDashboard(); })
       .catch(e=>toast('Error: '+e.message,'error'));
   });
+}
+function autoTingkatRombel(sel){
+  const f=el('form-rombel'); if(!f) return;
+  const t=faseKeTingkat_(sel.value);
+  if(t && (!f.tingkat.value || f.tingkat.dataset.auto==='1')){ f.tingkat.value=t; f.tingkat.dataset.auto='1'; }
 }
 function fillKelasSelects(){
   const opts='<option value="">-- Pilih Kelas --</option>'+S.rombel.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.namaKelas)+'</option>').join('');
@@ -2336,6 +2387,19 @@ function simpanKurikuler() {
     loadKurikuler();
     loadDashboard();
   }).catch(e => toast('Error: ' + e.message, 'error'));
+}
+
+function autoTingkatKurikuler(sel){
+  const f=el('form-kurikuler'); if(!f) return;
+  const t=faseKeTingkat_(sel.value);
+  if(t && (!f.tingkat.value || f.tingkat.dataset.auto==='1')){ f.tingkat.value=t; f.tingkat.dataset.auto='1'; }
+  autoKodeKurikuler();
+}
+function autoKodeKurikuler(){
+  const f=el('form-kurikuler'); if(!f) return;
+  const nama=f.namaKurikuler.value; if(!nama) return;
+  const kode=mapelSingkat_(nama)+(tingkatSuffix_(f.tingkat.value,f.fase.value)?'-'+tingkatSuffix_(f.tingkat.value,f.fase.value):'');
+  if(kode && (!f.kode.value || f.kode.dataset.auto==='1')){ f.kode.value=kode; f.kode.dataset.auto='1'; }
 }
 
 function hapusKurikuler(id) {
@@ -3675,9 +3739,19 @@ function editEntriJurnal(i) {
 
 function fillEntriMapelSelect(cur) {
   const sel = el('entriMapelSelect'); if (!sel) return;
-  const items = (jurnalData.kurikulerItems || []).filter(it => /intra/i.test(it.jenis || ''));
+  const rm = ((jurnalData && jurnalData.rombelList) || []).find(r => r.id === jurnalState.kelasId) || {};
+  const items = ((jurnalData && jurnalData.kurikulerItems) || []).filter(it => {
+    if (String(it.jenis || '').toLowerCase() !== 'intrakurikuler') return false;
+    if (!rm.id) return true;
+    const rt = String(it.rombelTerkait || '').toLowerCase();
+    const rombelOk = !it.rombelTerkait || rt.indexOf(String(rm.namaKelas || '').toLowerCase()) !== -1 || rt.indexOf(String(rm.id).toLowerCase()) !== -1;
+    const faseOk = !it.fase || String(it.fase).trim().toUpperCase() === String(rm.fase || '').trim().toUpperCase();
+    const tingkatOk = !it.tingkat || String(it.tingkat).trim().toUpperCase().indexOf(String(rm.tingkat || '').trim().toUpperCase()) !== -1;
+    return rombelOk && (faseOk || tingkatOk);
+  });
+  const fallback = items.length ? items : ((jurnalData && jurnalData.kurikulerItems) || []).filter(it => /intra/i.test(it.jenis || ''));
   sel.innerHTML = '<option value="">-- Pilih --</option>' +
-    items.map(m => '<option value="'+esc(m.namaKurikuler)+'"'+(m.namaKurikuler===cur?' selected':'')+'>'+esc(m.namaKurikuler)+'</option>').join('');
+    fallback.map(m => '<option value="' + esc(m.namaKurikuler) + '"' + (m.namaKurikuler === cur ? ' selected' : '') + '>' + esc(m.namaKurikuler) + (m.kode ? ' (' + esc(m.kode) + ')' : '') + '</option>').join('');
 }
 
 function simpanEntriJurnal() {

@@ -2,12 +2,12 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v3.8.1 18-12-2026: Jurnal — getPenjadwalanListMapped_ + guard jadwalList.
+ * v3.8.2 18-12-2026: Jurnal kirim kurikulerItems; setAktifTahunAjaran port ANGULA.
+ * v3.8.1 18-12-2026: getPenjadwalanListMapped_ + guard jadwalList.
  * v3.8   18-12-2026: M4.2 Jurnal Kelas — getJurnalData, saveJurnalKelas.
- * v3.7.4 18-12-2026: Modal sesi dinamis + blok print final.
  * ═════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v3.8.1 · 18-12-2026';
+const STAMP_CODE = 'CODE v3.8.2 · 18-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

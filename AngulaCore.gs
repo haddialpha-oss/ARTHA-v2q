@@ -2,12 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v3.8.1 18-12-2026: getPenjadwalanListMapped_ + jadwalList guard (fix crash saat rombel ada).
+ * v3.8.2 18-12-2026: getJurnalData + kurikulerItems; setAktifTahunAjaran (aktif/nonaktif TA).
+ * v3.8.1 18-12-2026: getPenjadwalanListMapped_ + jadwalList guard.
  * v3.8   18-12-2026: Jurnal Kelas — getJurnalData, saveJurnalKelas, jurnalCleanEntries_.
- * v3.7   18-12-2026: Presensi — getPresensiData, savePresensiMatrix, Catatan.
  * ═════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v3.8.1 · 18-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v3.8.2 · 18-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -60,6 +60,32 @@ function saveTahunAjaran(payload) {
       saveSettingsMap_(ss, settings);
     }
     
+    return getTahunAjaranList();
+  });
+}
+
+/** Jadikan satu TA+semester sebagai aktif; semua baris lain jadi Nonaktif. Sinkron ke Settings. */
+function setAktifTahunAjaran(id) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = ['ID', 'Tahun', 'Semester', 'TglMulai', 'TglSelesai', 'Status', 'Catatan', 'UpdatedAt'];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.TAHUN_AJARAN, headers);
+    const list = getTahunAjaranList();
+    let selected = null;
+    const rows = list.map(item => {
+      const isTarget = item.id === id;
+      if (isTarget) selected = item;
+      return [item.id, item.tahun, item.semester, item.tglMulai, item.tglSelesai,
+        isTarget ? 'Aktif' : 'Nonaktif', item.catatan, new Date().toISOString()];
+    });
+    if (rows.length > 0) sh.getRange(2, 1, rows.length, headers.length).setValues(rows);
+    if (selected) {
+      const settings = getSettingsMap_(ss);
+      settings.TahunAjaranAktif = selected.tahun;
+      settings.SemesterAktif = selected.semester;
+      saveSettingsMap_(ss, settings);
+    }
     return getTahunAjaranList();
   });
 }
@@ -1591,7 +1617,8 @@ function getJurnalData(kelasId) {
     jurnalList: kid ? getJurnalRowsMapped_(ss, kid) : [],
     presensi: presensi,
     jadwalList: (kid && typeof getPenjadwalanListMapped_ === 'function')
-      ? getPenjadwalanListMapped_(ss).filter(j => j.kelasId === kid) : []
+      ? getPenjadwalanListMapped_(ss).filter(j => j.kelasId === kid) : [],
+    kurikulerItems: getKurikulerItemsMapped_(ss, rombelList)
   };
 }
 

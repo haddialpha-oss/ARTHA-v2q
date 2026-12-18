@@ -2,13 +2,13 @@
  * ARTHA v.2 — Code.gs (inti: doGet, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v3.6 18-12-2026: Database DPL lengkap 8 dimensi × 5 jenjang (PAUD/SD/SMP/SMA/SMK).
  * v3.5.3 18-12-2026: Favicon → ARTHA_logo.png (nama file asli di
  *          REFERENSI_ARTHA; URL lama logo.png ternyata 404).
  * v3.5.2 18-12-2026: Favicon + DPL 8 dimensi + kapsul tingkat.
- * v3.5.1 18-12-2026: Fix duplikat kurikulerData + imporMapelArunda.
  * ════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v3.5.3 · 18-12-2026';
+const STAMP_CODE = 'CODE v3.6 · 18-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

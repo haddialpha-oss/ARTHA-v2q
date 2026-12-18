@@ -2,12 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan Kurikuler
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v3.6 18-12-2026: Database DPL 8 dimensi × 5 jenjang (dari ANGULA).
  * v3.5.1 18-12-2026: getKurikulerData kirim success:true + imporMapelArunda.
  * v3.5   18-12-2026: Kelengkapan Kurikuler (TP/DPL/Ekskul) port ANGULA.
- * v3.4   18-12-2026: Kurikuler CRUD + Master Mapel + getDefaultMapelList_.
  * ════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v3.5.1 · 18-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v3.6 · 18-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {

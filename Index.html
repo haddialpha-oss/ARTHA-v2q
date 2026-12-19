@@ -1575,7 +1575,7 @@ textarea.form-input{resize:vertical}
 
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '3.8.4 · 19-12-2026'; // LOG: blok kanonik fase→tingkat/kode (fix faseKeTingkat_), reset filter kurikuler, validasi nama manual
+window.ARTHA_UI_VERSION = '3.8.5 · 19-12-2026'; // LOG: reset filter total setelah simpan rombel & kurikuler + auto-pindah tab jenis
 /* ============================================================
    ARTHA v.2 — Frontend (null-safe DOM, satu sumber state)
    ============================================================ */
@@ -1952,7 +1952,10 @@ function renderRombel(){
     return !q || String(x.namaKelas).toLowerCase().includes(q);
   });
   if(!rows.length){
-    setHTML('rombelStatus','<div class="empty-state">'+icon('user',44)+'<h3>Belum Ada Rombel</h3><p>Klik "Tambah Rombel" untuk memulai.</p></div>');
+    const difilter = (S.rombel.length>0 && (rombelState.ta||q));
+    setHTML('rombelStatus','<div class="empty-state">'+icon('user',44)+
+      '<h3>'+(difilter?'Tidak ada yang cocok dengan filter':'Belum Ada Rombel')+'</h3>'+
+      '<p>'+(difilter?'Klik kapsul <b>Semua TA</b> atau kosongkan pencarian.':'Klik "Tambah Rombel" untuk memulai.')+'</p></div>');
     setDisplay('rombelStatus',true); setDisplay('rombelTableWrap',false); return;
   }
   setHTML('rombelTbody',rows.map(x=>
@@ -2010,8 +2013,17 @@ function simpanRombel(){
   const f=el('form-rombel'); if(!f) return;
   if(!f.namaKelas.value.trim()){ toast('Nama kelas wajib diisi','error'); return; }
   const p={}; ['id','namaKelas','fase','tingkat','jenjang','jenisSekolah','tahunAjaran','semester','waliKelas','catatan'].forEach(k=>p[k]=f[k]?f[k].value:'');
-  rpc('saveRombel',p).then(l=>{ S.rombel=l||[]; closeModal('modal-rombel'); renderRombel(); setText('badgeRombel',S.rombel.length); fillKelasSelects(); toast('Rombel disimpan','success'); loadDashboard(); })
-    .catch(e=>toast('Error: '+e.message,'error'));
+  rpc('saveRombel',p).then(l=>{
+    S.rombel=l||[];
+    closeModal('modal-rombel');
+    rombelState.ta='';
+    const s=el('rombelSearch'); if(s) s.value='';
+    renderRombel();
+    setText('badgeRombel',S.rombel.length);
+    fillKelasSelects();
+    toast('Rombel disimpan','success');
+    loadDashboard();
+  }).catch(e=>toast('Error: '+e.message,'error'));
 }
 function hapusRombel(id){
   confirmDialog('Hapus rombel','Yakin ingin menghapus rombel ini?').then(ok=>{
@@ -2249,8 +2261,7 @@ function renderFaseFilter() {
 
 function setKurikulerJenis(jenis, btn) {
   kurikulerState.jenis = jenis;
-  kurikulerState.fase = '';
-  kurikulerState.tingkat = '';
+  kurikulerState.fase = ''; kurikulerState.tingkat = ''; kurikulerState.search = '';
   document.querySelectorAll('#kurikulerTabs .tab-btn').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
   const searchInput = el('kurikulerSearch');
@@ -2373,6 +2384,7 @@ function openModalKurikuler(id) {
   const f = el('form-kurikuler');
   if (!f) return;
   f.reset();
+  if (!id) f.jenis.value = kurikulerState.jenis;
   setText('modal-kurikuler-title', id ? 'Edit Data Kurikuler' : 'Tambah Data Kurikuler');
   fillKurikulerSelect();
   isiTingkatSelect_(f.tingkat, '', '');
@@ -2416,8 +2428,7 @@ function kurikulerJenisChange() {
 }
 
 function simpanKurikuler() {
-  const f = el('form-kurikuler');
-  if (!f) return;
+  const f = el('form-kurikuler'); if (!f) return;
   const jenis = String(f.jenis.value || 'Intrakurikuler');
   const nama = (jenis === 'Intrakurikuler')
     ? String(f.namaKurikuler.value || '').trim()
@@ -2425,18 +2436,21 @@ function simpanKurikuler() {
   if (!nama) { toast(jenis === 'Intrakurikuler' ? 'Pilih mata pelajaran dari database' : 'Nama wajib diisi', 'error'); return; }
   const p = {};
   Array.from(f.elements).forEach(n => { if (n.name && n.name !== 'namaKurikulerManual') p[n.name] = n.value; });
-  p.namaKurikuler = nama;
+  p.jenis = jenis; p.namaKurikuler = nama;
   rpc('saveKurikuler', p).then(res => {
     closeModal('modal-kurikuler');
     toast('Data kurikuler disimpan', 'success');
-    const saved = (res.items || []).find(x => x.id === p.id) ||
-      (res.items || []).find(x => x.namaKurikuler === nama && String(x.jenis || '').toLowerCase() === jenis.toLowerCase());
-    if (saved && ((kurikulerState.fase && saved.fase !== kurikulerState.fase) ||
-        (kurikulerState.tingkat && String(saved.tingkat || '').toUpperCase() !== kurikulerState.tingkat) ||
-        String(saved.jenis || '').toLowerCase() !== kurikulerState.jenis.toLowerCase())) {
-      kurikulerState.fase = ''; kurikulerState.tingkat = '';
+    if (res && res.items) kurikulerData.items = res.items;
+    if (res && res.masterMapel) kurikulerData.masterMapel = res.masterMapel;
+    if (jenis !== kurikulerState.jenis) {
+      const btn = document.querySelector('#kurikulerTabs .tab-btn[data-jenis="' + jenis + '"]');
+      setKurikulerJenis(jenis, btn);
+    } else {
+      kurikulerState.fase = ''; kurikulerState.tingkat = ''; kurikulerState.search = '';
       const s = el('kurikulerSearch'); if (s) s.value = '';
+      renderFaseFilter(); renderTingkatPills(); renderKurikuler();
     }
+    setText('badgeKurikuler', (kurikulerData.items || []).length);
     loadKurikuler();
     loadDashboard();
   }).catch(e => toast('Error: ' + e.message, 'error'));

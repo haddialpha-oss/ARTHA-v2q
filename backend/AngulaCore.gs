@@ -1803,3 +1803,24 @@ function saveKaihHarian(payload) {
     };
   });
 }
+
+/** DIAGNOSTIK 7KAIH — jalankan dari editor GAS (bukan browser). Pilih ujiKaihBackend → Run. */
+function ujiKaihBackend() {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const rombel = getRombelList()[0];
+  if (!rombel) { Logger.log('❌ Tidak ada rombel.'); return; }
+  const murid = getMuridListMapped_(ss, true).find(m => m.kelasId === rombel.id);
+  if (!murid) { Logger.log('❌ Tidak ada murid di rombel ' + rombel.namaKelas); return; }
+  const tgl = formatDateYMD_(new Date());
+  const res = saveKaihHarian({
+    kelasId: rombel.id,
+    tahunAjaran: '2026/2027',
+    semester: 'Ganjil',
+    tanggal: tgl,
+    entries: { [murid.id]: { k: [1,1,0,'','','',''], catatan: 'TEST UJI' } }
+  });
+  Logger.log('✅ SAVE OK → jumlahTersimpan: ' + res.jumlahTersimpan);
+  const baca = getKaihRowsMapped_(ss, rombel.id).filter(r => r.tanggal === tgl);
+  Logger.log('📖 BACA ULANG (' + baca.length + ' baris): ' + JSON.stringify(baca));
+}

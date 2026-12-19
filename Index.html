@@ -4138,20 +4138,29 @@ function kaihIsiBaris(muridId) {
 
 function simpanKaih() {
   if (!kaihState.kelasId) { toast('Pilih rombel dulu','error'); return; }
-  rpc('saveKaihHarian', {
+  const payload = {
     kelasId: kaihState.kelasId,
-    tahunAjaran: String(kaihData.settings.TahunAjaranAktif || '').trim(),
+    tahunAjaran: String((kaihData && kaihData.settings && kaihData.settings.TahunAjaranAktif) || '').trim(),
     semester: kaihState.semester,
     tanggal: kaihState.tanggal,
     entries: kaihState.draft
-  }).then(res => {
+  };
+  console.log('📤 KAIH payload:', JSON.stringify(payload).slice(0, 400));
+  rpc('saveKaihHarian', payload).then(res => {
+    console.log('📥 KAIH respons:', JSON.stringify(res || {}).slice(0, 400));
     if (res && (res.success || res.kaihList)) {
       kaihData.kaihList = res.kaihList || [];
+      if (res.settings) kaihData.settings = res.settings;
       kaihBuildDraft();
       renderKaih();
-      toast(res.jumlahTersimpan + ' baris 7KAIH tersimpan','success');
+      toast((res.jumlahTersimpan || 0) + ' baris 7KAIH tersimpan','success');
+    } else {
+      toast('Respons tidak dikenali: ' + JSON.stringify(res || {}).slice(0, 150), 'error');
     }
-  }).catch(e => toast('Gagal simpan: '+e.message,'error'));
+  }).catch(e => {
+    console.error('❌ KAIH rpc error:', e);
+    toast('Gagal simpan: ' + e.message, 'error');
+  });
 }
 
 /* ---- Rekap ---- */

@@ -1575,7 +1575,7 @@ textarea.form-input{resize:vertical}
 
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '3.8.5 · 19-12-2026'; // LOG: reset filter total setelah simpan rombel & kurikuler + auto-pindah tab jenis
+window.ARTHA_UI_VERSION = '3.8.6 · 19-12-2026'; // LOG: renderMasterMapel added + simpanKurikuler filter auto-clear
 /* ============================================================
    ARTHA v.2 — Frontend (null-safe DOM, satu sumber state)
    ============================================================ */
@@ -2202,23 +2202,19 @@ function simpanMutasi(){
 }
 
 /* ============================================================
-   KURIKULER & MASTER MAPEL (M3.4) — pola ANGULA
-   3 tab (Intra/Koku/Ekskul), filter fase dengan hitungan,
-   tabel 12 kolom, badge kode mapel.
+   KURIKULER & MASTER MAPEL — blok kanonik v3.8.6 (MANDIRI).
+   Semua nama di blok ini hanya boleh ada SATU KALI di file.
    ============================================================ */
 let kurikulerData = { items: [], masterMapel: [], rombelList: [] };
 let kurikulerState = { jenis: 'Intrakurikuler', fase: '', tingkat: '', search: '' };
 
 function loadKurikuler() {
   setHTML('kurikulerStatus', '<div class="loading"><span class="spinner"></span>Memuat data...</div>');
-  setDisplay('kurikulerStatus', true);
-  setDisplay('kurikulerTableWrap', false);
+  setDisplay('kurikulerStatus', true); setDisplay('kurikulerTableWrap', false);
   rpc('getKurikulerData').then(res => {
     kurikulerData = res || { items: [], masterMapel: [], rombelList: [] };
     updateKurikulerCounts();
-    renderKurikuler();
-    renderMasterMapel();
-    fillKurikulerSelect();
+    setText('badgeKurikuler', (kurikulerData.items || []).length);
   }).catch(e => {
     setHTML('kurikulerStatus', '<div class="empty-state"><p style="color:var(--danger)">' + esc(e.message) + '</p></div>');
   });
@@ -2226,207 +2222,137 @@ function loadKurikuler() {
 
 function updateKurikulerCounts() {
   const items = kurikulerData.items || [];
-  const intra = items.filter(x => String(x.jenis || '').toLowerCase() === 'intrakurikuler').length;
-  const koku = items.filter(x => String(x.jenis || '').toLowerCase() === 'kokurikuler').length;
-  const eks = items.filter(x => String(x.jenis || '').toLowerCase() === 'ekstrakurikuler').length;
-  setText('countIntra', intra);
-  setText('countKoku', koku);
-  setText('countEkskul', eks);
-  // Update badge di tab
-  document.querySelectorAll('#kurikulerTabs .tab-btn').forEach(btn => {
-    const j = btn.dataset.jenis;
-    const countEl = btn.querySelector('.tab-count');
-    if (countEl) {
-      if (j === 'Intrakurikuler') countEl.textContent = intra;
-      else if (j === 'Kokurikuler') countEl.textContent = koku;
-      else if (j === 'Ekstrakurikuler') countEl.textContent = eks;
-    }
-  });
-  renderFaseFilter();
-  renderTingkatPills();
+  const cIntra = items.filter(x => String(x.jenis || '').toLowerCase() === 'intrakurikuler').length;
+  const cKoku  = items.filter(x => String(x.jenis || '').toLowerCase() === 'kokurikuler').length;
+  const cEks   = items.filter(x => String(x.jenis || '').toLowerCase() === 'ekstrakurikuler').length;
+  setText('countIntra', cIntra); setText('countKoku', cKoku); setText('countEkskul', cEks);
+  renderFaseFilter(); renderTingkatPills(); renderKurikuler();
+}
+
+function itemsJenisAktif() {
+  return (kurikulerData.items || []).filter(x =>
+    String(x.jenis || 'Intrakurikuler').toLowerCase() === kurikulerState.jenis.toLowerCase());
 }
 
 function renderFaseFilter() {
-  const items = kurikulerData.items || [];
-  const jenis = kurikulerState.jenis;
-  const filtered = items.filter(x => String(x.jenis || '').toLowerCase() === jenis.toLowerCase());
+  const c = el('faseFilterContainer'); if (!c) return;
+  const items = itemsJenisAktif();
   const fases = ['A', 'B', 'C', 'D', 'E', 'F'];
-  const counts = { '': filtered.length };
-  fases.forEach(f => { counts[f] = filtered.filter(x => String(x.fase || '') === f).length; });
-  const container = el('faseFilterContainer');
-  if (!container) return;
-  container.innerHTML = '<button class="pill-btn' + (kurikulerState.fase === '' ? ' active' : '') + '" onclick="setKurikulerFase(\'\', this)">Semua Fase <span class="pill-count">' + counts[''] + '</span></button>' +
-    fases.map(f => '<button class="pill-btn' + (kurikulerState.fase === f ? ' active' : '') + '" onclick="setKurikulerFase(\'' + f + '\', this)">Fase ' + f + ' <span class="pill-count">' + counts[f] + '</span></button>').join('');
-}
-
-function setKurikulerJenis(jenis, btn) {
-  kurikulerState.jenis = jenis;
-  kurikulerState.fase = ''; kurikulerState.tingkat = ''; kurikulerState.search = '';
-  document.querySelectorAll('#kurikulerTabs .tab-btn').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-  const searchInput = el('kurikulerSearch');
-  if (searchInput) searchInput.placeholder = 'Cari ' + jenis.toLowerCase() + '...';
-  renderFaseFilter();
-  renderTingkatPills();
-  renderKurikuler();
-}
-
-function setKurikulerFase(fase, btn) {
-  kurikulerState.fase = fase;
-  const container = el('faseFilterContainer');
-  if (container) container.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-  kurikulerState.tingkat = '';
-  renderTingkatPills();
-  renderKurikuler();
+  const cnt = {}; let total = 0;
+  items.forEach(x => { const f = String(x.fase || '').trim(); if (f) { cnt[f] = (cnt[f] || 0) + 1; total++; } });
+  c.innerHTML = '<button class="pill-btn' + (kurikulerState.fase === '' ? ' active' : '') + '" onclick="setKurikulerFase(\'\',this)">Semua Fase <span class="pill-count">' + items.length + '</span></button>' +
+    fases.filter(f => cnt[f]).map(f => '<button class="pill-btn' + (kurikulerState.fase === f ? ' active' : '') + '" onclick="setKurikulerFase(\'' + f + '\',this)">Fase ' + f + ' <span class="pill-count">' + cnt[f] + '</span></button>').join('');
 }
 
 function renderTingkatPills() {
   const c = el('tingkatFilterContainer'); if (!c) return;
-  const jenis = kurikulerState.jenis;
-  const items = (kurikulerData.items || []).filter(x =>
-    String(x.jenis || '').toLowerCase() === jenis.toLowerCase() &&
-    (!kurikulerState.fase || x.fase === kurikulerState.fase));
-  const tingkatUrut = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
-  const ada = {};
-  items.forEach(x => { const t = String(x.tingkat || '').trim().toUpperCase(); if (t) ada[t] = (ada[t] || 0) + 1; });
-  const daftar = tingkatUrut.filter(t => ada[t]);
-  Object.keys(ada).forEach(t => { if (daftar.indexOf(t) === -1) daftar.push(t); });
-  c.innerHTML = '<button class="pill-btn' + (kurikulerState.tingkat === '' ? ' active' : '') + '" onclick="setKurikulerTingkat(\'\',this)">Semua Tingkat <span class="pill-count">' + items.length + '</span></button>' +
-    daftar.map(t => '<button class="pill-btn' + (kurikulerState.tingkat === t ? ' active' : '') + '" onclick="setKurikulerTingkat(\'' + esc(t) + '\',this)">' + esc(t) + ' <span class="pill-count">' + ada[t] + '</span></button>').join('');
+  const pool = itemsJenisAktif().filter(x => !kurikulerState.fase || String(x.fase || '').trim() === kurikulerState.fase);
+  const urut = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+  const cnt = {};
+  pool.forEach(x => { const t = String(x.tingkat || '').trim().toUpperCase(); if (t) cnt[t] = (cnt[t] || 0) + 1; });
+  const daftar = urut.filter(t => cnt[t]).concat(Object.keys(cnt).filter(t => urut.indexOf(t) === -1));
+  c.innerHTML = '<button class="pill-btn' + (kurikulerState.tingkat === '' ? ' active' : '') + '" onclick="setKurikulerTingkat(\'\',this)">Semua Tingkat <span class="pill-count">' + pool.length + '</span></button>' +
+    daftar.map(t => '<button class="pill-btn' + (kurikulerState.tingkat === t ? ' active' : '') + '" onclick="setKurikulerTingkat(\'' + t + '\',this)">' + t + ' <span class="pill-count">' + cnt[t] + '</span></button>').join('');
 }
-function setKurikulerTingkat(t, btn) {
-  kurikulerState.tingkat = t;
-  const c = el('tingkatFilterContainer');
-  if (c) c.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+
+function setKurikulerJenis(jenis, btn) {
+  kurikulerState.jenis = jenis; kurikulerState.fase = ''; kurikulerState.tingkat = ''; kurikulerState.search = '';
+  const s = el('kurikulerSearch'); if (s) s.value = '';
+  document.querySelectorAll('#kurikulerTabs .tab-btn').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
-  renderKurikuler();
+  const inp = el('kurikulerSearch'); if (inp) inp.placeholder = 'Cari ' + jenis.toLowerCase() + '...';
+  updateKurikulerCounts();
 }
+function setKurikulerFase(f, btn) { kurikulerState.fase = f; kurikulerState.tingkat = ''; renderFaseFilter(); renderTingkatPills(); renderKurikuler(); }
+function setKurikulerTingkat(t, btn) { kurikulerState.tingkat = t; renderTingkatPills(); renderKurikuler(); }
 
 function renderKurikuler() {
-  const items = kurikulerData.items || [];
-  const search = String((el('kurikulerSearch') || {}).value || '').toLowerCase();
-  kurikulerState.search = search;
-  const filtered = items.filter(x => {
-    if (String(x.jenis || '').toLowerCase() !== kurikulerState.jenis.toLowerCase()) return false;
-    if (kurikulerState.fase && String(x.fase || '') !== kurikulerState.fase) return false;
-    if (kurikulerState.tingkat && String(x.tingkat || '').toUpperCase() !== kurikulerState.tingkat) return false;
-    if (search && !String(x.namaKurikuler).toLowerCase().includes(search) && !String(x.kode || '').toLowerCase().includes(search)) return false;
+  const q = String((el('kurikulerSearch') || {}).value || '').toLowerCase();
+  const rows = itemsJenisAktif().filter(x => {
+    if (kurikulerState.fase && String(x.fase || '').trim() !== kurikulerState.fase) return false;
+    if (kurikulerState.tingkat && String(x.tingkat || '').trim().toUpperCase() !== kurikulerState.tingkat.toUpperCase()) return false;
+    if (q && !(String(x.namaKurikuler).toLowerCase().includes(q) || String(x.kode || '').toLowerCase().includes(q))) return false;
     return true;
   });
-  if (!filtered.length) {
-    setHTML('kurikulerStatus', '<div class="empty-state"><span data-icon="layers" data-size="44"></span><h3>Tidak Ada Data</h3><p>Klik "Tambah Data" untuk menambahkan ' + kurikulerState.jenis + '.</p></div>');
-    setDisplay('kurikulerStatus', true);
-    setDisplay('kurikulerTableWrap', false);
-    return;
+  if (!rows.length) {
+    setHTML('kurikulerStatus', '<div class="empty-state"><span data-icon="layers" data-size="44"></span><h3>Belum Ada Data</h3><p>Klik "Tambah Data" untuk menambahkan ' + kurikulerState.jenis + '.</p></div>');
+    setDisplay('kurikulerStatus', true); setDisplay('kurikulerTableWrap', false);
+    hydrateIcons(document.getElementById('kurikulerStatus')); return;
   }
-  setHTML('kurikulerTbody', filtered.map((x, i) => {
-    const kodeBadge = x.kode ? '<span style="background:var(--brand-soft);color:var(--brand-dark);padding:3px 8px;border-radius:6px;font-size:11px;font-weight:700;font-family:ui-monospace,monospace">' + esc(x.kode) + '</span>' : '-';
-    const rombelBadge = x.rombelTerkait ? '<span style="background:#F3F0F9;color:var(--text-main);padding:3px 8px;border-radius:6px;font-size:11px;font-weight:600">' + esc(x.rombelTerkait) + '</span>' : '-';
-    return '<tr>' +
-      '<td style="text-align:center;color:var(--text-muted)">' + (i + 1) + '</td>' +
-      '<td><strong>' + esc(x.fase || '-') + '</strong></td>' +
-      '<td>' + esc(x.tingkat || '-') + '</td>' +
-      '<td><strong>' + esc(x.namaKurikuler) + '</strong></td>' +
-      '<td>' + kodeBadge + '</td>' +
-      '<td>' + esc(x.guruMapel || '-') + '</td>' +
-      '<td style="text-align:right">' + x.alokasiIntra + '</td>' +
-      '<td style="text-align:right">' + x.alokasiKoku + '</td>' +
-      '<td style="text-align:right"><strong style="color:var(--success)">' + x.totalJP + '</strong></td>' +
-      '<td style="text-align:right">' + esc(x.kktp || '-') + '</td>' +
-      '<td>' + rombelBadge + '</td>' +
-      '<td><div class="table-actions">' +
-        '<button class="btn btn-sm btn-white btn-icon" title="Edit" onclick="openModalKurikuler(\'' + esc(x.id) + '\')"><span data-icon="edit" data-size="12"></span></button>' +
-        '<button class="btn btn-sm btn-danger btn-icon" title="Hapus" onclick="hapusKurikuler(\'' + esc(x.id) + '\')"><span data-icon="trash" data-size="12"></span></button>' +
-      '</div></td>' +
-      '</tr>';
-  }).join(''));
-  setDisplay('kurikulerStatus', false);
-  setDisplay('kurikulerTableWrap', true);
-  hydrateIcons(document.getElementById('kurikulerTbody'));
-}
-
-function renderMasterMapel() {
-  const items = kurikulerData.masterMapel || [];
-  const search = String((el('masterMapelSearch') || {}).value || '').toLowerCase();
-  const filtered = items.filter(x => !search || String(x.namaMapel).toLowerCase().includes(search));
-  if (!filtered.length) {
-    setHTML('masterMapelStatus', '<div class="empty-state"><p>Database kosong</p></div>');
-    setDisplay('masterMapelStatus', true);
-    setDisplay('masterMapelTableWrap', false);
-    return;
-  }
-  setHTML('masterMapelTbody', filtered.map((x, i) =>
-    '<tr>' +
-    '<td style="text-align:center;color:var(--text-muted)">' + (i + 1) + '</td>' +
-    '<td><strong>' + esc(x.namaMapel) + '</strong></td>' +
-    '<td>' + esc(x.kategori) + '</td>' +
-    '<td><span class="badge ' + (x.sumber === 'Sistem' ? 'badge-aktif' : 'badge-warm') + '">' + esc(x.sumber) + '</span></td>' +
+  setHTML('kurikulerTbody', rows.map((x, i) =>
+    '<tr><td style="text-align:center;color:var(--text-muted)">' + (i + 1) + '</td>' +
+    '<td><strong>' + esc(x.fase || '-') + '</strong></td><td>' + esc(x.tingkat || '-') + '</td>' +
+    '<td><strong>' + esc(x.namaKurikuler) + '</strong></td>' +
+    '<td>' + (x.kode ? '<span style="background:var(--brand-soft);color:var(--brand-dark);padding:3px 8px;border-radius:6px;font-size:11px;font-weight:700;font-family:ui-monospace,monospace">' + esc(x.kode) + '</span>' : '-') + '</td>' +
+    '<td>' + esc(x.guruMapel || '-') + '</td>' +
+    '<td style="text-align:right">' + x.alokasiIntra + '</td><td style="text-align:right">' + x.alokasiKoku + '</td>' +
+    '<td style="text-align:right"><strong style="color:var(--success)">' + x.totalJP + '</strong></td>' +
+    '<td style="text-align:right">' + esc(x.kktp || '-') + '</td><td>' + esc(x.rombelTerkait || '-') + '</td>' +
     '<td><div class="table-actions">' +
-      (x.sumber === 'Custom' ? '<button class="btn btn-sm btn-danger btn-icon" title="Hapus" onclick="hapusMasterMapel(\'' + esc(x.id) + '\')"><span data-icon="trash" data-size="12"></span></button>' : '') +
-    '</div></td>' +
-    '</tr>'
-  ).join(''));
-  setDisplay('masterMapelStatus', false);
-  setDisplay('masterMapelTableWrap', true);
-  hydrateIcons(document.getElementById('masterMapelTbody'));
+      '<button class="btn btn-sm btn-white btn-icon" title="Edit" onclick="openModalKurikuler(\'' + esc(x.id) + '\')">' + icon('edit', 12) + '</button>' +
+      '<button class="btn btn-sm btn-danger btn-icon" title="Hapus" onclick="hapusKurikuler(\'' + esc(x.id) + '\')">' + icon('trash', 12) + '</button>' +
+    '</div></td></tr>').join(''));
+  setDisplay('kurikulerStatus', false); setDisplay('kurikulerTableWrap', true);
 }
 
+/* ---- modal tambah/edit (adaptif per jenis) ---- */
 function fillKurikulerSelect() {
-  const select = el('kurikulerNamaSelect');
-  if (!select) return;
-  const items = kurikulerData.masterMapel || [];
-  select.innerHTML = '<option value="">-- Pilih dari Database --</option>' +
-    items.map(m => '<option value="' + esc(m.namaMapel) + '">' + esc(m.namaMapel) + '</option>').join('');
+  const sel = el('kurikulerNamaSelect'); if (!sel) return;
+  sel.innerHTML = '<option value="">-- Pilih dari Database --</option>' +
+    (kurikulerData.masterMapel || []).map(m => '<option value="' + esc(m.namaMapel) + '">' + esc(m.namaMapel) + '</option>').join('');
 }
-
-function openModalKurikuler(id) {
-  const f = el('form-kurikuler');
-  if (!f) return;
-  f.reset();
-  if (!id) f.jenis.value = kurikulerState.jenis;
-  setText('modal-kurikuler-title', id ? 'Edit Data Kurikuler' : 'Tambah Data Kurikuler');
-  fillKurikulerSelect();
-  isiTingkatSelect_(f.tingkat, '', '');
-  if (id) {
-    const x = kurikulerData.items.find(t => t.id === id);
-    if (x) {
-      f.id.value = x.id;
-      f.jenis.value = x.jenis || 'Intrakurikuler';
-      f.namaKurikuler.value = x.namaKurikuler;
-      f.fase.value = x.fase || '';
-      f.tingkat.value = x.tingkat || '';
-      f.kode.value = x.kode || '';
-      f.guruMapel.value = x.guruMapel || '';
-      f.alokasiIntra.value = x.alokasiIntra || 0;
-      f.alokasiKoku.value = x.alokasiKoku || 0;
-      f.kktp.value = x.kktp || '';
-      f.rombelTerkait.value = x.rombelTerkait || '';
-      f.catatan.value = x.catatan || '';
-      if (String(x.jenis) !== 'Intrakurikuler' && f.namaKurikulerManual) f.namaKurikulerManual.value = x.namaKurikuler;
-      isiTingkatSelect_(f.tingkat, x.fase, x.tingkat);
-    }
-  }
-  kurikulerJenisChange();
-  openModal('modal-kurikuler');
-}
-
 function kurikulerJenisChange() {
   const f = el('form-kurikuler'); if (!f) return;
   const j = String(f.jenis.value || '');
-  const intra = j === 'Intrakurikuler', koku = j === 'Kokurikuler';
+  const intra = j === 'Intrakurikuler';
   setDisplay('grpNamaSelect', intra);
   setDisplay('grpNamaManual', !intra);
   setDisplay('grpKode', intra);
-  setDisplay('grpFase', intra || koku);
-  setDisplay('grpTingkat', intra || koku);
+  setDisplay('grpFase', intra || j === 'Kokurikuler');
+  setDisplay('grpTingkat', intra || j === 'Kokurikuler');
   setDisplay('grpIntra', intra);
-  setDisplay('grpKoku', intra || koku);
+  setDisplay('grpKoku', intra || j === 'Kokurikuler');
   setDisplay('grpKktp', intra);
-  const lbl = el('lblNamaManual');
-  if (lbl) lbl.textContent = j === 'Ekstrakurikuler' ? 'Nama Kegiatan / Ekstrakurikuler *' : 'Nama Kurikuler *';
+  const lbl = el('lblNamaManual'); if (lbl) lbl.textContent = j === 'Ekstrakurikuler' ? 'Nama Kegiatan / Ekstrakurikuler *' : 'Nama Kurikuler *';
+  if (j !== 'Intrakurikuler') isiTingkatSelect_(f.tingkat, f.fase.value, f.tingkat.value);
 }
-
+function autoTingkatKurikuler(sel) {
+  const f = el('form-kurikuler'); if (!f) return;
+  isiTingkatSelect_(f.tingkat, sel.value, '');
+  autoKodeKurikuler();
+}
+function autoKodeKurikuler() {
+  const f = el('form-kurikuler'); if (!f) return;
+  const nama = String(f.namaKurikuler.value || (f.namaKurikulerManual || {}).value || '').trim();
+  if (!nama) return;
+  const t = String(f.tingkat.value || '').trim().toUpperCase();
+  const kode = mapelSingkat_(nama) + (t ? '-' + t : '');
+  if (kode && (!f.kode.value || f.kode.dataset.auto === '1')) { f.kode.value = kode; f.kode.dataset.auto = '1'; }
+}
+function openModalKurikuler(id) {
+  const f = el('form-kurikuler'); if (!f) return;
+  f.reset();
+  setText('modal-kurikuler-title', id ? 'Edit Data Kurikuler' : 'Tambah Data Kurikuler');
+  fillKurikulerSelect();
+  if (id) {
+    const x = (kurikulerData.items || []).find(t => t.id === id);
+    if (x) {
+      f.id.value = x.id; f.jenis.value = x.jenis || 'Intrakurikuler';
+      f.fase.value = x.fase || ''; f.tingkat.value = x.tingkat || '';
+      f.kode.value = x.kode || ''; f.guruMapel.value = x.guruMapel || '';
+      f.alokasiIntra.value = x.alokasiIntra || 0; f.alokasiKoku.value = x.alokasiKoku || 0;
+      f.kktp.value = x.kktp || ''; f.rombelTerkait.value = x.rombelTerkait || '';
+      f.catatan.value = x.catatan || '';
+      if (x.jenis !== 'Intrakurikuler' && f.namaKurikulerManual) f.namaKurikulerManual.value = x.namaKurikuler;
+      else if (f.namaKurikuler) f.namaKurikuler.value = x.namaKurikuler;
+    }
+  } else {
+    f.jenis.value = kurikulerState.jenis;
+  }
+  isiTingkatSelect_(f.tingkat, f.fase.value, id ? (f.tingkat.value || '') : '');
+  kurikulerJenisChange();
+  openModal('modal-kurikuler');
+}
 function simpanKurikuler() {
   const f = el('form-kurikuler'); if (!f) return;
   const jenis = String(f.jenis.value || 'Intrakurikuler');
@@ -2440,34 +2366,28 @@ function simpanKurikuler() {
   rpc('saveKurikuler', p).then(res => {
     closeModal('modal-kurikuler');
     toast('Data kurikuler disimpan', 'success');
-    if (res && res.items) kurikulerData.items = res.items;
-    if (res && res.masterMapel) kurikulerData.masterMapel = res.masterMapel;
+    if (res && Array.isArray(res.items)) kurikulerData.items = res.items;
+    if (res && Array.isArray(res.masterMapel)) kurikulerData.masterMapel = res.masterMapel;
     if (jenis !== kurikulerState.jenis) {
-      const btn = document.querySelector('#kurikulerTabs .tab-btn[data-jenis="' + jenis + '"]');
-      setKurikulerJenis(jenis, btn);
+      setKurikulerJenis(jenis, document.querySelector('#kurikulerTabs .tab-btn[data-jenis="' + jenis + '"]'));
     } else {
-      kurikulerState.fase = ''; kurikulerState.tingkat = ''; kurikulerState.search = '';
-      const s = el('kurikulerSearch'); if (s) s.value = '';
-      renderFaseFilter(); renderTingkatPills(); renderKurikuler();
+      const items = kurikulerData.items || [];
+      const q = String((el('kurikulerSearch') || {}).value || '').toLowerCase();
+      const matchesFilter = items.some(x => {
+        if (kurikulerState.fase && String(x.fase || '').trim() !== kurikulerState.fase) return false;
+        if (kurikulerState.tingkat && String(x.tingkat || '').trim().toUpperCase() !== kurikulerState.tingkat.toUpperCase()) return false;
+        if (q && !(String(x.namaKurikuler).toLowerCase().includes(q) || String(x.kode || '').toLowerCase().includes(q))) return false;
+        return true;
+      });
+      if (!matchesFilter && (kurikulerState.fase || kurikulerState.tingkat || q)) {
+        kurikulerState.fase = ''; kurikulerState.tingkat = ''; kurikulerState.search = '';
+        const s = el('kurikulerSearch'); if (s) s.value = '';
+      }
+      updateKurikulerCounts();
     }
     setText('badgeKurikuler', (kurikulerData.items || []).length);
-    loadKurikuler();
     loadDashboard();
-  }).catch(e => toast('Error: ' + e.message, 'error'));
-}
-
-function autoTingkatKurikuler(sel) {
-  const f = el('form-kurikuler'); if (!f) return;
-  isiTingkatSelect_(f.tingkat, sel.value, '');
-  autoKodeKurikuler();
-}
-function autoKodeKurikuler() {
-  const f = el('form-kurikuler'); if (!f) return;
-  const nama = f.namaKurikuler.value || (f.namaKurikulerManual ? f.namaKurikulerManual.value : '');
-  if (!nama) return;
-  const t = String(f.tingkat.value || '').trim().toUpperCase();
-  const kode = mapelSingkat_(nama) + (t ? '-' + t : '');
-  if (kode && (!f.kode.value || f.kode.dataset.auto === '1')) { f.kode.value = kode; f.kode.dataset.auto = '1'; }
+  }).catch(e => toast('Gagal simpan: ' + e.message, 'error'));
 }
 
 function hapusKurikuler(id) {
@@ -2524,6 +2444,33 @@ function hapusMasterMapel(id) {
       loadKurikuler();
     }).catch(e => toast('Error: ' + e.message, 'error'));
   });
+}
+
+function renderMasterMapel() {
+  const q = String(el('masterMapelSearch').value || '').toLowerCase();
+  const tbody = el('masterMapelTbody');
+  const status = el('masterMapelStatus');
+  const wrap = el('masterMapelTableWrap');
+  const items = (kurikulerData.masterMapel || []).filter(m =>
+    String(m.namaMapel || '').toLowerCase().includes(q) ||
+    String(m.kategori || '').toLowerCase().includes(q)
+  );
+  if (!items.length) {
+    status.innerHTML = '<div class="empty">Tidak ada data mata pelajaran</div>';
+    wrap.style.display = 'none';
+    return;
+  }
+  status.innerHTML = '';
+  wrap.style.display = 'block';
+  tbody.innerHTML = items.map((m, i) =>
+    '<tr>' +
+    '<td style="text-align:center">' + (i + 1) + '</td>' +
+    '<td><strong>' + esc(m.namaMapel || '') + '</strong></td>' +
+    '<td>' + esc(m.kategori || '-') + '</td>' +
+    '<td>' + esc(m.sumber || 'Database') + '</td>' +
+    '<td><button class="btn btn-sm btn-danger btn-icon" onclick="hapusMasterMapel(\'' + String(m.id || '').replace(/'/g, "\\'") + '\')">' + icon('trash', 12) + '</button></td>' +
+    '</tr>'
+  ).join('');
 }
 
 /* ============================================================

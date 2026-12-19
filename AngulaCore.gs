@@ -2,13 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v3.9.3 19-12-2026: (tanpa perubahan fungsi — penataan sidebar frontend).
- * v3.9.1 19-12-2026: 7KAIH — saveKaihHarian & getKaihData return success:true + settings.
- * v3.9   19-12-2026: M4.3 7KAIH — getKaihData, saveKaihHarian (port ANGULA).
- * v3.8.2 18-12-2026: getJurnalData kirim kurikulerItems; setAktifTahunAjaran.
+ * v4.0 19-12-2026: M5.1 Pengorganisasian — getDefaultMingguEfektif, getPengorganisasianData, savePengorganisasian (port ANGULA).
+ * v3.9.3 19-12-2026: (tanpa perubahan — sidebar frontend).
+ * v3.9.2 19-12-2026: getKaihData kirim kelasId + settings.
  * ══════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v3.9.3 · 19-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v4.0 · 19-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -1824,4 +1823,99 @@ function ujiKaihBackend() {
   Logger.log('✅ SAVE OK → jumlahTersimpan: ' + res.jumlahTersimpan);
   const baca = getKaihRowsMapped_(ss, rombel.id).filter(r => r.tanggal === tgl);
   Logger.log('📖 BACA ULANG (' + baca.length + ' baris): ' + JSON.stringify(baca));
+}
+
+/* ================= PENGORGANISASIAN (M5.1) — pola ANGULA ================= */
+function getDefaultMingguEfektif(kelasId) {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const settings = getSettingsMap_(ss);
+  const rm = getRombelList().find(r => r.id === kelasId) || {};
+  const t = String(rm.tingkat || '').trim().toUpperCase();
+  const js = String(rm.jenisSekolah || settings.JenisSekolah || '').trim().toLowerCase();
+  const isSLB = js.indexOf('luar biasa') !== -1 || js.indexOf('slb') !== -1;
+  const isKelasAkhir = (t === 'VI' || t === '6' || t === 'IX' || t === '9' || t === 'XII' || t === '12');
+  const isTingkatAtas = (
+    t === 'VII' || t === '7' || t === 'VIII' || t === '8' || t === 'IX' || t === '9' ||
+    t === 'X' || t === '10' || t === 'XI' || t === '11' || t === 'XII' || t === '12'
+  );
+  const mingguSem1 = 20;
+  const mingguSem2 = isKelasAkhir ? 12 : 16;
+  const intraSem1 = (isSLB && isTingkatAtas) ? 15 : mingguSem1;
+  const intraSem2 = (isSLB && isTingkatAtas) ? (isKelasAkhir ? 9 : 12) : mingguSem2;
+  return { mingguSem1: mingguSem1, mingguSem2: mingguSem2, intraSem1: intraSem1, intraSem2: intraSem2 };
+}
+
+function getPengorganisasianListMapped_(ss) {
+  const rows = readSheetObjects_(ss, SHEET_NAMES.PENGORGANISASIAN);
+  return rows.map(r => ({
+    id: String(r.ID || ''),
+    kelasId: String(r.KelasID || ''),
+    tahunAjaran: String(r.TahunAjaran || ''),
+    mingguSem1: _numOr_(r.MingguSem1, 20),
+    mingguSem2: _numOr_(r.MingguSem2, 16),
+    intraSem1: _numOr_(r.IntraSem1, 20),
+    intraSem2: _numOr_(r.IntraSem2, 16),
+    matrixRows: parseJsonSafe_(r.MatrixJson, []),
+    ekskulRows: parseJsonSafe_(r.EkskulJson, []),
+    catatan: String(r.Catatan || ''),
+    updatedAt: String(r.UpdatedAt || '')
+  }));
+}
+
+function getPengorganisasianData() {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  return {
+    success: true,
+    settings: getSettingsMap_(ss),
+    rombelList: getRombelList(),
+    kurikulerItems: getKurikulerItemsMapped_(ss),
+    savedList: getPengorganisasianListMapped_(ss)
+  };
+}
+
+function savePengorganisasian(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = [
+      'ID', 'KelasID', 'TahunAjaran', 'MingguSem1', 'MingguSem2',
+      'IntraSem1', 'IntraSem2', 'MatrixJson', 'EkskulJson', 'Catatan', 'UpdatedAt'
+    ];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.PENGORGANISASIAN, headers);
+    const list = getPengorganisasianListMapped_(ss);
+
+    const kelasId = String(payload.kelasId || '').trim();
+    const tahunAjaran = String(payload.tahunAjaran || '').trim();
+    const existingIdx = list.findIndex(x => x.kelasId === kelasId && x.tahunAjaran === tahunAjaran);
+    const id = existingIdx >= 0 ? list[existingIdx].id : ('ORG-' + Date.now());
+    const nowIso = new Date().toISOString();
+
+    const rowObj = {
+      ID: id,
+      KelasID: kelasId,
+      TahunAjaran: tahunAjaran,
+      MingguSem1: _numOr_(payload.mingguSem1, 20),
+      MingguSem2: _numOr_(payload.mingguSem2, 16),
+      IntraSem1: _numOr_(payload.intraSem1, 20),
+      IntraSem2: _numOr_(payload.intraSem2, 16),
+      MatrixJson: JSON.stringify(payload.matrixRows || []),
+      EkskulJson: JSON.stringify(payload.ekskulRows || []),
+      Catatan: String(payload.catatan || '').trim(),
+      UpdatedAt: nowIso
+    };
+
+    if (existingIdx >= 0) {
+      sh.getRange(_findRowById_(sh, id), 1, 1, headers.length).setValues([headers.map(h => rowObj[h])]);
+    } else {
+      sh.appendRow(headers.map(h => rowObj[h]));
+    }
+
+    return {
+      success: true,
+      id: id,
+      savedList: getPengorganisasianListMapped_(ss)
+    };
+  });
 }

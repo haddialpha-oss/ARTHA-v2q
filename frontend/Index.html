@@ -3996,7 +3996,7 @@ function loadKaih() {
     const inp = el('kaihTanggal'); if (inp) inp.value = kaihState.tanggal;
     kaihBuildDraft();
     renderKaih();
-  }).catch(e => setHTML('kaihStatus','<div class="empty-state"><p style="color:var(--danger)">'+esc(e.message)+'</p></div>'));
+  }).catch(e => { console.error('❌ loadKaih gagal:', e); setHTML('kaihStatus','<div class="empty-state"><p style="color:var(--danger)">'+esc(e.message)+'</p></div>'); });
 }
 
 function fillKaihKelas() {
@@ -4145,7 +4145,7 @@ function simpanKaih() {
     tanggal: kaihState.tanggal,
     entries: kaihState.draft
   }).then(res => {
-    if (res && res.success) {
+    if (res && (res.success || res.kaihList)) {
       kaihData.kaihList = res.kaihList || [];
       kaihBuildDraft();
       renderKaih();

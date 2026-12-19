@@ -1707,7 +1707,7 @@ textarea.form-input{resize:vertical}
 
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '3.9.1 · 19-12-2026'; // LOG: 7KAIH header nama kebiasaan + tombol Semua ✓ + ✓7 + footer n/m (pola ANGULA)
+window.ARTHA_UI_VERSION = '3.9.2 · 19-12-2026'; // LOG: fix 7KAIH — kelasId dari response backend + localStorage
 /* ============================================================
    ARTHA v.2 — Frontend (null-safe DOM, satu sumber state)
    ============================================================ */
@@ -3986,11 +3986,26 @@ let kaihData = null;
 let kaihState = { kelasId:'', semester:'', tanggal:'', tab:'harian', rekapMode:'bulan', rekapBulan:'', draft:{}, dirty:false };
 
 function loadKaih() {
+  // Restore dari localStorage
+  try {
+    const saved = localStorage.getItem('kaihState');
+    if (saved) {
+      const s = JSON.parse(saved);
+      if (s.kelasId) kaihState.kelasId = s.kelasId;
+      if (s.tanggal) kaihState.tanggal = s.tanggal;
+      if (s.semester) kaihState.semester = s.semester;
+    }
+  } catch (e) {}
+
   setHTML('kaihStatus','<div class="loading"><span class="spinner"></span>Memuat...</div>');
   rpc('getKaihData', kaihState.kelasId).then(res => {
-    kaihData = res || { rombelList:[], muridList:[], kaihList:[], settings:{} };
+    kaihData = res || { rombelList:[], muridList:[], kaihList:[], settings:{}, kelasId:'' };
     if (!kaihState.semester) kaihState.semester = String(kaihData.settings.SemesterAktif || 'Ganjil');
     if (!kaihState.tanggal) kaihState.tanggal = presToday_();
+    // ← KUNCI: set kelasId dari response backend jika belum valid
+    if (!kaihState.kelasId || !kaihData.rombelList.some(r => r.id === kaihState.kelasId)) {
+      kaihState.kelasId = kaihData.kelasId || '';
+    }
     const sm = el('kaihSmt'); if (sm) sm.value = kaihState.semester;
     fillKaihKelas();
     const inp = el('kaihTanggal'); if (inp) inp.value = kaihState.tanggal;
@@ -4007,18 +4022,31 @@ function fillKaihKelas() {
   if (!pool.length) pool = list;
   sel.innerHTML = '<option value="">-- Pilih Rombel --</option>' +
     pool.map(r => '<option value="'+esc(r.id)+'">'+esc(r.namaKelas)+'</option>').join('');
-  if (!kaihState.kelasId) {
+  
+  // ← KUNCI: pastikan kaihState.kelasId valid
+  if (!kaihState.kelasId || !pool.some(r => r.id === kaihState.kelasId)) {
     const ka = String(kaihData.settings.KelasAktif || '').trim();
-    const t = pool.find(r => r.namaKelas === ka) || (pool.length === 1 ? pool[0] : null);
+    let t = pool.find(r => r.namaKelas === ka);
+    if (!t && pool.length > 0) t = pool[0]; // Fallback ke rombel pertama
     if (t) kaihState.kelasId = t.id;
   }
+  
   sel.value = kaihState.kelasId;
 }
 
 function kaihKelasChange() {
   kaihState.kelasId = String((el('kaihKelas')||{}).value || '');
   kaihState.semester = String((el('kaihSmt')||{}).value || 'Ganjil');
-  kaihBuildDraft(); renderKaih();
+  // Simpan preferensi
+  try {
+    localStorage.setItem('kaihState', JSON.stringify({
+      kelasId: kaihState.kelasId,
+      semester: kaihState.semester,
+      tanggal: kaihState.tanggal
+    }));
+  } catch (e) {}
+  kaihBuildDraft();
+  renderKaih();
 }
 function kaihShiftTanggal(d) {
   const dt = new Date(kaihState.tanggal + 'T00:00:00');

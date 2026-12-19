@@ -1625,7 +1625,6 @@ textarea.form-input{resize:vertical}
       </div>
       <div class="modal-body">
         <div class="toolbar">
-          <button class="btn btn-sm btn-slate" onclick="tarikMapelArunda()"><span data-icon="download"></span> Tarik Database ARUNDA</button>
           <button class="btn btn-primary btn-sm" onclick="openModalTambahMapel()">
             <span data-icon="plus"></span> Tambah Mapel Baru
           </button>
@@ -1873,7 +1872,7 @@ textarea.form-input{resize:vertical}
 
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '4.0 · 19-12-2026'; // LOG: M5.1 Pengorganisasian — matrix JP + minggu efektif + ekskul
+window.ARTHA_UI_VERSION = '3.9.4 · 19-12-2026'; // LOG: fix filter kurikuler reset total + badge hitungan benar
 /* ============================================================
    ARTHA v.2 — Frontend (null-safe DOM, satu sumber state)
    ============================================================ */
@@ -2668,23 +2667,19 @@ function simpanKurikuler() {
   rpc('saveKurikuler', p).then(res => {
     closeModal('modal-kurikuler');
     toast('Data kurikuler disimpan', 'success');
+    // KUNCI FIX: selalu reset state + pindah ke tab yang benar
     if (res && Array.isArray(res.items)) kurikulerData.items = res.items;
     if (res && Array.isArray(res.masterMapel)) kurikulerData.masterMapel = res.masterMapel;
+    // Reset SEMUA filter agar item baru pasti terlihat
+    kurikulerState.fase = '';
+    kurikulerState.tingkat = '';
+    kurikulerState.search = '';
+    const s = el('kurikulerSearch'); if (s) s.value = '';
+    // Pindah ke tab jenis yang baru disimpan
     if (jenis !== kurikulerState.jenis) {
-      setKurikulerJenis(jenis, document.querySelector('#kurikulerTabs .tab-btn[data-jenis="' + jenis + '"]'));
+      const btn = document.querySelector('#kurikulerTabs .tab-btn[data-jenis="' + jenis + '"]');
+      setKurikulerJenis(jenis, btn);
     } else {
-      const items = kurikulerData.items || [];
-      const q = String((el('kurikulerSearch') || {}).value || '').toLowerCase();
-      const matchesFilter = items.some(x => {
-        if (kurikulerState.fase && String(x.fase || '').trim() !== kurikulerState.fase) return false;
-        if (kurikulerState.tingkat && String(x.tingkat || '').trim().toUpperCase() !== kurikulerState.tingkat.toUpperCase()) return false;
-        if (q && !(String(x.namaKurikuler).toLowerCase().includes(q) || String(x.kode || '').toLowerCase().includes(q))) return false;
-        return true;
-      });
-      if (!matchesFilter && (kurikulerState.fase || kurikulerState.tingkat || q)) {
-        kurikulerState.fase = ''; kurikulerState.tingkat = ''; kurikulerState.search = '';
-        const s = el('kurikulerSearch'); if (s) s.value = '';
-      }
       updateKurikulerCounts();
     }
     setText('badgeKurikuler', (kurikulerData.items || []).length);
@@ -2701,18 +2696,6 @@ function hapusKurikuler(id) {
       loadDashboard();
     }).catch(e => toast('Error: ' + e.message, 'error'));
   });
-}
-
-function tarikMapelArunda() {
-  toast('Menarik database mapel ARUNDA...');
-  rpc('imporMapelArunda').then(res => {
-    if (res && res.success) {
-      kurikulerData.masterMapel = res.masterMapel || [];
-      renderMasterMapel();
-      fillKurikulerSelect();
-      toast(res.ditambahkan + ' mapel ARUNDA ditambahkan ke database', 'success');
-    }
-  }).catch(e => toast('Gagal: ' + e.message, 'error'));
 }
 
 function openModalMasterMapel() {

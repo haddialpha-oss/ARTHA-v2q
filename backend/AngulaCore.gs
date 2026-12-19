@@ -2,12 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v4.0 19-12-2026: M5.1 Pengorganisasian — getDefaultMingguEfektif, getPengorganisasianData, savePengorganisasian (port ANGULA).
- * v3.9.3 19-12-2026: (tanpa perubahan — sidebar frontend).
+ * v3.9.4 19-12-2026: getDefaultMapelList_ fresh (70+ mapel) + seed otomatis + migrasiDatabaseMapelFresh.
+ * v3.9.3 19-12-2026: (tanpa perubahan fungsi — sidebar frontend).
  * v3.9.2 19-12-2026: getKaihData kirim kelasId + settings.
  * ══════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v4.0 · 19-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v3.9.4 · 19-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -607,22 +607,19 @@ function ensureSheetsInitialized_() {
     'ID', 'NamaMapel', 'Kategori', 'Sumber'
   ]);
   if (shMapel.getLastRow() <= 1) {
-    const defaultMapel = [
-      ['MP-01', 'Pendidikan Agama dan Budi Pekerti', 'Standar', 'Sistem'],
-      ['MP-02', 'Pendidikan Pancasila', 'Standar', 'Sistem'],
-      ['MP-03', 'Bahasa Indonesia', 'Standar', 'Sistem'],
-      ['MP-04', 'Matematika', 'Standar', 'Sistem'],
-      ['MP-05', 'Ilmu Pengetahuan Alam dan Sosial (IPAS)', 'Standar', 'Sistem'],
-      ['MP-06', 'Ilmu Pengetahuan Alam (IPA)', 'Standar', 'Sistem'],
-      ['MP-07', 'Ilmu Pengetahuan Sosial (IPS)', 'Standar', 'Sistem'],
-      ['MP-08', 'Bahasa Inggris', 'Standar', 'Sistem'],
-      ['MP-09', 'Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK)', 'Standar', 'Sistem'],
-      ['MP-10', 'Seni dan Budaya', 'Standar', 'Sistem'],
-      ['MP-11', 'Informatika / Koding & Kecerdasan Artifisial', 'Standar', 'Sistem'],
-      ['MP-12', 'Program Kebutuhan Khusus', 'Standar', 'Sistem'],
-      ['MP-13', 'Keterampilan Pilihan', 'Standar', 'Sistem'],
-      ['MP-14', 'Muatan Lokal', 'Muatan Lokal', 'Sistem']
-    ];
+    const defaultMapel = getDefaultMapelList_().map((nama, i) => {
+      const isMuatanLokal = /muatan lokal|keminangkabauan/i.test(nama);
+      const isKeterampilan = /kelompok keterampilan/i.test(nama);
+      const isPeminatan = /peminatan|kelompok mipa|kelompok ips|kelompok bahasa/i.test(nama);
+      const isKhusus = /program kebutuhan khusus|pengembangan (orientasi|komunikasi|diri)/i.test(nama);
+      let kategori = 'Standar';
+      if (isMuatanLokal) kategori = 'Muatan Lokal';
+      else if (isKeterampilan) kategori = 'Keterampilan SMK';
+      else if (isPeminatan) kategori = 'Peminatan SMA';
+      else if (isKhusus) kategori = 'Kebutuhan Khusus';
+      else if (/konsentrasi keahlian|praktik kerja lapangan|kreativitas/i.test(nama)) kategori = 'SMK';
+      return ['MP-' + String(i + 1).padStart(3, '0'), nama, kategori, 'Sistem'];
+    });
     shMapel.getRange(2, 1, defaultMapel.length, 4).setValues(defaultMapel);
   }
   _getOrCreateSheet_(ss, SHEET_NAMES.PENGORGANISASIAN, [
@@ -876,40 +873,59 @@ function driveFileToDataUrl_(fileId, fallbackMime) {
  * Struktur kurikuler dari ANGULA (Fase, Tingkat, JP, KKTP)
  */
 
-/** Daftar mapel default dari ARUNDA (mencakup SLB) */
+/** Database mapel fresh ARTHA (bukan dari ARUNDA). Dipakai untuk seed awal. */
 function getDefaultMapelList_() {
   return [
+    // === AGAMA & BUDI PEKERTI ===
     'Pendidikan Agama Islam dan Budi Pekerti',
     'Pendidikan Agama Kristen dan Budi Pekerti',
     'Pendidikan Agama Katolik dan Budi Pekerti',
     'Pendidikan Agama Buddha dan Budi Pekerti',
     'Pendidikan Agama Hindu dan Budi Pekerti',
+    'Pendidikan Agama Konghucu dan Budi Pekerti',
+    // === WAJIB UMUM ===
     'Pendidikan Pancasila',
     'Bahasa Indonesia',
     'Matematika',
+    'Matematika (Wajib)',
     'Ilmu Pengetahuan Alam dan Sosial',
     'Ilmu Pengetahuan Alam',
     'Ilmu Pengetahuan Sosial',
+    'Ilmu Pengetahuan Alam (Fisika, Kimia, Biologi)',
+    'Ilmu Pengetahuan Sosial (Sosiologi, Ekonomi, Sejarah, Geografi)',
     'Bahasa Inggris',
     'Pendidikan Jasmani Olahraga dan Kesehatan',
+    'Sejarah',
+    'Sejarah (Wajib)',
+    'Sejarah Tingkat Lanjut',
+    'Informatika',
+    // === SENI & BUDAYA ===
     'Seni Musik',
     'Seni Rupa',
     'Seni Teater',
     'Seni Tari',
-    'Informatika',
+    'Seni dan Budaya: Seni Musik',
+    'Seni dan Budaya: Seni Rupa',
+    'Seni dan Budaya: Seni Teater',
+    'Seni dan Budaya: Seni Tari',
+    // === PRAKARYA ===
     'Prakarya Budi Daya',
     'Prakarya Kerajinan',
     'Prakarya Rekayasa',
     'Prakarya Pengolahan',
+    'Prakarya (pilih salah satu cabang: Rekayasa/Kerajinan/Budidaya/Pengolahan)',
+    'Prakarya dan Kewirausahaan (budi daya, kerajinan, rekayasa, atau pengolahan)',
+    // === LANJUTAN / PEMINATAN ===
     'Koding dan Kecerdasan Artifisial',
+    'Koding dan Kecerdasan Artifisial (pilihan)',
     'Matematika Tingkat Lanjut',
     'Fisika',
     'Kimia',
     'Biologi',
     'Geografi',
-    'Sejarah',
     'Sosiologi',
     'Ekonomi',
+    'Antropologi',
     'Bahasa Indonesia Tingkat Lanjut',
     'Bahasa Inggris Tingkat Lanjut',
     'Bahasa Arab',
@@ -918,16 +934,48 @@ function getDefaultMapelList_() {
     'Bahasa Korea',
     'Bahasa Mandarin',
     'Bahasa Prancis',
-    'Antropologi',
-    'Prakarya dan Kewirausahaan',
-    'Pendidikan Agama Khonghucu dan Budi Pekerti',
-    'Muatan Lokal',
+    // === KELOMPOK PEMINATAN SMA ===
+    'Mata Pelajaran Peminatan / Pendalaman (pilih satu kelompok saja)',
+    'Kelompok MIPA (Matematika Lanjut, Fisika, Kimia, Biologi)',
+    'Kelompok IPS (Ekonomi, Geografi, Sosiologi, Antropologi)',
+    'Kelompok Bahasa & Budaya (Bahasa & Sastra Indonesia Lanjut, Bahasa & Sastra Inggris, Bahasa Asing Lain, Antropologi)',
+    // === SMK ===
+    'Konsentrasi Keahlian',
+    'Kreativitas, Inovasi, dan Kewirausahaan',
+    'Mata Pelajaran Pilihan',
+    'Praktik Kerja Lapangan',
+    // === MUATAN LOKAL & KHUSUS ===
+    'Muatan Lokal (pilihan)',
+    'Muatan Lokal: Keminangkabauan',
     'Program Kebutuhan Khusus',
-    'Pengembangan orientasi, mobilitas, sosial, dan komunikasi (disabilitas netra)',
-    'Pengembangan komunikasi, persepsi bunyi, dan irama (disabilitas rungu)',
-    'Pengembangan diri (disabilitas intelektual)',
-    'Pengembangan diri dan pengembangan gerak (disabilitas fisik)',
-    'Pengembangan komunikasi, interaksi sosial, dan perilaku (disabilitas mental)'
+    'Pengembangan orientasi, mobilitas, sosial, dan komunikasi (penyandang disabilitas netra)',
+    'Pengembangan komunikasi, persepsi bunyi, dan irama (penyandang disabilitas rungu)',
+    'Pengembangan diri (penyandang disabilitas intelektual)',
+    'Pengembangan diri dan pengembangan gerak (penyandang disabilitas fisik)',
+    'Pengembangan komunikasi, interaksi sosial, dan perilaku (penyandang disabilitas mental)',
+    // === KELOMPOK KETERAMPILAN SMK ===
+    'Kelompok Keterampilan',
+    'Kelompok Keterampilan: Tata Busana',
+    'Kelompok Keterampilan: Tata Boga',
+    'Kelompok Keterampilan: Tata Kecantikan',
+    'Kelompok Keterampilan: Tata Gerha',
+    'Kelompok Keterampilan: Teknologi Informasi Komunikasi',
+    'Kelompok Keterampilan: Perbengkelan Sepeda Motor',
+    'Kelompok Keterampilan: Cetak Saring/Sablon',
+    'Kelompok Keterampilan: Seni Membatik',
+    'Kelompok Keterampilan: Suvenir',
+    'Kelompok Keterampilan: Budidaya Tanaman Hortikultura',
+    'Kelompok Keterampilan: Pijat/Akupresur',
+    'Kelompok Keterampilan: Teknik Penyiaran Radio',
+    'Kelompok Keterampilan: Seni Musik',
+    'Kelompok Keterampilan: Fotografi',
+    'Kelompok Keterampilan: Desain Grafis',
+    'Kelompok Keterampilan: Seni Tari',
+    'Kelompok Keterampilan: Seni Lukis',
+    'Kelompok Keterampilan: Elektronika Alat Rumah Tangga',
+    'Kelompok Keterampilan: Budidaya Perikanan',
+    'Kelompok Keterampilan: Budidaya Peternakan',
+    'Kelompok Keterampilan: Koding dan Kecerdasan Artifisial'
   ];
 }
 
@@ -1111,23 +1159,6 @@ function getMasterMapelList_(ss) {
   }));
 }
 
-/** Tarik seluruh daftar mapel ARUNDA ke MasterMapel. Aman diklik berulang. */
-function imporMapelArunda() {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.MASTER_MAPEL, ['ID','NamaMapel','Kategori','Sumber']);
-    const sudah = getMasterMapelList_(ss).map(m => m.namaMapel.toLowerCase());
-    const tambah = [];
-    getDefaultMapelList_().forEach((nama, i) => {
-      const bersih = String(nama).replace(/\s+/g, ' ').trim();
-      if (!bersih || sudah.indexOf(bersih.toLowerCase()) !== -1) return;
-      tambah.push(['MP-ARD-' + Date.now() + '-' + i, bersih, 'Standar', 'ARUNDA']);
-    });
-    if (tambah.length) sh.getRange(sh.getLastRow() + 1, 1, tambah.length, 4).setValues(tambah);
-    return { success: true, ditambahkan: tambah.length, masterMapel: getMasterMapelList_(ss) };
-  });
-}
 
 /* ================= KELENGKAPAN KURIKULER (M3.5) ================= */
 /*
@@ -1918,4 +1949,37 @@ function savePengorganisasian(payload) {
       savedList: getPengorganisasianListMapped_(ss)
     };
   });
+}
+
+/**
+MIGRASI: jalankan SEKALI dari editor GAS untuk mengganti database mapel lama dengan yang baru.
+Baris custom (Sumber='Custom') TIDAK dihapus.
+*/
+function migrasiDatabaseMapelFresh() {
+  const ss = _getSpreadsheet_();
+  const sh = _getOrCreateSheet_(ss, SHEET_NAMES.MASTER_MAPEL, ['ID','NamaMapel','Kategori','Sumber']);
+  // Hapus semua baris 'Sistem' lama
+  const lastRow = sh.getLastRow();
+  if (lastRow > 1) {
+    const rows = sh.getRange(2, 1, lastRow - 1, 4).getValues();
+    const toDelete = [];
+    rows.forEach((r, i) => { if (String(r[3]) === 'Sistem') toDelete.push(i + 2); });
+    toDelete.sort((a,b) => b - a).forEach(row => sh.deleteRow(row));
+  }
+  // Seed baru
+  const fresh = getDefaultMapelList_().map((nama, i) => {
+    const isMuatanLokal = /muatan lokal|keminangkabauan/i.test(nama);
+    const isKeterampilan = /kelompok keterampilan/i.test(nama);
+    const isPeminatan = /peminatan|kelompok mipa|kelompok ips|kelompok bahasa/i.test(nama);
+    const isKhusus = /program kebutuhan khusus|pengembangan (orientasi|komunikasi|diri)/i.test(nama);
+    let kategori = 'Standar';
+    if (isMuatanLokal) kategori = 'Muatan Lokal';
+    else if (isKeterampilan) kategori = 'Keterampilan SMK';
+    else if (isPeminatan) kategori = 'Peminatan SMA';
+    else if (isKhusus) kategori = 'Kebutuhan Khusus';
+    else if (/konsentrasi keahlian|praktik kerja lapangan|kreativitas/i.test(nama)) kategori = 'SMK';
+    return ['MP-FRESH-' + String(i + 1).padStart(3, '0'), nama, kategori, 'Sistem'];
+  });
+  if (fresh.length) sh.getRange(sh.getLastRow() + 1, 1, fresh.length, 4).setValues(fresh);
+  Logger.log('Migrasi selesai. ' + fresh.length + ' mapel fresh ditambahkan.');
 }

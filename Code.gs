@@ -2,12 +2,13 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v3.9.3 19-12-2026: Sidebar dikelompokkan ulang mengikuti struktur ANGULA/ARUNDA + halaman "Segera".
  * v3.9.1 19-12-2026: Fix 7KAIH — tambah success:true di saveKaihHarian & getKaihData.
  * v3.9   19-12-2026: M4.3 7KAIH — getKaihData, saveKaihHarian (port ANGULA).
  * v3.8.2 18-12-2026: Jurnal kurikulerItems + setAktifTahunAjaran.
  * ══════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v3.9.1 · 19-12-2026';
+const STAMP_CODE = 'CODE v3.9.3 · 19-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

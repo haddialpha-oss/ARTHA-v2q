@@ -2,12 +2,13 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v3.9.3 19-12-2026: (tanpa perubahan fungsi — penataan sidebar frontend).
  * v3.9.1 19-12-2026: 7KAIH — saveKaihHarian & getKaihData return success:true + settings.
  * v3.9   19-12-2026: M4.3 7KAIH — getKaihData, saveKaihHarian (port ANGULA).
  * v3.8.2 18-12-2026: getJurnalData kirim kurikulerItems; setAktifTahunAjaran.
  * ══════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v3.9.1 · 19-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v3.9.3 · 19-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {

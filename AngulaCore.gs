@@ -2,13 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v3.9.8 21-12-2026: MAPEL_SEED_VERSION_ — seed tahu-versi, update daftar mapel merambat otomatis ke semua guru (tanpa klik).
  * v3.9.7 21-12-2026: isiUlangDatabaseMapelDariApp() — migrasi bisa dijalankan dari UI (akun benar).
  * v3.9.6 21-12-2026: isiUlangDatabaseMapelFresh (delete-then-append, idempoten).
- * v3.9.4 19-12-2026: getDefaultMapelList_ fresh 91 mapel + seed otomatis.
- * v3.9.2 19-12-2026: getKaihData kirim kelasId + settings.
- * ══════════════════════════════════════════════════════
+ * ═══════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v3.9.7 · 21-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v3.9.8 · 21-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -607,21 +606,27 @@ function ensureSheetsInitialized_() {
   const shMapel = _getOrCreateSheet_(ss, SHEET_NAMES.MASTER_MAPEL, [
     'ID', 'NamaMapel', 'Kategori', 'Sumber'
   ]);
-  if (shMapel.getLastRow() <= 1) {
-    const defaultMapel = getDefaultMapelList_().map((nama, i) => {
-      const isMuatanLokal = /muatan lokal|keminangkabauan/i.test(nama);
-      const isKeterampilan = /kelompok keterampilan/i.test(nama);
-      const isPeminatan = /peminatan|kelompok mipa|kelompok ips|kelompok bahasa/i.test(nama);
-      const isKhusus = /program kebutuhan khusus|pengembangan (orientasi|komunikasi|diri)/i.test(nama);
-      let kategori = 'Standar';
-      if (isMuatanLokal) kategori = 'Muatan Lokal';
-      else if (isKeterampilan) kategori = 'Keterampilan SMK';
-      else if (isPeminatan) kategori = 'Peminatan SMA';
-      else if (isKhusus) kategori = 'Kebutuhan Khusus';
-      else if (/konsentrasi keahlian|praktik kerja lapangan|kreativitas/i.test(nama)) kategori = 'SMK';
-      return ['MP-' + String(i + 1).padStart(3, '0'), nama, kategori, 'Sistem'];
+  const seedMap = getSettingsMap_(ss);
+  if (Number(seedMap.MapelSeedVersi || 0) < MAPEL_SEED_VERSION_) {
+    const last = shMapel.getLastRow();
+    if (last > 1) {
+      const rows = shMapel.getRange(2, 1, last - 1, 4).getValues();
+      const del = [];
+      rows.forEach((r, i) => { if (String(r[3]) === 'Sistem') del.push(i + 2); });
+      del.sort((a, b) => b - a).forEach(rr => shMapel.deleteRow(rr));
+    }
+    const fresh = getDefaultMapelList_().map((nama, i) => {
+      const isML = /muatan lokal|keminangkabauan/i.test(nama);
+      const isKtr = /kelompok keterampilan/i.test(nama);
+      const isPem = /peminatan|kelompok mipa|kelompok ips|kelompok bahasa/i.test(nama);
+      const isKhs = /program kebutuhan khusus|pengembangan (orientasi|komunikasi|diri)/i.test(nama);
+      const isSmk = /konsentrasi keahlian|praktik kerja|kreativitas/i.test(nama);
+      const kategori = isML ? 'Muatan Lokal' : isKtr ? 'Keterampilan SMK' : isPem ? 'Peminatan SMA' : isKhs ? 'Kebutuhan Khusus' : isSmk ? 'SMK' : 'Standar';
+      return ['MP-FR-' + String(i + 1).padStart(3, '0'), String(nama).replace(/\s+/g, ' ').trim(), kategori, 'Sistem'];
     });
-    shMapel.getRange(2, 1, defaultMapel.length, 4).setValues(defaultMapel);
+    if (fresh.length) shMapel.getRange(shMapel.getLastRow() + 1, 1, fresh.length, 4).setValues(fresh);
+    seedMap.MapelSeedVersi = String(MAPEL_SEED_VERSION_);
+    saveSettingsMap_(ss, seedMap);
   }
   _getOrCreateSheet_(ss, SHEET_NAMES.PENGORGANISASIAN, [
     'ID', 'KelasID', 'TahunAjaran', 'MingguSem1', 'MingguSem2',
@@ -869,6 +874,9 @@ function driveFileToDataUrl_(fileId, fallbackMime) {
 }
 
 /* ================= KURIKULER & MASTER MAPEL (M3.4) ================= */
+/** Naikkan angka ini bila daftar getDefaultMapelList_() berubah → semua guru ikut ter-update otomatis. */
+const MAPEL_SEED_VERSION_ = 1;
+
 /*
  * Database mapel dari ARUNDA (lebih lengkap, mencakup SLB)
  * Struktur kurikuler dari ANGULA (Fase, Tingkat, JP, KKTP)

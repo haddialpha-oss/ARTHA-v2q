@@ -2,13 +2,14 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v4.2 21-12-2026: M5.2 Penjadwalan — getPenjadwalanData, savePenjadwalan.
- * v4.1 21-12-2026: (tanpa perubahan — mapel umum + kategori SLB di AngulaCore).
- * v4.0 21-12-2026: M5.1 Pengorganisasian — matrix JP + minggu efektif + ekskul (frontend UI).
+ * v4.2.1 21-12-2026: (tanpa perubahan — fix duplikat frontend).
+ * v4.2   21-12-2026: M5.2 Penjadwalan — getPenjadwalanData, savePenjadwalan.
+ * v4.1   21-12-2026: (tanpa perubahan — mapel umum + kategori SLB di AngulaCore).
+ * v4.0   21-12-2026: M5.1 Pengorganisasian — matrix JP + minggu efektif + ekskul (frontend UI).
  * v3.9.8 21-12-2026: (tanpa perubahan — seed versi di AngulaCore).
  * ═════════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v4.2 · 21-12-2026';
+const STAMP_CODE = 'CODE v4.2.1 · 21-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

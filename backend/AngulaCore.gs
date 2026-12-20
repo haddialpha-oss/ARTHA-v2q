@@ -2,14 +2,15 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v4.2 21-12-2026: Penjadwalan — getPenjadwalanListMapped_, getPenjadwalanData, savePenjadwalan.
- * v4.1 21-12-2026: +2 mapel umum + kategori "Pilihan Keterampilan SLB".
- * v4.0 21-12-2026: M5.1 Pengorganisasian — getPengorganisasianData, savePengorganisasian,
+ * v4.2.1 21-12-2026: Bersihkan duplikat getPenjadwalanListMapped_ (arsip).
+ * v4.2   21-12-2026: Penjadwalan — getPenjadwalanData, savePenjadwalan.
+ * v4.1   21-12-2026: +2 mapel umum + kategori "Pilihan Keterampilan SLB".
+ * v4.0   21-12-2026: M5.1 Pengorganisasian — getPengorganisasianData, savePengorganisasian,
  *          getDefaultMingguEfektif (port ANGULA).
  * v3.9.8 21-12-2026: MAPEL_SEED_VERSION_ — seed tahu-versi.
  * ════════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v4.2 · 21-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v4.2.1 · 21-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -1964,20 +1965,6 @@ function savePengorganisasian(payload) {
 }
 
 /* ================= PENJADWALAN (M5.2 — port ANGULA) ================= */
-function getPenjadwalanListMapped_(ss) {
-  const rows = readSheetObjects_(ss, SHEET_NAMES.PENJADWALAN);
-  return rows.map(r => ({
-    id: String(r.ID || ''),
-    kelasId: String(r.KelasID || ''),
-    tahunAjaran: String(r.TahunAjaran || ''),
-    semester: String(r.Semester || 'Ganjil'),
-    polaJadwal: String(r.PolaJadwal || 'POLA_1'),
-    config: parseJsonSafe_(r.ConfigJson, {}),
-    grid: parseJsonSafe_(r.GridJson, {}),
-    updatedAt: String(r.UpdatedAt || '')
-  }));
-}
-
 function getPenjadwalanData() {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();

@@ -1961,7 +1961,7 @@ textarea.form-input{resize:vertical}
 
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '4.2 · 21-12-2026'; // LOG: fix minggu efektif .value + M5.2 Penjadwalan (grid + susun otomatis + modal slot)
+window.ARTHA_UI_VERSION = '4.2.1 · 21-12-2026'; // LOG: hapus duplikat const kkNorm (fix SyntaxError halaman blank) + audit identifier M5.2
 /* ============================================================
    ARTHA v.2 — Frontend (null-safe DOM, satu sumber state)
    ============================================================ */
@@ -4746,8 +4746,6 @@ function setOrgTab(tab, btn) {
 let jadwalData = null;
 let jadwalState = { kelasId:'', semester:'', pola:'POLA_1', grid:{}, config:{}, dirty:false, selHari:'', selJp:0 };
 const JAD_HARI_ = ['Senin','Selasa','Rabu','Kamis','Jumat'];
-
-function kkNorm(s){ return String(s||'').toLowerCase().trim().replace(/\s+/g,' '); }
 
 function loadPenjadwalan() {
   setHTML('jadGridTable','<div class="loading"><span class="spinner"></span>Memuat...</div>');

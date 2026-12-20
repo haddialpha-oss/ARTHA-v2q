@@ -2,14 +2,14 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v4.1 21-12-2026: +2 mapel umum (Pendidikan Agama dan Budi Pekerti,
- *          Seni dan Budaya) + kategori "Pilihan Keterampilan SLB" (was SMK).
- * v4.0 21-12-2026: M5.1 Pengorganisasian — getPengorganisasianData,
- *          savePengorganisasian, getDefaultMingguEfektif (port ANGULA).
+ * v4.2 21-12-2026: Penjadwalan — getPenjadwalanListMapped_, getPenjadwalanData, savePenjadwalan.
+ * v4.1 21-12-2026: +2 mapel umum + kategori "Pilihan Keterampilan SLB".
+ * v4.0 21-12-2026: M5.1 Pengorganisasian — getPengorganisasianData, savePengorganisasian,
+ *          getDefaultMingguEfektif (port ANGULA).
  * v3.9.8 21-12-2026: MAPEL_SEED_VERSION_ — seed tahu-versi.
  * ════════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v4.1 · 21-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v4.2 · 21-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -895,8 +895,6 @@ function getDefaultMapelList_() {
     'Pendidikan Agama Hindu dan Budi Pekerti',
     'Pendidikan Agama Konghucu dan Budi Pekerti',
     'Pendidikan Agama dan Budi Pekerti',
-    'Seni dan Budaya',
-    // === WAJIB UMUM ===
     'Pendidikan Pancasila',
     'Bahasa Indonesia',
     'Matematika',
@@ -913,6 +911,7 @@ function getDefaultMapelList_() {
     'Sejarah Tingkat Lanjut',
     'Informatika',
     // === SENI & BUDAYA ===
+    'Seni dan Budaya',
     'Seni Musik',
     'Seni Rupa',
     'Seni Teater',
@@ -1961,6 +1960,61 @@ function savePengorganisasian(payload) {
       id: id,
       savedList: getPengorganisasianListMapped_(ss)
     };
+  });
+}
+
+/* ================= PENJADWALAN (M5.2 — port ANGULA) ================= */
+function getPenjadwalanListMapped_(ss) {
+  const rows = readSheetObjects_(ss, SHEET_NAMES.PENJADWALAN);
+  return rows.map(r => ({
+    id: String(r.ID || ''),
+    kelasId: String(r.KelasID || ''),
+    tahunAjaran: String(r.TahunAjaran || ''),
+    semester: String(r.Semester || 'Ganjil'),
+    polaJadwal: String(r.PolaJadwal || 'POLA_1'),
+    config: parseJsonSafe_(r.ConfigJson, {}),
+    grid: parseJsonSafe_(r.GridJson, {}),
+    updatedAt: String(r.UpdatedAt || '')
+  }));
+}
+
+function getPenjadwalanData() {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  return {
+    success: true,
+    settings: getSettingsMap_(ss),
+    rombelList: getRombelList(),
+    kurikulerItems: getKurikulerItemsMapped_(ss),
+    orgList: getPengorganisasianListMapped_(ss),
+    jadwalList: getPenjadwalanListMapped_(ss)
+  };
+}
+
+/** Upsert jadwal per (rombel + TA + semester + pola). */
+function savePenjadwalan(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = ['ID', 'KelasID', 'TahunAjaran', 'Semester', 'PolaJadwal', 'ConfigJson', 'GridJson', 'UpdatedAt'];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.PENJADWALAN, headers);
+    const list = getPenjadwalanListMapped_(ss);
+    const kelasId = String(payload.kelasId || '').trim();
+    const tahunAjaran = String(payload.tahunAjaran || '').trim();
+    const semester = String(payload.semester || 'Ganjil').trim();
+    const pola = String(payload.polaJadwal || 'POLA_1').trim();
+    if (!kelasId) throw new Error('Rombel belum dipilih.');
+    const idx = list.findIndex(x => x.kelasId === kelasId && x.tahunAjaran === tahunAjaran && x.semester === semester && x.polaJadwal === pola);
+    const id = idx >= 0 ? list[idx].id : ('JDW-' + Date.now());
+    const rowObj = {
+      ID: id, KelasID: kelasId, TahunAjaran: tahunAjaran, Semester: semester, PolaJadwal: pola,
+      ConfigJson: JSON.stringify(payload.config || {}),
+      GridJson: JSON.stringify(payload.grid || {}),
+      UpdatedAt: new Date().toISOString()
+    };
+    if (idx >= 0) sh.getRange(_findRowById_(sh, id), 1, 1, headers.length).setValues([headers.map(h => rowObj[h])]);
+    else sh.appendRow(headers.map(h => rowObj[h]));
+    return { success: true, id: id, jadwalList: getPenjadwalanListMapped_(ss) };
   });
 }
 

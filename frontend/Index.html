@@ -1872,7 +1872,7 @@ textarea.form-input{resize:vertical}
 
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '3.9.6 · 20-12-2026'; // LOG: openModalMasterMapel render tbody (fix stuck "Memuat...")
+window.ARTHA_UI_VERSION = '3.9.6 · 21-12-2026'; // LOG: modal Database Mapel fetch-on-open + fillKurikulerSelect fresh (kebal cache)
 /* ============================================================
    ARTHA v.2 — Frontend (null-safe DOM, satu sumber state)
    ============================================================ */
@@ -2599,8 +2599,10 @@ function renderKurikuler() {
 /* ---- modal tambah/edit (adaptif per jenis) ---- */
 function fillKurikulerSelect() {
   const sel = el('kurikulerNamaSelect'); if (!sel) return;
-  sel.innerHTML = '<option value="">-- Pilih dari Database --</option>' +
-    (kurikulerData.masterMapel || []).map(m => '<option value="' + esc(m.namaMapel) + '">' + esc(m.namaMapel) + '</option>').join('');
+  const list = (kurikulerData && kurikulerData.masterMapel) || [];
+  sel.innerHTML = '<option value="">-- Pilih dari Database (' + list.length + ') --</option>' +
+    list.map(m => '<option value="' + esc(m.namaMapel) + '">' + esc(m.namaMapel) +
+      (m.kategori && m.kategori !== 'Standar' ? ' [' + esc(m.kategori) + ']' : '') + '</option>').join('');
 }
 function kurikulerJenisChange() {
   const f = el('form-kurikuler'); if (!f) return;
@@ -2700,12 +2702,16 @@ function hapusKurikuler(id) {
 
 function openModalMasterMapel() {
   openModal('modal-master-mapel');
-  if (kurikulerData && (kurikulerData.masterMapel || []).length) { renderMasterMapel(); return; }
-  setHTML('masterMapelTbody', '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px"><span class="spinner"></span>Memuat database...</td></tr>');
+  setHTML('masterMapelStatus', '<div class="loading"><span class="spinner"></span>Memuat database...</div>');
+  setDisplay('masterMapelStatus', true);
+  setDisplay('masterMapelTableWrap', false);
   rpc('getKurikulerData').then(res => {
-    kurikulerData = res || kurikulerData;
-    renderMasterMapel(); fillKurikulerSelect();
-  }).catch(e => setHTML('masterMapelTbody', '<tr><td colspan="5" style="text-align:center;color:var(--danger);padding:20px">' + esc(e.message) + '</td></tr>'));
+    if (res) kurikulerData = res;
+    renderMasterMapel();
+    fillKurikulerSelect();
+  }).catch(e => {
+    setHTML('masterMapelStatus', '<div class="empty-state"><p style="color:var(--danger)">' + esc(e.message) + '</p></div>');
+  });
 }
 
 function openModalTambahMapel() {

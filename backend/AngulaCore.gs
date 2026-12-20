@@ -2,12 +2,14 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v4.0 21-12-2026: M5.1 Pengorganisasian — getPengorganisasianData, savePengorganisasian,
+ *          getDefaultMingguEfektif (port ANGULA).
  * v3.9.8 21-12-2026: MAPEL_SEED_VERSION_ — seed tahu-versi, update daftar mapel merambat otomatis ke semua guru (tanpa klik).
  * v3.9.7 21-12-2026: isiUlangDatabaseMapelDariApp() — migrasi bisa dijalankan dari UI (akun benar).
  * v3.9.6 21-12-2026: isiUlangDatabaseMapelFresh (delete-then-append, idempoten).
  * ═══════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v3.9.8 · 21-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v4.0 · 21-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {

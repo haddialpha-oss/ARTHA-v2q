@@ -2,12 +2,13 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v3.9.7 21-12-2026: (tanpa perubahan — tombol migrasi di AngulaCore + frontend).
  * v3.9.6 21-12-2026: (tanpa perubahan — migrasi mapel di AngulaCore).
  * v3.9.3 19-12-2026: Sidebar 7 grup ala ANGULA + halaman "Segera".
  * v3.9   19-12-2026: M4.3 7KAIH — getKaihData, saveKaihHarian.
  * ══════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v3.9.6 · 21-12-2026';
+const STAMP_CODE = 'CODE v3.9.7 · 21-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

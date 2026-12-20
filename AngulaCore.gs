@@ -2,12 +2,13 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v3.9.7 21-12-2026: isiUlangDatabaseMapelDariApp() — migrasi bisa dijalankan dari UI (akun benar).
  * v3.9.6 21-12-2026: isiUlangDatabaseMapelFresh (delete-then-append, idempoten).
  * v3.9.4 19-12-2026: getDefaultMapelList_ fresh 91 mapel + seed otomatis.
  * v3.9.2 19-12-2026: getKaihData kirim kelasId + settings.
  * ══════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v3.9.6 · 21-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v3.9.7 · 21-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -1981,4 +1982,14 @@ function isiUlangDatabaseMapelFresh() {
     sh.getRange(start, 1, fresh.length, 4).setValues(fresh);
   }
   Logger.log('Selesai: ' + fresh.length + ' mapel fresh ditulis ke MasterMapel.');
+}
+
+/** Dibungkus dengan lock + kembalikan jumlah, aman dipanggil dari UI aplikasi (google.script.run = akun pengguna). */
+function isiUlangDatabaseMapelDariApp() {
+  return _withLock_(function() {
+    isiUlangDatabaseMapelFresh();
+    const ss = _getSpreadsheet_();
+    const sh = ss.getSheetByName(SHEET_NAMES.MASTER_MAPEL);
+    return { success: true, jumlah: sh ? Math.max(sh.getLastRow() - 1, 0) : 0 };
+  });
 }

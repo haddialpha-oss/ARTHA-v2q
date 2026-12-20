@@ -1571,7 +1571,7 @@ textarea.form-input{resize:vertical}
           </div>
           <div class="form-group" id="grpNamaSelect">
             <label class="form-label">Nama Mata Pelajaran *</label>
-            <select class="form-input" name="namaKurikuler" id="kurikulerNamaSelect" size="8" onchange="autoKodeKurikuler()">
+            <select class="form-input" name="namaKurikuler" id="kurikulerNamaSelect" onchange="autoKodeKurikuler()">
               <option value="">-- Pilih dari Database --</option>
             </select>
           </div>
@@ -1625,6 +1625,9 @@ textarea.form-input{resize:vertical}
       </div>
       <div class="modal-body">
         <div class="toolbar">
+          <button class="btn btn-slate btn-sm" onclick="isiUlangDariApp()">
+            <span data-icon="refresh"></span> Isi Ulang Database (91 Mapel)
+          </button>
           <button class="btn btn-primary btn-sm" onclick="openModalTambahMapel()">
             <span data-icon="plus"></span> Tambah Mapel Baru
           </button>
@@ -1872,7 +1875,7 @@ textarea.form-input{resize:vertical}
 
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '3.9.6 · 21-12-2026'; // LOG: modal Database Mapel fetch-on-open + fillKurikulerSelect fresh (kebal cache)
+window.ARTHA_UI_VERSION = '3.9.7 · 21-12-2026'; // LOG: tombol Isi Ulang DB di modal + dropdown select normal (fix size=8)
 /* ============================================================
    ARTHA v.2 — Frontend (null-safe DOM, satu sumber state)
    ============================================================ */
@@ -2604,6 +2607,25 @@ function fillKurikulerSelect() {
     list.map(m => '<option value="' + esc(m.namaMapel) + '">' + esc(m.namaMapel) +
       (m.kategori && m.kategori !== 'Standar' ? ' [' + esc(m.kategori) + ']' : '') + '</option>').join('');
 }
+
+function isiUlangDariApp() {
+  confirmDialog('Isi Ulang Database Mapel',
+    'Semua baris Sumber=Sistem akan diganti dengan daftar fresh 91 mapel ARTHA. Mapel Custom Anda tetap aman. Lanjutkan?',
+    'Isi Ulang').then(ok => {
+    if (!ok) return;
+    toast('Menulis ulang database...');
+    rpc('isiUlangDatabaseMapelDariApp').then(res => {
+      if (res && res.success) {
+        toast(res.jumlah + ' mapel tersimpan. Menyegarkan tampilan...', 'success');
+        rpc('getKurikulerData').then(r2 => {
+          kurikulerData = r2;
+          renderMasterMapel();
+          fillKurikulerSelect();
+        });
+      }
+    }).catch(e => toast('Gagal: ' + e.message, 'error'));
+  });
+}
 function kurikulerJenisChange() {
   const f = el('form-kurikuler'); if (!f) return;
   const j = String(f.jenis.value || '');
@@ -2753,7 +2775,7 @@ function renderMasterMapel() {
     '<td><strong>' + esc(x.namaMapel) + '</strong></td><td>' + esc(x.kategori) + '</td>' +
     '<td><span class="badge ' + (x.sumber === 'Custom' ? 'badge-warm' : 'badge-aktif') + '">' + esc(x.sumber) + '</span></td>' +
     '<td>' + (x.sumber === 'Custom' ? '<button class="btn btn-sm btn-danger btn-icon" onclick="hapusMasterMapel(\'' + esc(x.id) + '\')">' + icon('trash', 12) + '</button>' : '') + '</td></tr>'
-  ).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px">Database kosong — jalankan <b>isiUlangDatabaseMapelFresh()</b> dari editor GAS.</td></tr>');
+  ).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px">Database kosong — klik <b>Isi Ulang Database (91 Mapel)</b> di toolbar.</td></tr>');
 }
 
 /* ============================================================

@@ -1571,7 +1571,7 @@ textarea.form-input{resize:vertical}
           </div>
           <div class="form-group" id="grpNamaSelect">
             <label class="form-label">Nama Mata Pelajaran *</label>
-            <select class="form-input" name="namaKurikuler" id="kurikulerNamaSelect" onchange="autoKodeKurikuler()">
+            <select class="form-input" name="namaKurikuler" id="kurikulerNamaSelect" size="8" onchange="autoKodeKurikuler()">
               <option value="">-- Pilih dari Database --</option>
             </select>
           </div>
@@ -1872,7 +1872,7 @@ textarea.form-input{resize:vertical}
 
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '3.9.4 · 19-12-2026'; // LOG: fix filter kurikuler reset total + badge hitungan benar
+window.ARTHA_UI_VERSION = '3.9.6 · 20-12-2026'; // LOG: openModalMasterMapel render tbody (fix stuck "Memuat...")
 /* ============================================================
    ARTHA v.2 — Frontend (null-safe DOM, satu sumber state)
    ============================================================ */
@@ -2700,7 +2700,12 @@ function hapusKurikuler(id) {
 
 function openModalMasterMapel() {
   openModal('modal-master-mapel');
-  if (!kurikulerData.masterMapel.length) loadKurikuler();
+  if (kurikulerData && (kurikulerData.masterMapel || []).length) { renderMasterMapel(); return; }
+  setHTML('masterMapelTbody', '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px"><span class="spinner"></span>Memuat database...</td></tr>');
+  rpc('getKurikulerData').then(res => {
+    kurikulerData = res || kurikulerData;
+    renderMasterMapel(); fillKurikulerSelect();
+  }).catch(e => setHTML('masterMapelTbody', '<tr><td colspan="5" style="text-align:center;color:var(--danger);padding:20px">' + esc(e.message) + '</td></tr>'));
 }
 
 function openModalTambahMapel() {
@@ -2732,30 +2737,17 @@ function hapusMasterMapel(id) {
 }
 
 function renderMasterMapel() {
-  const q = String(el('masterMapelSearch').value || '').toLowerCase();
-  const tbody = el('masterMapelTbody');
-  const status = el('masterMapelStatus');
-  const wrap = el('masterMapelTableWrap');
-  const items = (kurikulerData.masterMapel || []).filter(m =>
-    String(m.namaMapel || '').toLowerCase().includes(q) ||
-    String(m.kategori || '').toLowerCase().includes(q)
-  );
-  if (!items.length) {
-    status.innerHTML = '<div class="empty">Tidak ada data mata pelajaran</div>';
-    wrap.style.display = 'none';
-    return;
-  }
-  status.innerHTML = '';
-  wrap.style.display = 'block';
-  tbody.innerHTML = items.map((m, i) =>
-    '<tr>' +
-    '<td style="text-align:center">' + (i + 1) + '</td>' +
-    '<td><strong>' + esc(m.namaMapel || '') + '</strong></td>' +
-    '<td>' + esc(m.kategori || '-') + '</td>' +
-    '<td>' + esc(m.sumber || 'Database') + '</td>' +
-    '<td><button class="btn btn-sm btn-danger btn-icon" onclick="hapusMasterMapel(\'' + String(m.id || '').replace(/'/g, "\\'") + '\')">' + icon('trash', 12) + '</button></td>' +
-    '</tr>'
-  ).join('');
+  const rows = (kurikulerData && kurikulerData.masterMapel) || [];
+  const q = String((el('masterMapelSearch') || {}).value || '').toLowerCase();
+  const list = rows.filter(x => !q || String(x.namaMapel).toLowerCase().includes(q));
+  setDisplay('masterMapelStatus', false);
+  setDisplay('masterMapelTableWrap', true);
+  setHTML('masterMapelTbody', list.length ? list.map((x, i) =>
+    '<tr><td style="text-align:center;color:var(--text-muted)">' + (i + 1) + '</td>' +
+    '<td><strong>' + esc(x.namaMapel) + '</strong></td><td>' + esc(x.kategori) + '</td>' +
+    '<td><span class="badge ' + (x.sumber === 'Custom' ? 'badge-warm' : 'badge-aktif') + '">' + esc(x.sumber) + '</span></td>' +
+    '<td>' + (x.sumber === 'Custom' ? '<button class="btn btn-sm btn-danger btn-icon" onclick="hapusMasterMapel(\'' + esc(x.id) + '\')">' + icon('trash', 12) + '</button>' : '') + '</td></tr>'
+  ).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px">Database kosong — jalankan <b>isiUlangDatabaseMapelFresh()</b> dari editor GAS.</td></tr>');
 }
 
 /* ============================================================

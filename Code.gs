@@ -2,12 +2,12 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v3.9.4 19-12-2026: Database mapel fresh ARTHA (70+ mapel, bukan ARUNDA) + fix filter kurikuler.
- * v3.9.3 19-12-2026: Sidebar 7 grup ala ANGULA + halaman "Segera".
- * v3.9.2 19-12-2026: Fix 7KAIH — kelasId dari response + localStorage.
+ * v3.9.6 20-12-2026: (tanpa perubahan — migrasi mapel di AngulaCore).
+ * v3.9.3 19-12-2026: Sidebar 7 grup ala ANGULA.
+ * v3.9   19-12-2026: M4.3 7KAIH.
  * ══════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v3.9.4 · 19-12-2026';
+const STAMP_CODE = 'CODE v3.9.6 · 20-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

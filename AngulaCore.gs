@@ -2,14 +2,14 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v4.0 21-12-2026: M5.1 Pengorganisasian — getPengorganisasianData, savePengorganisasian,
- *          getDefaultMingguEfektif (port ANGULA).
- * v3.9.8 21-12-2026: MAPEL_SEED_VERSION_ — seed tahu-versi, update daftar mapel merambat otomatis ke semua guru (tanpa klik).
- * v3.9.7 21-12-2026: isiUlangDatabaseMapelDariApp() — migrasi bisa dijalankan dari UI (akun benar).
- * v3.9.6 21-12-2026: isiUlangDatabaseMapelFresh (delete-then-append, idempoten).
- * ═══════════════════════════════════════════════════════
+ * v4.1 21-12-2026: +2 mapel umum (Pendidikan Agama dan Budi Pekerti,
+ *          Seni dan Budaya) + kategori "Pilihan Keterampilan SLB" (was SMK).
+ * v4.0 21-12-2026: M5.1 Pengorganisasian — getPengorganisasianData,
+ *          savePengorganisasian, getDefaultMingguEfektif (port ANGULA).
+ * v3.9.8 21-12-2026: MAPEL_SEED_VERSION_ — seed tahu-versi.
+ * ════════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v4.0 · 21-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v4.1 · 21-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -623,7 +623,7 @@ function ensureSheetsInitialized_() {
       const isPem = /peminatan|kelompok mipa|kelompok ips|kelompok bahasa/i.test(nama);
       const isKhs = /program kebutuhan khusus|pengembangan (orientasi|komunikasi|diri)/i.test(nama);
       const isSmk = /konsentrasi keahlian|praktik kerja|kreativitas/i.test(nama);
-      const kategori = isML ? 'Muatan Lokal' : isKtr ? 'Keterampilan SMK' : isPem ? 'Peminatan SMA' : isKhs ? 'Kebutuhan Khusus' : isSmk ? 'SMK' : 'Standar';
+      const kategori = isML ? 'Muatan Lokal' : isKtr ? 'Pilihan Keterampilan SLB' : isPem ? 'Peminatan SMA' : isKhs ? 'Kebutuhan Khusus' : isSmk ? 'SMK' : 'Standar';
       return ['MP-FR-' + String(i + 1).padStart(3, '0'), String(nama).replace(/\s+/g, ' ').trim(), kategori, 'Sistem'];
     });
     if (fresh.length) shMapel.getRange(shMapel.getLastRow() + 1, 1, fresh.length, 4).setValues(fresh);
@@ -894,6 +894,8 @@ function getDefaultMapelList_() {
     'Pendidikan Agama Buddha dan Budi Pekerti',
     'Pendidikan Agama Hindu dan Budi Pekerti',
     'Pendidikan Agama Konghucu dan Budi Pekerti',
+    'Pendidikan Agama dan Budi Pekerti',
+    'Seni dan Budaya',
     // === WAJIB UMUM ===
     'Pendidikan Pancasila',
     'Bahasa Indonesia',
@@ -1984,7 +1986,7 @@ function isiUlangDatabaseMapelFresh() {
     const isPem = /peminatan|kelompok mipa|kelompok ips|kelompok bahasa/i.test(nama);
     const isKhs = /program kebutuhan khusus|pengembangan (orientasi|komunikasi|diri)/i.test(nama);
     const isSmk = /konsentrasi keahlian|praktik kerja|kreativitas/i.test(nama);
-    const kategori = isML ? 'Muatan Lokal' : isKtr ? 'Keterampilan SMK' : isPem ? 'Peminatan SMA' : isKhs ? 'Kebutuhan Khusus' : isSmk ? 'SMK' : 'Standar';
+    const kategori = isML ? 'Muatan Lokal' : isKtr ? 'Pilihan Keterampilan SLB' : isPem ? 'Peminatan SMA' : isKhs ? 'Kebutuhan Khusus' : isSmk ? 'SMK' : 'Standar';
     return ['MP-FR-' + String(i + 1).padStart(3, '0'), String(nama).replace(/\s+/g, ' ').trim(), kategori, 'Sistem'];
   });
   if (fresh.length) {

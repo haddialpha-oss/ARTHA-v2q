@@ -422,11 +422,13 @@ textarea.form-input{resize:vertical}
   #orgMatrixTable th,#orgMatrixTable td{padding:2px 3px!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
   #orgMatrixTable .sticky-col{position:static!important;min-width:150px!important;max-width:180px!important;text-align:left!important;font-weight:700}
   #orgMatrixTable thead th{position:static!important}
-  #orgMatrixTable input{border:none!important;background:transparent!important;width:26px!important;min-width:0!important;padding:0!important;margin:0!important;text-align:center;font-size:9px;font-weight:700;color:#000;-webkit-appearance:none;appearance:none}
+  #orgMatrixTable input{display:none!important}
+  #orgMatrixTable .print-wk-val{display:inline!important;font-size:9px;font-weight:800;color:#000}
 }
 /* ====== LAYAR: matriks selalu kompak (pengaman anti-bocor) ====== */
 @media screen{
   #orgMatrixTable{min-width:2000px}
   #orgMatrixTable th,#orgMatrixTable td{white-space:nowrap}
   #orgMatrixTable input[type="number"]{width:38px;min-width:38px}
+  #orgMatrixTable .print-wk-val{display:none}
 }

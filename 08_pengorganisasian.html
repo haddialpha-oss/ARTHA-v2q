@@ -286,7 +286,7 @@ function renderOrgMatriks() {
       if (!off) s1 += v;
       c1 += off ? '<td style="background:#f1f5f9"></td>' :
         '<td style="text-align:center' + (isKoku ? '' : ';background:#f8fcf9') + '">' +
-        '<input type="number" min="0" value="' + (v || '') + '" style="width:38px;padding:3px 2px;text-align:center;border:1px solid var(--border-light);border-radius:5px;font-size:11px" onchange="onEditMatrixCell(' + rIdx + ',1,' + w + ',this.value)"></td>';
+        '<input type="number" min="0" value="' + (v || '') + '" style="width:38px;padding:3px 2px;text-align:center;border:1px solid var(--border-light);border-radius:5px;font-size:11px" onchange="onEditMatrixCell(' + rIdx + ',1,' + w + ',this.value)"><span class="print-wk-val">' + (v || '') + '</span></td>';
     }
     for (let w = 0; w < 20; w++) {
       const off = w >= m2;
@@ -294,7 +294,7 @@ function renderOrgMatriks() {
       if (!off) s2 += v;
       c2 += off ? '<td style="background:#f1f5f9"></td>' :
         '<td style="text-align:center' + (isKoku ? '' : ';background:#f5f9ff') + '">' +
-        '<input type="number" min="0" value="' + (v || '') + '" style="width:38px;padding:3px 2px;text-align:center;border:1px solid var(--border-light);border-radius:5px;font-size:11px" onchange="onEditMatrixCell(' + rIdx + ',2,' + w + ',this.value)"></td>';
+        '<input type="number" min="0" value="' + (v || '') + '" style="width:38px;padding:3px 2px;text-align:center;border:1px solid var(--border-light);border-radius:5px;font-size:11px" onchange="onEditMatrixCell(' + rIdx + ',2,' + w + ',this.value)"><span class="print-wk-val">' + (v || '') + '</span></td>';
     }
     const tot = s1 + s2;
     const status = target === 0 ? '<span style="color:var(--text-muted)">-</span>' :

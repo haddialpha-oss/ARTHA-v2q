@@ -9,7 +9,7 @@
  * v3.9.8 21-12-2026: (tanpa perubahan — seed versi di AngulaCore).
  * ══════════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v4.0 · 21-12-2026';
+const STAMP_CODE = 'CODE v4.2.2 · 21-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
@@ -65,6 +65,11 @@ function doGet() {
 
 /** Helper: include file HTML (untuk multi-page jika diperlukan). */
 function include(filename) {
+  return HtmlService.createHtmlOutputFromFile(filename).getContent();
+}
+
+/** Helper: include file as-is (untuk CSS/JS partials di dalam <script> atau <style>). */
+function includeRaw(filename) {
   return HtmlService.createHtmlOutputFromFile(filename).getContent();
 }
 

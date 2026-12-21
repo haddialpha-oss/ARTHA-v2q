@@ -1,0 +1,256 @@
+﻿function loadMurid(){
+  setHTML('muridStatus','<div class="loading"><span class="spinner"></span>Memuat data...</div>');
+  setDisplay('muridStatus',true); setDisplay('muridTableWrap',false);
+  rpc('getMuridData').then(res=>{
+    S.murid=(res&&res.muridList)||[]; S.riwayat=(res&&res.riwayatList)||[];
+    if(res&&res.rombelList){ S.rombel=res.rombelList; fillKelasSelects(); setText('badgeRombel',S.rombel.length); }
+    S.selection.clear(); updateBulkBar(); renderMurid();
+    setText('badgeMurid',S.murid.filter(m=>m.statusMurid==='Aktif').length);
+  }).catch(e=>setHTML('muridStatus','<div class="empty-state"><p style="color:var(--danger)">'+esc(e.message)+'</p></div>'));
+}
+function muridFiltered(){
+  const q=String((el('muridSearch')||{}).value||'').toLowerCase();
+  const fk=(el('muridFilterKelas')||{}).value||'', fs=(el('muridFilterStatus')||{}).value||'';
+  const sort=(el('muridSort')||{}).value||'nama';
+  const rows=S.murid.filter(m=>{
+    if(fk&&m.kelasId!==fk) return false;
+    if(fs&&m.statusMurid!==fs) return false;
+    if(q && !((m.namaPesertaDidik+' '+m.nisn+' '+m.nipd).toLowerCase().includes(q))) return false;
+    return true;
+  });
+  rows.sort((a,b)=>{
+    if(sort==='kelas') return String(a.namaKelas).localeCompare(String(b.namaKelas))||String(a.namaPesertaDidik).localeCompare(String(b.namaPesertaDidik));
+    if(sort==='status') return String(a.statusMurid).localeCompare(String(b.statusMurid))||String(a.namaPesertaDidik).localeCompare(String(b.namaPesertaDidik));
+    return String(a.namaPesertaDidik).localeCompare(String(b.namaPesertaDidik));
+  });
+  return rows;
+}
+function renderMurid(){
+  const rows=muridFiltered();
+  if(!rows.length){
+    setHTML('muridStatus','<div class="empty-state">'+icon('user',44)+'<h3>Belum Ada Murid</h3><p>Klik "Tambah Murid" untuk memulai, atau ubah filter pencarian.</p></div>');
+    setDisplay('muridStatus',true); setDisplay('muridTableWrap',false); return;
+  }
+  setHTML('muridTbody',rows.map(m=>{
+    const foto=m.fotoUrl?'<img class="avatar-sm" src="'+esc(m.fotoUrl)+'" alt="">':'<div class="avatar-ph">'+esc(String(m.namaPesertaDidik||'?').charAt(0).toUpperCase())+'</div>';
+    const st=m.statusMurid==='Aktif'?'badge-aktif':(m.statusMurid==='Lulus'?'badge-ok':'badge-warm');
+    return '<tr>'+
+      '<td><input type="checkbox" class="row-check"'+(S.selection.has(m.id)?' checked':'')+' onchange="toggleSelect(\''+esc(m.id)+'\',this)"></td>'+
+      '<td>'+foto+'</td>'+
+      '<td><button class="link-name" onclick="openDrawer(\''+esc(m.id)+'\')">'+esc(m.namaPesertaDidik)+'</button><div style="font-size:11px;color:var(--text-muted)">'+esc(m.nisn||m.nipd||'')+'</div></td>'+
+      '<td>'+esc(m.namaKelas||'-')+'</td>'+
+      '<td>'+esc(m.jenisKelamin==='Laki-laki'?'L':(m.jenisKelamin==='Perempuan'?'P':'-'))+'</td>'+
+      '<td><span class="badge '+st+'">'+esc(m.statusMurid)+'</span></td>'+
+      '<td><div class="table-actions">'+
+        '<button class="btn btn-sm btn-white btn-icon" title="Detail" onclick="openDrawer(\''+esc(m.id)+'\')">'+icon('eye',12)+'</button>'+
+        '<button class="btn btn-sm btn-white btn-icon" title="Edit" onclick="openModalMurid(\''+esc(m.id)+'\')">'+icon('edit',12)+'</button>'+
+        '<button class="btn btn-sm btn-slate btn-icon" title="Mutasi" onclick="openMutasi(\''+esc(m.id)+'\')">'+icon('swap',12)+'</button>'+
+        '<button class="btn btn-sm btn-danger btn-icon" title="Hapus" onclick="hapusMurid(\''+esc(m.id)+'\')">'+icon('trash',12)+'</button>'+
+      '</div></td></tr>';
+  }).join(''));
+  setDisplay('muridStatus',false); setDisplay('muridTableWrap',true);
+  const ca=el('muridCheckAll'); if(ca) ca.checked=rows.length>0&&rows.every(r=>S.selection.has(r.id));
+}
+function toggleSelect(id,box){ if(box.checked) S.selection.add(id); else S.selection.delete(id); updateBulkBar(); renderMurid(); }
+function toggleCheckAll(box){ muridFiltered().forEach(r=>{ if(box.checked) S.selection.add(r.id); else S.selection.delete(r.id); }); updateBulkBar(); renderMurid(); }
+function clearSelection(){ S.selection.clear(); updateBulkBar(); renderMurid(); }
+function updateBulkBar(){ const b=el('muridBulkBar'); if(!b) return; b.classList.toggle('show',S.selection.size>0); setText('muridBulkCount',S.selection.size+' dipilih'); }
+function openModalMurid(id){
+  const f=el('form-murid'); if(!f) return; f.reset();
+  S.muridFoto=null; S.muridHapusFoto=false;
+  const pv=el('muridFotoPreview'); if(pv) pv.innerHTML='?';
+  setText('modal-murid-title',id?'Edit Murid':'Tambah Murid');
+  fillKelasSelects();
+  if(id){
+    const m=S.murid.find(x=>x.id===id);
+    if(m){ Array.from(f.elements).forEach(n=>{ if(n.name&&m[n.name]!==undefined) n.value=m[n.name]; });
+      if(m.fotoUrl&&pv) pv.innerHTML='<img src="'+esc(m.fotoUrl)+'" alt="">'; }
+  } else {
+    if(f.tahunAjaran) f.tahunAjaran.value=S.profil.TahunAjaranAktif||'';
+    if(f.semester) f.semester.value=S.profil.SemesterAktif||'Ganjil';
+  }
+  openModal('modal-murid');
+}
+function previewMuridFoto(input){
+  const file=input.files&&input.files[0]; if(!file) return;
+  if(file.size>5*1024*1024){ toast('Ukuran foto maksimal 5MB','error'); input.value=''; return; }
+  const r=new FileReader();
+  r.onload=e=>{ S.muridFoto={dataBase64:e.target.result,fileName:file.name,mimeType:file.type}; S.muridHapusFoto=false;
+    const pv=el('muridFotoPreview'); if(pv) pv.innerHTML='<img src="'+esc(e.target.result)+'" alt="">'; };
+  r.readAsDataURL(file);
+}
+function hapusFotoMurid(){ S.muridFoto=null; S.muridHapusFoto=true; const i=el('muridFotoInput'); if(i) i.value=''; const p=el('muridFotoPreview'); if(p) p.innerHTML='?'; }
+function simpanMurid(){
+  const f=el('form-murid'); if(!f) return;
+  if(!f.namaPesertaDidik.value.trim()){ toast('Nama peserta didik wajib diisi','error'); return; }
+  const p={}; Array.from(f.elements).forEach(n=>{ if(n.name) p[n.name]=n.value; });
+  if(S.muridFoto) p.fotoData=S.muridFoto;
+  if(S.muridHapusFoto) p.hapusFoto=true;
+  const b=el('btnSimpanMurid'); if(b){ b.disabled=true; b.innerHTML='<span class="spinner"></span> Menyimpan...'; }
+  rpc('saveMurid',p).then(()=>{ closeModal('modal-murid'); toast('Murid berhasil disimpan','success'); loadMurid(); loadDashboard(); })
+    .catch(e=>toast('Error: '+e.message,'error'))
+    .finally(()=>{ if(b){ b.disabled=false; b.innerHTML=icon('save',14)+' Simpan Murid'; } });
+}
+function hapusMurid(id){
+  const m=S.murid.find(x=>x.id===id); if(!m) return;
+  confirmDialog('Hapus murid','Hapus "'+m.namaPesertaDidik+'" beserta fotonya? Dapat diurungkan sesaat setelah hapus.').then(ok=>{
+    if(!ok) return;
+    rpc('deleteMurid',id).then(()=>{ S.undo={items:[m]}; toast('Murid dihapus','warn','Urungkan',undoDelete); loadMurid(); loadDashboard(); })
+      .catch(e=>toast('Error: '+e.message,'error'));
+  });
+}
+function hapusTerpilih(){
+  const ids=Array.from(S.selection); const items=S.murid.filter(m=>ids.includes(m.id));
+  if(!items.length) return;
+  confirmDialog('Hapus '+items.length+' murid','Hapus semua murid terpilih? Dapat diurungkan sesaat setelah hapus.').then(ok=>{
+    if(!ok) return;
+    Promise.all(ids.map(id=>rpc('deleteMurid',id))).then(()=>{
+      S.undo={items:items}; S.selection.clear(); updateBulkBar();
+      toast(items.length+' murid dihapus','warn','Urungkan',undoDelete); loadMurid(); loadDashboard();
+    }).catch(e=>{ toast('Error: '+e.message,'error'); loadMurid(); });
+  });
+}
+function undoDelete(){
+  if(!S.undo||!S.undo.items.length) return;
+  const items=S.undo.items; S.undo=null;
+  toast('Memulihkan '+items.length+' murid...');
+  Promise.all(items.map(m=>{ const p=Object.assign({},m); delete p.fotoUrl; delete p.namaKelas; return rpc('saveMurid',p); }))
+    .then(()=>{ toast('Murid dipulihkan','success'); loadMurid(); loadDashboard(); })
+    .catch(e=>toast('Gagal memulihkan: '+e.message,'error'));
+}
+function openDrawer(id){
+  const m=S.murid.find(x=>x.id===id); if(!m) return;
+  S.drawerId=id;
+  const foto=m.fotoUrl?'<img src="'+esc(m.fotoUrl)+'" style="width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid var(--border-light);display:block;margin:0 auto 14px">'
+    :'<div class="avatar-ph" style="width:84px;height:84px;font-size:28px;margin:0 auto 14px">'+esc(String(m.namaPesertaDidik||'?').charAt(0).toUpperCase())+'</div>';
+  const rows=[['Nama',m.namaPesertaDidik],['NISN',m.nisn],['NIPD',m.nipd],['Kelas',m.namaKelas],['Jenis Kelamin',m.jenisKelamin],['Agama',m.agama],
+    ['TTL',(m.tempatLahir||'')+(m.tanggalLahir?', '+m.tanggalLahir:'')],['Kebutuhan Khusus',m.jenisKebutuhanKhusus],['Status',m.statusMurid],
+    ['Tahun Ajaran',m.tahunAjaran],['Semester',m.semester],['Alamat',m.alamatPesertaDidik],['Ayah',m.namaAyah],['Ibu',m.namaIbu],['Wali',m.namaWali],
+    ['HP Ayah',m.noHPAyah],['HP Ibu',m.noHPIbu],['Catatan',m.catatan]].filter(r=>String(r[1]||'').trim()!=='');
+  const riw=S.riwayat.filter(r=>r.muridId===id);
+  setHTML('drawerBody',foto+rows.map(r=>'<div class="detail-row"><span class="k">'+esc(r[0])+'</span><span class="v">'+esc(r[1])+'</span></div>').join('')+
+    '<div class="form-section-title">Riwayat</div>'+
+    (riw.length?riw.map(r=>'<div class="riwayat-item"><b>'+esc(r.jenisPeristiwa)+'</b><span>'+esc(r.tanggalMulai||'')+' â€¢ '+esc(r.namaKelas||'-')+' â€¢ '+esc(r.status||'')+'</span>'+(r.catatan?'<div style="color:var(--text-main);margin-top:3px">'+esc(r.catatan)+'</div>':'')+'</div>').join('')
+      :'<p style="font-size:12px;color:var(--text-muted)">Belum ada riwayat.</p>'));
+  const d=el('drawerMurid'), sc=el('drawerScrim');
+  if(d) d.classList.add('active'); if(sc) sc.classList.add('active');
+}
+function closeDrawer(){ const d=el('drawerMurid'),s=el('drawerScrim'); if(d) d.classList.remove('active'); if(s) s.classList.remove('active'); S.drawerId=null; }
+function drawerEdit(){ const id=S.drawerId; closeDrawer(); if(id) openModalMurid(id); }
+function drawerMutasi(){ const id=S.drawerId; closeDrawer(); if(id) openMutasi(id); }
+function openMutasi(id){
+  const m=S.murid.find(x=>x.id===id); if(!m) return;
+  const f=el('form-mutasi'); if(!f) return; f.reset(); fillKelasSelects();
+  f.muridId.value=m.id;
+  setText('mutasiNama',m.namaPesertaDidik); setText('mutasiKelasNow',m.namaKelas||'-');
+  if(f.tahunAjaran) f.tahunAjaran.value=m.tahunAjaran||(S.profil.TahunAjaranAktif||'');
+  if(f.semester) f.semester.value=m.semester||'Ganjil';
+  if(f.targetKelasId) f.targetKelasId.value=m.kelasId||'';
+  const riw=S.riwayat.filter(r=>r.muridId===id);
+  setHTML('mutasiRiwayat',riw.length?riw.map(r=>'<div class="riwayat-item"><b>'+esc(r.jenisPeristiwa)+'</b><span>'+esc(r.tanggalMulai||'')+' â€¢ '+esc(r.namaKelas||'-')+' â€¢ '+esc(r.status||'')+'</span></div>').join('')
+    :'<p style="font-size:12px;color:var(--text-muted)">Belum ada riwayat.</p>');
+  openModal('modal-mutasi');
+}
+function simpanMutasi(){
+  const f=el('form-mutasi'); if(!f) return;
+  const p={}; Array.from(f.elements).forEach(n=>{ if(n.name) p[n.name]=n.value; });
+  rpc('mutasiMurid',p).then(()=>{ closeModal('modal-mutasi'); toast('Mutasi disimpan','success'); loadMurid(); loadDashboard(); })
+    .catch(e=>toast('Error: '+e.message,'error'));
+}
+
+/* ============================================================
+   KURIKULER & MASTER MAPEL â€” blok kanonik v3.8.6 (MANDIRI).
+   Semua nama di blok ini hanya boleh ada SATU KALI di file.
+   ============================================================ */
+let kurikulerData = { items: [], masterMapel: [], rombelList: [] };
+let kurikulerState = { jenis: 'Intrakurikuler', fase: '', tingkat: '', search: '' };
+
+function loadKurikuler() {
+  setHTML('kurikulerStatus', '<div class="loading"><span class="spinner"></span>Memuat data...</div>');
+  setDisplay('kurikulerStatus', true); setDisplay('kurikulerTableWrap', false);
+  rpc('getKurikulerData').then(res => {
+    kurikulerData = res || { items: [], masterMapel: [], rombelList: [] };
+    updateKurikulerCounts();
+    setText('badgeKurikuler', (kurikulerData.items || []).length);
+  }).catch(e => {
+    setHTML('kurikulerStatus', '<div class="empty-state"><p style="color:var(--danger)">' + esc(e.message) + '</p></div>');
+  });
+}
+
+function updateKurikulerCounts() {
+  const items = kurikulerData.items || [];
+  const cIntra = items.filter(x => String(x.jenis || '').toLowerCase() === 'intrakurikuler').length;
+  const cKoku  = items.filter(x => String(x.jenis || '').toLowerCase() === 'kokurikuler').length;
+  const cEks   = items.filter(x => String(x.jenis || '').toLowerCase() === 'ekstrakurikuler').length;
+  setText('countIntra', cIntra); setText('countKoku', cKoku); setText('countEkskul', cEks);
+  renderFaseFilter(); renderTingkatPills(); renderKurikuler();
+}
+
+function itemsJenisAktif() {
+  return (kurikulerData.items || []).filter(x =>
+    String(x.jenis || 'Intrakurikuler').toLowerCase() === kurikulerState.jenis.toLowerCase());
+}
+
+function renderFaseFilter() {
+  const c = el('faseFilterContainer'); if (!c) return;
+  const items = itemsJenisAktif();
+  const fases = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const cnt = {}; let total = 0;
+  items.forEach(x => { const f = String(x.fase || '').trim(); if (f) { cnt[f] = (cnt[f] || 0) + 1; total++; } });
+  c.innerHTML = '<button class="pill-btn' + (kurikulerState.fase === '' ? ' active' : '') + '" onclick="setKurikulerFase(\'\',this)">Semua Fase <span class="pill-count">' + items.length + '</span></button>' +
+    fases.filter(f => cnt[f]).map(f => '<button class="pill-btn' + (kurikulerState.fase === f ? ' active' : '') + '" onclick="setKurikulerFase(\'' + f + '\',this)">Fase ' + f + ' <span class="pill-count">' + cnt[f] + '</span></button>').join('');
+}
+
+function renderTingkatPills() {
+  const c = el('tingkatFilterContainer'); if (!c) return;
+  const pool = itemsJenisAktif().filter(x => !kurikulerState.fase || String(x.fase || '').trim() === kurikulerState.fase);
+  const urut = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+  const cnt = {};
+  pool.forEach(x => { const t = String(x.tingkat || '').trim().toUpperCase(); if (t) cnt[t] = (cnt[t] || 0) + 1; });
+  const daftar = urut.filter(t => cnt[t]).concat(Object.keys(cnt).filter(t => urut.indexOf(t) === -1));
+  c.innerHTML = '<button class="pill-btn' + (kurikulerState.tingkat === '' ? ' active' : '') + '" onclick="setKurikulerTingkat(\'\',this)">Semua Tingkat <span class="pill-count">' + pool.length + '</span></button>' +
+    daftar.map(t => '<button class="pill-btn' + (kurikulerState.tingkat === t ? ' active' : '') + '" onclick="setKurikulerTingkat(\'' + t + '\',this)">' + t + ' <span class="pill-count">' + cnt[t] + '</span></button>').join('');
+}
+
+function setKurikulerJenis(jenis, btn) {
+  kurikulerState.jenis = jenis; kurikulerState.fase = ''; kurikulerState.tingkat = ''; kurikulerState.search = '';
+  const s = el('kurikulerSearch'); if (s) s.value = '';
+  document.querySelectorAll('#kurikulerTabs .tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const inp = el('kurikulerSearch'); if (inp) inp.placeholder = 'Cari ' + jenis.toLowerCase() + '...';
+  updateKurikulerCounts();
+}
+function setKurikulerFase(f, btn) { kurikulerState.fase = f; kurikulerState.tingkat = ''; renderFaseFilter(); renderTingkatPills(); renderKurikuler(); }
+function setKurikulerTingkat(t, btn) { kurikulerState.tingkat = t; renderTingkatPills(); renderKurikuler(); }
+
+function renderKurikuler() {
+  const q = String((el('kurikulerSearch') || {}).value || '').toLowerCase();
+  const rows = itemsJenisAktif().filter(x => {
+    if (kurikulerState.fase && String(x.fase || '').trim() !== kurikulerState.fase) return false;
+    if (kurikulerState.tingkat && String(x.tingkat || '').trim().toUpperCase() !== kurikulerState.tingkat.toUpperCase()) return false;
+    if (q && !(String(x.namaKurikuler).toLowerCase().includes(q) || String(x.kode || '').toLowerCase().includes(q))) return false;
+    return true;
+  });
+  if (!rows.length) {
+    setHTML('kurikulerStatus', '<div class="empty-state"><span data-icon="layers" data-size="44"></span><h3>Belum Ada Data</h3><p>Klik "Tambah Data" untuk menambahkan ' + kurikulerState.jenis + '.</p></div>');
+    setDisplay('kurikulerStatus', true); setDisplay('kurikulerTableWrap', false);
+    hydrateIcons(document.getElementById('kurikulerStatus')); return;
+  }
+  setHTML('kurikulerTbody', rows.map((x, i) =>
+    '<tr><td style="text-align:center;color:var(--text-muted)">' + (i + 1) + '</td>' +
+    '<td><strong>' + esc(x.fase || '-') + '</strong></td><td>' + esc(x.tingkat || '-') + '</td>' +
+    '<td><strong>' + esc(x.namaKurikuler) + '</strong></td>' +
+    '<td>' + (x.kode ? '<span style="background:var(--brand-soft);color:var(--brand-dark);padding:3px 8px;border-radius:6px;font-size:11px;font-weight:700;font-family:ui-monospace,monospace">' + esc(x.kode) + '</span>' : '-') + '</td>' +
+    '<td>' + esc(x.guruMapel || '-') + '</td>' +
+    '<td style="text-align:right">' + x.alokasiIntra + '</td><td style="text-align:right">' + x.alokasiKoku + '</td>' +
+    '<td style="text-align:right"><strong style="color:var(--success)">' + x.totalJP + '</strong></td>' +
+    '<td style="text-align:right">' + esc(x.kktp || '-') + '</td><td>' + esc(x.rombelTerkait || '-') + '</td>' +
+    '<td><div class="table-actions">' +
+      '<button class="btn btn-sm btn-white btn-icon" title="Edit" onclick="openModalKurikuler(\'' + esc(x.id) + '\')">' + icon('edit', 12) + '</button>' +
+      '<button class="btn btn-sm btn-danger btn-icon" title="Hapus" onclick="hapusKurikuler(\'' + esc(x.id) + '\')">' + icon('trash', 12) + '</button>' +
+    '</div></td></tr>').join(''));
+  setDisplay('kurikulerStatus', false); setDisplay('kurikulerTableWrap', true);
+}
+
+/* ---- modal tambah/edit (adaptif per jenis) ---- */
+

@@ -1,0 +1,35 @@
+﻿function bootData(){
+  loadDashboard();
+  rpc('getProfilSettings').then(s=>{ S.profil=s||{}; updateSidebarWidget(s); }).catch(()=>{});
+  rpc('getTahunAjaranList').then(l=>{ S.ta=l||[]; setText('badgeTa',S.ta.length); }).catch(()=>{});
+  rpc('getRombelList').then(l=>{ S.rombel=l||[]; setText('badgeRombel',S.rombel.length); fillKelasSelects(); }).catch(()=>{});
+  rpc('getMuridData').then(r=>{ S.murid=(r&&r.muridList)||[]; S.riwayat=(r&&r.riwayatList)||[]; setText('badgeMurid',S.murid.filter(m=>m.statusMurid==='Aktif').length); }).catch(()=>{});
+  rpc('getKurikulerData').then(res => {
+    kurikulerData = res || { items: [], masterMapel: [], rombelList: [] };
+    setText('badgeKurikuler', kurikulerData.items.length);
+  }).catch(()=>{});
+}
+window.addEventListener('load',function(){
+  console.log('%cðŸŽ¨ ARTHA UI ' + window.ARTHA_UI_VERSION, 'color:#6b52a8;font-weight:800');
+  hydrateIcons(document);
+  rpc('getSetupStatus').then(st=>{
+    S.email=(st&&st.email)||''; S.setup=!!(st&&st.isSetup);
+    setText('userEmail',S.email||'-');
+    if(S.setup){
+      setDisplay('setupScreen',false); setDisplay('dashContent',true);
+      bootData();
+      let last = 'dashboard';
+      try { last = localStorage.getItem('ARTHA_PAGE') || 'dashboard'; } catch (e) {}
+      if (last !== 'dashboard') showPage(last);
+    } else {
+      setDisplay('setupScreen',true); setDisplay('dashContent',false);
+    }
+  }).catch(e=>{
+    toast('Gagal memeriksa status: '+e.message,'error');
+    setDisplay('setupScreen',true); setDisplay('dashContent',false);
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){ ['modal-ta','modal-rombel','modal-murid','modal-mutasi'].forEach(closeModal); confirmResolve(false); closeDrawer(); toggleSidebar(false); }
+  });
+});
+

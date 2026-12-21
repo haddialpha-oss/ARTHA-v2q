@@ -1,0 +1,448 @@
+﻿function renderKKTp(rm) {
+  const mapel = kkMapelIntraForRombel(rm);
+  setText('kkTpHint', 'Isi Tujuan Pembelajaran (TP) tiap mata pelajaran untuk ' + rm.namaKelas + ' (' + kkState.semester + '). Baris kosong tidak akan disimpan.');
+  if (!mapel.length) {
+    setHTML('kkTpCards', '<div class="empty-state"><span data-icon="book" data-size="44"></span><h3>Belum Ada Mapel Intrakurikuler</h3><p>Tambahkan di menu Data Kurikuler (Jenis: Intrakurikuler, Fase/Tingkat sesuai rombel ini).</p></div>');
+    return;
+  }
+  setHTML('kkTpCards', mapel.map((m, mi) => {
+    const rows = kkTpDraft[m.id] || [];
+    return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px">' +
+      '<div><h2 style="margin-bottom:2px">' + (mi + 1) + '. ' + esc(m.namaKurikuler) + (m.kode ? ' <span style="background:var(--brand-soft);color:var(--brand-dark);padding:2px 8px;border-radius:6px;font-size:11px;font-family:ui-monospace,monospace;font-weight:700">' + esc(m.kode) + '</span>' : '') + '</h2>' +
+      '<div style="font-size:11.5px;color:var(--text-muted)">Guru: ' + esc(m.guruMapel || '-') + ' â€¢ KKTP: ' + esc(m.kktp || '-') + '</div></div>' +
+      '<button class="btn btn-sm btn-white" onclick="kkAddTp(\'' + esc(m.id) + '\')"><span data-icon="plus"></span> Tambah TP</button></div>' +
+      '<div class="table-wrap" style="max-height:none"><table><thead><tr><th style="width:44px">No</th><th style="width:110px">Kode TP</th><th>Deskripsi Tujuan Pembelajaran (TP)</th><th style="width:60px">Aksi</th></tr></thead><tbody>' +
+      (rows.length ? rows.map((t, i) =>
+        '<tr><td style="text-align:center;color:var(--text-muted)">' + (i + 1) + '</td>' +
+        '<td><input class="form-input" style="padding:6px 10px" value="' + esc(t.kodeTP) + '" oninput="kkTpInput(\'' + esc(m.id) + '\',' + i + ',\'kodeTP\',this.value)"></td>' +
+        '<td><input class="form-input" style="padding:6px 10px" value="' + esc(t.deskripsiTP) + '" oninput="kkTpInput(\'' + esc(m.id) + '\',' + i + ',\'deskripsiTP\',this.value)"></td>' +
+        '<td><button class="btn btn-sm btn-danger btn-icon" onclick="kkDelTp(\'' + esc(m.id) + '\',' + i + ')">' + icon('x', 12) + '</button></td></tr>').join('')
+        : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:18px">Belum ada TP. Klik "+ Tambah TP".</td></tr>') +
+      '</tbody></table></div></div>';
+  }).join(''));
+}
+function kkAddTp(mid) { (kkTpDraft[mid] = kkTpDraft[mid] || []).push({ id: '', kodeTP: 'TP-' + ((kkTpDraft[mid] || []).length + 1), deskripsiTP: '' }); renderKKTp(kkCurrentRombel()); hydrateIcons(document.getElementById('kkTpCards')); }
+function kkDelTp(mid, i) { kkTpDraft[mid].splice(i, 1); renderKKTp(kkCurrentRombel()); hydrateIcons(document.getElementById('kkTpCards')); }
+function kkTpInput(mid, i, f, v) { if (kkTpDraft[mid] && kkTpDraft[mid][i]) kkTpDraft[mid][i][f] = v; }
+
+function simpanSemuaTP() {
+  const rm = kkCurrentRombel(); if (!rm) { toast('Pilih rombel dulu', 'error'); return; }
+  const ta = String(kelengkapanData.settings.TahunAjaranAktif || '').trim();
+  const items = [];
+  Object.keys(kkTpDraft).forEach(mid => kkTpDraft[mid].forEach((t, i) => {
+    if (!String(t.deskripsiTP || '').trim()) return;
+    items.push({ id: t.id || undefined, kurikulerId: mid, kodeTP: t.kodeTP || ('TP-' + (i + 1)), deskripsiTP: t.deskripsiTP.trim(), urutan: i + 1 });
+  }));
+  rpc('saveTPIntrakurikuler', { kelasId: rm.id, tahunAjaran: ta, semester: kkState.semester, items: items })
+    .then(res => { kelengkapanData.tpList = res.tpList || []; buildKKDrafts(); renderKKTp(rm); hydrateIcons(document.getElementById('kkTpCards')); toast('Semua TP tersimpan (' + items.length + ' baris)', 'success'); })
+    .catch(e => toast('Gagal simpan TP: ' + e.message, 'error'));
+}
+
+/* ---------- Tab 2: DPL Kokurikuler ---------- */
+function renderKKDpl() {
+  const rm = kkCurrentRombel();
+  if (!rm) { setHTML('kkDplCards', '<div class="empty-state"><p>Pilih rombel terlebih dahulu.</p></div>'); return; }
+  const jenjang = dplJenjangKey_(rm);
+  const dplSel = (kelengkapanData.dplList || []).find(x => x.kelasId === rm.id && x.semester === kkState.semester);
+  const nDpl = Object.keys(kkDplDraft).filter(k => kkDplDraft[k].subs.size > 0).length;
+  const nSub = Object.keys(kkDplDraft).reduce((a,k) => a + kkDplDraft[k].subs.size, 0);
+  setText('kkDplHint', '8 Dimensi Profil Lulusan (DPL) â€” ' + rm.namaKelas + ' â€¢ Semester ' + kkState.semester + ' â€¢ Acuan Deskripsi: ' + jenjang + ' â€¢ ' + nDpl + ' DPL & ' + nSub + ' Subdimensi dipilih.');
+  setHTML('kkDplCards', DPL_DB_.map((d, di) => {
+    const sel = kkDplDraft[d.id] || { subs: new Set() };
+    const n = sel.subs.size;
+    const subsHtml = d.subs.map(s => {
+      const on = sel.subs.has(s.id);
+      const desc = dplDesk_(s, jenjang);
+      const descBlock = on && desc && (desc.B || desc.C || desc.M) ? '<div style="margin:6px 0 2px 26px;font-size:11.5px;color:var(--text-muted);line-height:1.6">' +
+        (desc.B ? '<div><b style="color:var(--text-main)">Berkembang:</b> ' + esc(desc.B) + '</div>' : '') +
+        (desc.C ? '<div><b style="color:var(--text-main)">Cakap:</b> ' + esc(desc.C) + '</div>' : '') +
+        (desc.M ? '<div><b style="color:var(--text-main)">Mahir:</b> ' + esc(desc.M) + '</div>' : '') + '</div>' : '';
+      return '<div style="border:1px solid var(--border-light);border-radius:10px;padding:8px 12px;margin-bottom:6px;background:#fff">' +
+        '<label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:12.5px">' +
+        '<input type="checkbox" class="row-check" ' + (on ? 'checked' : '') + ' onchange="kkDplToggleSub(\'' + d.id + '\',\'' + s.id + '\',this)">' +
+        esc(s.nama || ('Subdimensi ' + s.kode)) + ' <span style="color:var(--text-muted);font-size:11px;font-family:ui-monospace,monospace">(' + esc(s.kode) + ')</span></label>' + descBlock + '</div>';
+    }).join('');
+    return '<div class="card" style="padding:16px 18px;margin-bottom:12px;' + (n ? 'border-color:var(--brand-frame);background:var(--brand-soft)' : '') + '">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">' +
+        '<label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:700;color:var(--text-heading);font-size:13.5px">' +
+          '<input type="checkbox" class="row-check" ' + (n ? 'checked' : '') + ' onchange="kkDplToggleAll(\'' + d.id + '\',this)">' +
+          d.id + '. ' + esc(d.nama) + '</label>' +
+        '<span style="font-size:11px;font-weight:700;color:var(--brand-dark)">' + n + ' / ' + d.subs.length + ' subdimensi dipilih</span></div>' +
+      subsHtml + '</div>';
+  }).join(''));
+}
+function kkDplMeta(di, f, v) {
+  const rm = kkCurrentRombel(); if (!rm) return;
+  if (!kkDplMeta._map) kkDplMeta._map = {};
+  kkDplMeta._map[di] = kkDplMeta._map[di] || {};
+  kkDplMeta._map[di][f] = v;
+}
+
+function kkDplToggleAll(did, box) {
+  const target = kkDplDraft[did]; if (!target) return;
+  target.subs = new Set(box.checked ? DPL_DB_.find(d => d.id === did).subs.map(s => s.id) : []);
+  renderKKDpl();
+}
+function kkDplToggleSub(did, sid, box) {
+  const target = kkDplDraft[did]; if (!target) return;
+  if (box.checked) target.subs.add(sid); else target.subs.delete(sid);
+  renderKKDpl();
+}
+
+function simpanSemuaDPL() {
+  const rm = kkCurrentRombel(); if (!rm) { toast('Pilih rombel dulu', 'error'); return; }
+  const meta = kkDplMeta._map || {};
+  const items = DPL_DB_.map((d, di) => ({
+    d: d.id, nama: d.nama,
+    subs: Array.from((kkDplDraft[d.id] || { subs: new Set() }).subs),
+    alokasiWaktu: (meta[di] || {}).alokasiWaktu || '',
+    keterangan: (meta[di] || {}).keterangan || ''
+  })).filter(x => x.subs.length || x.alokasiWaktu || x.keterangan);
+  rpc('saveDPLKokurikuler', {
+    kelasId: rm.id,
+    tahunAjaran: String((kelengkapanData.settings || {}).TahunAjaranAktif || '').trim(),
+    semester: kkState.semester,
+    dplItems: items
+  }).then(res => {
+    kelengkapanData.dplList = res.dplList || [];
+    const cur = kelengkapanData.dplList.find(x => x.kelasId === rm.id && x.semester === kkState.semester);
+    kkDplResetDraft(cur && cur.dplItems);
+    renderKKDpl();
+    toast('DPL tersimpan (' + items.length + ' dimensi)', 'success');
+  }).catch(e => toast('Gagal simpan DPL: ' + e.message, 'error'));
+}
+
+/* ---------- Tab 3: Kompetensi Ekskul ---------- */
+function renderKKEkskul(rm) {
+  const names = Object.keys(kkEkskulDraft);
+  if (!names.length) { setHTML('kkEkskulCards', '<div class="empty-state"><span data-icon="award" data-size="44"></span><h3>Belum Ada Kegiatan Ekskul</h3><p>Tambahkan jenis "Ekstrakurikuler" di Data Kurikuler, atau ekskul di Pengorganisasian.</p></div>'); return; }
+  setHTML('kkEkskulCards', names.map(n => {
+    const list = kkEkskulDraft[n];
+    return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px">' +
+      '<h2 style="margin:0">' + esc(n) + '</h2>' +
+      '<button class="btn btn-sm btn-white" onclick="kkEksAdd(\'' + esc(n).replace(/'/g, "\\'") + '\')"><span data-icon="plus"></span> Tambah Kompetensi</button></div>' +
+      (list.length ? list.map((k, i) =>
+        '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">' +
+        '<span style="color:var(--text-muted);font-size:12px;width:24px">' + (i + 1) + '.</span>' +
+        '<input class="form-input" style="padding:6px 10px" value="' + esc(k) + '" oninput="kkEksInput(\'' + esc(n).replace(/'/g, "\\'") + '\',' + i + ',this.value)">' +
+        '<button class="btn btn-sm btn-danger btn-icon" onclick="kkEksDel(\'' + esc(n).replace(/'/g, "\\'") + '\',' + i + ')">' + icon('x', 12) + '</button></div>').join('')
+        : '<p style="font-size:12.5px;color:var(--text-muted)">Belum ada kompetensi. Klik "+ Tambah Kompetensi".</p>') +
+      '</div>';
+  }).join(''));
+}
+function kkEksAdd(n) { (kkEkskulDraft[n] = kkEkskulDraft[n] || []).push(''); renderKKEkskul(kkCurrentRombel()); hydrateIcons(document.getElementById('kkEkskulCards')); }
+function kkEksDel(n, i) { kkEkskulDraft[n].splice(i, 1); renderKKEkskul(kkCurrentRombel()); hydrateIcons(document.getElementById('kkEkskulCards')); }
+function kkEksInput(n, i, v) { if (kkEkskulDraft[n]) kkEkskulDraft[n][i] = v; }
+function simpanSemuaEkskul() {
+  const rm = kkCurrentRombel(); if (!rm) { toast('Pilih rombel dulu', 'error'); return; }
+  const ekskulGroups = Object.keys(kkEkskulDraft).map(n => ({
+    namaEkskul: n,
+    kompetensiList: (kkEkskulDraft[n] || []).filter(k => String(k).trim()).map(k => ({ kompetensi: k.trim() }))
+  })).filter(g => g.namaEkskul && g.kompetensiList.length);
+  rpc('saveKompetensiEkskul', { kelasId: rm.id, tahunAjaran: String(kelengkapanData.settings.TahunAjaranAktif || '').trim(), semester: kkState.semester, ekskulGroups: ekskulGroups })
+    .then(res => { kelengkapanData.ekskulKompList = res.ekskulKompList || []; buildKKDrafts(); renderKKEkskul(rm); hydrateIcons(document.getElementById('kkEkskulCards')); toast('Kompetensi Ekskul tersimpan', 'success'); })
+    .catch(e => toast('Gagal simpan Ekskul: ' + e.message, 'error'));
+}
+
+/* ============================================================
+   PRESENSI (M4.1) â€” pola ANGULA
+   ============================================================ */
+const PRES_STATUS_ = [
+  { kode:'H', nama:'Hadir',    warna:'#10b981' },
+  { kode:'S', nama:'Sakit',    warna:'#f59e0b' },
+  { kode:'I', nama:'Izin',     warna:'#3b82f6' },
+  { kode:'A', nama:'Alpa',     warna:'#ef4444' }
+];
+const PRES_PREDIKAT_ = [
+  { min:95, label:'Sangat Baik', bg:'#dcfce7', fg:'#166534' },
+  { min:85, label:'Baik',        bg:'#e8f3eb', fg:'#3b744a' },
+  { min:75, label:'Cukup',       bg:'#fdf3e3', fg:'#8a4d12' },
+  { min:0,  label:'Perlu Perhatian', bg:'#fdecea', fg:'#b91c1c' }
+];
+let presData = null;
+let presState = { kelasId:'', semester:'', tanggal:'', sesiId:'', sesiList:[], records:{}, catatan:{}, dirty:false, tab:'harian', rekapMode:'bulan', rekapBulan:'' };
+
+function presToday_(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function presYmd_(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+
+function loadPresensi() {
+  setHTML('presStatus','<div class="loading"><span class="spinner"></span>Memuat data...</div>');
+  rpc('getPresensiData').then(res => {
+    presData = res || { rombelList:[], muridList:[], presensiList:[], settings:{} };
+    if (!presState.semester) presState.semester = String(presData.settings.SemesterAktif || 'Ganjil');
+    if (!presState.tanggal) presState.tanggal = presToday_();
+    const smtSel = el('presSmt'); if (smtSel) smtSel.value = presState.semester;
+    fillPresKelas();
+    presBuildSesi();
+    renderPres();
+  }).catch(e => setHTML('presStatus','<div class="empty-state"><p style="color:var(--danger)">'+esc(e.message)+'</p></div>'));
+}
+
+function fillPresKelas() {
+  const sel = el('presKelas'); if (!sel) return;
+  const list = presData.rombelList || [];
+  const ta = String(presData.settings.TahunAjaranAktif || '').trim();
+  let pool = ta ? list.filter(r => r.tahunAjaran === ta) : list;
+  if (!pool.length) pool = list;
+  sel.innerHTML = '<option value="">-- Pilih Rombel --</option>' +
+    pool.map(r => '<option value="'+esc(r.id)+'">'+esc(r.namaKelas)+' ('+esc(r.tahunAjaran||'-')+' â€¢ '+esc(r.semester||'-')+')</option>').join('');
+  if (!presState.kelasId) {
+    const kelasAktif = String(presData.settings.KelasAktif || '').trim();
+    const target = pool.find(r => r.namaKelas === kelasAktif) || (pool.length === 1 ? pool[0] : null);
+    if (target) presState.kelasId = target.id;
+  }
+  sel.value = presState.kelasId;
+}
+
+function presKelasChange() {
+  presState.kelasId = String((el('presKelas')||{}).value || '');
+  presState.semester = String((el('presSmt')||{}).value || 'Ganjil');
+  presBuildSesi();
+  renderPres();
+}
+
+function presMuridAktif() {
+  return (presData.muridList || []).filter(m => String(m.kelasId) === String(presState.kelasId) && (m.statusMurid || 'Aktif') === 'Aktif');
+}
+
+function presBuildSesi() {
+  const sesiMap = {};
+  (presData.presensiList || []).forEach(p => {
+    if (String(p.kelasId) !== String(presState.kelasId)) return;
+    if (String(p.semester) !== String(presState.semester)) return;
+    const sid = p.sesiId || ('sesi_'+String(p.tanggal).replace(/[^0-9]/g,''));
+    if (!sesiMap[sid]) sesiMap[sid] = { id:sid, tanggal:p.tanggal, label:p.label || 'Harian', rec:{}, cat:{} };
+    if (p.muridId && p.status) sesiMap[sid].rec[p.muridId] = String(p.status).toUpperCase().charAt(0);
+    if (p.muridId && p.catatan) sesiMap[sid].cat[p.muridId] = String(p.catatan);
+  });
+  presState.sesiList = Object.values(sesiMap).sort((a,b) => a.tanggal < b.tanggal ? -1 : 1);
+  presState.records = {};
+  presState.catatan = {};
+  presState.sesiList.forEach(s => { presState.records[s.id] = Object.assign({}, s.rec); presState.catatan[s.id] = Object.assign({}, s.cat); });
+  if (!presState.sesiList.some(s => s.id === presState.sesiId)) presState.sesiId = '';
+}
+
+function presSesiHariIni() {
+  return presState.sesiList.filter(s => s.tanggal === presState.tanggal);
+}
+function presSesiAktif() {
+  const hari = presSesiHariIni();
+  if (presState.sesiId) return hari.find(s => s.id === presState.sesiId) || null;
+  return hari[0] || null;
+}
+
+function renderPres() {
+  const rm = (presData.rombelList || []).find(r => r.id === presState.kelasId);
+  const s = presData.settings || {};
+  setText('presInfoPill', 'TA: ' + (presData.settings.TahunAjaranAktif || '-') + ' â€¢ ' + presState.sesiList.length + ' sesi');
+  const b = el('presDirtyBadge'); if (b) b.style.display = presState.dirty ? 'inline-block' : 'none';
+  const inp = el('presTanggal'); if (inp && inp.value !== presState.tanggal) inp.value = presState.tanggal;
+  const hari = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  const dt = new Date(presState.tanggal + 'T00:00:00');
+  setText('presTanggalLabel', isNaN(dt) ? '' : hari[dt.getDay()] + ', ' + presState.tanggal);
+  if (!rm) {
+    setHTML('presStatus','<div class="empty-state"><span data-icon="user" data-size="44"></span><h3>Belum Ada Rombel</h3><p>Tambahkan rombel di menu Data Rombel.</p></div>');
+    setDisplay('presStatus',true); setDisplay('presTableWrap',false);
+    setHTML('presSesiStrip',''); return;
+  }
+  setText('presPrintTitle', 'DAFTAR HADIR â€” ' + rm.namaKelas);
+  setText('presPrintSub', (s.NamaSekolah || '') + ' â€¢ TA ' + (s.TahunAjaranAktif || '-') +
+    ' â€¢ Semester ' + presState.semester + ' â€¢ ' + presState.tanggal + ' â€¢ Wali: ' + (s.NamaGuru || '-'));
+  setText('presPrintKota', (s.TempatTTD || '') + (s.TanggalTTD ? ', ' + s.TanggalTTD : ''));
+  setText('presPrintGuru', s.NamaGuru || '-');
+  renderPresSesiStrip();
+  renderPresHarian();
+  renderPresRekap();
+  isiKopCetak_();
+  hydrateIcons(document.getElementById('page-presensi'));
+}
+
+function renderPresSesiStrip() {
+  const c = el('presSesiStrip'); if (!c) return;
+  const hari = presSesiHariIni();
+  if (!hari.length) {
+    c.innerHTML = '<span class="pres-strip-label">Belum ada sesi pada tanggal ini. Klik "+ Sesi baru".</span>';
+    return;
+  }
+  c.innerHTML = '<span class="pres-strip-label">Sesi:</span>' +
+    hari.map((s, i) =>
+      '<span class="pres-chip-group' + ((presSesiAktif() || {}).id === s.id ? ' active' : '') + '">' +
+        '<button class="pres-chip" onclick="presPilihSesi(\'' + esc(s.id) + '\')">' + esc(s.label || ('Sesi ' + (i + 1))) + '</button>' +
+        '<button class="pres-chip-icon" title="Edit nama sesi" onclick="editSesiPresensi(\'' + esc(s.id) + '\')">' + icon('edit', 12) + '</button>' +
+        '<button class="pres-chip-icon danger" title="Hapus sesi" onclick="hapusSesiPresensi(\'' + esc(s.id) + '\')">' + icon('trash', 12) + '</button>' +
+      '</span>').join('') +
+    '<button class="pres-chip pres-chip-add" onclick="tambahSesiPresensi()">+ Sesi baru</button>';
+}
+
+function presPilihSesi(id) { presState.sesiId = id; renderPres(); }
+
+function renderPresHarian() {
+  const sesi = presSesiAktif();
+  const murid = presMuridAktif();
+  if (!sesi) {
+    setHTML('presStatus','<div class="empty-state"><h3>Belum Ada Sesi</h3><p>Klik "Tambah Sesi" untuk membuat presensi tanggal '+esc(presState.tanggal)+'.</p></div>');
+    setDisplay('presStatus',true); setDisplay('presTableWrap',false); return;
+  }
+  if (!murid.length) {
+    setHTML('presStatus','<div class="empty-state"><h3>Belum Ada Murid Aktif</h3><p>Tambahkan murid pada rombel ini.</p></div>');
+    setDisplay('presStatus',true); setDisplay('presTableWrap',false); return;
+  }
+  const rec = presState.records[sesi.id] || {};
+  const cat = presState.catatan[sesi.id] || {};
+  setHTML('presTbody', murid.map((m,i) => {
+    const st = rec[m.id] || '';
+    const cells = PRES_STATUS_.map(s =>
+      '<td style="text-align:center"><button class="pres-cell '+(st===s.kode?'pres-cell-'+s.kode:'pres-cell-x')+'" onclick="presSetStatus(\''+esc(m.id)+'\',\''+s.kode+'\')">'+(st===s.kode?s.kode:'Â·')+'</button></td>').join('');
+    const ct = (cat[m.id] || '').replace(/"/g, '&quot;');
+    const rk = presHitungMurid_(m.id);
+    return '<tr><td style="text-align:center;color:var(--text-muted)">'+(i+1)+'</td>'+
+      '<td><strong>'+esc(m.namaPesertaDidik)+'</strong><div style="font-size:11px;color:var(--text-muted)">'+esc(m.nisn||'-')+'</div></td>'+
+      cells+'<td><input class="pres-catatan" type="text" value="'+ct+'" oninput="presSetCatatan(\''+esc(m.id)+'\',this.value)" placeholder="Catatan" style="width:100%;font-size:12px;padding:4px 6px;border:1px solid var(--border);border-radius:4px;background:#fff"></td>'+
+      '<td style="text-align:center"><span class="pres-pct '+presLevel_(rk.pctH)+'">'+(rk.total?rk.pctH+'%':'-')+'</span></td></tr>';
+  }).join(''));
+  setDisplay('presStatus',false); setDisplay('presTableWrap',true);
+  presRefreshFoot();
+}
+
+function presRefreshFoot() {
+  const sesi = presSesiAktif(); if (!sesi) return;
+  const rec = presState.records[sesi.id] || {};
+  const cnt = {H:0,S:0,I:0,A:0};
+  Object.values(rec).forEach(v => { if (cnt[v] !== undefined) cnt[v]++; });
+  PRES_STATUS_.forEach(s => setText('presFoot_'+s.kode, cnt[s.kode]));
+}
+
+function presSetStatus(muridId, kode) {
+  const sesi = presSesiAktif(); if (!sesi) return;
+  if (!presState.records[sesi.id]) presState.records[sesi.id] = {};
+  const cur = presState.records[sesi.id][muridId] || '';
+  presState.records[sesi.id][muridId] = (cur === kode) ? '' : kode;
+  presState.dirty = true;
+  renderPresHarian(); renderPresSesiStrip();
+  const b = el('presDirtyBadge'); if (b) b.style.display = 'inline-block';
+}
+
+function presSetCatatan(muridId, val) {
+  const sesi = presSesiAktif(); if (!sesi) return;
+  if (!presState.catatan[sesi.id]) presState.catatan[sesi.id] = {};
+  presState.catatan[sesi.id][muridId] = String(val || '').slice(0, 500);
+  presState.dirty = true;
+  const b = el('presDirtyBadge'); if (b) b.style.display = 'inline-block';
+}
+
+function presShiftTanggal(delta) {
+  const d = new Date(presState.tanggal + 'T00:00:00');
+  d.setDate(d.getDate() + delta);
+  presGantiTanggal(presYmd_(d));
+}
+function presGantiTanggal(v) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+  presState.tanggal = v; presState.sesiId = '';
+  renderPres();
+}
+
+/** Bangun modal sesi di DOM saat pertama dibutuhkan â€” tidak perlu tempel HTML manual. */
+function pastikanModalSesi_() {
+  if (el('modal-pres-sesi')) return;
+  const div = document.createElement('div');
+  div.id = 'modal-pres-sesi';
+  div.className = 'modal-backdrop';
+  div.innerHTML =
+    '<div class="modal-content narrow">' +
+      '<div class="modal-header"><span id="modal-pres-sesi-title">Tambah Sesi Presensi</span>' +
+        '<button class="modal-close" onclick="closeModal(\'modal-pres-sesi\')" data-icon="x"></button></div>' +
+      '<div class="modal-body">' +
+        '<div class="form-group"><label class="form-label">Tanggal Sesi</label><input type="date" class="form-input" id="sesiTanggal"></div>' +
+        '<div class="form-group"><label class="form-label">Konteks / Label</label><input class="form-input" id="sesiLabel" placeholder="Harian"></div>' +
+        '<p class="form-hint">Semua murid otomatis diset Hadir; ubah yang sakit, izin, atau alpa.</p>' +
+      '</div>' +
+      '<div class="modal-footer">' +
+        '<button class="btn btn-white" onclick="closeModal(\'modal-pres-sesi\')">Batal</button>' +
+        '<button class="btn btn-primary" onclick="konfirmasiTambahSesi()"><span data-icon="check"></span> Simpan Sesi</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(div);
+  hydrateIcons(div);
+}
+
+function tambahSesiPresensi() {
+  pastikanModalSesi_();
+  if (!presState.kelasId) { toast('Pilih rombel dulu', 'error'); return; }
+  presState._editSesi = '';
+  const t = el('sesiTanggal'); if (t) t.value = presState.tanggal || presToday_();
+  const l = el('sesiLabel'); if (l) l.value = 'Harian';
+  setText('modal-pres-sesi-title', 'Tambah Sesi Presensi');
+  openModal('modal-pres-sesi');
+}
+function editSesiPresensi(id) {
+  pastikanModalSesi_();
+  const s = presState.sesiList.find(x => x.id === id); if (!s) return;
+  presState._editSesi = id;
+  const t = el('sesiTanggal'); if (t) t.value = s.tanggal;
+  const l = el('sesiLabel'); if (l) l.value = s.label || '';
+  setText('modal-pres-sesi-title', 'Edit Sesi Presensi');
+  openModal('modal-pres-sesi');
+}
+function konfirmasiTambahSesi() {
+  const tgl = String((el('sesiTanggal') || {}).value || '') || presState.tanggal || presToday_();
+  const label = String((el('sesiLabel') || {}).value || '').trim() || 'Harian';
+  if (presState._editSesi) {
+    const s = presState.sesiList.find(x => x.id === presState._editSesi);
+    if (s) { s.tanggal = tgl; s.label = label; presState.sesiId = s.id; }
+    presState._editSesi = '';
+    presState.tanggal = tgl;
+    toast('Sesi diperbarui.', 'success');
+  } else {
+    const id = 'sesi_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+    presState.sesiList.push({ id: id, tanggal: tgl, label: label });
+    presState.records[id] = {}; presState.catatan[id] = {};
+    presMuridAktif().forEach(m => { presState.records[id][m.id] = 'H'; });
+    presState.sesiId = id; presState.tanggal = tgl;
+    toast('Sesi ditambahkan (semua murid diset Hadir).', 'success');
+  }
+  presState.sesiList.sort((a, b) => (a.tanggal < b.tanggal ? -1 : 1));
+  presState.dirty = true;
+  closeModal('modal-pres-sesi');
+  renderPres();
+}
+function hapusSesiPresensi(id) {
+  const sesi = presState.sesiList.find(s => s.id === (id || (presSesiAktif() || {}).id));
+  if (!sesi) return;
+  confirmDialog('Hapus Sesi Presensi',
+    'Hapus sesi ' + sesi.tanggal + (sesi.label ? ' â€” ' + sesi.label : '') +
+    '? Baru terhapus dari spreadsheet setelah klik Simpan.', 'Hapus').then(ok => {
+    if (!ok) return;
+    presState.sesiList = presState.sesiList.filter(s => s.id !== sesi.id);
+    delete presState.records[sesi.id];
+    delete presState.catatan[sesi.id];
+    if (presState.sesiId === sesi.id) presState.sesiId = '';
+    presState.dirty = true;
+    renderPres();
+    toast('Sesi dihapus.', 'warn');
+  });
+}
+
+function simpanPresensi() {
+  if (!presState.kelasId) { toast('Pilih rombel dulu','error'); return; }
+  const payload = {
+    kelasId: presState.kelasId,
+    tahunAjaran: String(presData.settings.TahunAjaranAktif || '').trim(),
+    semester: presState.semester,
+    sesiList: JSON.parse(JSON.stringify(presState.sesiList || [])),
+    records: JSON.parse(JSON.stringify(presState.records || {})),
+    catatan: JSON.parse(JSON.stringify(presState.catatan || {}))
+  };
+  rpc('savePresensiMatrix', payload).then(res => {
+    if (res && res.success) {
+      presData.presensiList = res.presensiList || [];
+      presState.dirty = false;
+      presBuildSesi();
+      renderPres();
+      toast('Presensi semester tersimpan','success');
+      loadDashboard();
+    }
+  }).catch(e => toast('Gagal simpan: '+e.message,'error'));
+}
+
+/* ---- Rekap ---- */
+

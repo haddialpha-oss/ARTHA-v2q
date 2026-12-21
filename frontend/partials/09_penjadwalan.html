@@ -1,0 +1,176 @@
+﻿  setHTML('jadGridTable','<div class="loading"><span class="spinner"></span>Memuat...</div>');
+  rpc('getPenjadwalanData').then(res => {
+    jadwalData = res || { rombelList:[], kurikulerItems:[], orgList:[], jadwalList:[], settings:{} };
+    if (!jadwalState.semester) jadwalState.semester = String(jadwalData.settings.SemesterAktif || 'Ganjil');
+    const sm = el('jadSmt'); if (sm) sm.value = jadwalState.semester;
+    fillJadwalKelas();
+    jadwalKelasChange();
+  }).catch(e => setHTML('jadGridTable','<div class="empty-state"><p style="color:var(--danger)">'+esc(e.message)+'</p></div>'));
+}
+
+function fillJadwalKelas() {
+  const sel = el('jadKelas'); if (!sel) return;
+  const list = jadwalData.rombelList || [];
+  sel.innerHTML = '<option value="">-- Pilih --</option>' +
+    list.map(r => '<option value="'+esc(r.id)+'">'+esc(r.namaKelas)+'</option>').join('');
+  if (!jadwalState.kelasId) {
+    const ka = String(jadwalData.settings.KelasAktif || '').trim();
+    const t = list.find(r => r.namaKelas === ka) || (list.length === 1 ? list[0] : null);
+    if (t) jadwalState.kelasId = t.id;
+  }
+  sel.value = jadwalState.kelasId;
+}
+
+function jadwalKelasChange() {
+  jadwalState.kelasId = String((el('jadKelas')||{}).value || '');
+  jadwalState.semester = String((el('jadSmt')||{}).value || 'Ganjil');
+  const rec = (jadwalData.jadwalList || []).find(j => j.kelasId === jadwalState.kelasId && j.semester === jadwalState.semester && j.polaJadwal === jadwalState.pola);
+  jadwalState.grid = rec ? (rec.grid || {}) : {};
+  jadwalState.config = rec ? (rec.config || {}) : {};
+  const jk = el('jadJamKe'); if (jk && jadwalState.config.jamPerHari) jk.value = String(jadwalState.config.jamPerHari);
+  jadwalState.dirty = false;
+  jadwalRenderGrid();
+}
+
+function jadwalJamKe() { return Number((el('jadJamKe')||{}).value || 8); }
+
+function jadwalMapelKelas() {
+  const rm = (jadwalData.rombelList || []).find(r => r.id === jadwalState.kelasId) || {};
+  const kelasN = kkNorm(rm.namaKelas), idN = kkNorm(rm.id), tN = kkNorm(rm.tingkat), fN = kkNorm(rm.fase);
+  return (jadwalData.kurikulerItems || []).filter(it => {
+    const j = kkNorm(it.jenis);
+    if (j !== 'intrakurikuler' && j !== 'kokurikuler') return false;
+    const rt = kkNorm(it.rombelTerkait);
+    const rombelOk = !it.rombelTerkait || rt.indexOf(kelasN) !== -1 || rt.indexOf(idN) !== -1;
+    const faseOk = !it.fase || kkNorm(it.fase) === fN;
+    const tingkatOk = !it.tingkat || kkNorm(it.tingkat) === tN;
+    return rombelOk && (faseOk || tingkatOk);
+  });
+}
+
+function jadwalRenderGrid() {
+  const jp = jadwalJamKe();
+  if (!jadwalState.kelasId) { setHTML('jadGridTable',''); setText('jadInfoPill','Pilih rombel.'); return; }
+  const org = (jadwalData.orgList || []).find(o => o.kelasId === jadwalState.kelasId && o.tahunAjaran === String(jadwalData.settings.TahunAjaranAktif || '').trim());
+  const mapel = jadwalMapelKelas();
+  const need = {};
+  mapel.forEach(m => {
+    const row = org && (org.matrixRows || []).find(r => r.kurikulerId === m.id);
+    const intra = row ? Number(row.jpIntraMinggu || 0) : Number(m.alokasiIntra || 0) / (org ? org.intraSem1 || 20 : 20);
+    const koku = row ? Number(row.jpKokuMinggu || 0) : Number(m.alokasiKoku || 0) / (org ? org.intraSem1 || 20 : 20);
+    need[m.id] = Math.round(intra) + Math.round(koku);
+  });
+  let totalTerisi = 0, totalButuh = 0;
+  Object.keys(need).forEach(k => totalButuh += need[k]);
+  let html = '<thead><tr><th style="width:110px">Jam</th>' + JAD_HARI_.map(h => '<th>'+h+'</th>').join('') + '</tr></thead><tbody>';
+  for (let j = 1; j <= jp; j++) {
+    html += '<tr><td style="text-align:center;font-weight:700;color:var(--text-muted)">JP '+j+'</td>';
+    JAD_HARI_.forEach(h => {
+      const key = h+'_'+j;
+      const c = jadwalState.grid[key];
+      if (c && c.nama) totalTerisi++;
+      html += '<td style="padding:6px;cursor:pointer" onclick="bukaSlot(\''+h+'\','+j+')">' +
+        '<div class="jad-slot '+(c && c.nama ? 'terisi' : '')+'">' +
+          (c && c.nama ? '<div class="jad-slot-nama">'+esc(c.nama)+'</div>' +
+            (c.kode ? '<div class="jad-slot-kode">'+esc(c.kode)+'</div>' : '') +
+            (c.kunci ? '<div class="jad-slot-lock">ðŸ”’</div>' : '')
+          : '<div class="jad-slot-kosong">+</div>') +
+        '</div></td>';
+    });
+    html += '</tr>';
+  }
+  html += '</tbody>';
+  setHTML('jadGridTable', html);
+  setText('jadInfoPill', 'Terisi ' + totalTerisi + ' dari kebutuhan ' + totalButuh + ' JP/minggu');
+  const b = el('jadDirtyBadge'); if (b) b.style.display = jadwalState.dirty ? 'inline-block' : 'none';
+}
+
+function bukaSlot(hari, jp) {
+  jadwalState.selHari = hari; jadwalState.selJp = jp;
+  const key = hari+'_'+jp;
+  const c = jadwalState.grid[key];
+  setText('slotTitle', 'Slot: ' + hari + ' â€¢ JP ' + jp);
+  const tp = el('slotTipe'); tp.value = c ? (c.tipe || 'intra') : 'intra';
+  const sel = el('slotMapel');
+  sel.innerHTML = '<option value="">-- Pilih --</option>' + jadwalMapelKelas().map(m =>
+    '<option value="'+esc(m.id)+'"'+(c && c.kurikulerId===m.id?' selected':'')+'>'+esc(m.namaKurikuler)+'</option>').join('');
+  const nj = el('slotNonjp'); if (nj && c && c.tipe==='nonjp') nj.value = c.nama;
+  el('slotKunci').checked = !!(c && c.kunci);
+  slotTipeChange();
+  openModal('modal-slot-jadwal');
+}
+function slotTipeChange() {
+  const t = (el('slotTipe')||{}).value;
+  setDisplay('slotGrpMapel', t === 'intra');
+  setDisplay('slotGrpNonjp', t === 'nonjp');
+}
+function slotTerapkan() {
+  const key = jadwalState.selHari+'_'+jadwalState.selJp;
+  const t = (el('slotTipe')||{}).value;
+  const kunci = el('slotKunci').checked;
+  if (t === 'kosong') { delete jadwalState.grid[key]; }
+  else if (t === 'intra') {
+    const m = jadwalMapelKelas().find(x => x.id === (el('slotMapel')||{}).value);
+    if (!m) { toast('Pilih mata pelajaran','error'); return; }
+    jadwalState.grid[key] = { tipe: kkNorm(m.jenis) === 'kokurikuler' ? 'koku' : 'intra', nama: m.namaKurikuler, kode: m.kode || '', kurikulerId: m.id, kunci: kunci };
+  } else {
+    const nama = String((el('slotNonjp')||{}).value || '').trim();
+    if (!nama) { toast('Pilih/ketik kegiatan','error'); return; }
+    jadwalState.grid[key] = { tipe: 'nonjp', nama: nama, kode: '', kunci: kunci };
+  }
+  jadwalState.dirty = true;
+  closeModal('modal-slot-jadwal');
+  jadwalRenderGrid();
+}
+
+function jadwalSusunOtomatis() {
+  if (!jadwalState.kelasId) { toast('Pilih rombel dulu','error'); return; }
+  const jp = jadwalJamKe();
+  const org = (jadwalData.orgList || []).find(o => o.kelasId === jadwalState.kelasId && o.tahunAjaran === String(jadwalData.settings.TahunAjaranAktif || '').trim());
+  const mapel = jadwalMapelKelas().filter(m => {
+    const row = org && (org.matrixRows || []).find(r => r.kurikulerId === m.id);
+    const n = row ? Number(row.jpIntraMinggu||0)+Number(row.jpKokuMinggu||0) : Math.round(Number(m.alokasiIntra||0)/20)+Math.round(Number(m.alokasiKoku||0)/20);
+    return n > 0;
+  }).map(m => {
+    const row = org && (org.matrixRows || []).find(r => r.kurikulerId === m.id);
+    const n = row ? Number(row.jpIntraMinggu||0)+Number(row.jpKokuMinggu||0) : Math.round(Number(m.alokasiIntra||0)/20)+Math.round(Number(m.alokasiKoku||0)/20);
+    return { m: m, sisa: n };
+  });
+  if (!mapel.length) { toast('Belum ada JP di Matrix JP (Pengorganisasian).','error'); return; }
+  JAD_HARI_.forEach(h => { for (let j=1;j<=jp;j++){ const k=h+'_'+j; const c=jadwalState.grid[k]; if (!c || !c.kunci) delete jadwalState.grid[k]; } });
+  let gi = 0, guard = 0;
+  while (mapel.some(x => x.sisa > 0) && guard++ < 500) {
+    const k = JAD_HARI_[gi % JAD_HARI_.length] + '_' + (Math.floor(gi / JAD_HARI_.length) % jp + 1);
+    const c = jadwalState.grid[k];
+    if (c && c.kunci) { gi++; continue; }
+    mapel.sort((a,b) => b.sisa - a.sisa);
+    const pick = mapel.find(x => x.sisa > 0);
+    if (!pick) break;
+    jadwalState.grid[k] = { tipe: kkNorm(pick.m.jenis)==='kokurikuler'?'koku':'intra', nama: pick.m.namaKurikuler, kode: pick.m.kode||'', kurikulerId: pick.m.id, kunci:false };
+    pick.sisa--;
+    gi++;
+  }
+  jadwalState.dirty = true;
+  jadwalRenderGrid();
+  toast('Jadwal disusun otomatis (slot terkunci dipertahankan)','success');
+}
+
+function simpanJadwal() {
+  if (!jadwalState.kelasId) { toast('Pilih rombel dulu','error'); return; }
+  rpc('savePenjadwalan', {
+    kelasId: jadwalState.kelasId,
+    tahunAjaran: String(jadwalData.settings.TahunAjaranAktif || '').trim(),
+    semester: jadwalState.semester,
+    polaJadwal: jadwalState.pola,
+    config: { jamPerHari: jadwalJamKe(), days: JAD_HARI_ },
+    grid: jadwalState.grid
+  }).then(res => {
+    if (res && res.jadwalList) jadwalData.jadwalList = res.jadwalList;
+    jadwalState.dirty = false;
+    jadwalRenderGrid();
+    toast('Jadwal tersimpan','success');
+  }).catch(e => toast('Gagal: '+e.message,'error'));
+}
+
+/* ---------- BOOT ---------- */
+

@@ -1,0 +1,35 @@
+﻿<!-- Modal Atur Slot Jadwal -->
+<!-- Modal Atur Slot Jadwal -->
+  <div id="modal-slot-jadwal" class="modal-backdrop">
+    <div class="modal-content narrow">
+      <div class="modal-header"><span id="slotTitle">Atur Slot Jadwal</span><button class="modal-close" onclick="closeModal('modal-slot-jadwal')" data-icon="x"></button></div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Tipe Pengisian Slot</label>
+          <select class="form-input" id="slotTipe" onchange="slotTipeChange()">
+            <option value="intra">Mata Pelajaran / Kokurikuler (menghitung JP)</option>
+            <option value="nonjp">Kegiatan Rutin / Pembiasaan / Ekskul (non-JP)</option>
+            <option value="kosong">Kosongkan Slot</option>
+          </select>
+        </div>
+        <div class="form-group" id="slotGrpMapel">
+          <label class="form-label">Pilih Mata Pelajaran</label>
+          <select class="form-input" id="slotMapel"></select>
+        </div>
+        <div class="form-group" id="slotGrpNonjp">
+          <label class="form-label">Pilih Kegiatan</label>
+          <select class="form-input" id="slotNonjp">
+            <option value="">-- Ketik / pilih --</option>
+            <option>Upacara Bendera</option><option>Senam Pagi</option><option>Literasi Pagi</option>
+            <option>Kultum / Pembiasaan Keagamaan</option>
+          </select>
+        </div>
+        <label style="display:flex;gap:8px;align-items:center;font-size:12.5px;cursor:pointer">
+          <input type="checkbox" class="row-check" id="slotKunci"> Kunci slot ini agar tidak berubah saat "Susun Otomatis"
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-white" onclick="closeModal('modal-slot-jadwal')">Batal</button>
+        <button class="btn btn-primary" onclick="slotTerapkan()"><span data-icon="check"></span> Terapkan ke Slot</button>
+      </div>
+    </div>

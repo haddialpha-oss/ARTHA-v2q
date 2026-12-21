@@ -1,0 +1,110 @@
+﻿function presHitungMurid_(muridId) {
+  let h=0,s=0,i=0,a=0,total=0;
+  const mode = presState.rekapMode, bulan = presState.rekapBulan;
+  presState.sesiList.forEach(sesi => {
+    if (mode === 'bulan' && String(sesi.tanggal).slice(0,7) !== bulan) return;
+    const st = (presState.records[sesi.id] || {})[muridId] || '';
+    if (st === 'H') { h++; total++; }
+    else if (st === 'S') { s++; total++; }
+    else if (st === 'I') { i++; total++; }
+    else if (st === 'A') { a++; total++; }
+  });
+  return { h,s,i,a,total, pctH: total ? Math.round(h/total*100) : null };
+}
+function presPredikat_(pct) {
+  if (pct === null) return null;
+  return PRES_PREDIKAT_.find(p => pct >= p.min) || PRES_PREDIKAT_[PRES_PREDIKAT_.length-1];
+}
+function presLevel_(pct) {
+  if (pct === null) return 'none';
+  if (pct >= 85) return 'bagus';
+  if (pct >= 75) return 'sedang';
+  return 'jelek';
+}
+
+function presBulanPanjang_(ym) {
+  const m = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const p = String(ym || '').split('-');
+  return p.length === 2 ? (m[Number(p[1])] + ' ' + p[0]) : ym;
+}
+
+/** Isi kop cetak + blok TTD. Satu sumber data, fallback berantai. */
+/** Isi kop cetak + blok TTD. Anti-duplikat-ID + fallback berantai. */
+let _kopChecked_ = false;
+function isiKopCetak_() {
+  if (!_kopChecked_) {
+    _kopChecked_ = true;
+    ['ppkGuru','presPrintGuru','presPrintKota','presPrintLabel','presPrintNip'].forEach(id => {
+      if (document.querySelectorAll('#' + id).length > 1)
+        console.warn('âš ï¸ ID duplikat: #' + id + ' â€” hapus salinan lama di HTML!');
+    });
+  }
+  const st = (presData && presData.settings) || {};
+  const pf = S.profil || {};
+  const get = k => String(st[k] || pf[k] || '').trim();
+  const rm = ((presData && presData.rombelList) || []).find(r => r.id === presState.kelasId) || {};
+  const penugasan = get('Penugasan') || 'Guru Kelas';
+  const namaGuru = get('NamaGuru');
+  const nip = get('NIP');
+  setText('ppkSatuan', get('NamaSekolah') || '-');
+  setText('ppkKelas', rm.namaKelas || '-');
+  setText('ppkGuruLabel', /wali/i.test(penugasan) ? 'Nama Guru / Wali Kelas' : 'Nama Guru');
+  setText('ppkGuru', namaGuru || '-');
+  setText('ppkNip', nip || '-');
+  setText('ppkTa', get('TahunAjaranAktif') || '-');
+  setText('ppkSmt', presState.semester + (presState.rekapMode === 'bulan' ? ' â€¢ ' + presBulanPanjang_(presState.rekapBulan) : ''));
+  const kota = get('TempatTTD');
+  const tgl = get('TanggalTTD') || presToday_();
+  setText('presPrintKota', kota ? kota + ', ' + tgl : tgl);
+  setText('presPrintLabel', /wali/i.test(penugasan) ? 'Wali Kelas,' : penugasan + ',');
+  setText('presPrintGuru', namaGuru || ((el('ppkGuru') || {}).textContent || '') || '-');
+  setText('presPrintNip', nip || '-');
+}
+
+function renderPresRekap() {
+  presState.rekapMode = String((el('presRekapMode')||{}).value || 'bulan');
+  const mb = el('presRekapBulan');
+  if (mb) mb.style.display = presState.rekapMode === 'bulan' ? '' : 'none';
+  if (!presState.rekapBulan) presState.rekapBulan = presState.tanggal.slice(0,7);
+  if (mb && mb.value !== presState.rekapBulan) mb.value = presState.rekapBulan;
+  const murid = presMuridAktif();
+  const rows = murid.map(m => ({ m, r: presHitungMurid_(m.id) }));
+  const grand = {H:0,S:0,I:0,A:0,total:0};
+  rows.forEach(x => { grand.H+=x.r.h; grand.S+=x.r.s; grand.I+=x.r.i; grand.A+=x.r.a; grand.total+=x.r.total; });
+  
+  isiKopCetak_();
+  
+  setHTML('presBars', PRES_STATUS_.map(s => {
+    const p = grand.total ? Math.round(grand[s.kode]/grand.total*100) : 0;
+    return '<div class="pres-bar-card"><div class="pres-bar-top"><span>'+s.nama+'</span><b>'+p+'%</b></div>'+
+      '<div class="pres-bar-track"><div class="pres-bar-fill" style="width:'+p+'%;background:'+s.warna+'"></div></div></div>';
+  }).join(''));
+  setHTML('presRekapTbody', rows.map((x,ix) => {
+    const pred = presPredikat_(x.r.pctH);
+    return '<tr><td style="text-align:center;color:var(--text-muted)">'+(ix+1)+'</td>'+
+      '<td><strong>'+esc(x.m.namaPesertaDidik)+'</strong></td>'+
+      '<td style="text-align:center">'+x.r.h+'</td><td style="text-align:center">'+x.r.s+'</td>'+
+      '<td style="text-align:center">'+x.r.i+'</td><td style="text-align:center">'+x.r.a+'</td>'+
+      '<td style="text-align:center"><strong>'+x.r.total+'</strong></td>'+
+      '<td style="text-align:center"><span class="pres-pct '+presLevel_(x.r.pctH)+'">'+(x.r.total?x.r.pctH+'%':'-')+'</span></td>'+
+      '<td>'+(pred ? '<span class="badge" style="background:'+pred.bg+';color:'+pred.fg+'">'+pred.label+'</span>' : '<span style="color:#94a3b8;font-size:12px">Belum ada data</span>')+'</td></tr>';
+  }).join('') || '<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--text-muted)">Belum ada murid / sesi.</td></tr>');
+}
+
+function setPresTab(tab, btn) {
+  presState.tab = tab;
+  document.querySelectorAll('#page-presensi .tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#page-presensi .tab-panel').forEach(p => p.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const pnl = el('presTab' + tab.charAt(0).toUpperCase() + tab.slice(1));
+  if (pnl) pnl.classList.add('active');
+}
+
+/* ============================================================
+   JURNAL KELAS (M4.2) â€” pola ANGULA
+   ============================================================ */
+let jurnalData = null;
+let jurnalState = { kelasId:'', tanggal:'', entriList:[], catatanUmum:'', tindakLanjut:'', dirty:false, tab:'entri' };
+
+function loadJurnal() {
+

@@ -1,0 +1,174 @@
+﻿function loadTA(){
+  setHTML('taStatus','<div class="loading"><span class="spinner"></span>Memuat data...</div>');
+  setDisplay('taStatus',true); setDisplay('taTableWrap',false);
+  rpc('getTahunAjaranList').then(l=>{ S.ta=l||[]; renderTA(); setText('badgeTa',S.ta.length); })
+    .catch(e=>setHTML('taStatus','<div class="empty-state"><p style="color:var(--danger)">'+esc(e.message)+'</p></div>'));
+}
+function renderTA(){
+  const q=String((el('taSearch')||{}).value||'').toLowerCase();
+  const rows=S.ta.filter(x=>!q||String(x.tahun).toLowerCase().includes(q));
+  if(!rows.length){
+    setHTML('taStatus','<div class="empty-state">'+icon('calendar',44)+'<h3>Belum Ada Tahun Ajaran</h3><p>Klik "Tambah Tahun Ajaran" untuk memulai.</p></div>');
+    setDisplay('taStatus',true); setDisplay('taTableWrap',false); return;
+  }
+  setHTML('taTbody',rows.map(x=>
+    '<tr><td><strong>'+esc(x.tahun)+'</strong></td><td>'+esc(x.semester)+'</td><td>'+esc(x.tglMulai||'-')+'</td><td>'+esc(x.tglSelesai||'-')+'</td>'+
+    '<td><span class="badge '+(x.status==='Aktif'?'badge-aktif':'badge-nonaktif')+'">'+esc(x.status)+'</span></td>'+
+    '<td><div class="table-actions">' +
+      (x.status !== 'Aktif'
+        ? '<button class="btn btn-sm btn-slate" title="Jadikan periode ini aktif" onclick="aktifkanTA(\'' + esc(x.id) + '\')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Aktifkan</button>'
+        : '<span class="badge badge-aktif">Periode Aktif</span>') +
+      '<button class="btn btn-sm btn-white btn-icon" title="Edit" onclick="openModalTA(\''+esc(x.id)+'\')">' + icon('edit', 12) + '</button>' +
+      '<button class="btn btn-sm btn-danger btn-icon" title="Hapus" onclick="hapusTA(\''+esc(x.id)+'\')">' + icon('trash', 12) + '</button>' +
+    '</div></td></tr>').join(''));
+  setDisplay('taStatus',false); setDisplay('taTableWrap',true);
+}
+function openModalTA(id){
+  const f=el('form-ta'); if(!f) return; f.reset();
+  setText('modal-ta-title',id?'Edit Tahun Ajaran':'Tambah Tahun Ajaran');
+  if(id){ const x=S.ta.find(t=>t.id===id);
+    if(x){ f.id.value=x.id; f.tahun.value=x.tahun; f.semester.value=x.semester; f.tglMulai.value=x.tglMulai||''; f.tglSelesai.value=x.tglSelesai||''; f.catatan.value=x.catatan||''; } }
+  openModal('modal-ta');
+}
+function simpanTA(){
+  const f=el('form-ta'); if(!f) return;
+  if(!f.tahun.value.trim()){ toast('Tahun ajaran wajib diisi','error'); return; }
+  rpc('saveTahunAjaran',{id:f.id.value,tahun:f.tahun.value,semester:f.semester.value,tglMulai:f.tglMulai.value,tglSelesai:f.tglSelesai.value,catatan:f.catatan.value})
+    .then(l=>{ S.ta=l||[]; closeModal('modal-ta'); renderTA(); setText('badgeTa',S.ta.length); toast('Tahun ajaran disimpan','success'); loadDashboard(); })
+    .catch(e=>toast('Error: '+e.message,'error'));
+}
+function hapusTA(id){
+  confirmDialog('Hapus tahun ajaran','Yakin ingin menghapus tahun ajaran ini?').then(ok=>{
+    if(!ok) return;
+    rpc('deleteTahunAjaran',id).then(l=>{ S.ta=l||[]; renderTA(); setText('badgeTa',S.ta.length); toast('Tahun ajaran dihapus','success'); loadDashboard(); })
+      .catch(e=>toast('Error: '+e.message,'error'));
+  });
+}
+function aktifkanTA(id){
+  confirmDialog('Aktifkan Tahun Ajaran','Jadikan periode ini sebagai periode aktif? Periode lain otomatis Nonaktif.','Aktifkan').then(ok=>{
+    if(!ok) return;
+    rpc('setAktifTahunAjaran',id).then(l=>{ S.ta=l||[]; renderTA(); toast('Periode aktif diperbarui','success'); loadDashboard(); loadProfil(); })
+      .catch(e=>toast('Error: '+e.message,'error'));
+  });
+}
+
+/* ---------- ROMBEL ---------- */
+function loadRombel(){
+  setHTML('rombelStatus','<div class="loading"><span class="spinner"></span>Memuat data...</div>');
+  setDisplay('rombelStatus',true); setDisplay('rombelTableWrap',false);
+  rpc('getRombelList').then(l=>{ S.rombel=l||[]; renderRombel(); setText('badgeRombel',S.rombel.length); fillKelasSelects(); })
+    .catch(e=>setHTML('rombelStatus','<div class="empty-state"><p style="color:var(--danger)">'+esc(e.message)+'</p></div>'));
+}
+let rombelState = { ta: '' };
+function renderRombelPills() {
+  const c = el('rombelPills'); if (!c) return;
+  const tas = [];
+  S.rombel.forEach(r => { const t = String(r.tahunAjaran || '').trim(); if (t && tas.indexOf(t) < 0) tas.push(t); });
+  c.innerHTML = '<button class="pill-btn' + (rombelState.ta === '' ? ' active' : '') + '" onclick="setRombelTA(\'\',this)">Semua TA <span class="pill-count">' + S.rombel.length + '</span></button>' +
+    tas.map(t => '<button class="pill-btn' + (rombelState.ta === t ? ' active' : '') + '" onclick="setRombelTA(\'' + esc(t) + '\',this)">' + esc(t) + ' <span class="pill-count">' + S.rombel.filter(r => String(r.tahunAjaran || '').trim() === t).length + '</span></button>').join('');
+}
+function setRombelTA(t, btn) {
+  rombelState.ta = t;
+  const c = el('rombelPills');
+  if (c) c.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  renderRombel();
+}
+function renderRombel(){
+  renderRombelPills();
+  const q=String((el('rombelSearch')||{}).value||'').toLowerCase();
+  const rows=S.rombel.filter(x=>{
+    if (rombelState.ta && String(x.tahunAjaran || '').trim() !== rombelState.ta) return false;
+    return !q || String(x.namaKelas).toLowerCase().includes(q);
+  });
+  if(!rows.length){
+    const difilter = (S.rombel.length>0 && (rombelState.ta||q));
+    setHTML('rombelStatus','<div class="empty-state">'+icon('user',44)+
+      '<h3>'+(difilter?'Tidak ada yang cocok dengan filter':'Belum Ada Rombel')+'</h3>'+
+      '<p>'+(difilter?'Klik kapsul <b>Semua TA</b> atau kosongkan pencarian.':'Klik "Tambah Rombel" untuk memulai.')+'</p></div>');
+    setDisplay('rombelStatus',true); setDisplay('rombelTableWrap',false); return;
+  }
+  setHTML('rombelTbody',rows.map(x=>
+    '<tr><td><strong>'+esc(x.namaKelas)+'</strong></td><td>'+esc(x.fase||'-')+'</td><td>'+esc(x.tingkat||'-')+'</td><td>'+esc(x.jenisSekolah||'-')+'</td><td>'+esc(x.tahunAjaran||'-')+'</td><td>'+esc(x.waliKelas||'-')+'</td>'+
+    '<td><div class="table-actions">'+
+      '<button class="btn btn-sm btn-white btn-icon" title="Edit" onclick="openModalRombel(\''+esc(x.id)+'\')">'+icon('edit',12)+'</button>'+
+      '<button class="btn btn-sm btn-danger btn-icon" title="Hapus" onclick="hapusRombel(\''+esc(x.id)+'\')">'+icon('trash',12)+'</button>'+
+    '</div></td></tr>').join(''));
+  setDisplay('rombelStatus',false); setDisplay('rombelTableWrap',true);
+}
+
+/* Fase Kurikulum Merdeka â†’ daftar tingkat (dropdown, bukan teks rentang) */
+const FASE_TINGKAT_OPS_ = { A:['I','II'], B:['III','IV'], C:['V','VI'], D:['VII','VIII','IX'], E:['X'], F:['XI','XII'] };
+function isiTingkatSelect_(selectEl, fase, current) {
+  if (!selectEl) return;
+  const ops = FASE_TINGKAT_OPS_[String(fase || '').trim().toUpperCase()] || [];
+  selectEl.disabled = ops.length === 0;
+  let html = '<option value="">' + (ops.length ? '-- Pilih Tingkat --' : '-- Pilih Fase Dulu --') + '</option>';
+  ops.forEach(t => { html += '<option value="' + t + '">' + t + '</option>'; });
+  if (current && ops.indexOf(current) === -1) html += '<option value="' + esc(current) + '">' + esc(current) + ' (lama)</option>';
+  selectEl.innerHTML = html;
+  selectEl.value = current || '';
+}
+function autoTingkatRombel(sel) {
+  const f = el('form-rombel'); if (!f) return;
+  isiTingkatSelect_(f.tingkat, sel.value, '');
+}
+const MAPEL_SINGKAT_ = {
+  'pendidikan agama islam dan budi pekerti': 'PAIB', 'pendidikan agama kristen dan budi pekerti': 'PAKR',
+  'pendidikan agama katolik dan budi pekerti': 'PAKT', 'pendidikan agama hindu dan budi pekerti': 'PAHD',
+  'pendidikan agama buddha dan budi pekerti': 'PABD', 'pendidikan agama khonghucu dan budi pekerti': 'PAKH',
+  'pendidikan pancasila': 'PP', 'bahasa indonesia': 'BI', 'matematika': 'MTK',
+  'ilmu pengetahuan alam dan sosial': 'IPAS', 'ilmu pengetahuan alam': 'IPA', 'ilmu pengetahuan sosial': 'IPS',
+  'bahasa inggris': 'BING', 'pendidikan jasmani olahraga dan kesehatan': 'PJOK',
+  'pendidikan jasmani, olahraga, dan kesehatan': 'PJOK', 'seni musik': 'SM', 'seni rupa': 'SR',
+  'seni teater': 'ST', 'seni tari': 'STRI', 'informatika': 'INF', 'koding dan kecerdasan artifisial': 'KKA',
+  'prakarya dan kewirausahaan': 'PKWU', 'muatan lokal': 'MLK', 'program kebutuhan khusus': 'PKK',
+  'keterampilan pilihan': 'KK'
+};
+function mapelSingkat_(nama) {
+  const k = String(nama || '').toLowerCase().trim().replace(/\s+/g, ' ');
+  if (MAPEL_SINGKAT_[k]) return MAPEL_SINGKAT_[k];
+  const inisial = k.split(' ').filter(w => w.length > 2).map(w => w.charAt(0).toUpperCase()).join('');
+  return (inisial || 'MP').slice(0, 4);
+}
+function openModalRombel(id){
+  const f=el('form-rombel'); if(!f) return; f.reset();
+  setText('modal-rombel-title',id?'Edit Rombel':'Tambah Rombel');
+  isiTingkatSelect_(f.tingkat, '', '');
+  if(id){ const x=S.rombel.find(t=>t.id===id);
+    if(x) { ['id','namaKelas','fase','tingkat','jenjang','jenisSekolah','tahunAjaran','semester','waliKelas','catatan'].forEach(k=>{ if(f[k]) f[k].value=x[k]||''; }); isiTingkatSelect_(f.tingkat, x.fase, x.tingkat); } }
+  openModal('modal-rombel');
+}
+function simpanRombel(){
+  const f=el('form-rombel'); if(!f) return;
+  if(!f.namaKelas.value.trim()){ toast('Nama kelas wajib diisi','error'); return; }
+  const p={}; ['id','namaKelas','fase','tingkat','jenjang','jenisSekolah','tahunAjaran','semester','waliKelas','catatan'].forEach(k=>p[k]=f[k]?f[k].value:'');
+  rpc('saveRombel',p).then(l=>{
+    S.rombel=l||[];
+    closeModal('modal-rombel');
+    rombelState.ta='';
+    const s=el('rombelSearch'); if(s) s.value='';
+    renderRombel();
+    setText('badgeRombel',S.rombel.length);
+    fillKelasSelects();
+    toast('Rombel disimpan','success');
+    loadDashboard();
+  }).catch(e=>toast('Error: '+e.message,'error'));
+}
+function hapusRombel(id){
+  confirmDialog('Hapus rombel','Yakin ingin menghapus rombel ini?').then(ok=>{
+    if(!ok) return;
+    rpc('deleteRombel',id).then(l=>{ S.rombel=l||[]; renderRombel(); setText('badgeRombel',S.rombel.length); fillKelasSelects(); toast('Rombel dihapus','success'); loadDashboard(); })
+      .catch(e=>toast('Error: '+e.message,'error'));
+  });
+}
+function fillKelasSelects(){
+  const opts='<option value="">-- Pilih Kelas --</option>'+S.rombel.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.namaKelas)+'</option>').join('');
+  const a=el('muridKelasSelect'); if(a) a.innerHTML=opts;
+  const b=el('mutasiKelasSelect'); if(b) b.innerHTML=opts;
+  const f=el('muridFilterKelas');
+  if(f){ const cur=f.value; f.innerHTML='<option value="">Semua Kelas</option>'+S.rombel.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.namaKelas)+'</option>').join(''); f.value=cur; }
+}
+
+/* ---------- MURID ---------- */
+

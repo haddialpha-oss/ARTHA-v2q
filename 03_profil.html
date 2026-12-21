@@ -1,0 +1,55 @@
+﻿function loadProfil() {
+  rpc('getProfilSettings').then(s => {
+    S.profil = s || {};
+    const f = el('form-profil');
+    if (f) Array.from(f.elements).forEach(n => { if (n.name && S.profil[n.name] !== undefined) n.value = S.profil[n.name]; });
+    renderProfilMedia(S.profil);
+  }).catch(e => toast('Gagal memuat profil: ' + e.message, 'error'));
+}
+
+function simpanProfil(tab) {
+  const f = el('form-profil'); if (!f) return;
+  const payload = {};
+  Array.from(f.elements).forEach(n => { if (n.name) payload[n.name] = n.value; });
+  const btn = tab === 'sekolah' ? 'Simpan Profil Sekolah' : 'Simpan Profil Guru';
+  const b = event && event.target;
+  if (b) { b.disabled = true; b.innerHTML = '<span class="spinner"></span> Menyimpan...'; }
+  rpc('saveSettings', payload).then(s => {
+    S.profil = s || {};
+    renderProfilMedia(S.profil);
+    toast(btn + ' berhasil disimpan', 'success');
+    loadDashboard(); // refresh KPI & badge
+  }).catch(e => toast('Gagal menyimpan: ' + e.message, 'error'))
+    .finally(() => { if (b) { b.disabled = false; b.innerHTML = '<span data-icon="save"></span> ' + btn; hydrateIcons(b); } });
+}
+
+function pilihFileProfil(target, input) {
+  const file = input.files && input.files[0]; if (!file) return;
+  if (file.size > 5 * 1024 * 1024) { toast('Ukuran gambar maksimal 5MB', 'error'); input.value = ''; return; }
+  const r = new FileReader();
+  r.onload = e => {
+    toast('Mengunggah gambar...');
+    rpc('uploadFile', { target: target, fileName: file.name, mimeType: file.type, dataBase64: e.target.result })
+      .then(res => {
+        renderProfilPreview(target, res.url);
+        toast('Gambar berhasil diunggah', 'success');
+        return rpc('getProfilSettings');
+      })
+      .then(s => { S.profil = s || {}; renderProfilMedia(S.profil); })
+      .catch(err => toast('Gagal unggah: ' + err.message, 'error'));
+  };
+  r.readAsDataURL(file);
+  input.value = '';
+}
+
+function hapusProfilFile(target) {
+  confirmDialog('Hapus gambar', 'Hapus gambar ini dari Google Drive Anda?', 'Hapus').then(ok => {
+    if (!ok) return;
+    rpc('hapusFile', target).then(s => {
+      S.profil = s || {}; renderProfilMedia(S.profil);
+      toast('Gambar dihapus', 'success');
+    }).catch(e => toast('Gagal menghapus: ' + e.message, 'error'));
+  });
+}
+
+

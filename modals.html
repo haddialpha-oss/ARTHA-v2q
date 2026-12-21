@@ -1,0 +1,321 @@
+﻿<!-- Modal Kurikuler (lengkap seperti ANGULA) -->
+  <div id="modal-kurikuler" class="modal-backdrop">
+    <div class="modal-content wide">
+      <div class="modal-header">
+        <span id="modal-kurikuler-title">Tambah Data Kurikuler</span>
+        <button class="modal-close" onclick="closeModal('modal-kurikuler')" data-icon="x"></button>
+      </div>
+      <div class="modal-body">
+        <form id="form-kurikuler" onsubmit="return false">
+          <input type="hidden" name="id">
+          <div class="form-group">
+            <label class="form-label">Jenis Kurikuler *</label>
+            <select class="form-input" name="jenis" onchange="kurikulerJenisChange()">
+              <option>Intrakurikuler</option>
+              <option>Kokurikuler</option>
+              <option>Ekstrakurikuler</option>
+            </select>
+          </div>
+          <div class="form-group" id="grpNamaSelect">
+            <label class="form-label">Nama Mata Pelajaran *</label>
+            <select class="form-input" name="namaKurikuler" id="kurikulerNamaSelect" onchange="autoKodeKurikuler()">
+              <option value="">-- Pilih dari Database --</option>
+            </select>
+          </div>
+          <div class="form-group" id="grpNamaManual" style="display:none">
+            <label class="form-label" id="lblNamaManual">Nama Kurikuler *</label>
+            <input class="form-input" name="namaKurikulerManual" placeholder="Contoh: P5 Gaya Hidup Berkelanjutan / Pramuka">
+          </div>
+          <div class="form-row">
+            <div class="form-group" id="grpFase"><label class="form-label">Fase</label>
+              <select class="form-input" name="fase" onchange="autoTingkatKurikuler(this)"><option value="">-- Pilih --</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select></div>
+            <div class="form-group" id="grpTingkat"><label class="form-label">Tingkat</label>
+              <select class="form-input" name="tingkat" id="kurikulerTingkatSelect" onchange="autoKodeKurikuler()"><option value="">-- Pilih Fase Dulu --</option></select></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group" id="grpKode"><label class="form-label">Kode Mapel</label>
+              <input class="form-input" name="kode" placeholder="Contoh: MTK-XII"></div>
+            <div class="form-group"><label class="form-label">Nama Guru Mapel</label>
+              <input class="form-input" name="guruMapel"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group" id="grpIntra"><label class="form-label">Alokasi JP Intra / Thn</label>
+              <input type="number" class="form-input" name="alokasiIntra" value="0" min="0"></div>
+            <div class="form-group" id="grpKoku"><label class="form-label">Alokasi JP Koku / Thn</label>
+              <input type="number" class="form-input" name="alokasiKoku" value="0" min="0"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group" id="grpKktp"><label class="form-label">KKTP / KKM</label>
+              <input class="form-input" name="kktp" placeholder="Contoh: 75"></div>
+            <div class="form-group"><label class="form-label">Rombel Terkait</label>
+              <input class="form-input" name="rombelTerkait" placeholder="Kosongkan = otomatis dari Fase/Tingkat"></div>
+          </div>
+          <div class="form-group"><label class="form-label">Catatan</label>
+            <textarea class="form-input" name="catatan" rows="2"></textarea></div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-white" onclick="closeModal('modal-kurikuler')">Batal</button>
+        <button class="btn btn-primary" onclick="simpanKurikuler()">
+          <span data-icon="save"></span> Simpan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Master Mapel -->
+  <div id="modal-master-mapel" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <span>Database Mata Pelajaran</span>
+        <button class="modal-close" onclick="closeModal('modal-master-mapel')" data-icon="x"></button>
+      </div>
+      <div class="modal-body">
+        <div class="toolbar">
+          <button class="btn btn-slate btn-sm" onclick="isiUlangDariApp()">
+            <span data-icon="refresh"></span> Isi Ulang Database (91 Mapel)
+          </button>
+          <button class="btn btn-primary btn-sm" onclick="openModalTambahMapel()">
+            <span data-icon="plus"></span> Tambah Mapel Baru
+          </button>
+          <div class="search-box" style="margin-left:auto">
+            <span data-icon="search"></span>
+            <input id="masterMapelSearch" placeholder="Cari mapel..." oninput="renderMasterMapel()">
+          </div>
+        </div>
+        <div id="masterMapelStatus">
+          <div class="loading"><span class="spinner"></span>Memuat...</div>
+        </div>
+        <div class="table-wrap" id="masterMapelTableWrap" style="display:none">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:40px">No</th>
+                <th>Nama Mata Pelajaran</th>
+                <th style="width:130px">Kategori</th>
+                <th style="width:90px">Sumber</th>
+                <th style="width:90px">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="masterMapelTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Tambah Mapel Baru -->
+  <div id="modal-tambah-mapel" class="modal-backdrop">
+    <div class="modal-content narrow">
+      <div class="modal-header">
+        <span>Tambah Mata Pelajaran Baru</span>
+        <button class="modal-close" onclick="closeModal('modal-tambah-mapel')" data-icon="x"></button>
+      </div>
+      <div class="modal-body">
+        <form id="form-tambah-mapel" onsubmit="return false">
+          <div class="form-group">
+            <label class="form-label">Nama Mata Pelajaran *</label>
+            <input class="form-input" name="namaMapel" placeholder="Contoh: Muatan Lokal Daerah" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Kategori</label>
+            <select class="form-input" name="kategori">
+              <option>Muatan Lokal</option>
+              <option>Tambahan Satuan Pendidikan</option>
+              <option>Standar</option>
+            </select>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-white" onclick="closeModal('modal-tambah-mapel')">Batal</button>
+        <button class="btn btn-primary" onclick="simpanMasterMapel()">
+          <span data-icon="plus"></span> Tambahkan ke Database
+        </button>
+      </div>
+  </div>
+</div>
+
+<!-- Modal Tambah/Edit Entri Jurnal -->
+<div id="modal-entri-jurnal" class="modal-backdrop">
+  <div class="modal-content">
+    <div class="modal-header"><span id="modal-entri-jurnal-title">Tambah Entri</span><button class="modal-close" onclick="closeModal('modal-entri-jurnal')" data-icon="x"></button></div>
+    <div class="modal-body">
+      <form id="form-entri-jurnal" onsubmit="return false">
+        <input type="hidden" name="id">
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Jam Ke-</label><input class="form-input" name="jam" placeholder="Contoh: 1-2"></div>
+          <div class="form-group"><label class="form-label">Mata Pelajaran</label><select class="form-input" name="mapel" id="entriMapelSelect"><option value="">-- Pilih --</option></select></div>
+        </div>
+        <div class="form-group"><label class="form-label">Materi Pembelajaran</label><textarea class="form-input" name="materi" rows="2"></textarea></div>
+        <div class="form-group"><label class="form-label">Kegiatan / Metode</label><textarea class="form-input" name="kegiatan" rows="2" placeholder="Contoh: Diskusi kelompok, praktikum, presentasi..."></textarea></div>
+        <div class="form-group"><label class="form-label">Catatan Entri</label><textarea class="form-input" name="catatan" rows="2"></textarea></div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-white" onclick="closeModal('modal-entri-jurnal')">Batal</button>
+      <button class="btn btn-primary" onclick="simpanEntriJurnal()"><span data-icon="save"></span> Simpan Entri</button>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<!-- ================= MODALS ================= -->
+<div id="modal-ta" class="modal-backdrop">
+  <div class="modal-content">
+    <div class="modal-header"><span id="modal-ta-title">Tambah Tahun Ajaran</span><button class="modal-close" onclick="closeModal('modal-ta')" data-icon="x"></button></div>
+    <div class="modal-body"><form id="form-ta" onsubmit="return false">
+      <input type="hidden" name="id">
+      <div class="form-group"><label class="form-label">Tahun Ajaran *</label><input class="form-input" name="tahun" placeholder="Contoh: 2026/2027" required></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Semester *</label><select class="form-input" name="semester"><option>Ganjil</option><option>Genap</option></select></div>
+        <div class="form-group"><label class="form-label">Catatan</label><input class="form-input" name="catatan"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Tanggal Mulai</label><input type="date" class="form-input" name="tglMulai"></div>
+        <div class="form-group"><label class="form-label">Tanggal Selesai</label><input type="date" class="form-input" name="tglSelesai"></div>
+      </div>
+    </form></div>
+    <div class="modal-footer"><button class="btn btn-white" onclick="closeModal('modal-ta')">Batal</button><button class="btn btn-primary" onclick="simpanTA()"><span data-icon="save"></span> Simpan</button></div>
+  </div>
+</div>
+
+<div id="modal-rombel" class="modal-backdrop">
+  <div class="modal-content">
+    <div class="modal-header"><span id="modal-rombel-title">Tambah Rombel</span><button class="modal-close" onclick="closeModal('modal-rombel')" data-icon="x"></button></div>
+    <div class="modal-body"><form id="form-rombel" onsubmit="return false">
+      <input type="hidden" name="id">
+      <div class="form-group"><label class="form-label">Nama Kelas / Rombel *</label><input class="form-input" name="namaKelas" placeholder="Contoh: 1A" required></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Fase</label><select class="form-input" name="fase" onchange="autoTingkatRombel(this)"><option value="">-- Pilih --</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select></div>
+        <div class="form-group"><label class="form-label">Tingkat</label>
+          <select class="form-input" name="tingkat" id="rombelTingkatSelect" disabled><option value="">-- Pilih Fase Dulu --</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Jenjang</label><input class="form-input" name="jenjang" placeholder="SD / SMP / SMA / SLB"></div>
+        <div class="form-group"><label class="form-label">Jenis Sekolah</label><select class="form-input" name="jenisSekolah"><option>Sekolah Reguler</option><option>Sekolah Luar Biasa</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Tahun Ajaran</label><input class="form-input" name="tahunAjaran" placeholder="2026/2027"></div>
+        <div class="form-group"><label class="form-label">Semester</label><select class="form-input" name="semester"><option>Ganjil</option><option>Genap</option></select></div>
+      </div>
+      <div class="form-group"><label class="form-label">Wali Kelas</label><input class="form-input" name="waliKelas"></div>
+      <div class="form-group"><label class="form-label">Catatan</label><textarea class="form-input" name="catatan" rows="2"></textarea></div>
+    </form></div>
+    <div class="modal-footer"><button class="btn btn-white" onclick="closeModal('modal-rombel')">Batal</button><button class="btn btn-primary" onclick="simpanRombel()"><span data-icon="save"></span> Simpan</button></div>
+  </div>
+</div>
+
+<div id="modal-murid" class="modal-backdrop">
+  <div class="modal-content wide">
+    <div class="modal-header"><span id="modal-murid-title">Tambah Murid</span><button class="modal-close" onclick="closeModal('modal-murid')" data-icon="x"></button></div>
+    <div class="modal-body"><form id="form-murid" onsubmit="return false">
+      <input type="hidden" name="id">
+      <div class="form-group" style="text-align:center">
+        <div class="media-preview round" id="muridFotoPreview" style="width:96px;height:96px;margin:0 auto 10px">?</div>
+        <div class="upload-actions">
+          <label class="btn btn-sm btn-white" style="cursor:pointer"><span data-icon="upload"></span> Pilih Foto<input type="file" id="muridFotoInput" accept="image/*" style="display:none" onchange="previewMuridFoto(this)"></label>
+          <button type="button" class="btn btn-sm btn-danger" onclick="hapusFotoMurid()"><span data-icon="trash"></span> Hapus Foto</button>
+        </div>
+        <p style="font-size:11px;color:var(--text-muted);margin-top:6px">Maks 5MB â€¢ JPG/PNG/WEBP</p>
+      </div>
+      <div class="form-section-title">Identitas Murid &amp; Rombel</div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Nama Peserta Didik *</label><input class="form-input" name="namaPesertaDidik" required></div>
+        <div class="form-group"><label class="form-label">NISN</label><input class="form-input" name="nisn"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">NIPD</label><input class="form-input" name="nipd"></div>
+        <div class="form-group"><label class="form-label">Jenis Kelamin</label><select class="form-input" name="jenisKelamin"><option value="">-- Pilih --</option><option>Laki-laki</option><option>Perempuan</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Agama</label><select class="form-input" name="agama"><option value="">-- Pilih --</option><option>Islam</option><option>Kristen</option><option>Katolik</option><option>Buddha</option><option>Hindu</option><option>Khonghucu</option><option>Kepercayaan</option></select></div>
+        <div class="form-group"><label class="form-label">Jenis Kebutuhan Khusus</label><select class="form-input" name="jenisKebutuhanKhusus"><option>Tidak Ada</option><option>Netra</option><option>Rungu</option><option>Intelektual</option><option>Fisik</option><option>Mental</option><option>Autis</option><option>Lamban Belajar</option><option>Kesulitan Belajar Spesifik</option><option>Lainnya</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Tempat Lahir</label><input class="form-input" name="tempatLahir"></div>
+        <div class="form-group"><label class="form-label">Tanggal Lahir</label><input type="date" class="form-input" name="tanggalLahir"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Pendidikan Sebelumnya</label><input class="form-input" name="pendidikanSebelumnya"></div>
+      <div class="form-group"><label class="form-label">Alamat Peserta Didik</label><textarea class="form-input" name="alamatPesertaDidik" rows="2"></textarea></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Rombel (Kelas)</label><select class="form-input" name="kelasId" id="muridKelasSelect"><option value="">-- Pilih Kelas --</option></select></div>
+        <div class="form-group"><label class="form-label">Status Murid</label><select class="form-input" name="statusMurid"><option>Aktif</option><option>Mutasi</option><option>Keluar</option><option>Lulus</option><option>Nonaktif</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Tahun Ajaran</label><input class="form-input" name="tahunAjaran" placeholder="2026/2027"></div>
+        <div class="form-group"><label class="form-label">Semester</label><select class="form-input" name="semester"><option>Ganjil</option><option>Genap</option></select></div>
+      </div>
+      <div class="form-section-title">Data Orang Tua / Wali</div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Nama Ayah</label><input class="form-input" name="namaAyah"></div>
+        <div class="form-group"><label class="form-label">Pekerjaan Ayah</label><input class="form-input" name="pekerjaanAyah"></div>
+      </div>
+      <div class="form-group"><label class="form-label">No. HP Ayah</label><input class="form-input" name="noHPAyah"></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Nama Ibu</label><input class="form-input" name="namaIbu"></div>
+        <div class="form-group"><label class="form-label">Pekerjaan Ibu</label><input class="form-input" name="pekerjaanIbu"></div>
+      </div>
+      <div class="form-group"><label class="form-label">No. HP Ibu</label><input class="form-input" name="noHPIbu"></div>
+      <div class="form-group"><label class="form-label">Alamat Orang Tua</label><textarea class="form-input" name="alamatOrangTua" rows="2"></textarea></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Nama Wali</label><input class="form-input" name="namaWali"></div>
+        <div class="form-group"><label class="form-label">Pekerjaan Wali</label><input class="form-input" name="pekerjaanWali"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">No. HP Wali</label><input class="form-input" name="noHPWali"></div>
+        <div class="form-group"><label class="form-label">Alamat Wali</label><input class="form-input" name="alamatWali"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Catatan</label><textarea class="form-input" name="catatan" rows="2"></textarea></div>
+    </form></div>
+    <div class="modal-footer"><button class="btn btn-white" onclick="closeModal('modal-murid')">Batal</button><button class="btn btn-primary" id="btnSimpanMurid" onclick="simpanMurid()"><span data-icon="save"></span> Simpan Murid</button></div>
+  </div>
+</div>
+
+<div id="modal-mutasi" class="modal-backdrop">
+  <div class="modal-content">
+    <div class="modal-header"><span>Mutasi / Kenaikan Rombel</span><button class="modal-close" onclick="closeModal('modal-mutasi')" data-icon="x"></button></div>
+    <div class="modal-body">
+      <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:14px">Murid: <b id="mutasiNama" style="color:var(--text-heading)">-</b> â€¢ Rombel saat ini: <b id="mutasiKelasNow" style="color:var(--text-heading)">-</b></p>
+      <form id="form-mutasi" onsubmit="return false">
+        <input type="hidden" name="muridId">
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Jenis Peristiwa</label><select class="form-input" name="jenisAksi"><option>Naik Rombel</option><option>Pindah Rombel</option><option>Mutasi Keluar</option><option>Lulus</option><option>Nonaktif</option></select></div>
+          <div class="form-group"><label class="form-label">Status Murid Baru</label><select class="form-input" name="statusMurid"><option>Aktif</option><option>Mutasi</option><option>Keluar</option><option>Lulus</option><option>Nonaktif</option></select></div>
+        </div>
+        <div class="form-group"><label class="form-label">Rombel Tujuan (jika Aktif)</label><select class="form-input" name="targetKelasId" id="mutasiKelasSelect"><option value="">-- Pilih Kelas --</option></select></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Tahun Ajaran</label><input class="form-input" name="tahunAjaran"></div>
+          <div class="form-group"><label class="form-label">Semester</label><select class="form-input" name="semester"><option>Ganjil</option><option>Genap</option></select></div>
+        </div>
+        <div class="form-group"><label class="form-label">Tanggal Efektif</label><input type="date" class="form-input" name="tanggal"></div>
+        <div class="form-group"><label class="form-label">Keterangan / Alasan</label><textarea class="form-input" name="catatan" rows="2"></textarea></div>
+      </form>
+      <div class="form-section-title">Riwayat Rombel &amp; Status</div>
+      <div id="mutasiRiwayat"></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-white" onclick="closeModal('modal-mutasi')">Batal</button><button class="btn btn-primary" onclick="simpanMutasi()"><span data-icon="save"></span> Simpan Mutasi</button></div>
+  </div>
+</div>
+
+<div id="modal-confirm" class="modal-backdrop">
+  <div class="modal-content narrow">
+    <div class="modal-header"><span id="confirmTitle">Konfirmasi</span><button class="modal-close" onclick="confirmResolve(false)" data-icon="x"></button></div>
+    <div class="modal-body"><p id="confirmMsg" style="font-size:13.5px;line-height:1.6"></p></div>
+    <div class="modal-footer"><button class="btn btn-white" onclick="confirmResolve(false)">Batal</button><button class="btn btn-danger" id="confirmOk" onclick="confirmResolve(true)">Hapus</button></div>
+  </div>
+</div>
+
+<!-- ================= DRAWER ================= -->
+<div class="drawer-scrim" id="drawerScrim" onclick="closeDrawer()"></div>
+<aside class="drawer" id="drawerMurid">
+  <div class="drawer-header"><h3>Detail Murid</h3><button class="modal-close" onclick="closeDrawer()" data-icon="x"></button></div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-footer">
+    <button class="btn btn-white" onclick="drawerEdit()"><span data-icon="edit"></span> Edit</button>
+    <button class="btn btn-slate" onclick="drawerMutasi()"><span data-icon="swap"></span> Mutasi</button>
+  </div>
+</aside>
+
+<div class="toast-container" id="toastContainer"></div>

@@ -326,24 +326,24 @@ function renderOrgEkskul() {
   const master = getEkskulMaster();
   const usedIds = new Set(rows.map(r => { const m = matchEkskulMaster(r, master); return m ? String(m.id) : ''; }).filter(Boolean));
   if (!rows.length) {
-    setHTML('orgEkskulStatus', '<div class="empty-state"><p>' + (master.length ? 'Belum ada ekskul pada rombel ini. Klik "+ Tambah Ekstrakurikuler".' : 'Belum ada data Ekstrakurikuler di Data Kurikuler.') + '</p></div>');
+    setHTML('orgEkskulStatus', `<div class="empty-state"><p>${master.length ? 'Belum ada ekskul pada rombel ini. Klik "+ Tambah Ekstrakurikuler".' : 'Belum ada data Ekstrakurikuler di Data Kurikuler.'}</p></div>`);
     setHTML('orgEkskulTbody', ''); setDisplay('orgEkskulTableWrap', false); return;
   }
   setHTML('orgEkskulStatus', ''); setDisplay('orgEkskulTableWrap', true);
   setHTML('orgEkskulTbody', rows.map((ek, idx) => {
     const matched = matchEkskulMaster(ek, master);
     const selId = matched ? String(matched.id) : '';
-    const legacy = (!matched && String(ek.nama || '').trim()) ? '<option value="__legacy" selected>' + esc(ek.nama) + ' (di luar Data Kurikuler)</option>' : '';
+    const legacy = (!matched && String(ek.nama || '').trim()) ? `<option value="__legacy" selected>${esc(ek.nama)} (di luar Data Kurikuler)</option>` : '';
     const opts = master.map(m => {
       const isSel = String(m.id) === selId, taken = usedIds.has(String(m.id)) && !isSel;
-      return '<option value="' + esc(m.id) + '"' + (isSel ? ' selected' : '') + (taken ? ' disabled' : '') + '>' + esc(m.namaKurikuler) + (taken ? ' (sudah dipilih)' : '') + '</option>';
+      return `<option value="${esc(m.id)}"${isSel ? ' selected' : ''}${taken ? ' disabled' : ''}>${esc(m.namaKurikuler)}${taken ? ' (sudah dipilih)' : ''}</option>`;
     }).join('');
-    return '<tr><td style="text-align:center;color:var(--text-muted)">' + (idx + 1) + '</td>' +
-      '<td><select class="form-input" style="padding:6px 9px" onchange="onSelectOrgEkskul(' + idx + ',this.value)"><option value=""' + (!selId && !legacy ? ' selected' : '') + '>-- Pilih Ekstrakurikuler --</option>' + legacy + opts + '</select></td>' +
-      '<td><input class="form-input" style="padding:6px 9px;width:90px;background:#eae6f1" value="' + esc(ek.kode || '') + '" readonly></td>' +
-      '<td><input class="form-input" style="padding:6px 9px" value="' + esc(ek.pembina || '') + '" placeholder="Pembina" oninput="updateOrgEkskulField(' + idx + ',\'pembina\',this.value)"></td>' +
-      '<td><input class="form-input" style="padding:6px 9px" value="' + esc(ek.jadwal || '') + '" placeholder="Hari / Waktu" oninput="updateOrgEkskulField(' + idx + ',\'jadwal\',this.value)"></td>' +
-      '<td><button class="btn btn-sm btn-danger btn-icon" onclick="removeOrgEkskulRow(' + idx + ')"><span data-icon="trash" data-size="12"></span></button></td></tr>';
+    return `<tr><td style="text-align:center;color:var(--text-muted)">${idx + 1}</td>` +
+      `<td><select class="form-input" style="padding:6px 9px" onchange="onSelectOrgEkskul(${idx},this.value)"><option value=""${(!selId && !legacy) ? ' selected' : ''}>-- Pilih Ekstrakurikuler --</option>${legacy}${opts}</select></td>` +
+      `<td><input class="form-input" style="padding:6px 9px;width:90px;background:#eae6f1" value="${esc(ek.kode || '')}" readonly></td>` +
+      `<td><input class="form-input" style="padding:6px 9px" value="${esc(ek.pembina || '')}" placeholder="Pembina" oninput="updateOrgEkskulField(${idx},'pembina',this.value)"></td>` +
+      `<td><input class="form-input" style="padding:6px 9px" value="${esc(ek.jadwal || '')}" placeholder="Hari / Waktu" oninput="updateOrgEkskulField(${idx},'jadwal',this.value)"></td>` +
+      `<td><button class="btn btn-sm btn-danger btn-icon" onclick="removeOrgEkskulRow(${idx})"><span data-icon="trash" data-size="12"></span></button></td></tr>`;
   }).join(''));
 }
 function loadPengorganisasian() {

@@ -2,17 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.1.1 21-12-2026: (tanpa perubahan — fix tag di frontend).
- * v4.3.2 21-12-2026: (tanpa perubahan — audit & roadmap).
- * v4.3.0 21-12-2026: Fase C — getJurnalData kirim jadwalList per rombel; Fase B — status murid, prefill rombel, resize foto.
- * v4.2   21-12-2026: Penjadwalan — getPenjadwalanData, savePenjadwalan.
- * v4.1   21-12-2026: +2 mapel umum + kategori "Pilihan Keterampilan SLB".
- * v4.0   21-12-2026: M5.1 Pengorganisasian — getPengorganisasianData, savePengorganisasian,
- *          getDefaultMingguEfektif, hitungMatriksPengorganisasian, getPengorganisasianDataLengkap (port ANGULA).
- * v3.9.8 21-12-2026: MAPEL_SEED_VERSION_ — seed tahu-versi.
- * ══════════════════════════════════════════════════════════════
+ * v5.1.2 21-12-2026: (tanpa perubahan — fix tag/sintaks di frontend).
+ * v5.1.0 21-12-2026: isiUlangDatabaseMapelFresh idempoten (DB 93 baris).
+ * v4.3.0 21-12-2026: getJurnalData kirim jadwalList.
+ * ═══════════════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.1.1 · 21-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.1.2 · 21-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {

@@ -2,14 +2,12 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.1.1 21-12-2026: hapus </script> nyasar di 08_pengorganisasian (penyebab loadPengorganisasian undefined).
- * v4.3.2 21-12-2026: Audit repo — frontend/partials dihapus (root=sumber tunggal); roadmap v1→ANGULA→ARUNDA disusun; persist/auto-pilih terverifikasi via grep.
- * v4.3.1 21-12-2026: Presensi — tombol sesi ke card harian, Semua di bawah H/S/I/A.
- * v4.2.6 21-12-2026: include() ber-cache untuk arsitektur partial.
- * v4.0   21-12-2026: M5.1 Pengorganisasian.
- * ═══════════════════════════════════════════════════════════
+ * v5.1.2 21-12-2026: konvensi partial self-contained <script> disahkan; fix SyntaxError renderOrgEkskul (08).
+ * v5.1.1 21-12-2026: hapus </script> nyasar di partial — audit repo bersih.
+ * v5.1.0 21-12-2026: R1 fix — PAIBP ikut, koku penambal footer 48, migrasi mapel idempoten.
+ * ════════════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v5.1.1 · 21-12-2026';
+const STAMP_CODE = 'CODE v5.1.2 · 21-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

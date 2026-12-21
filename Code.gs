@@ -9,7 +9,7 @@
  * v4.0   21-12-2026: M5.1 Pengorganisasian.
  * ═══════════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v5.0.0 · 21-12-2026';
+const STAMP_CODE = 'CODE v5.1.0 · 21-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

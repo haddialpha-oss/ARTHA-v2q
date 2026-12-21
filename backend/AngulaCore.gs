@@ -12,7 +12,7 @@
  * v3.9.8 21-12-2026: MAPEL_SEED_VERSION_ — seed tahu-versi.
  * ══════════════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v4.3.2 · 21-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.1.0 · 21-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -2121,36 +2121,31 @@ function savePenjadwalan(payload) {
   });
 }
 
-/**
-MIGRASI — jalankan SEKALI dari editor GAS (pilih fungsi ini, klik ▶ Run).
-Mengganti seluruh baris Sumber='Sistem' dengan daftar fresh ARTHA.
-Baris Custom (buatan guru) TIDAK dihapus. Aman dijalankan berulang.
-*/
+/** Idempoten: hapus SEMUA baris Sumber=Sistem, lalu tulis ulang fresh. Aman diklik berulang. */
 function isiUlangDatabaseMapelFresh() {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  const sh = _getOrCreateSheet_(ss, SHEET_NAMES.MASTER_MAPEL, ['ID','NamaMapel','Kategori','Sumber']);
-  const last = sh.getLastRow();
-  if (last > 1) {
-    const rows = sh.getRange(2, 1, last - 1, 4).getValues();
-    const toDelete = [];
-    rows.forEach((r, i) => { if (String(r[3]) === 'Sistem') toDelete.push(i + 2); });
-    toDelete.sort((a, b) => b - a).forEach(row => sh.deleteRow(row));
-  }
-  const fresh = getDefaultMapelList_().map((nama, i) => {
-    const isML = /muatan lokal|keminangkabauan/i.test(nama);
-    const isKtr = /kelompok keterampilan/i.test(nama);
-    const isPem = /peminatan|kelompok mipa|kelompok ips|kelompok bahasa/i.test(nama);
-    const isKhs = /program kebutuhan khusus|pengembangan (orientasi|komunikasi|diri)/i.test(nama);
-    const isSmk = /konsentrasi keahlian|praktik kerja|kreativitas/i.test(nama);
-    const kategori = isML ? 'Muatan Lokal' : isKtr ? 'Pilihan Keterampilan SLB' : isPem ? 'Peminatan SMA' : isKhs ? 'Kebutuhan Khusus' : isSmk ? 'SMK' : 'Standar';
-    return ['MP-FR-' + String(i + 1).padStart(3, '0'), String(nama).replace(/\s+/g, ' ').trim(), kategori, 'Sistem'];
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.MASTER_MAPEL, ['ID','NamaMapel','Kategori','Sumber']);
+    const last = sh.getLastRow();
+    if (last > 1) {
+      const rows = sh.getRange(2, 1, last - 1, 4).getValues();
+      for (let i = rows.length; i >= 1; i--) {
+        if (String(rows[i - 1][3] || '').trim().toLowerCase() === 'sistem') sh.deleteRow(i + 1);
+      }
+    }
+    const fresh = getDefaultMapelList_().map((nama, i) => {
+      const isML  = /muatan lokal|keminangkabauan/i.test(nama);
+      const isKtr = /kelompok keterampilan/i.test(nama);
+      const isPem = /peminatan|kelompok mipa|kelompok ips|kelompok bahasa/i.test(nama);
+      const isKhs = /program kebutuhan khusus|pengembangan (orientasi|komunikasi|diri)/i.test(nama);
+      const kategori = isML ? 'Muatan Lokal' : isKtr ? 'Pilihan Keterampilan SLB' : isPem ? 'Peminatan SMA' : isKhs ? 'Kebutuhan Khusus' : 'Standar';
+      return ['MP-FR-' + String(i + 1).padStart(3, '0'), String(nama).replace(/\s+/g, ' ').trim(), kategori, 'Sistem'];
+    });
+    if (fresh.length) sh.getRange(sh.getLastRow() + 1, 1, fresh.length, 4).setValues(fresh);
+    Logger.log('Selesai: ' + fresh.length + ' mapel fresh ditulis ke MasterMapel.');
+    return fresh.length;
   });
-  if (fresh.length) {
-    const start = sh.getLastRow() + 1;
-    sh.getRange(start, 1, fresh.length, 4).setValues(fresh);
-  }
-  Logger.log('Selesai: ' + fresh.length + ' mapel fresh ditulis ke MasterMapel.');
 }
 
 /** Dibungkus dengan lock + kembalikan jumlah, aman dipanggil dari UI aplikasi (google.script.run = akun pengguna). */

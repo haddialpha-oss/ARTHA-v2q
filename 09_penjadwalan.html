@@ -94,7 +94,7 @@ function bukaSlot(hari, jp) {
   jadwalState.selHari = hari; jadwalState.selJp = jp;
   const key = hari+'_'+jp;
   const c = jadwalState.grid[key];
-  setText('slotTitle', 'Slot: ' + hari + ' â€¢ JP ' + jp);
+  setText('slotTitle', 'Slot: ' + hari + ' • JP ' + jp);
   const tp = el('slotTipe'); tp.value = c ? (c.tipe || 'intra') : 'intra';
   const sel = el('slotMapel');
   sel.innerHTML = '<option value="">-- Pilih --</option>' + jadwalMapelKelas().map(m =>

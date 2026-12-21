@@ -107,7 +107,7 @@ function renderKaih() {
   const rm = (kaihData.rombelList || []).find(r => r.id === kaihState.kelasId);
   const tglSet = {};
   (kaihData.kaihList || []).forEach(r => { if (r.muridId && r.k.some(v => v !== '')) tglSet[r.tanggal] = true; });
-  setText('kaihInfoPill', 'TA: ' + (kaihData.settings.TahunAjaranAktif || '-') + ' â€¢ ' + Object.keys(tglSet).length + ' tanggal');
+  setText('kaihInfoPill', 'TA: ' + (kaihData.settings.TahunAjaranAktif || '-') + ' • ' + Object.keys(tglSet).length + ' tanggal');
   const b = el('kaihDirtyBadge'); if (b) b.style.display = kaihState.dirty ? 'inline-block' : 'none';
   const inp = el('kaihTanggal'); if (inp && inp.value !== kaihState.tanggal) inp.value = kaihState.tanggal;
   const hari = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
@@ -267,7 +267,7 @@ function renderKaihRekap() {
   setText('kpkGuru', st.NamaGuru || '-');
   setText('kpkNip', st.NIP || '-');
   setText('kpkTa', st.TahunAjaranAktif || '-');
-  setText('kpkSmt', kaihState.rekapMode === 'bulan' ? presBulanPanjang_(kaihState.rekapBulan) + ' â€¢ Semester ' + kaihState.semester : 'Semester ' + kaihState.semester);
+  setText('kpkSmt', kaihState.rekapMode === 'bulan' ? presBulanPanjang_(kaihState.rekapBulan) + ' • Semester ' + kaihState.semester : 'Semester ' + kaihState.semester);
   const kota = String(st.TempatTTD || '').trim();
   setText('kaihPrintKota', (kota ? kota + ', ' : '') + (String(st.TanggalTTD || '').trim() || presToday_()));
   setText('kaihPrintLabel', /wali/i.test(penugasan) ? 'Wali Kelas,' : penugasan + ',');

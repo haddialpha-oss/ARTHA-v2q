@@ -76,7 +76,7 @@ function loadJurnalTanggal() {
   jurnalState.tindakLanjut = jrn ? (jrn.tindakLanjut || '') : '';
   const ca = el('jurnalCatatanUmum'); if (ca) ca.value = jurnalState.catatanUmum;
   const tl = el('jurnalTindakLanjut'); if (tl) tl.value = jurnalState.tindakLanjut;
-  setText('jurnalInfoPill', 'TA: ' + (jurnalData.settings.TahunAjaranAktif || '-') + ' â€¢ ' + jurnalState.entriList.length + ' entri');
+  setText('jurnalInfoPill', 'TA: ' + (jurnalData.settings.TahunAjaranAktif || '-') + ' • ' + jurnalState.entriList.length + ' entri');
   const b = el('jurnalDirtyBadge'); if (b) b.style.display = 'none';
   jurnalState.dirty = false;
   renderJurnalEntri();
@@ -86,8 +86,8 @@ function loadJurnalTanggal() {
   // Isi kop + TTD cetak (multi-tenant: baca dari profil settings guru)
   const st = (jurnalData && jurnalData.settings) || {};
   const rm = ((jurnalData && jurnalData.rombelList) || []).find(r => r.id === jurnalState.kelasId) || {};
-  setText('jpkMeta', (st.NamaSekolah || '') + ' â€¢ Kelas ' + (rm.namaKelas || '-') + ' â€¢ ' + jurnalState.tanggal +
-    ' â€¢ TA ' + (st.TahunAjaranAktif || '-') + ' Semester ' + (st.SemesterAktif || '-'));
+  setText('jpkMeta', (st.NamaSekolah || '') + ' • Kelas ' + (rm.namaKelas || '-') + ' • ' + jurnalState.tanggal +
+    ' • TA ' + (st.TahunAjaranAktif || '-') + ' Semester ' + (st.SemesterAktif || '-'));
   const penugasan = String(st.Penugasan || 'Guru Kelas').trim();
   setText('jpkKota', (String(st.TempatTTD || '').trim() ? st.TempatTTD + ', ' : '') + jurnalState.tanggal);
   setText('jpkLabel', /wali/i.test(penugasan) ? 'Wali Kelas,' : penugasan + ',');
@@ -219,7 +219,7 @@ function simpanEntriJurnal() {
   jurnalState.dirty = true;
   closeModal('modal-entri-jurnal');
   renderJurnalEntri();
-  setText('jurnalInfoPill', 'TA: ' + (jurnalData.settings.TahunAjaranAktif || '-') + ' â€¢ ' + jurnalState.entriList.length + ' entri');
+  setText('jurnalInfoPill', 'TA: ' + (jurnalData.settings.TahunAjaranAktif || '-') + ' • ' + jurnalState.entriList.length + ' entri');
   const b = el('jurnalDirtyBadge'); if (b) b.style.display = 'inline-block';
   toast('Entri ditambahkan','success');
 }
@@ -230,7 +230,7 @@ function hapusEntriJurnal(i) {
     jurnalState.entriList.splice(i,1);
     jurnalState.dirty = true;
     renderJurnalEntri();
-    setText('jurnalInfoPill', 'TA: ' + (jurnalData.settings.TahunAjaranAktif || '-') + ' â€¢ ' + jurnalState.entriList.length + ' entri');
+    setText('jurnalInfoPill', 'TA: ' + (jurnalData.settings.TahunAjaranAktif || '-') + ' • ' + jurnalState.entriList.length + ' entri');
     const b = el('jurnalDirtyBadge'); if (b) b.style.display = 'inline-block';
     toast('Entri dihapus','warn');
   });
@@ -265,7 +265,7 @@ function jurnalKehadiranRingkas_(tanggal){
     if(p.tanggal!==tanggal) return; const k=String(p.status||'').toUpperCase().charAt(0);
     if('HSIA'.indexOf(k)!==-1) rec[p.muridId]=k; });
   const cnt={H:0,S:0,I:0,A:0}; Object.values(rec).forEach(v=>cnt[v]++);
-  return 'H '+cnt.H+' â€¢ S '+cnt.S+' â€¢ I '+cnt.I+' â€¢ A '+cnt.A;
+  return 'H '+cnt.H+' • S '+cnt.S+' • I '+cnt.I+' • A '+cnt.A;
 }
 
 function jurnalIsiDariJadwal(){
@@ -306,7 +306,7 @@ function renderJurnalDaftar(){
   const bulan=(mb&&mb.value)||(jurnalState.tanggal||'').slice(0,7);
   const rm=(jurnalData.rombelList||[]).find(r=>r.id===jurnalState.kelasId)||{};
   const st=jurnalData.settings||{};
-  setText('jpdMeta',(st.NamaSekolah||'-')+' â€¢ Kelas '+(rm.namaKelas||'-')+' â€¢ '+bulan+' â€¢ TA '+(st.TahunAjaranAktif||'-')+' â€¢ '+(st.NamaGuru||'-'));
+  setText('jpdMeta',(st.NamaSekolah||'-')+' • Kelas '+(rm.namaKelas||'-')+' • '+bulan+' • TA '+(st.TahunAjaranAktif||'-')+' • '+(st.NamaGuru||'-'));
   const list=(jurnalData.jurnalList||[]).filter(j=>j.tanggal && j.tanggal.slice(0,7)===bulan).sort((a,b)=>a.tanggal<b.tanggal?-1:1);
   if(!list.length){ setHTML('jurnalDaftarBox','<div class="empty-state"><p>Belum ada jurnal pada bulan '+bulan+'.</p></div>'); return; }
   setHTML('jurnalDaftarBox','<table><thead><tr><th style="width:96px">Tanggal</th><th style="width:60px">Jam</th><th>Mapel</th><th>Materi</th><th>Kegiatan</th><th style="width:150px">Kehadiran</th><th style="width:160px">Catatan Umum</th></tr></thead><tbody>'+

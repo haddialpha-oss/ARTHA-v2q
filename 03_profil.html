@@ -28,7 +28,7 @@ function updateBannerPeriode(s) {
   const sm = String(s.SemesterAktif || '').trim();
   setText('bannerPeriode', 'Tahun Ajaran ' + (ta || '-') + ' â€” Semester ' + (sm || '-'));
   const jenjang = String(s.Jenjang || '').trim();
-  setText('bannerKurikulum', jenjang ? 'Kurikulum Merdeka â€¢ ' + jenjang : 'Kurikulum Merdeka');
+  setText('bannerKurikulum', jenjang ? 'Kurikulum Merdeka • ' + jenjang : 'Kurikulum Merdeka');
   setText('bannerKelas', 'Kelas Aktif: ' + (String(s.KelasAktif || '').trim() || '-'));
 }
 

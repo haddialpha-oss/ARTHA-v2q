@@ -7,9 +7,9 @@
  * v4.1   21-12-2026: (tanpa perubahan — mapel umum + kategori SLB di AngulaCore).
  * v4.0   21-12-2026: M5.1 Pengorganisasian — matrix JP + minggu efektif + ekskul (frontend UI).
  * v3.9.8 21-12-2026: (tanpa perubahan — seed versi di AngulaCore).
- * ═════════════════════════════════════════════════════════
+ * ══════════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v4.2.1 · 21-12-2026';
+const STAMP_CODE = 'CODE v4.0 · 21-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

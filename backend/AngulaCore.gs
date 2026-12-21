@@ -6,9 +6,9 @@
  * v4.2   21-12-2026: Penjadwalan — getPenjadwalanData, savePenjadwalan.
  * v4.1   21-12-2026: +2 mapel umum + kategori "Pilihan Keterampilan SLB".
  * v4.0   21-12-2026: M5.1 Pengorganisasian — getPengorganisasianData, savePengorganisasian,
- *          getDefaultMingguEfektif (port ANGULA).
+ *          getDefaultMingguEfektif, hitungMatriksPengorganisasian, getPengorganisasianDataLengkap (port ANGULA).
  * v3.9.8 21-12-2026: MAPEL_SEED_VERSION_ — seed tahu-versi.
- * ════════════════════════════════════════════════════════
+ * ══════════════════════════════════════════════════════════════
  */
 const STAMP_ANGULACORE = 'ANGULACORE v4.2.1 · 21-12-2026';
 
@@ -1962,6 +1962,120 @@ function savePengorganisasian(payload) {
       savedList: getPengorganisasianListMapped_(ss)
     };
   });
+}
+
+/* ================= MATRIKS PENGORGANISASIAN (M5.1) ================= */
+
+/**
+ * Hitung matriks sebaran JP mingguan untuk satu rombel.
+ * Return: { kpi, matrixRows, totalJP }
+ */
+function hitungMatriksPengorganisasian(kelasId, tahunAjaran) {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const settings = getSettingsMap_(ss);
+  const rombel = getRombelList().find(r => r.id === kelasId);
+  if (!rombel) throw new Error('Rombel tidak ditemukan.');
+  
+  const org = getPengorganisasianListMapped_(ss).find(o => o.kelasId === kelasId && o.tahunAjaran === tahunAjaran);
+  const mingguSem1 = org ? org.mingguSem1 : 20;
+  const mingguSem2 = org ? org.mingguSem2 : 16;
+  const intraSem1 = org ? org.intraSem1 : 20;
+  const intraSem2 = org ? org.intraSem2 : 16;
+  
+  // Mapel intrakurikuler untuk rombel ini
+  const mapel = getKurikulerItemsMapped_(ss).filter(it => {
+    if (kkNorm_(it.jenis) !== 'intrakurikuler') return false;
+    const rt = kkNorm_(it.rombelTerkait);
+    const rombelOk = !it.rombelTerkait || rt.indexOf(kkNorm_(rombel.namaKelas)) !== -1;
+    const faseOk = !it.fase || kkNorm_(it.fase) === kkNorm_(rombel.fase);
+    const tingkatOk = !it.tingkat || kkNorm_(it.tingkat) === kkNorm_(rombel.tingkat);
+    return rombelOk && (faseOk || tingkatOk);
+  });
+  
+  // Hitung JP per minggu per mapel
+  const matrixRows = mapel.map(m => {
+    const jpIntraThn = Number(m.alokasiIntra || 0);
+    const jpKokuThn = Number(m.alokasiKoku || 0);
+    const totalJP = jpIntraThn + jpKokuThn;
+    const jpIntraMinggu = intraSem1 > 0 ? Math.round(jpIntraThn / intraSem1) : 0;
+    const jpKokuMinggu = intraSem1 > 0 ? Math.round(jpKokuThn / intraSem1) : 0;
+    return {
+      nama: m.namaKurikuler,
+      kode: m.kode || '',
+      jpIntraThn: jpIntraThn,
+      jpKokuThn: jpKokuThn,
+      totalJP: totalJP,
+      jpIntraMinggu: jpIntraMinggu,
+      jpKokuMinggu: jpKokuMinggu,
+      kurikulerId: m.id
+    };
+  });
+  
+  // Baris KO (Kokurikuler)
+  const totalKokuMinggu = matrixRows.reduce((a, r) => a + r.jpKokuMinggu, 0);
+  matrixRows.push({
+    nama: 'Kokurikuler',
+    kode: 'KO-KOK-' + rombel.tingkat,
+    jpIntraThn: 0,
+    jpKokuThn: totalKokuMinggu * (intraSem1 + intraSem2),
+    totalJP: totalKokuMinggu * (intraSem1 + intraSem2),
+    jpIntraMinggu: 0,
+    jpKokuMinggu: totalKokuMinggu,
+    kurikulerId: 'KO',
+    isKokurikuler: true
+  });
+  
+  // Baris Jumlah
+  const totalIntraMinggu = matrixRows.filter(r => !r.isKokurikuler).reduce((a, r) => a + r.jpIntraMinggu, 0);
+  const totalJPMinggu = totalIntraMinggu + totalKokuMinggu;
+  matrixRows.push({
+    nama: 'Jumlah JP / Minggu',
+    kode: '',
+    jpIntraThn: totalIntraMinggu * (intraSem1 + intraSem2),
+    jpKokuThn: totalKokuMinggu * (intraSem1 + intraSem2),
+    totalJP: totalJPMinggu * (intraSem1 + intraSem2),
+    jpIntraMinggu: totalIntraMinggu,
+    jpKokuMinggu: totalKokuMinggu,
+    isTotal: true
+  });
+  
+  // KPI
+  const kpi = {
+    mingguEfektif: intraSem1 + intraSem2,
+    alokasiTahunan: totalJPMinggu * (intraSem1 + intraSem2),
+    intraTahunan: totalIntraMinggu * (intraSem1 + intraSem2),
+    kokuTahunan: totalKokuMinggu * (intraSem1 + intraSem2),
+    jpPerMinggu: totalJPMinggu,
+    jpPerMenit: 40
+  };
+  
+  return {
+    kpi: kpi,
+    matrixRows: matrixRows,
+    mingguSem1: mingguSem1,
+    mingguSem2: mingguSem2,
+    intraSem1: intraSem1,
+    intraSem2: intraSem2,
+    jenjang: rombel.jenisSekolah === 'Sekolah Luar Biasa' ? 'SMALB' : 'Reguler',
+    tingkat: rombel.tingkat,
+    fase: rombel.fase
+  };
+}
+
+function getPengorganisasianDataLengkap(kelasId, tahunAjaran) {
+  const data = getPengorganisasianData();
+  if (!kelasId) return data;
+  try {
+    data.matriks = hitungMatriksPengorganisasian(kelasId, tahunAjaran || String(data.settings.TahunAjaranAktif || ''));
+  } catch (e) {
+    data.matriks = null;
+  }
+  return data;
+}
+
+function kkNorm_(s) {
+  return String(s == null ? '' : s).toLowerCase().trim().replace(/\s+/g, ' ');
 }
 
 /* ================= PENJADWALAN (M5.2 — port ANGULA) ================= */

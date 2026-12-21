@@ -1,6 +1,6 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '4.3.0 · 21-12-2026'; // LOG: Fase B — selaraskan status murid + prefill rombel + resize foto
+window.ARTHA_UI_VERSION = '4.3.0 · 21-12-2026'; // LOG: Fase C — izinBuang_ 3 menu, Isi dari Jadwal, Daftar bulanan, Semua fill, req guard
 function el(id){ return document.getElementById(id); }
 function setText(id,v){ const n=el(id); if(n) n.textContent=(v===undefined||v===null)?'':String(v); }
 function setHTML(id,v){ const n=el(id); if(n) n.innerHTML=v; }
@@ -44,4 +44,14 @@ function confirmDialog(title,msg,okLabel){
 function confirmResolve(v){ const m=el('modal-confirm'); if(m) m.classList.remove('active'); if(_confirmRes){_confirmRes(v);_confirmRes=null;} }
 function openModal(id){ const m=el(id); if(m) m.classList.add('active'); }
 function closeModal(id){ const m=el(id); if(m) m.classList.remove('active'); }
+
+/** Konfirmasi "buang perubahan" sebelum pindah kelas/semester/tanggal. */
+function izinBuang_(adaDirty, aksi, batal){
+  if (!adaDirty) { aksi(); return; }
+  confirmDialog('Perubahan belum disimpan',
+    'Ada isian yang belum disimpan. Melanjutkan akan membuangnya. Lanjutkan?',
+    'Buang & lanjut').then(ok => {
+      if (ok) aksi(); else if (typeof batal === 'function') batal();
+    });
+}
 </script>

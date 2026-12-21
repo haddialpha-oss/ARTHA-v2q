@@ -760,6 +760,7 @@
     <div><h1>Jurnal Kelas</h1><p>Catatan pembelajaran harian + ringkasan kehadiran</p></div>
     <div class="header-actions">
       <button class="btn btn-white" onclick="window.print()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Cetak</button>
+      <button class="btn btn-white btn-sm" onclick="jurnalIsiDariJadwal()"><span data-icon="calendar"></span> Isi dari Jadwal</button>
       <button class="btn btn-slate" onclick="simpanJurnal()"><span data-icon="save"></span> Simpan Jurnal</button>
     </div>
   </div>
@@ -782,6 +783,7 @@
   <div class="tabs no-print">
     <button class="tab-btn active" onclick="showJurnalTab('entri',this)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Entri Pembelajaran</button>
     <button class="tab-btn" onclick="showJurnalTab('kehadiran',this)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> Ringkasan Kehadiran</button>
+    <button class="tab-btn" onclick="showJurnalTab('daftar',this)"><span data-icon="printer"></span> Daftar &amp; Cetak Bulanan</button>
   </div>
 
   <!-- Tab Entri -->
@@ -829,6 +831,21 @@
           <tbody id="jurnalKehadiranTbody"></tbody>
         </table>
       </div>
+    </div>
+  </div>
+
+  <!-- Tab Daftar & Cetak Bulanan -->
+  <div class="tab-panel" id="jurnalTabDaftar">
+    <div class="card">
+      <div class="jurnal-print-kop"><div class="jpk-title">JURNAL KELAS BULANAN</div><div class="jpk-sub" id="jpdMeta">-</div></div>
+      <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+        <h2 style="margin:0"><span data-icon="layers"></span> Daftar Jurnal Bulanan</h2>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input type="month" class="form-input" style="width:auto" id="jurnalBulan" onchange="renderJurnalDaftar()">
+          <button class="btn btn-white btn-sm" onclick="window.print()"><span data-icon="printer"></span> Cetak</button>
+        </div>
+      </div>
+      <div class="table-wrap" style="max-height:none"><div id="jurnalDaftarBox"></div></div>
     </div>
   </div>
 </div>
@@ -1041,10 +1058,10 @@
           <table>
             <thead><tr>
               <th style="width:44px">No</th><th>Nama Murid</th>
-              <th style="width:70px;text-align:center">H</th>
-              <th style="width:70px;text-align:center">S</th>
-              <th style="width:70px;text-align:center">I</th>
-              <th style="width:70px;text-align:center">A</th>
+              <th style="width:88px;text-align:center">H <button class="kaih-semua no-print" onclick="presFillKolom_('H')">Semua</button></th>
+              <th style="width:88px;text-align:center">S <button class="kaih-semua no-print" onclick="presFillKolom_('S')">Semua</button></th>
+              <th style="width:88px;text-align:center">I <button class="kaih-semua no-print" onclick="presFillKolom_('I')">Semua</button></th>
+              <th style="width:88px;text-align:center">A <button class="kaih-semua no-print" onclick="presFillKolom_('A')">Semua</button></th>
               <th style="min-width:160px">Catatan</th>
               <th style="width:80px;text-align:center">% Hadir</th>
             </tr></thead>

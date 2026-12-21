@@ -2,13 +2,16 @@
 'use strict';
 let jurnalData = null;
 let jurnalState = { kelasId:'', tanggal:'', entriList:[], catatanUmum:'', tindakLanjut:'', dirty:false, tab:'entri' };
+let _reqJrn = 0;
 
 function loadJurnal() {
+  const req = ++_reqJrn;
   setHTML('jurnalEntriStatus','<div class="loading"><span class="spinner"></span>Memuat...</div>');
   setHTML('jurnalEntriList','');
   setHTML('jurnalKehadiranStatus','<div class="loading"><span class="spinner"></span>Memuat...</div>');
   setDisplay('jurnalKehadiranTableWrap',false);
   rpc('getJurnalData', jurnalState.kelasId).then(res => {
+    if (req !== _reqJrn) return;
     jurnalData = res || { rombelList:[], muridList:[], jurnalList:[], presensi:[], settings:{} };
     if (!jurnalState.kelasId) {
       const ta = String(jurnalData.settings.TahunAjaranAktif || '').trim();
@@ -36,14 +39,14 @@ function fillJurnalKelas() {
 }
 
 function jurnalKelasChange() {
-  jurnalState.kelasId = String((el('jurnalKelas')||{}).value || '');
-  jurnalState.dirty = false;
-  loadJurnalTanggal();
+  const kBaru = String((el('jurnalKelas')||{}).value || '');
+  const batal = () => { const s=el('jurnalKelas'); if(s) s.value=jurnalState.kelasId; };
+  izinBuang_(jurnalState.dirty, () => { jurnalState.kelasId=kBaru; jurnalState.dirty=false; loadJurnalTanggal(); }, batal);
 }
 function jurnalTanggalChange() {
-  jurnalState.tanggal = String((el('jurnalTanggal')||{}).value || '');
-  jurnalState.dirty = false;
-  loadJurnalTanggal();
+  const tBaru = String((el('jurnalTanggal')||{}).value || '');
+  const batal = () => { const i=el('jurnalTanggal'); if(i) i.value=jurnalState.tanggal; };
+  izinBuang_(jurnalState.dirty, () => { jurnalState.tanggal=tBaru; jurnalState.dirty=false; loadJurnalTanggal(); }, batal);
 }
 
 function loadJurnalTanggal() {
@@ -151,6 +154,7 @@ function showJurnalTab(tab, btn) {
   if (btn) btn.classList.add('active');
   const pnl = el('jurnalTab' + tab.charAt(0).toUpperCase() + tab.slice(1));
   if (pnl) pnl.classList.add('active');
+  if (tab === 'daftar') renderJurnalDaftar();
 }
 
 function tambahEntriJurnal() {
@@ -248,5 +252,64 @@ function simpanJurnal() {
       loadDashboard();
     }
   }).catch(e => toast('Gagal simpan: '+e.message,'error'));
+}
+
+function jurnalKehadiranRingkas_(tanggal){
+  const rec={}; (jurnalData.presensi||[]).forEach(p=>{
+    if(p.tanggal!==tanggal) return; const k=String(p.status||'').toUpperCase().charAt(0);
+    if('HSIA'.indexOf(k)!==-1) rec[p.muridId]=k; });
+  const cnt={H:0,S:0,I:0,A:0}; Object.values(rec).forEach(v=>cnt[v]++);
+  return 'H '+cnt.H+' • S '+cnt.S+' • I '+cnt.I+' • A '+cnt.A;
+}
+
+function jurnalIsiDariJadwal(){
+  if(!jurnalState.kelasId){ toast('Pilih rombel dulu','error'); return; }
+  const sem = String((jurnalData.settings||{}).SemesterAktif || 'Ganjil');
+  const rec = (jurnalData.jadwalList||[]).find(j => j.kelasId===jurnalState.kelasId && j.semester===sem);
+  if(!rec || !rec.grid || !Object.keys(rec.grid).length){ toast('Belum ada jadwal tersimpan untuk rombel & semester ini. Susun dulu di menu Penjadwalan.','error'); return; }
+  const hari=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+  const dt=new Date(jurnalState.tanggal+'T00:00:00');
+  if(isNaN(dt.getTime())){ toast('Tanggal tidak valid','error'); return; }
+  const namaHari=hari[dt.getDay()];
+  const slots=[];
+  Object.keys(rec.grid).forEach(k=>{
+    const i=k.lastIndexOf('_'); if(k.slice(0,i)!==namaHari) return;
+    const c=rec.grid[k]; if(!c || !c.nama || c.tipe==='nonjp') return;
+    slots.push({ jp:Number(k.slice(i+1)), nama:c.nama });
+  });
+  slots.sort((a,b)=>a.jp-b.jp);
+  const groups=[];
+  slots.forEach(s=>{ const g=groups[groups.length-1];
+    if(g && g.nama===s.nama && s.jp===g.to+1) g.to=s.jp; else groups.push({nama:s.nama, from:s.jp, to:s.jp}); });
+  if(!groups.length){ toast('Tidak ada mapel terjadwal pada hari '+namaHari+'.','warn'); return; }
+  const ada={}; jurnalState.entriList.forEach(e=>{ ada[String(e.mapel||'').toLowerCase()]=1; });
+  let n=0;
+  groups.forEach(g=>{
+    if(ada[g.nama.toLowerCase()]) return;
+    jurnalState.entriList.push({ id:'e'+Date.now()+'_'+n, jam:(g.from===g.to?String(g.from):g.from+'–'+g.to), mapel:g.nama, materi:'', kegiatan:'', catatan:'' });
+    ada[g.nama.toLowerCase()]=1; n++;
+  });
+  if(!n){ toast('Semua mapel '+namaHari+' sudah ada di jurnal.','info'); return; }
+  jurnalState.dirty=true; renderJurnalEntri();
+  const b=el('jurnalDirtyBadge'); if(b) b.style.display='inline-block';
+  toast(n+' entri diambil dari jadwal '+namaHari+'.','success');
+}
+
+function renderJurnalDaftar(){
+  const mb=el('jurnalBulan'); if(mb && !mb.value) mb.value=(jurnalState.tanggal||'').slice(0,7);
+  const bulan=(mb&&mb.value)||(jurnalState.tanggal||'').slice(0,7);
+  const rm=(jurnalData.rombelList||[]).find(r=>r.id===jurnalState.kelasId)||{};
+  const st=jurnalData.settings||{};
+  setText('jpdMeta',(st.NamaSekolah||'-')+' • Kelas '+(rm.namaKelas||'-')+' • '+bulan+' • TA '+(st.TahunAjaranAktif||'-')+' • '+(st.NamaGuru||'-'));
+  const list=(jurnalData.jurnalList||[]).filter(j=>j.tanggal && j.tanggal.slice(0,7)===bulan).sort((a,b)=>a.tanggal<b.tanggal?-1:1);
+  if(!list.length){ setHTML('jurnalDaftarBox','<div class="empty-state"><p>Belum ada jurnal pada bulan '+bulan+'.</p></div>'); return; }
+  setHTML('jurnalDaftarBox','<table><thead><tr><th style="width:96px">Tanggal</th><th style="width:60px">Jam</th><th>Mapel</th><th>Materi</th><th>Kegiatan</th><th style="width:150px">Kehadiran</th><th style="width:160px">Catatan Umum</th></tr></thead><tbody>'+
+    list.map(j=>{
+      const es=j.entries||[]; const n=Math.max(es.length,1);
+      const e0=es[0]||{jam:'',mapel:'',materi:'',kegiatan:''};
+      let html='<tr><td rowspan="'+n+'"><strong>'+j.tanggal+'</strong></td><td>'+esc(e0.jam)+'</td><td>'+esc(e0.mapel)+'</td><td>'+esc(e0.materi)+'</td><td>'+esc(e0.kegiatan)+'</td><td rowspan="'+n+'">'+jurnalKehadiranRingkas_(j.tanggal)+'</td><td rowspan="'+n+'">'+esc(j.catatanUmum||'-')+'</td></tr>';
+      for(let i=1;i<es.length;i++) html+='<tr><td>'+esc(es[i].jam)+'</td><td>'+esc(es[i].mapel)+'</td><td>'+esc(es[i].materi)+'</td><td>'+esc(es[i].kegiatan)+'</td></tr>';
+      return html;
+    }).join('')+'</tbody></table>');
 }
 </script>

@@ -2,6 +2,7 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v4.3.0 21-12-2026: Fase C — guard dirty + jadwalList getJurnalData.
  * v4.3.0 21-12-2026: Fase B audit — status murid "Mutasi Keluar", prefill rombel, resize foto.
  * v4.2.7 21-12-2026: pasca-split partial — audit struktur + diagnosis call gagal.
  * v4.2.6 21-12-2026: include() ber-cache untuk arsitektur partial.

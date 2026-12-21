@@ -14,13 +14,16 @@ const PRES_PREDIKAT_ = [
 ];
 let presData = null;
 let presState = { kelasId:'', semester:'', tanggal:'', sesiId:'', sesiList:[], records:{}, catatan:{}, dirty:false, tab:'harian', rekapMode:'bulan', rekapBulan:'' };
+let _reqPres = 0;
 
 function presToday_(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function presYmd_(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 
 function loadPresensi() {
+  const req = ++_reqPres;
   setHTML('presStatus','<div class="loading"><span class="spinner"></span>Memuat data...</div>');
   rpc('getPresensiData').then(res => {
+    if (req !== _reqPres) return;
     presData = res || { rombelList:[], muridList:[], presensiList:[], settings:{} };
     if (!presState.semester) presState.semester = String(presData.settings.SemesterAktif || 'Ganjil');
     if (!presState.tanggal) presState.tanggal = presToday_();
@@ -48,10 +51,13 @@ function fillPresKelas() {
 }
 
 function presKelasChange() {
-  presState.kelasId = String((el('presKelas')||{}).value || '');
-  presState.semester = String((el('presSmt')||{}).value || 'Ganjil');
-  presBuildSesi();
-  renderPres();
+  const kBaru = String((el('presKelas')||{}).value || '');
+  const sBaru = String((el('presSmt')||{}).value || 'Ganjil');
+  const batal = () => { const a=el('presKelas'); if(a) a.value=presState.kelasId; const b=el('presSmt'); if(b) b.value=presState.semester; };
+  izinBuang_(presState.dirty, () => {
+    presState.kelasId=kBaru; presState.semester=sBaru; presState.dirty=false;
+    presBuildSesi(); renderPres();
+  }, batal);
 }
 
 function presMuridAktif() {
@@ -190,8 +196,10 @@ function presShiftTanggal(delta) {
 }
 function presGantiTanggal(v) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
-  presState.tanggal = v; presState.sesiId = '';
-  renderPres();
+  const batal = () => { const i=el('presTanggal'); if(i) i.value=presState.tanggal; };
+  izinBuang_(presState.dirty, () => {
+    presState.tanggal=v; presState.sesiId=''; presState.dirty=false; renderPres();
+  }, batal);
 }
 
 /** Bangun modal sesi di DOM saat pertama dibutuhkan — tidak perlu tempel HTML manual. */
@@ -295,6 +303,16 @@ function simpanPresensi() {
       loadDashboard();
     }
   }).catch(e => toast('Gagal simpan: '+e.message,'error'));
+}
+
+function presFillKolom_(kode){
+  const sesi=presSesiAktif(); if(!sesi) return;
+  const murid=presMuridAktif(); if(!murid.length) return;
+  if(!presState.records[sesi.id]) presState.records[sesi.id]={};
+  const semua=murid.every(m=>presState.records[sesi.id][m.id]===kode);
+  murid.forEach(m=>{ presState.records[sesi.id][m.id]= semua?'':kode; });
+  presState.dirty=true; renderPresHarian();
+  const b=el('presDirtyBadge'); if(b) b.style.display='inline-block';
 }
 
 /* ---- Rekap ---- */

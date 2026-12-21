@@ -9,8 +9,10 @@ const KAIH_PREDIKAT_ = [
 ];
 let kaihData = null;
 let kaihState = { kelasId:'', semester:'', tanggal:'', tab:'harian', rekapMode:'bulan', rekapBulan:'', draft:{}, dirty:false };
+let _reqKaih = 0;
 
 function loadKaih() {
+  const req = ++_reqKaih;
   // Restore dari localStorage
   try {
     const saved = localStorage.getItem('kaihState');
@@ -24,6 +26,7 @@ function loadKaih() {
 
   setHTML('kaihStatus','<div class="loading"><span class="spinner"></span>Memuat...</div>');
   rpc('getKaihData', kaihState.kelasId).then(res => {
+    if (req !== _reqKaih) return;
     kaihData = res || { rombelList:[], muridList:[], kaihList:[], settings:{}, kelasId:'' };
     if (!kaihState.semester) kaihState.semester = String(kaihData.settings.SemesterAktif || 'Ganjil');
     if (!kaihState.tanggal) kaihState.tanggal = presToday_();
@@ -60,18 +63,14 @@ function fillKaihKelas() {
 }
 
 function kaihKelasChange() {
-  kaihState.kelasId = String((el('kaihKelas')||{}).value || '');
-  kaihState.semester = String((el('kaihSmt')||{}).value || 'Ganjil');
-  // Simpan preferensi
-  try {
-    localStorage.setItem('kaihState', JSON.stringify({
-      kelasId: kaihState.kelasId,
-      semester: kaihState.semester,
-      tanggal: kaihState.tanggal
-    }));
-  } catch (e) {}
-  kaihBuildDraft();
-  renderKaih();
+  const kBaru = String((el('kaihKelas')||{}).value || '');
+  const sBaru = String((el('kaihSmt')||{}).value || 'Ganjil');
+  const batal = () => { const a=el('kaihKelas'); if(a) a.value=kaihState.kelasId; const b=el('kaihSmt'); if(b) b.value=kaihState.semester; };
+  izinBuang_(kaihState.dirty, () => {
+    kaihState.kelasId=kBaru; kaihState.semester=sBaru;
+    try { localStorage.setItem('kaihState', JSON.stringify({kelasId:kBaru, semester:sBaru, tanggal:kaihState.tanggal})); } catch(e){}
+    kaihBuildDraft(); renderKaih();
+  }, batal);
 }
 function kaihShiftTanggal(d) {
   const dt = new Date(kaihState.tanggal + 'T00:00:00');
@@ -80,8 +79,8 @@ function kaihShiftTanggal(d) {
 }
 function kaihGantiTanggal(v) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
-  kaihState.tanggal = v;
-  kaihBuildDraft(); renderKaih();
+  const batal = () => { const i=el('kaihTanggal'); if(i) i.value=kaihState.tanggal; };
+  izinBuang_(kaihState.dirty, () => { kaihState.tanggal=v; kaihBuildDraft(); renderKaih(); }, batal);
 }
 
 function kaihMuridAktif() {

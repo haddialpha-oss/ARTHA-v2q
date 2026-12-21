@@ -2,6 +2,7 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v4.3.0 21-12-2026: Fase C — getJurnalData kirim jadwalList per rombel; Fase B — status murid, prefill rombel, resize foto.
  * v4.2.1 21-12-2026: Bersihkan duplikat getPenjadwalanListMapped_ (arsip).
  * v4.2   21-12-2026: Penjadwalan — getPenjadwalanData, savePenjadwalan.
  * v4.1   21-12-2026: +2 mapel umum + kategori "Pilihan Keterampilan SLB".

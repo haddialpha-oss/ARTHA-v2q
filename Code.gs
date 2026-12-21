@@ -2,12 +2,12 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v4.2.7 21-12-2026: pasca-split partial — audit struktur + diagnosis call gagal.
  * v4.2.6 21-12-2026: include() ber-cache untuk arsitektur partial.
  * v4.0   21-12-2026: M5.1 Pengorganisasian.
- * v3.9.9 21-12-2026: +2 mapel umum + kategori "Pilihan Keterampilan SLB".
  * ═══════════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v4.2.6 · 21-12-2026';
+const STAMP_CODE = 'CODE v4.2.7 · 21-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

@@ -50,14 +50,14 @@ PY
 
 echo "== 2) JS partial parse =="
 for n in "${JS_PARTIALS[@]}"; do
-  f="frontend/partials/$n.html"
+  f="frontend/$n.html"
   ARTHA_CHECK_JS="$TMP_JS" "${PY_CMD[@]}" -c 'import os,re,sys; t=open(sys.argv[1],encoding="utf-8").read(); m=re.search(r"<script[^>]*>(.*)</script>", t, re.S); open(os.environ["ARTHA_CHECK_JS"],"w",encoding="utf-8").write(m.group(1) if m else t)' "$f" || { echo "EXTRACT FAIL: $f"; FAIL=1; continue; }
   node --check "$TMP_JS" || { echo "PARSE FAIL: $f"; FAIL=1; }
 done
 
 echo "== 3) script wrappers =="
 for n in "${JS_PARTIALS[@]}"; do
-  f="frontend/partials/$n.html"
+  f="frontend/$n.html"
   opens=$(grep -c '<script' "$f" || true)
   closes=$(grep -c '</script>' "$f" || true)
   if [ "$opens" -ne 1 ] || [ "$closes" -ne 1 ]; then
@@ -66,7 +66,7 @@ for n in "${JS_PARTIALS[@]}"; do
   fi
 done
 for n in "${HTML_PARTIALS[@]}"; do
-  f="frontend/partials/$n.html"
+  f="frontend/$n.html"
   closes=$(grep -c '</script>' "$f" || true)
   if [ "$closes" -ne 0 ]; then
     echo "STRAY CLOSE TAG: $f ($closes)"
@@ -80,8 +80,9 @@ for f in backend/*.gs; do
   cmp -s "$f" "$b" || { echo "DRIFT: $b"; FAIL=1; }
 done
 cmp -s frontend/Index.html Index.html || { echo "DRIFT: Index.html"; FAIL=1; }
-for f in frontend/partials/*.html; do
+for f in frontend/*.html; do
   b=$(basename "$f")
+  [ "$b" = "Index.html" ] && continue
   cmp -s "$f" "$b" || { echo "DRIFT: $b"; FAIL=1; }
 done
 

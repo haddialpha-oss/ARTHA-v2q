@@ -1,10 +1,10 @@
 @echo off
 setlocal
 
-echo Syncing backend/frontend sources to root...
-copy /Y backend\*.gs . >nul
-copy /Y frontend\Index.html . >nul
-for %%F in (frontend\partials\*.html) do copy /Y "%%F" ".\%%~nxF" >nul
+echo Syncing root sources to backend/frontend mirrors...
+copy /Y *.gs backend\ >nul
+for %%F in (*.html) do copy /Y "%%F" "frontend\%%~nxF" >nul
+if exist frontend\partials rmdir /S /Q frontend\partials
 
 if not exist tools\pre-push-check.sh (
   echo [ERROR] tools\pre-push-check.sh not found.
@@ -33,7 +33,7 @@ if errorlevel 1 (
 )
 
 echo Pushing to GAS...
-clasp push
+clasp push -f
 if errorlevel 1 (
   echo [ERROR] clasp push failed.
   pause

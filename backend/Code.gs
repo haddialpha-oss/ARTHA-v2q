@@ -2,7 +2,8 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.1.5 21-12-2026: fallback beforeprint/afterprint di 08 — cetak org dijamin walau cache CSS/deployment lama.
+ * v5.1.5 21-12-2026: perbaiki kebocoran CSS print ke layar — blok print org dibungkus ulang + guard @media screen.
+ * v5.1.4 21-12-2026: CSS print org pola ANGULA (auto layout + zoom 0.62) — cetak OK.
  * v5.1.2 21-12-2026: konvensi partial self-contained disahkan; fix renderOrgEkskul.
  * v5.1.0 21-12-2026: R1 fix — PAIBP ikut, koku penambal footer 48, migrasi mapel idempoten.
  * ════════════════════════════════════════════════════════════

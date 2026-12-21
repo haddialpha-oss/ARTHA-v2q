@@ -2,7 +2,7 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.1.5 21-12-2026: (tanpa perubahan — fix cetak di frontend).
+ * v5.1.5 21-12-2026: (tanpa perubahan — fix CSS di styles.html).
  * v5.1.0 21-12-2026: isiUlangDatabaseMapelFresh idempoten (DB 93 baris).
  * v4.3.0 21-12-2026: getJurnalData kirim jadwalList.
  * ═══════════════════════════════════════════════════════════════

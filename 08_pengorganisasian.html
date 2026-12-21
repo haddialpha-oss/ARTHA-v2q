@@ -434,4 +434,31 @@ function simpanPengorganisasian() {
 }
 function savePengorganisasianForm() { simpanPengorganisasian(); }
 
+/* ---------- Fallback cetak: paksa gaya print saat beforeprint (pola ANGULA) ---------- */
+window.addEventListener('beforeprint', function(){
+  const pg = el('page-pengorganisasian'); if (!pg || !pg.classList.contains('active')) return;
+  const ms = document.querySelector('.main-shell'); if (ms) ms.style.zoom = '0.62';
+  const t = el('orgMatrixTable');
+  if (t){ t.style.minWidth='0'; t.style.width='100%'; t.style.tableLayout='auto'; t.style.fontSize='9px';
+    t.querySelectorAll('th,td').forEach(c=>{ c.style.whiteSpace='normal'; c.style.overflow='visible'; c.style.textOverflow='clip'; c.style.padding='2px 3px'; });
+    t.querySelectorAll('.sticky-col').forEach(c=>{ c.style.position='static'; c.style.minWidth='150px'; c.style.maxWidth='180px'; });
+    t.querySelectorAll('input').forEach(i=>{ i.style.border='none'; i.style.background='transparent'; i.style.width='26px'; i.style.padding='0'; i.style.textAlign='center'; i.style.color='#000'; });
+  }
+  pg.querySelectorAll('.print-only-header').forEach(n=>n.style.display='block');
+  pg.querySelectorAll('.print-only-signatures').forEach(n=>{ n.style.display='flex'; n.style.justifyContent='space-between'; });
+  const kg = el('orgKpiGrid'); if (kg) kg.dataset._dp = kg.style.display, kg.style.display='none';
+});
+window.addEventListener('afterprint', function(){
+  const ms = document.querySelector('.main-shell'); if (ms) ms.style.zoom = '';
+  const t = el('orgMatrixTable');
+  if (t){ t.style.minWidth='2000px'; t.style.width=''; t.style.tableLayout=''; t.style.fontSize='11px';
+    t.querySelectorAll('th,td').forEach(c=>{ c.style.whiteSpace=''; c.style.overflow=''; c.style.textOverflow=''; c.style.padding=''; });
+    t.querySelectorAll('.sticky-col').forEach(c=>{ c.style.position=''; c.style.minWidth=''; c.style.maxWidth=''; });
+    t.querySelectorAll('input').forEach(i=>{ i.style.border=''; i.style.background=''; i.style.width=''; i.style.padding=''; i.style.textAlign=''; i.style.color=''; });
+  }
+  const pg = el('page-pengorganisasian');
+  if (pg){ pg.querySelectorAll('.print-only-header').forEach(n=>n.style.display=''); pg.querySelectorAll('.print-only-signatures').forEach(n=>n.style.display=''); }
+  const kg = el('orgKpiGrid'); if (kg) kg.style.display = kg.dataset._dp || '';
+});
+
 </script>

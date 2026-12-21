@@ -2,12 +2,12 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.1.4 21-12-2026: CSS print Pengorganisasian pola ANGULA (auto layout + zoom 0.62, nama mapel tidak terpotong).
+ * v5.1.5 21-12-2026: fallback beforeprint/afterprint di 08 — cetak org dijamin walau cache CSS/deployment lama.
  * v5.1.2 21-12-2026: konvensi partial self-contained disahkan; fix renderOrgEkskul.
  * v5.1.0 21-12-2026: R1 fix — PAIBP ikut, koku penambal footer 48, migrasi mapel idempoten.
  * ════════════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v5.1.4 · 21-12-2026';
+const STAMP_CODE = 'CODE v5.1.5 · 21-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

@@ -1,3 +1,5 @@
+<script>
+'use strict';
 function bootData(){
   loadDashboard();
   rpc('getProfilSettings').then(s=>{ S.profil=s||{}; updateSidebarWidget(s); }).catch(()=>{});
@@ -32,3 +34,4 @@ window.addEventListener('load',function(){
     if(e.key==='Escape'){ ['modal-ta','modal-rombel','modal-murid','modal-mutasi'].forEach(closeModal); confirmResolve(false); closeDrawer(); toggleSidebar(false); }
   });
 });
+</script>

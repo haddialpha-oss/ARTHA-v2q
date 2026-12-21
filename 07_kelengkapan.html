@@ -1,3 +1,5 @@
+<script>
+'use strict';
 function dplJenjangKey_(rm) {
   const raw = String((rm && rm.jenjang) || (S.profil && S.profil.Jenjang) || '').toUpperCase().replace(/\s+/g, '');
   const fase = String((rm && rm.fase) || '').trim().toUpperCase();
@@ -277,18 +279,4 @@ function simpanSemuaEkskul() {
     .then(res => { kelengkapanData.ekskulKompList = res.ekskulKompList || []; buildKKDrafts(); renderKKEkskul(rm); hydrateIcons(document.getElementById('kkEkskulCards')); toast('Kompetensi Ekskul tersimpan', 'success'); })
     .catch(e => toast('Gagal simpan Ekskul: ' + e.message, 'error'));
 }
-
-/* ============================================================
-   PRESENSI (M4.1) — pola ANGULA
-   ============================================================ */
-  { kode:'H', nama:'Hadir',    warna:'#10b981' },
-  { kode:'S', nama:'Sakit',    warna:'#f59e0b' },
-  { kode:'I', nama:'Izin',     warna:'#3b82f6' },
-  { kode:'A', nama:'Alpa',     warna:'#ef4444' }
-];
-  { min:95, label:'Sangat Baik', bg:'#dcfce7', fg:'#166534' },
-  { min:85, label:'Baik',        bg:'#e8f3eb', fg:'#3b744a' },
-  { min:75, label:'Cukup',       bg:'#fdf3e3', fg:'#8a4d12' },
-  { min:0,  label:'Perlu Perhatian', bg:'#fdecea', fg:'#b91c1c' }
-];
-
+</script>

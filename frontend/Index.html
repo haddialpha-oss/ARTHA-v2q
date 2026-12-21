@@ -6,7 +6,7 @@
 <title>ARTHA v.2 â€” All-Round Teacher's Assistant</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style><?= includeRaw('styles') ?></style>
+<style><?!= include('styles') ?></style>
 </head>
 <body>
 
@@ -985,7 +985,7 @@
   </div>
 
   <!-- Modal Atur Slot Jadwal -->
-<?= include('modal-slot-jadwal') ?>
+<?!= include('modal-slot-jadwal') ?>
   <!-- ===== ATP ===== -->
   <div id="page-atp" class="page">
     <div class="header"><div><h1>ATP</h1><p>Analisis Capaian Pembelajaran</p></div></div>
@@ -1358,11 +1358,8 @@
 </div>
 
 </main>
-<?= include('modals') ?>
+<?!= include('modals') ?>
 
-<script>
-'use strict';
-window.ARTHA_UI_VERSION = '4.2.6 · 21-12-2026'; // LOG: satu blok script tunggal, tanpa penutup ganda
 <?!= include('00_helpers'); ?>
 <?!= include('01_state'); ?>
 <?!= include('02_dashboard'); ?>
@@ -1377,6 +1374,5 @@ window.ARTHA_UI_VERSION = '4.2.6 · 21-12-2026'; // LOG: satu blok script tunggal
 <?!= include('11_kaih'); ?>
 <?!= include('12_jurnal'); ?>
 <?!= include('90_boot'); ?>
-</script>
 </body>
 </html>

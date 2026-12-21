@@ -1,3 +1,5 @@
+<script>
+'use strict';
 function showPage(id,btn){
   try { localStorage.setItem('ARTHA_PAGE', id); } catch (e) {}
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
@@ -117,3 +119,9 @@ const MEDIA_URL_KEY = {
   fotoGuru: 'FotoGuruUrl', ttdGuru: 'TtdGuruUrl'
 };
 const KELENGKAPAN_KEYS = [
+  'NamaSekolah','NPSN','Jenjang','AlamatSekolah','Kabupaten','Provinsi',
+  'NamaKepsek','NamaGuru','NIP','Penugasan',
+  'LogoFileId','FotoGuruFileId','TtdGuruFileId',
+  'TahunAjaranAktif','SemesterAktif'
+];
+</script>

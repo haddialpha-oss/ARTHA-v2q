@@ -2,7 +2,7 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v4.2.6 21-12-2026: include()+includeRaw() untuk arsitektur partial.
+ * v4.2.6 21-12-2026: include() ber-cache untuk arsitektur partial.
  * v4.0   21-12-2026: M5.1 Pengorganisasian.
  * v3.9.9 21-12-2026: +2 mapel umum + kategori "Pilihan Keterampilan SLB".
  * ═══════════════════════════════════════════════════════════
@@ -61,14 +61,16 @@ function doGet() {
   return out;
 }
 
-/** Helper: include file HTML (untuk multi-page jika diperlukan). */
+/** Helper: include file HTML dengan cache untuk mengurangi evaluasi template per page load. */
 function include(filename) {
-  return HtmlService.createTemplateFromFile(filename).evaluate().getContent();
-}
-
-/** Helper: include file as-is (untuk CSS/JS partials di dalam <script> atau <style>). */
-function includeRaw(filename) {
-  return HtmlService.createTemplateFromFile(filename).evaluate().getContent();
+  const cache = CacheService.getScriptCache();
+  const key = 'ARTHA_INC_' + filename;
+  let html = cache.get(key);
+  if (!html) {
+    html = HtmlService.createTemplateFromFile(filename).evaluate().getContent();
+    cache.put(key, html, 3600);
+  }
+  return html;
 }
 
 /** Helper: cari subfolder dengan nama tsb, buat jika belum ada. */

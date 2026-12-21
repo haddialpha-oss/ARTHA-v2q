@@ -1,3 +1,5 @@
+<script>
+'use strict';
 let jurnalData = null;
 let jurnalState = { kelasId:'', tanggal:'', entriList:[], catatanUmum:'', tindakLanjut:'', dirty:false, tab:'entri' };
 
@@ -247,13 +249,4 @@ function simpanJurnal() {
     }
   }).catch(e => toast('Gagal simpan: '+e.message,'error'));
 }
-
-/* ============================================================
-   7KAIH (M4.3) — pola ANGULA
-   ============================================================ */
-  { min:90, label:'Sangat Terbiasa', bg:'#dcfce7', fg:'#166534' },
-  { min:75, label:'Terbiasa',        bg:'#e8f3eb', fg:'#3b744a' },
-  { min:50, label:'Mulai Terbiasa',  bg:'#fdf3e3', fg:'#8a4d12' },
-  { min:0,  label:'Belum Terbiasa',  bg:'#fdecea', fg:'#b91c1c' }
-];
-
+</script>

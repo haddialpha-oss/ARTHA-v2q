@@ -1,3 +1,5 @@
+<script>
+'use strict';
 function loadMurid(){
   setHTML('muridStatus','<div class="loading"><span class="spinner"></span>Memuat data...</div>');
   setDisplay('muridStatus',true); setDisplay('muridTableWrap',false);
@@ -157,8 +159,4 @@ function simpanMutasi(){
   rpc('mutasiMurid',p).then(()=>{ closeModal('modal-mutasi'); toast('Mutasi disimpan','success'); loadMurid(); loadDashboard(); })
     .catch(e=>toast('Error: '+e.message,'error'));
 }
-
-/* ============================================================
-   KURIKULER & MASTER MAPEL — blok kanonik v3.8.6 (MANDIRI).
-   Semua nama di blok ini hanya boleh ada SATU KALI di file.
-   ============================================================ */
+</script>

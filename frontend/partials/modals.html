@@ -1,166 +1,3 @@
-﻿<!-- Modal Kurikuler (lengkap seperti ANGULA) -->
-  <div id="modal-kurikuler" class="modal-backdrop">
-    <div class="modal-content wide">
-      <div class="modal-header">
-        <span id="modal-kurikuler-title">Tambah Data Kurikuler</span>
-        <button class="modal-close" onclick="closeModal('modal-kurikuler')" data-icon="x"></button>
-      </div>
-      <div class="modal-body">
-        <form id="form-kurikuler" onsubmit="return false">
-          <input type="hidden" name="id">
-          <div class="form-group">
-            <label class="form-label">Jenis Kurikuler *</label>
-            <select class="form-input" name="jenis" onchange="kurikulerJenisChange()">
-              <option>Intrakurikuler</option>
-              <option>Kokurikuler</option>
-              <option>Ekstrakurikuler</option>
-            </select>
-          </div>
-          <div class="form-group" id="grpNamaSelect">
-            <label class="form-label">Nama Mata Pelajaran *</label>
-            <select class="form-input" name="namaKurikuler" id="kurikulerNamaSelect" onchange="autoKodeKurikuler()">
-              <option value="">-- Pilih dari Database --</option>
-            </select>
-          </div>
-          <div class="form-group" id="grpNamaManual" style="display:none">
-            <label class="form-label" id="lblNamaManual">Nama Kurikuler *</label>
-            <input class="form-input" name="namaKurikulerManual" placeholder="Contoh: P5 Gaya Hidup Berkelanjutan / Pramuka">
-          </div>
-          <div class="form-row">
-            <div class="form-group" id="grpFase"><label class="form-label">Fase</label>
-              <select class="form-input" name="fase" onchange="autoTingkatKurikuler(this)"><option value="">-- Pilih --</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select></div>
-            <div class="form-group" id="grpTingkat"><label class="form-label">Tingkat</label>
-              <select class="form-input" name="tingkat" id="kurikulerTingkatSelect" onchange="autoKodeKurikuler()"><option value="">-- Pilih Fase Dulu --</option></select></div>
-          </div>
-          <div class="form-row">
-            <div class="form-group" id="grpKode"><label class="form-label">Kode Mapel</label>
-              <input class="form-input" name="kode" placeholder="Contoh: MTK-XII"></div>
-            <div class="form-group"><label class="form-label">Nama Guru Mapel</label>
-              <input class="form-input" name="guruMapel"></div>
-          </div>
-          <div class="form-row">
-            <div class="form-group" id="grpIntra"><label class="form-label">Alokasi JP Intra / Thn</label>
-              <input type="number" class="form-input" name="alokasiIntra" value="0" min="0"></div>
-            <div class="form-group" id="grpKoku"><label class="form-label">Alokasi JP Koku / Thn</label>
-              <input type="number" class="form-input" name="alokasiKoku" value="0" min="0"></div>
-          </div>
-          <div class="form-row">
-            <div class="form-group" id="grpKktp"><label class="form-label">KKTP / KKM</label>
-              <input class="form-input" name="kktp" placeholder="Contoh: 75"></div>
-            <div class="form-group"><label class="form-label">Rombel Terkait</label>
-              <input class="form-input" name="rombelTerkait" placeholder="Kosongkan = otomatis dari Fase/Tingkat"></div>
-          </div>
-          <div class="form-group"><label class="form-label">Catatan</label>
-            <textarea class="form-input" name="catatan" rows="2"></textarea></div>
-        </form>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-white" onclick="closeModal('modal-kurikuler')">Batal</button>
-        <button class="btn btn-primary" onclick="simpanKurikuler()">
-          <span data-icon="save"></span> Simpan
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal Master Mapel -->
-  <div id="modal-master-mapel" class="modal-backdrop">
-    <div class="modal-content">
-      <div class="modal-header">
-        <span>Database Mata Pelajaran</span>
-        <button class="modal-close" onclick="closeModal('modal-master-mapel')" data-icon="x"></button>
-      </div>
-      <div class="modal-body">
-        <div class="toolbar">
-          <button class="btn btn-slate btn-sm" onclick="isiUlangDariApp()">
-            <span data-icon="refresh"></span> Isi Ulang Database (91 Mapel)
-          </button>
-          <button class="btn btn-primary btn-sm" onclick="openModalTambahMapel()">
-            <span data-icon="plus"></span> Tambah Mapel Baru
-          </button>
-          <div class="search-box" style="margin-left:auto">
-            <span data-icon="search"></span>
-            <input id="masterMapelSearch" placeholder="Cari mapel..." oninput="renderMasterMapel()">
-          </div>
-        </div>
-        <div id="masterMapelStatus">
-          <div class="loading"><span class="spinner"></span>Memuat...</div>
-        </div>
-        <div class="table-wrap" id="masterMapelTableWrap" style="display:none">
-          <table>
-            <thead>
-              <tr>
-                <th style="width:40px">No</th>
-                <th>Nama Mata Pelajaran</th>
-                <th style="width:130px">Kategori</th>
-                <th style="width:90px">Sumber</th>
-                <th style="width:90px">Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="masterMapelTbody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal Tambah Mapel Baru -->
-  <div id="modal-tambah-mapel" class="modal-backdrop">
-    <div class="modal-content narrow">
-      <div class="modal-header">
-        <span>Tambah Mata Pelajaran Baru</span>
-        <button class="modal-close" onclick="closeModal('modal-tambah-mapel')" data-icon="x"></button>
-      </div>
-      <div class="modal-body">
-        <form id="form-tambah-mapel" onsubmit="return false">
-          <div class="form-group">
-            <label class="form-label">Nama Mata Pelajaran *</label>
-            <input class="form-input" name="namaMapel" placeholder="Contoh: Muatan Lokal Daerah" required>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Kategori</label>
-            <select class="form-input" name="kategori">
-              <option>Muatan Lokal</option>
-              <option>Tambahan Satuan Pendidikan</option>
-              <option>Standar</option>
-            </select>
-          </div>
-        </form>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-white" onclick="closeModal('modal-tambah-mapel')">Batal</button>
-        <button class="btn btn-primary" onclick="simpanMasterMapel()">
-          <span data-icon="plus"></span> Tambahkan ke Database
-        </button>
-      </div>
-  </div>
-</div>
-
-<!-- Modal Tambah/Edit Entri Jurnal -->
-<div id="modal-entri-jurnal" class="modal-backdrop">
-  <div class="modal-content">
-    <div class="modal-header"><span id="modal-entri-jurnal-title">Tambah Entri</span><button class="modal-close" onclick="closeModal('modal-entri-jurnal')" data-icon="x"></button></div>
-    <div class="modal-body">
-      <form id="form-entri-jurnal" onsubmit="return false">
-        <input type="hidden" name="id">
-        <div class="form-row">
-          <div class="form-group"><label class="form-label">Jam Ke-</label><input class="form-input" name="jam" placeholder="Contoh: 1-2"></div>
-          <div class="form-group"><label class="form-label">Mata Pelajaran</label><select class="form-input" name="mapel" id="entriMapelSelect"><option value="">-- Pilih --</option></select></div>
-        </div>
-        <div class="form-group"><label class="form-label">Materi Pembelajaran</label><textarea class="form-input" name="materi" rows="2"></textarea></div>
-        <div class="form-group"><label class="form-label">Kegiatan / Metode</label><textarea class="form-input" name="kegiatan" rows="2" placeholder="Contoh: Diskusi kelompok, praktikum, presentasi..."></textarea></div>
-        <div class="form-group"><label class="form-label">Catatan Entri</label><textarea class="form-input" name="catatan" rows="2"></textarea></div>
-      </form>
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-white" onclick="closeModal('modal-entri-jurnal')">Batal</button>
-      <button class="btn btn-primary" onclick="simpanEntriJurnal()"><span data-icon="save"></span> Simpan Entri</button>
-    </div>
-  </div>
-</div>
-
-</main>
-
 <!-- ================= MODALS ================= -->
 <div id="modal-ta" class="modal-backdrop">
   <div class="modal-content">
@@ -218,7 +55,7 @@
           <label class="btn btn-sm btn-white" style="cursor:pointer"><span data-icon="upload"></span> Pilih Foto<input type="file" id="muridFotoInput" accept="image/*" style="display:none" onchange="previewMuridFoto(this)"></label>
           <button type="button" class="btn btn-sm btn-danger" onclick="hapusFotoMurid()"><span data-icon="trash"></span> Hapus Foto</button>
         </div>
-        <p style="font-size:11px;color:var(--text-muted);margin-top:6px">Maks 5MB â€¢ JPG/PNG/WEBP</p>
+        <p style="font-size:11px;color:var(--text-muted);margin-top:6px">Maks 5MB • JPG/PNG/WEBP</p>
       </div>
       <div class="form-section-title">Identitas Murid &amp; Rombel</div>
       <div class="form-row">
@@ -277,7 +114,7 @@
   <div class="modal-content">
     <div class="modal-header"><span>Mutasi / Kenaikan Rombel</span><button class="modal-close" onclick="closeModal('modal-mutasi')" data-icon="x"></button></div>
     <div class="modal-body">
-      <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:14px">Murid: <b id="mutasiNama" style="color:var(--text-heading)">-</b> â€¢ Rombel saat ini: <b id="mutasiKelasNow" style="color:var(--text-heading)">-</b></p>
+      <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:14px">Murid: <b id="mutasiNama" style="color:var(--text-heading)">-</b> • Rombel saat ini: <b id="mutasiKelasNow" style="color:var(--text-heading)">-</b></p>
       <form id="form-mutasi" onsubmit="return false">
         <input type="hidden" name="muridId">
         <div class="form-row">

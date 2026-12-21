@@ -1,4 +1,95 @@
-﻿function fillKurikulerSelect() {
+let kurikulerData = { items: [], masterMapel: [], rombelList: [] };
+let kurikulerState = { jenis: 'Intrakurikuler', fase: '', tingkat: '', search: '' };
+
+function loadKurikuler() {
+  setHTML('kurikulerStatus', '<div class="loading"><span class="spinner"></span>Memuat data...</div>');
+  setDisplay('kurikulerStatus', true); setDisplay('kurikulerTableWrap', false);
+  rpc('getKurikulerData').then(res => {
+    kurikulerData = res || { items: [], masterMapel: [], rombelList: [] };
+    updateKurikulerCounts();
+    setText('badgeKurikuler', (kurikulerData.items || []).length);
+  }).catch(e => {
+    setHTML('kurikulerStatus', '<div class="empty-state"><p style="color:var(--danger)">' + esc(e.message) + '</p></div>');
+  });
+}
+
+function updateKurikulerCounts() {
+  const items = kurikulerData.items || [];
+  const cIntra = items.filter(x => String(x.jenis || '').toLowerCase() === 'intrakurikuler').length;
+  const cKoku  = items.filter(x => String(x.jenis || '').toLowerCase() === 'kokurikuler').length;
+  const cEks   = items.filter(x => String(x.jenis || '').toLowerCase() === 'ekstrakurikuler').length;
+  setText('countIntra', cIntra); setText('countKoku', cKoku); setText('countEkskul', cEks);
+  renderFaseFilter(); renderTingkatPills(); renderKurikuler();
+}
+
+function itemsJenisAktif() {
+  return (kurikulerData.items || []).filter(x =>
+    String(x.jenis || 'Intrakurikuler').toLowerCase() === kurikulerState.jenis.toLowerCase());
+}
+
+function renderFaseFilter() {
+  const c = el('faseFilterContainer'); if (!c) return;
+  const items = itemsJenisAktif();
+  const fases = ['A', 'B', 'C', 'D', 'E', 'F'];
+  const cnt = {}; let total = 0;
+  items.forEach(x => { const f = String(x.fase || '').trim(); if (f) { cnt[f] = (cnt[f] || 0) + 1; total++; } });
+  c.innerHTML = '<button class="pill-btn' + (kurikulerState.fase === '' ? ' active' : '') + '" onclick="setKurikulerFase(\'\',this)">Semua Fase <span class="pill-count">' + items.length + '</span></button>' +
+    fases.filter(f => cnt[f]).map(f => '<button class="pill-btn' + (kurikulerState.fase === f ? ' active' : '') + '" onclick="setKurikulerFase(\'' + f + '\',this)">Fase ' + f + ' <span class="pill-count">' + cnt[f] + '</span></button>').join('');
+}
+
+function renderTingkatPills() {
+  const c = el('tingkatFilterContainer'); if (!c) return;
+  const pool = itemsJenisAktif().filter(x => !kurikulerState.fase || String(x.fase || '').trim() === kurikulerState.fase);
+  const urut = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
+  const cnt = {};
+  pool.forEach(x => { const t = String(x.tingkat || '').trim().toUpperCase(); if (t) cnt[t] = (cnt[t] || 0) + 1; });
+  const daftar = urut.filter(t => cnt[t]).concat(Object.keys(cnt).filter(t => urut.indexOf(t) === -1));
+  c.innerHTML = '<button class="pill-btn' + (kurikulerState.tingkat === '' ? ' active' : '') + '" onclick="setKurikulerTingkat(\'\',this)">Semua Tingkat <span class="pill-count">' + pool.length + '</span></button>' +
+    daftar.map(t => '<button class="pill-btn' + (kurikulerState.tingkat === t ? ' active' : '') + '" onclick="setKurikulerTingkat(\'' + t + '\',this)">' + t + ' <span class="pill-count">' + cnt[t] + '</span></button>').join('');
+}
+
+function setKurikulerJenis(jenis, btn) {
+  kurikulerState.jenis = jenis; kurikulerState.fase = ''; kurikulerState.tingkat = ''; kurikulerState.search = '';
+  const s = el('kurikulerSearch'); if (s) s.value = '';
+  document.querySelectorAll('#kurikulerTabs .tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const inp = el('kurikulerSearch'); if (inp) inp.placeholder = 'Cari ' + jenis.toLowerCase() + '...';
+  updateKurikulerCounts();
+}
+function setKurikulerFase(f, btn) { kurikulerState.fase = f; kurikulerState.tingkat = ''; renderFaseFilter(); renderTingkatPills(); renderKurikuler(); }
+function setKurikulerTingkat(t, btn) { kurikulerState.tingkat = t; renderTingkatPills(); renderKurikuler(); }
+
+function renderKurikuler() {
+  const q = String((el('kurikulerSearch') || {}).value || '').toLowerCase();
+  const rows = itemsJenisAktif().filter(x => {
+    if (kurikulerState.fase && String(x.fase || '').trim() !== kurikulerState.fase) return false;
+    if (kurikulerState.tingkat && String(x.tingkat || '').trim().toUpperCase() !== kurikulerState.tingkat.toUpperCase()) return false;
+    if (q && !(String(x.namaKurikuler).toLowerCase().includes(q) || String(x.kode || '').toLowerCase().includes(q))) return false;
+    return true;
+  });
+  if (!rows.length) {
+    setHTML('kurikulerStatus', '<div class="empty-state"><span data-icon="layers" data-size="44"></span><h3>Belum Ada Data</h3><p>Klik "Tambah Data" untuk menambahkan ' + kurikulerState.jenis + '.</p></div>');
+    setDisplay('kurikulerStatus', true); setDisplay('kurikulerTableWrap', false);
+    hydrateIcons(document.getElementById('kurikulerStatus')); return;
+  }
+  setHTML('kurikulerTbody', rows.map((x, i) =>
+    '<tr><td style="text-align:center;color:var(--text-muted)">' + (i + 1) + '</td>' +
+    '<td><strong>' + esc(x.fase || '-') + '</strong></td><td>' + esc(x.tingkat || '-') + '</td>' +
+    '<td><strong>' + esc(x.namaKurikuler) + '</strong></td>' +
+    '<td>' + (x.kode ? '<span style="background:var(--brand-soft);color:var(--brand-dark);padding:3px 8px;border-radius:6px;font-size:11px;font-weight:700;font-family:ui-monospace,monospace">' + esc(x.kode) + '</span>' : '-') + '</td>' +
+    '<td>' + esc(x.guruMapel || '-') + '</td>' +
+    '<td style="text-align:right">' + x.alokasiIntra + '</td><td style="text-align:right">' + x.alokasiKoku + '</td>' +
+    '<td style="text-align:right"><strong style="color:var(--success)">' + x.totalJP + '</strong></td>' +
+    '<td style="text-align:right">' + esc(x.kktp || '-') + '</td><td>' + esc(x.rombelTerkait || '-') + '</td>' +
+    '<td><div class="table-actions">' +
+      '<button class="btn btn-sm btn-white btn-icon" title="Edit" onclick="openModalKurikuler(\'' + esc(x.id) + '\')">' + icon('edit', 12) + '</button>' +
+      '<button class="btn btn-sm btn-danger btn-icon" title="Hapus" onclick="hapusKurikuler(\'' + esc(x.id) + '\')">' + icon('trash', 12) + '</button>' +
+    '</div></td></tr>').join(''));
+  setDisplay('kurikulerStatus', false); setDisplay('kurikulerTableWrap', true);
+}
+
+/* ---- modal tambah/edit (adaptif per jenis) ---- */
+function fillKurikulerSelect() {
   const sel = el('kurikulerNamaSelect'); if (!sel) return;
   const list = (kurikulerData && kurikulerData.masterMapel) || [];
   sel.innerHTML = '<option value="">-- Pilih dari Database (' + list.length + ') --</option>' +
@@ -173,11 +264,11 @@ function renderMasterMapel() {
     '<td><strong>' + esc(x.namaMapel) + '</strong></td><td>' + esc(x.kategori) + '</td>' +
     '<td><span class="badge ' + (x.sumber === 'Custom' ? 'badge-warm' : 'badge-aktif') + '">' + esc(x.sumber) + '</span></td>' +
     '<td>' + (x.sumber === 'Custom' ? '<button class="btn btn-sm btn-danger btn-icon" onclick="hapusMasterMapel(\'' + esc(x.id) + '\')">' + icon('trash', 12) + '</button>' : '') + '</td></tr>'
-  ).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px">Database kosong â€” klik <b>Isi Ulang Database (91 Mapel)</b> di toolbar.</td></tr>');
+  ).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px">Database kosong — klik <b>Isi Ulang Database (91 Mapel)</b> di toolbar.</td></tr>');
 }
 
 /* ============================================================
-   KELENGKAPAN KURIKULER (M3.5.1) â€” pola ANGULA
+   KELENGKAPAN KURIKULER (M3.5.1) — pola ANGULA
    Rombel terisi otomatis; mapel intrakurikuler tampil per rombel
    (filter fase/tingkat/rombelTerkait); TP/DPL/Ekskul inline-edit.
    ============================================================ */
@@ -193,8 +284,8 @@ const DPL_SEED_ = [
   'Sehat, Bugar, dan Tangguh', 'Peduli Lingkungan & Sosial'
 ];
 /* ============================================================
-   DATABASE DPL â€” sumber: ANGULA (Angula_Index.txt).
-   8 dimensi Ã— 5 jenjang (PAUD/SD/SMP/SMA/SMK) Ã— 3 level (B/C/M).
+   DATABASE DPL — sumber: ANGULA (Angula_Index.txt).
+   8 dimensi × 5 jenjang (PAUD/SD/SMP/SMA/SMK) × 3 level (B/C/M).
    ============================================================ */
 const DPL_DB_ = [
 {id:'1',nama:'Keimanan dan Ketakwaan terhadap Tuhan Yang Maha Esa',subs:[
@@ -606,138 +697,3 @@ null,null,null,
 
 /* Peta jenjang rombel (termasuk varian SLB) ke 5 kolom grup database DPL. */
 const DPL_JENJANG_ = ['PAUD','SD','SMP','SMA','SMK'];
-function dplJenjangKey_(rm) {
-  const raw = String((rm && rm.jenjang) || (S.profil && S.profil.Jenjang) || '').toUpperCase().replace(/\s+/g, '');
-  const fase = String((rm && rm.fase) || '').trim().toUpperCase();
-  if (raw.indexOf('PAUD') !== -1 || raw === 'TK' || raw === 'TKLB') return 'PAUD';
-  if (raw.indexOf('SMK') !== -1) return 'SMK';
-  if (raw.indexOf('SMP') !== -1) return 'SMP';
-  if (raw.indexOf('SMA') !== -1) return 'SMA';
-  if (raw.indexOf('SD') !== -1) return 'SD';
-  if (raw.indexOf('SLB') !== -1 || raw.indexOf('LUARBIASA') !== -1) {
-    if (fase === 'A' || fase === 'B') return 'SD';
-    if (fase === 'C') return 'SMP';
-    return 'SMA';
-  }
-  return 'SD';
-}
-
-/* Baca array d[15]: [PAUD B,C,M | SD B,C,M | SMP B,C,M | SMA B,C,M | SMK B,C,M]. */
-function dplDesk_(sub, key) {
-  if (!sub || !Array.isArray(sub.d)) return null;
-  let i = DPL_JENJANG_.indexOf(key);
-  if (i < 0) i = 1;
-  const base = i * 3;
-  const B = String(sub.d[base] || ''), C = String(sub.d[base + 1] || ''), M = String(sub.d[base + 2] || '');
-  if (!B && !C && !M) return null;
-  return { B: B, C: C, M: M };
-}
-
-function kkDplResetDraft(dplItems) {
-  kkDplDraft = {};
-  DPL_DB_.forEach(d => { kkDplDraft[d.id] = { subs: new Set() }; });
-  (Array.isArray(dplItems) ? dplItems : []).forEach(it => {
-    if (!it || !it.d) return;
-    const target = kkDplDraft[String(it.d)];
-    if (target) (it.subs || []).forEach(s => target.subs.add(String(s)));
-  });
-}
-
-const kkNorm = s => String(s == null ? '' : s).toLowerCase().trim().replace(/\s+/g, ' ');
-
-function loadKelengkapan() {
-  setHTML('kkTpCards', '<div class="loading"><span class="spinner"></span>Memuat data...</div>');
-  rpc('getKelengkapanKurikulerData').then(res => {
-    kelengkapanData = res || { rombelList: [], kurikulerItems: [], tpList: [], dplList: [], ekskulKompList: [], orgList: [], settings: {} };
-    if (!kkState.semester) kkState.semester = String(kelengkapanData.settings.SemesterAktif || 'Ganjil');
-    const smtSel = el('kelengkapanSmt'); if (smtSel) smtSel.value = kkState.semester;
-    fillKKKelas();
-    buildKKDrafts();
-    renderKK();
-  }).catch(e => {
-    setHTML('kkTpCards', '<div class="empty-state"><p style="color:var(--danger)">' + esc(e.message) + '</p><p style="font-size:12px;margin-top:6px">Jika tertulis "not a function": backend belum ter-push/deploy â€” jalankan ulang Copy-Item + clasp push + Versi baru.</p></div>');
-  });
-}
-
-function fillKKKelas() {
-  const sel = el('kelengkapanKelas'); if (!sel) return;
-  const list = kelengkapanData.rombelList || [];
-  const cur = kkState.kelasId || sel.value;
-  sel.innerHTML = '<option value="">-- Pilih Rombel --</option>' +
-    list.map(r => '<option value="' + esc(r.id) + '">' + esc(r.namaKelas) + ' (' + esc(r.jenisSekolah === 'Sekolah Luar Biasa' ? 'SLB' : 'Reguler') + (r.fase ? ' â€¢ Fase ' + esc(r.fase) : '') + ')</option>').join('');
-  if (cur && list.some(r => r.id === cur)) { sel.value = cur; return; }
-  // auto-pilih: KelasAktif dari profil, atau satu-satunya rombel TA aktif
-  const ta = String(kelengkapanData.settings.TahunAjaranAktif || '').trim();
-  let pool = ta ? list.filter(r => r.tahunAjaran === ta) : list;
-  if (!pool.length) pool = list;
-  const kelasAktif = String(kelengkapanData.settings.KelasAktif || '').trim();
-  const target = pool.find(r => r.namaKelas === kelasAktif) || (pool.length === 1 ? pool[0] : null);
-  if (target) { sel.value = target.id; kkState.kelasId = target.id; }
-}
-
-function kkKelasChange() {
-  kkState.kelasId = String((el('kelengkapanKelas') || {}).value || '');
-  buildKKDrafts(); renderKK();
-}
-function kkSmtChange() {
-  kkState.semester = String((el('kelengkapanSmt') || {}).value || 'Ganjil');
-  buildKKDrafts(); renderKK();
-}
-function showKelengkapanTab(tab, btn) {
-  kkState.tab = tab;
-  document.querySelectorAll('#page-kelengkapan .tab-btn').forEach(b => b.classList.remove('active'));
-  document.querySelectorAll('#page-kelengkapan .tab-panel').forEach(p => p.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-  const pnl = el('kelengkapanTab' + tab.charAt(0).toUpperCase() + tab.slice(1));
-  if (pnl) pnl.classList.add('active');
-}
-
-function kkCurrentRombel() {
-  return (kelengkapanData.rombelList || []).find(r => r.id === kkState.kelasId) || null;
-}
-function kkMapelIntraForRombel(rm) {
-  if (!rm) return [];
-  const kelasNorm = kkNorm(rm.namaKelas), idNorm = kkNorm(rm.id);
-  const tNorm = kkNorm(rm.tingkat), fNorm = kkNorm(rm.fase);
-  return (kelengkapanData.kurikulerItems || []).filter(it => {
-    if (kkNorm(it.jenis) !== 'intrakurikuler') return false;
-    const rt = kkNorm(it.rombelTerkait);
-    const rombelOk = !it.rombelTerkait || rt.indexOf(kelasNorm) !== -1 || rt.indexOf(idNorm) !== -1;
-    const tingkatOk = !it.tingkat || kkNorm(it.tingkat) === tNorm;
-    const faseOk = !it.fase || kkNorm(it.fase) === fNorm;
-    return rombelOk && (tingkatOk || faseOk);
-  });
-}
-
-function buildKKDrafts() {
-  const kid = kkState.kelasId, ta = String((kelengkapanData.settings || {}).TahunAjaranAktif || '').trim(), smt = kkState.semester;
-  kkTpDraft = {};
-  (kelengkapanData.tpList || []).filter(t => t.kelasId === kid && t.tahunAjaran === ta && t.semester === smt)
-    .forEach(t => { (kkTpDraft[t.kurikulerId] = kkTpDraft[t.kurikulerId] || []).push({ id: t.id, kodeTP: t.kodeTP, deskripsiTP: t.deskripsiTP }); });
-  const dpl = (kelengkapanData.dplList || []).find(d => d.kelasId === kid && d.tahunAjaran === ta && d.semester === smt);
-  kkDplResetDraft(dpl && dpl.dplItems);
-  kkEkskulDraft = {};
-  const eksNames = {};
-  (kelengkapanData.ekskulKompList || []).filter(e => e.kelasId === kid && e.tahunAjaran === ta && e.semester === smt)
-    .forEach(e => { eksNames[e.namaEkskul] = (e.kompetensiList || []).map(k => k.kompetensi || '').filter(x => x); });
-  (kelengkapanData.kurikulerItems || []).filter(it => kkNorm(it.jenis) === 'ekstrakurikuler').forEach(it => { if (!(it.namaKurikuler in eksNames)) eksNames[it.namaKurikuler] = []; });
-  (kelengkapanData.orgList || []).filter(o => o.kelasId === kid && o.tahunAjaran === ta)
-    .forEach(o => (o.ekskulRows || []).forEach(x => { if (x && x.nama && !(x.nama in eksNames)) eksNames[x.nama] = []; }));
-  Object.keys(eksNames).forEach(n => { kkEkskulDraft[n] = eksNames[n].slice(); });
-}
-
-function renderKK() {
-  const rm = kkCurrentRombel();
-  const s = kelengkapanData.settings || {};
-  setText('kkInfoPill', 'TA: ' + (s.TahunAjaranAktif || '-') + ' â€¢ Jenjang: ' + (rm ? (rm.jenisSekolah === 'Sekolah Luar Biasa' ? 'SLB' : 'Reguler') : (s.Jenjang || '-')) + ' â€¢ Fase/Tingkat: ' + (rm ? ('Fase ' + (rm.fase || '-')) : '-'));
-  if (!rm) {
-    setHTML('kkTpHint', 'Pilih rombel untuk mulai mengisi.');
-    setHTML('kkTpCards', '<div class="empty-state"><span data-icon="book" data-size="44"></span><h3>Belum Ada Rombel</h3><p>Tambahkan rombel di menu Data Rombel terlebih dahulu.</p></div>');
-    setHTML('kkDplTbody', ''); setHTML('kkEkskulCards', ''); return;
-  }
-  renderKKTp(rm); renderKKDpl(); renderKKEkskul(rm);
-  hydrateIcons(document.getElementById('page-kelengkapan'));
-}
-
-/* ---------- Tab 1: TP per Mapel ---------- */
-

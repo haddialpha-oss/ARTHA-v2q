@@ -1,4 +1,31 @@
-﻿function jalankanSetup(){
+function showPage(id,btn){
+  try { localStorage.setItem('ARTHA_PAGE', id); } catch (e) {}
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const p=el('page-'+id); if(p) p.classList.add('active');
+  document.querySelectorAll('.menu-item').forEach(b=>b.classList.remove('active'));
+  const t=btn||document.querySelector('.menu-item[data-page="'+id+'"]'); if(t) t.classList.add('active');
+  toggleSidebar(false);
+  if(id==='dashboard') loadDashboard();
+  if(id==='profil') loadProfil();
+  if(id==='tahun-ajaran') loadTA();
+  if(id==='rombel') loadRombel();
+  if(id==='murid') loadMurid();
+  if(id==='kurikuler') loadKurikuler();
+  if(id==='kelengkapan') loadKelengkapan();
+  if(id==='presensi') loadPresensi();
+  if(id==='jurnal') loadJurnal();
+  if(id==='kaih') loadKaih();
+  if(id==='pengaturan'){ loadBuildInfo(); loadWorkspaceInfo(); }
+  if(id==='pengorganisasian') loadPengorganisasian();
+  if(id==='penjadwalan') loadPenjadwalan();
+  if(id==='segera') setText('segeraTitle', (btn && btn.dataset.title) || 'Fitur Segera Hadir');
+}
+function gotoPage(id){ showPage(id); }
+function toggleSidebar(force){ const open=(force===undefined)?!document.body.classList.contains('sb-open'):force; document.body.classList.toggle('sb-open',open); }
+function toggleCollapse(){ document.body.classList.toggle('sb-collapsed'); }
+
+/* ---------- SETUP ---------- */
+function jalankanSetup(){
   const b=el('btnAktivasi');
   if(b){ b.disabled=true; b.innerHTML='<span class="spinner"></span> Memproses...'; }
   rpc('setupWorkspace').then(()=>{
@@ -17,7 +44,7 @@ function updateSidebarWidget(s){
   const pct=Math.round(terisi/KELENGKAPAN_KEYS.length*100);
   setText('pwPct',pct+'%'); setStyle('pwBar','width',pct+'%');
   const ta=String(s.TahunAjaranAktif||'').trim(), sm=String(s.SemesterAktif||'').trim();
-  setText('pwPeriode',ta?ta+' â€¢ Semester '+(sm||'-'):'Belum ada periode aktif');
+  setText('pwPeriode',ta?ta+' • Semester '+(sm||'-'):'Belum ada periode aktif');
   setText('brandNpsn','NPSN: '+(String(s.NPSN||'').trim()||'-'));
   setText('userRole',String(s.Penugasan||'').trim()||'-');
   setText('userEmail',S.email||'-');
@@ -76,7 +103,7 @@ function loadWorkspaceInfo(){
 }
 
 /* ============================================================
-   PROFIL SEKOLAH & GURU â€” pola ANGULA (2 tab, simpan terpisah)
+   PROFIL SEKOLAH & GURU — pola ANGULA (2 tab, simpan terpisah)
    ============================================================ */
 const PROFIL_MEDIA = [
   { t: 'logo',        label: 'Logo Sekolah',              ph: 'L', round: false },
@@ -90,42 +117,3 @@ const MEDIA_URL_KEY = {
   fotoGuru: 'FotoGuruUrl', ttdGuru: 'TtdGuruUrl'
 };
 const KELENGKAPAN_KEYS = [
-  'NamaSekolah','NPSN','Jenjang','AlamatSekolah','Kabupaten','Provinsi',
-  'NamaKepsek','NamaGuru','NIP','Penugasan',
-  'LogoFileId','FotoGuruFileId','TtdGuruFileId',
-  'TahunAjaranAktif','SemesterAktif'
-];
-
-function showProfilTab(tab) {
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-  const btn = el('tabBtn' + (tab === 'sekolah' ? 'Sekolah' : 'Guru'));
-  const pnl = el('profilTab' + (tab === 'sekolah' ? 'Sekolah' : 'Guru'));
-  if (btn) btn.classList.add('active');
-  if (pnl) pnl.classList.add('active');
-}
-
-function renderProfilPreview(target, url) {
-  const box = el('prev-' + target);
-  if (!box) return;
-  box.innerHTML = url ? '<img src="' + esc(url) + '" alt="">' :
-    (PROFIL_MEDIA.find(m => m.t === target)?.ph || '?');
-}
-
-function renderProfilMedia(settings) {
-  PROFIL_MEDIA.forEach(m => renderProfilPreview(m.t, settings && settings[MEDIA_URL_KEY[m.t]]));
-  updateSidebarWidget(settings);
-  updateBannerPeriode(settings);
-}
-
-function updateBannerPeriode(s) {
-  if (!s) return;
-  const ta = String(s.TahunAjaranAktif || '').trim();
-  const sm = String(s.SemesterAktif || '').trim();
-  setText('bannerPeriode', 'Tahun Ajaran ' + (ta || '-') + ' â€” Semester ' + (sm || '-'));
-  const jenjang = String(s.Jenjang || '').trim();
-  setText('bannerKurikulum', jenjang ? 'Kurikulum Merdeka â€¢ ' + jenjang : 'Kurikulum Merdeka');
-  setText('bannerKelas', 'Kelas Aktif: ' + (String(s.KelasAktif || '').trim() || '-'));
-}
-/* ---------- TAHUN AJARAN ---------- */
-

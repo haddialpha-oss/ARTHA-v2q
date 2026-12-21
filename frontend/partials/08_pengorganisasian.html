@@ -1,4 +1,13 @@
-﻿  setHTML('orgMatrixThead', '');
+let orgData = null;
+let orgState = {
+  kelasId: '', tahunAjaran: '',
+  matrixRows: [], ekskulRows: [],
+  mingguSem1: 20, mingguSem2: 16, intraSem1: 20, intraSem2: 16,
+  dirty: false
+};
+
+function loadPengorganisasian() {
+  setHTML('orgMatrixThead', '');
   setHTML('orgMatrixTbody', '');
   setHTML('orgMatrixTfoot', '');
   setHTML('orgEkskulStatus', '<div class="loading"><span class="spinner"></span>Memuat...</div>');
@@ -20,7 +29,7 @@ function fillOrgKelas() {
   const sel = el('orgKelas'); if (!sel) return;
   const list = orgData.rombelList || [];
   sel.innerHTML = '<option value="">-- Pilih --</option>' +
-    list.map(r => '<option value="' + esc(r.id) + '">' + esc(r.namaKelas) + ' (' + esc(r.jenisSekolah === 'Sekolah Luar Biasa' ? 'SLB' : 'Reguler') + ' â€¢ Fase ' + esc(r.fase) + ')</option>').join('');
+    list.map(r => '<option value="' + esc(r.id) + '">' + esc(r.namaKelas) + ' (' + esc(r.jenisSekolah === 'Sekolah Luar Biasa' ? 'SLB' : 'Reguler') + ' • Fase ' + esc(r.fase) + ')</option>').join('');
   if (!orgState.kelasId) {
     const ka = String(orgData.settings.KelasAktif || '').trim();
     const t = list.find(r => r.namaKelas === ka) || (list.length === 1 ? list[0] : null);
@@ -82,14 +91,14 @@ function renderOrgMatriks() {
   // KPI
   setDisplay('orgKpiGrid', true);
   setText('orgKpiMinggu', m.mingguEfektif + ' Minggu');
-  setText('orgKpiMingguDesc', 'Sem 1: ' + m.intraSem1 + ' Mg â€¢ Sem 2: ' + m.intraSem2 + ' Mg (40 mnt/JP)');
+  setText('orgKpiMingguDesc', 'Sem 1: ' + m.intraSem1 + ' Mg • Sem 2: ' + m.intraSem2 + ' Mg (40 mnt/JP)');
   setText('orgKpiAlokasi', m.alokasiTahunan + ' JP');
-  setText('orgKpiAlokasiDesc', 'Intra: ' + m.intraTahunan + ' JP â€¢ Koku: ' + m.kokuTahunan + ' JP');
+  setText('orgKpiAlokasiDesc', 'Intra: ' + m.intraTahunan + ' JP • Koku: ' + m.kokuTahunan + ' JP');
   setText('orgKpiPola1', m.jpPerMinggu + ' JP / Mg');
-  setText('orgKpiPola1Desc', 'S1M1â€“S1M15 &amp; S2M1â€“S2M9');
+  setText('orgKpiPola1Desc', 'S1M1–S1M15 &amp; S2M1–S2M9');
   setText('orgKpiPola2', m.jpPerMinggu + ' JP / Mg');
-  setText('orgKpiPola2Desc', 'S1M16â€“S1M20 &amp; S2M10â€“S2M20');
-  setText('orgInfoPill', 'Jenjang: ' + m.jenjang + ' (' + m.jpPerMenit + ' menit/JP) â€¢ Tingkat: ' + m.tingkat + ' (Fase ' + m.fase + ')');
+  setText('orgKpiPola2Desc', 'S1M16–S1M20 &amp; S2M10–S2M20');
+  setText('orgInfoPill', 'Jenjang: ' + m.jenjang + ' (' + m.jpPerMenit + ' menit/JP) • Tingkat: ' + m.tingkat + ' (Fase ' + m.fase + ')');
   
   // Header: 20 kolom Sem 1 + 20 kolom Sem 2, masing-masing dengan sub INTRA/KOKU
   let thead = '<tr><th rowspan="2" style="width:40px">NO</th><th rowspan="2">MATA PELAJARAN / MUATAN</th><th rowspan="2" style="width:80px">KODE</th>';
@@ -192,6 +201,7 @@ function renderOrgEkskul() {
       '<button class="btn btn-sm btn-danger btn-icon" onclick="hapusEkskulOrg(' + i + ')"><span data-icon="trash" data-size="12"></span></button>' +
     '</div></td></tr>'
   ).join(''));
+  hydrateIcons(document.getElementById('page-pengorganisasian'));
 }
 
 function tambahEkskulOrg() {
@@ -201,15 +211,45 @@ function tambahEkskulOrg() {
   renderOrgEkskul();
 }
 
+/** Modal kecil untuk baris ekskul — pengganti prompt() bawaan browser. */
+function pastikanModalEkskul_() {
+  if (el('modal-ekskul-org')) return;
+  const d = document.createElement('div');
+  d.id = 'modal-ekskul-org'; d.className = 'modal-backdrop';
+  d.innerHTML =
+    '<div class="modal-content narrow">' +
+      '<div class="modal-header"><span>Program Ekstrakurikuler</span>' +
+        '<button class="modal-close" onclick="closeModal(\'modal-ekskul-org\')" data-icon="x"></button></div>' +
+      '<div class="modal-body">' +
+        '<div class="form-group"><label class="form-label">Nama Ekstrakurikuler *</label><input class="form-input" id="ekskNama"></div>' +
+        '<div class="form-group"><label class="form-label">Kode</label><input class="form-input" id="ekskKode"></div>' +
+        '<div class="form-group"><label class="form-label">Pembina</label><input class="form-input" id="ekskPembina"></div>' +
+        '<div class="form-group"><label class="form-label">Jadwal / Keterangan</label><input class="form-input" id="ekskJadwal"></div>' +
+      '</div>' +
+      '<div class="modal-footer"><button class="btn btn-white" onclick="closeModal(\'modal-ekskul-org\')">Batal</button>' +
+        '<button class="btn btn-primary" onclick="simpanModalEkskul()"><span data-icon="save"></span> Simpan</button></div>' +
+    '</div>';
+  document.body.appendChild(d);
+  hydrateIcons(d);
+}
+let _ekskIdx = -1;
 function editEkskulOrg(i) {
+  pastikanModalEkskul_();
   const e = orgState.ekskulRows[i]; if (!e) return;
-  const nama = prompt('Nama Ekstrakurikuler:', e.nama || '');
-  if (nama === null) return;
-  e.nama = nama;
-  e.kode = prompt('Kode (opsional):', e.kode || '') || '';
-  e.pembina = prompt('Pembina:', e.pembina || '') || '';
-  e.jadwal = prompt('Jadwal/Keterangan:', e.jadwal || '') || '';
+  _ekskIdx = i;
+  el('ekskNama').value = e.nama || ''; el('ekskKode').value = e.kode || '';
+  el('ekskPembina').value = e.pembina || ''; el('ekskJadwal').value = e.jadwal || '';
+  openModal('modal-ekskul-org');
+}
+function simpanModalEkskul() {
+  const e = orgState.ekskulRows[_ekskIdx]; if (!e) { closeModal('modal-ekskul-org'); return; }
+  const nama = String(el('ekskNama').value || '').trim();
+  if (!nama) { toast('Nama wajib diisi', 'error'); return; }
+  e.nama = nama; e.kode = String(el('ekskKode').value || '').trim();
+  e.pembina = String(el('ekskPembina').value || '').trim();
+  e.jadwal = String(el('ekskJadwal').value || '').trim();
   orgState.dirty = true;
+  closeModal('modal-ekskul-org');
   renderOrgEkskul();
 }
 
@@ -254,11 +294,6 @@ function setOrgTab(tab, btn) {
 }
 
 /* ============================================================
-   PENJADWALAN (M5.2) â€” pola ANGULA
+   PENJADWALAN (M5.2) — pola ANGULA
    ============================================================ */
-let jadwalData = null;
-let jadwalState = { kelasId:'', semester:'', pola:'POLA_1', grid:{}, config:{}, dirty:false, selHari:'', selJp:0 };
-const JAD_HARI_ = ['Senin','Selasa','Rabu','Kamis','Jumat'];
-
-function loadPenjadwalan() {
 

@@ -1,4 +1,4 @@
-﻿function bootData(){
+function bootData(){
   loadDashboard();
   rpc('getProfilSettings').then(s=>{ S.profil=s||{}; updateSidebarWidget(s); }).catch(()=>{});
   rpc('getTahunAjaranList').then(l=>{ S.ta=l||[]; setText('badgeTa',S.ta.length); }).catch(()=>{});
@@ -10,7 +10,7 @@
   }).catch(()=>{});
 }
 window.addEventListener('load',function(){
-  console.log('%cðŸŽ¨ ARTHA UI ' + window.ARTHA_UI_VERSION, 'color:#6b52a8;font-weight:800');
+  console.log('%c🎨 ARTHA UI ' + window.ARTHA_UI_VERSION, 'color:#6b52a8;font-weight:800');
   hydrateIcons(document);
   rpc('getSetupStatus').then(st=>{
     S.email=(st&&st.email)||''; S.setup=!!(st&&st.isSetup);
@@ -32,4 +32,4 @@ window.addEventListener('load',function(){
     if(e.key==='Escape'){ ['modal-ta','modal-rombel','modal-murid','modal-mutasi'].forEach(closeModal); confirmResolve(false); closeDrawer(); toggleSidebar(false); }
   });
 });
-
+</script>

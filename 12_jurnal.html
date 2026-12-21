@@ -1,4 +1,8 @@
-﻿  setHTML('jurnalEntriStatus','<div class="loading"><span class="spinner"></span>Memuat...</div>');
+let jurnalData = null;
+let jurnalState = { kelasId:'', tanggal:'', entriList:[], catatanUmum:'', tindakLanjut:'', dirty:false, tab:'entri' };
+
+function loadJurnal() {
+  setHTML('jurnalEntriStatus','<div class="loading"><span class="spinner"></span>Memuat...</div>');
   setHTML('jurnalEntriList','');
   setHTML('jurnalKehadiranStatus','<div class="loading"><span class="spinner"></span>Memuat...</div>');
   setDisplay('jurnalKehadiranTableWrap',false);
@@ -42,7 +46,7 @@ function jurnalTanggalChange() {
 
 function loadJurnalTanggal() {
   if (!(jurnalData.rombelList || []).length) {
-    setHTML('jurnalEntriStatus','<div class="empty-state"><span data-icon="user" data-size="44"></span><h3>Belum Ada Rombel</h3><p>Akun ini belum memiliki rombel. Tambahkan lewat menu <b>Data Rombel</b> terlebih dahulu â€” setiap guru punya database sendiri.</p></div>');
+    setHTML('jurnalEntriStatus','<div class="empty-state"><span data-icon="user" data-size="44"></span><h3>Belum Ada Rombel</h3><p>Akun ini belum memiliki rombel. Tambahkan lewat menu <b>Data Rombel</b> terlebih dahulu — setiap guru punya database sendiri.</p></div>');
     setHTML('jurnalEntriList','');
     setHTML('jurnalKehadiranStatus','<div class="empty-state"><p>Belum ada rombel pada akun ini.</p></div>');
     setDisplay('jurnalKehadiranTableWrap',false);
@@ -61,7 +65,7 @@ function loadJurnalTanggal() {
   jurnalState.tindakLanjut = jrn ? (jrn.tindakLanjut || '') : '';
   const ca = el('jurnalCatatanUmum'); if (ca) ca.value = jurnalState.catatanUmum;
   const tl = el('jurnalTindakLanjut'); if (tl) tl.value = jurnalState.tindakLanjut;
-  setText('jurnalInfoPill', 'TA: ' + (jurnalData.settings.TahunAjaranAktif || '-') + ' â€¢ ' + jurnalState.entriList.length + ' entri');
+  setText('jurnalInfoPill', 'TA: ' + (jurnalData.settings.TahunAjaranAktif || '-') + ' • ' + jurnalState.entriList.length + ' entri');
   const b = el('jurnalDirtyBadge'); if (b) b.style.display = 'none';
   jurnalState.dirty = false;
   renderJurnalEntri();
@@ -71,8 +75,8 @@ function loadJurnalTanggal() {
   // Isi kop + TTD cetak (multi-tenant: baca dari profil settings guru)
   const st = (jurnalData && jurnalData.settings) || {};
   const rm = ((jurnalData && jurnalData.rombelList) || []).find(r => r.id === jurnalState.kelasId) || {};
-  setText('jpkMeta', (st.NamaSekolah || '') + ' â€¢ Kelas ' + (rm.namaKelas || '-') + ' â€¢ ' + jurnalState.tanggal +
-    ' â€¢ TA ' + (st.TahunAjaranAktif || '-') + ' Semester ' + (st.SemesterAktif || '-'));
+  setText('jpkMeta', (st.NamaSekolah || '') + ' • Kelas ' + (rm.namaKelas || '-') + ' • ' + jurnalState.tanggal +
+    ' • TA ' + (st.TahunAjaranAktif || '-') + ' Semester ' + (st.SemesterAktif || '-'));
   const penugasan = String(st.Penugasan || 'Guru Kelas').trim();
   setText('jpkKota', (String(st.TempatTTD || '').trim() ? st.TempatTTD + ', ' : '') + jurnalState.tanggal);
   setText('jpkLabel', /wali/i.test(penugasan) ? 'Wali Kelas,' : penugasan + ',');
@@ -128,10 +132,10 @@ function renderJurnalKehadiran() {
     return '<tr>' +
       '<td style="text-align:center;color:var(--text-muted)">'+(i+1)+'</td>' +
       '<td><strong>'+esc(m.namaPesertaDidik)+'</strong></td>' +
-      '<td style="text-align:center">'+(st==='H'?'âœ“':'Â·')+'</td>' +
-      '<td style="text-align:center">'+(st==='S'?'âœ“':'Â·')+'</td>' +
-      '<td style="text-align:center">'+(st==='I'?'âœ“':'Â·')+'</td>' +
-      '<td style="text-align:center">'+(st==='A'?'âœ“':'Â·')+'</td>' +
+      '<td style="text-align:center">'+(st==='H'?'✓':'·')+'</td>' +
+      '<td style="text-align:center">'+(st==='S'?'✓':'·')+'</td>' +
+      '<td style="text-align:center">'+(st==='I'?'✓':'·')+'</td>' +
+      '<td style="text-align:center">'+(st==='A'?'✓':'·')+'</td>' +
       '<td>'+stCell+'</td></tr>';
   }).join(''));
   setDisplay('jurnalKehadiranStatus',false);
@@ -203,7 +207,7 @@ function simpanEntriJurnal() {
   jurnalState.dirty = true;
   closeModal('modal-entri-jurnal');
   renderJurnalEntri();
-  setText('jurnalInfoPill', 'TA: ' + (jurnalData.settings.TahunAjaranAktif || '-') + ' â€¢ ' + jurnalState.entriList.length + ' entri');
+  setText('jurnalInfoPill', 'TA: ' + (jurnalData.settings.TahunAjaranAktif || '-') + ' • ' + jurnalState.entriList.length + ' entri');
   const b = el('jurnalDirtyBadge'); if (b) b.style.display = 'inline-block';
   toast('Entri ditambahkan','success');
 }
@@ -214,7 +218,7 @@ function hapusEntriJurnal(i) {
     jurnalState.entriList.splice(i,1);
     jurnalState.dirty = true;
     renderJurnalEntri();
-    setText('jurnalInfoPill', 'TA: ' + (jurnalData.settings.TahunAjaranAktif || '-') + ' â€¢ ' + jurnalState.entriList.length + ' entri');
+    setText('jurnalInfoPill', 'TA: ' + (jurnalData.settings.TahunAjaranAktif || '-') + ' • ' + jurnalState.entriList.length + ' entri');
     const b = el('jurnalDirtyBadge'); if (b) b.style.display = 'inline-block';
     toast('Entri dihapus','warn');
   });
@@ -245,17 +249,11 @@ function simpanJurnal() {
 }
 
 /* ============================================================
-   7KAIH (M4.3) â€” pola ANGULA
+   7KAIH (M4.3) — pola ANGULA
    ============================================================ */
-const KAIH_HABITS_ = ['Bangun Pagi','Beribadah','Berolahraga','Makan Sehat & Bergizi','Gemar Belajar','Bermasyarakat','Tidur Cepat'];
-const KAIH_PREDIKAT_ = [
   { min:90, label:'Sangat Terbiasa', bg:'#dcfce7', fg:'#166534' },
   { min:75, label:'Terbiasa',        bg:'#e8f3eb', fg:'#3b744a' },
   { min:50, label:'Mulai Terbiasa',  bg:'#fdf3e3', fg:'#8a4d12' },
   { min:0,  label:'Belum Terbiasa',  bg:'#fdecea', fg:'#b91c1c' }
 ];
-let kaihData = null;
-let kaihState = { kelasId:'', semester:'', tanggal:'', tab:'harian', rekapMode:'bulan', rekapBulan:'', draft:{}, dirty:false };
-
-function loadKaih() {
 

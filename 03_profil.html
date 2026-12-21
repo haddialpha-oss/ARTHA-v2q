@@ -1,3 +1,4 @@
+﻿<script>
 'use strict';
 function showProfilTab(tab) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -25,9 +26,9 @@ function updateBannerPeriode(s) {
   if (!s) return;
   const ta = String(s.TahunAjaranAktif || '').trim();
   const sm = String(s.SemesterAktif || '').trim();
-  setText('bannerPeriode', 'Tahun Ajaran ' + (ta || '-') + ' — Semester ' + (sm || '-'));
+  setText('bannerPeriode', 'Tahun Ajaran ' + (ta || '-') + ' â€” Semester ' + (sm || '-'));
   const jenjang = String(s.Jenjang || '').trim();
-  setText('bannerKurikulum', jenjang ? 'Kurikulum Merdeka • ' + jenjang : 'Kurikulum Merdeka');
+  setText('bannerKurikulum', jenjang ? 'Kurikulum Merdeka â€¢ ' + jenjang : 'Kurikulum Merdeka');
   setText('bannerKelas', 'Kelas Aktif: ' + (String(s.KelasAktif || '').trim() || '-'));
 }
 
@@ -84,3 +85,5 @@ function hapusProfilFile(target) {
     }).catch(e => toast('Gagal menghapus: ' + e.message, 'error'));
   });
 }
+
+</script>

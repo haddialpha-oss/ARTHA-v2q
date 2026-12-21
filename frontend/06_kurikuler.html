@@ -1,6 +1,7 @@
+﻿<script>
 'use strict';
 /* ============================================================
-   KURIKULER & MASTER MAPEL — blok kanonik v3.8.6 (MANDIRI).
+   KURIKULER & MASTER MAPEL â€” blok kanonik v3.8.6 (MANDIRI).
    Semua nama di blok ini hanya boleh ada SATU KALI di file.
    ============================================================ */
 let kurikulerData = { items: [], masterMapel: [], rombelList: [] };
@@ -269,11 +270,11 @@ function renderMasterMapel() {
     '<td><strong>' + esc(x.namaMapel) + '</strong></td><td>' + esc(x.kategori) + '</td>' +
     '<td><span class="badge ' + (x.sumber === 'Custom' ? 'badge-warm' : 'badge-aktif') + '">' + esc(x.sumber) + '</span></td>' +
     '<td>' + (x.sumber === 'Custom' ? '<button class="btn btn-sm btn-danger btn-icon" onclick="hapusMasterMapel(\'' + esc(x.id) + '\')">' + icon('trash', 12) + '</button>' : '') + '</td></tr>'
-  ).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px">Database kosong — klik <b>Isi Ulang Database (91 Mapel)</b> di toolbar.</td></tr>');
+  ).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px">Database kosong â€” klik <b>Isi Ulang Database (91 Mapel)</b> di toolbar.</td></tr>');
 }
 
 /* ============================================================
-   KELENGKAPAN KURIKULER (M3.5.1) — pola ANGULA
+   KELENGKAPAN KURIKULER (M3.5.1) â€” pola ANGULA
    Rombel terisi otomatis; mapel intrakurikuler tampil per rombel
    (filter fase/tingkat/rombelTerkait); TP/DPL/Ekskul inline-edit.
    ============================================================ */
@@ -289,8 +290,8 @@ const DPL_SEED_ = [
   'Sehat, Bugar, dan Tangguh', 'Peduli Lingkungan & Sosial'
 ];
 /* ============================================================
-   DATABASE DPL — sumber: ANGULA (Angula_Index.txt).
-   8 dimensi × 5 jenjang (PAUD/SD/SMP/SMA/SMK) × 3 level (B/C/M).
+   DATABASE DPL â€” sumber: ANGULA (Angula_Index.txt).
+   8 dimensi Ã— 5 jenjang (PAUD/SD/SMP/SMA/SMK) Ã— 3 level (B/C/M).
    ============================================================ */
 const DPL_DB_ = [
 {id:'1',nama:'Keimanan dan Ketakwaan terhadap Tuhan Yang Maha Esa',subs:[
@@ -702,3 +703,5 @@ null,null,null,
 
 /* Peta jenjang rombel (termasuk varian SLB) ke 5 kolom grup database DPL. */
 const DPL_JENJANG_ = ['PAUD','SD','SMP','SMA','SMK'];
+
+</script>

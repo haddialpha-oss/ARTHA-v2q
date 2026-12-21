@@ -1,3 +1,4 @@
+﻿<script>
 'use strict';
 function showPage(id,btn){
   try { localStorage.setItem('ARTHA_PAGE', id); } catch (e) {}
@@ -45,7 +46,7 @@ function updateSidebarWidget(s){
   const pct=Math.round(terisi/KELENGKAPAN_KEYS.length*100);
   setText('pwPct',pct+'%'); setStyle('pwBar','width',pct+'%');
   const ta=String(s.TahunAjaranAktif||'').trim(), sm=String(s.SemesterAktif||'').trim();
-  setText('pwPeriode',ta?ta+' • Semester '+(sm||'-'):'Belum ada periode aktif');
+  setText('pwPeriode',ta?ta+' â€¢ Semester '+(sm||'-'):'Belum ada periode aktif');
   setText('brandNpsn','NPSN: '+(String(s.NPSN||'').trim()||'-'));
   setText('userRole',String(s.Penugasan||'').trim()||'-');
   setText('userEmail',S.email||'-');
@@ -104,7 +105,7 @@ function loadWorkspaceInfo(){
 }
 
 /* ============================================================
-   PROFIL SEKOLAH & GURU — pola ANGULA (2 tab, simpan terpisah)
+   PROFIL SEKOLAH & GURU â€” pola ANGULA (2 tab, simpan terpisah)
    ============================================================ */
 const PROFIL_MEDIA = [
   { t: 'logo',        label: 'Logo Sekolah',              ph: 'L', round: false },
@@ -123,3 +124,5 @@ const KELENGKAPAN_KEYS = [
   'LogoFileId','FotoGuruFileId','TtdGuruFileId',
   'TahunAjaranAktif','SemesterAktif'
 ];
+
+</script>

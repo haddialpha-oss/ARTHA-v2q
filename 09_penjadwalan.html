@@ -1,3 +1,4 @@
+﻿<script>
 'use strict';
 let jadwalData = null;
 let jadwalState = { kelasId:'', semester:'', pola:'POLA_1', grid:{}, config:{}, dirty:false, selHari:'', selJp:0 };
@@ -77,7 +78,7 @@ function jadwalRenderGrid() {
         '<div class="jad-slot '+(c && c.nama ? 'terisi' : '')+'">' +
           (c && c.nama ? '<div class="jad-slot-nama">'+esc(c.nama)+'</div>' +
             (c.kode ? '<div class="jad-slot-kode">'+esc(c.kode)+'</div>' : '') +
-            (c.kunci ? '<div class="jad-slot-lock">🔒</div>' : '')
+            (c.kunci ? '<div class="jad-slot-lock">ðŸ”’</div>' : '')
           : '<div class="jad-slot-kosong">+</div>') +
         '</div></td>';
     });
@@ -93,7 +94,7 @@ function bukaSlot(hari, jp) {
   jadwalState.selHari = hari; jadwalState.selJp = jp;
   const key = hari+'_'+jp;
   const c = jadwalState.grid[key];
-  setText('slotTitle', 'Slot: ' + hari + ' • JP ' + jp);
+  setText('slotTitle', 'Slot: ' + hari + ' â€¢ JP ' + jp);
   const tp = el('slotTipe'); tp.value = c ? (c.tipe || 'intra') : 'intra';
   const sel = el('slotMapel');
   sel.innerHTML = '<option value="">-- Pilih --</option>' + jadwalMapelKelas().map(m =>
@@ -177,3 +178,5 @@ function simpanJadwal() {
 }
 
 /* ---------- BOOT ---------- */
+
+</script>

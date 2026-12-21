@@ -1,3 +1,4 @@
+﻿<script>
 'use strict';
 function dplJenjangKey_(rm) {
   const raw = String((rm && rm.jenjang) || (S.profil && S.profil.Jenjang) || '').toUpperCase().replace(/\s+/g, '');
@@ -48,7 +49,7 @@ function loadKelengkapan() {
     buildKKDrafts();
     renderKK();
   }).catch(e => {
-    setHTML('kkTpCards', '<div class="empty-state"><p style="color:var(--danger)">' + esc(e.message) + '</p><p style="font-size:12px;margin-top:6px">Jika tertulis "not a function": backend belum ter-push/deploy — jalankan ulang Copy-Item + clasp push + Versi baru.</p></div>');
+    setHTML('kkTpCards', '<div class="empty-state"><p style="color:var(--danger)">' + esc(e.message) + '</p><p style="font-size:12px;margin-top:6px">Jika tertulis "not a function": backend belum ter-push/deploy â€” jalankan ulang Copy-Item + clasp push + Versi baru.</p></div>');
   });
 }
 
@@ -57,7 +58,7 @@ function fillKKKelas() {
   const list = kelengkapanData.rombelList || [];
   const cur = kkState.kelasId || sel.value;
   sel.innerHTML = '<option value="">-- Pilih Rombel --</option>' +
-    list.map(r => '<option value="' + esc(r.id) + '">' + esc(r.namaKelas) + ' (' + esc(r.jenisSekolah === 'Sekolah Luar Biasa' ? 'SLB' : 'Reguler') + (r.fase ? ' • Fase ' + esc(r.fase) : '') + ')</option>').join('');
+    list.map(r => '<option value="' + esc(r.id) + '">' + esc(r.namaKelas) + ' (' + esc(r.jenisSekolah === 'Sekolah Luar Biasa' ? 'SLB' : 'Reguler') + (r.fase ? ' â€¢ Fase ' + esc(r.fase) : '') + ')</option>').join('');
   const ta = String(kelengkapanData.settings.TahunAjaranAktif || '').trim();
   let pool = ta ? list.filter(r => r.tahunAjaran === ta) : list;
   if (!pool.length) pool = list;
@@ -121,7 +122,7 @@ function buildKKDrafts() {
 function renderKK() {
   const rm = kkCurrentRombel();
   const s = kelengkapanData.settings || {};
-  setText('kkInfoPill', 'TA: ' + (s.TahunAjaranAktif || '-') + ' • Jenjang: ' + (rm ? (rm.jenisSekolah === 'Sekolah Luar Biasa' ? 'SLB' : 'Reguler') : (s.Jenjang || '-')) + ' • Fase/Tingkat: ' + (rm ? ('Fase ' + (rm.fase || '-')) : '-'));
+  setText('kkInfoPill', 'TA: ' + (s.TahunAjaranAktif || '-') + ' â€¢ Jenjang: ' + (rm ? (rm.jenisSekolah === 'Sekolah Luar Biasa' ? 'SLB' : 'Reguler') : (s.Jenjang || '-')) + ' â€¢ Fase/Tingkat: ' + (rm ? ('Fase ' + (rm.fase || '-')) : '-'));
   if (!rm) {
     setHTML('kkTpHint', 'Pilih rombel untuk mulai mengisi.');
     setHTML('kkTpCards', '<div class="empty-state"><span data-icon="book" data-size="44"></span><h3>Belum Ada Rombel</h3><p>Tambahkan rombel di menu Data Rombel terlebih dahulu.</p></div>');
@@ -143,7 +144,7 @@ function renderKKTp(rm) {
     const rows = kkTpDraft[m.id] || [];
     return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px">' +
       '<div><h2 style="margin-bottom:2px">' + (mi + 1) + '. ' + esc(m.namaKurikuler) + (m.kode ? ' <span style="background:var(--brand-soft);color:var(--brand-dark);padding:2px 8px;border-radius:6px;font-size:11px;font-family:ui-monospace,monospace;font-weight:700">' + esc(m.kode) + '</span>' : '') + '</h2>' +
-      '<div style="font-size:11.5px;color:var(--text-muted)">Guru: ' + esc(m.guruMapel || '-') + ' • KKTP: ' + esc(m.kktp || '-') + '</div></div>' +
+      '<div style="font-size:11.5px;color:var(--text-muted)">Guru: ' + esc(m.guruMapel || '-') + ' â€¢ KKTP: ' + esc(m.kktp || '-') + '</div></div>' +
       '<button class="btn btn-sm btn-white" onclick="kkAddTp(\'' + esc(m.id) + '\')"><span data-icon="plus"></span> Tambah TP</button></div>' +
       '<div class="table-wrap" style="max-height:none"><table><thead><tr><th style="width:44px">No</th><th style="width:110px">Kode TP</th><th>Deskripsi Tujuan Pembelajaran (TP)</th><th style="width:60px">Aksi</th></tr></thead><tbody>' +
       (rows.length ? rows.map((t, i) =>
@@ -180,7 +181,7 @@ function renderKKDpl() {
   const dplSel = (kelengkapanData.dplList || []).find(x => x.kelasId === rm.id && x.semester === kkState.semester);
   const nDpl = Object.keys(kkDplDraft).filter(k => kkDplDraft[k].subs.size > 0).length;
   const nSub = Object.keys(kkDplDraft).reduce((a,k) => a + kkDplDraft[k].subs.size, 0);
-  setText('kkDplHint', '8 Dimensi Profil Lulusan (DPL) — ' + rm.namaKelas + ' • Semester ' + kkState.semester + ' • Acuan Deskripsi: ' + jenjang + ' • ' + nDpl + ' DPL & ' + nSub + ' Subdimensi dipilih.');
+  setText('kkDplHint', '8 Dimensi Profil Lulusan (DPL) â€” ' + rm.namaKelas + ' â€¢ Semester ' + kkState.semester + ' â€¢ Acuan Deskripsi: ' + jenjang + ' â€¢ ' + nDpl + ' DPL & ' + nSub + ' Subdimensi dipilih.');
   setHTML('kkDplCards', DPL_DB_.map((d, di) => {
     const sel = kkDplDraft[d.id] || { subs: new Set() };
     const n = sel.subs.size;
@@ -277,3 +278,5 @@ function simpanSemuaEkskul() {
     .then(res => { kelengkapanData.ekskulKompList = res.ekskulKompList || []; buildKKDrafts(); renderKKEkskul(rm); hydrateIcons(document.getElementById('kkEkskulCards')); toast('Kompetensi Ekskul tersimpan', 'success'); })
     .catch(e => toast('Gagal simpan Ekskul: ' + e.message, 'error'));
 }
+
+</script>

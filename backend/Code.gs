@@ -66,7 +66,7 @@ function doGet() {
 /** Helper: include file HTML dengan cache untuk mengurangi evaluasi template per page load. */
 function include(filename) {
   const cache = CacheService.getScriptCache();
-  const key = 'ARTHA_INC_' + filename;
+  const key = 'ARTHA_INC_v2_' + filename;
   let html = cache.get(key);
   if (!html) {
     html = HtmlService.createTemplateFromFile(filename).evaluate().getContent();

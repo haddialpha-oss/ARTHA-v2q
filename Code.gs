@@ -2,14 +2,12 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v4.2.1 21-12-2026: (tanpa perubahan — fix duplikat frontend).
- * v4.2   21-12-2026: M5.2 Penjadwalan — getPenjadwalanData, savePenjadwalan.
- * v4.1   21-12-2026: (tanpa perubahan — mapel umum + kategori SLB di AngulaCore).
- * v4.0   21-12-2026: M5.1 Pengorganisasian — matrix JP + minggu efektif + ekskul (frontend UI).
- * v3.9.8 21-12-2026: (tanpa perubahan — seed versi di AngulaCore).
- * ══════════════════════════════════════════════════════════
+ * v4.2.6 21-12-2026: include()+includeRaw() untuk arsitektur partial.
+ * v4.0   21-12-2026: M5.1 Pengorganisasian.
+ * v3.9.9 21-12-2026: +2 mapel umum + kategori "Pilihan Keterampilan SLB".
+ * ═══════════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v4.2.4 · 21-12-2026';
+const STAMP_CODE = 'CODE v4.2.6 · 21-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
@@ -65,12 +63,12 @@ function doGet() {
 
 /** Helper: include file HTML (untuk multi-page jika diperlukan). */
 function include(filename) {
-  return HtmlService.createHtmlOutputFromFile(filename).getContent();
+  return HtmlService.createTemplateFromFile(filename).evaluate().getContent();
 }
 
 /** Helper: include file as-is (untuk CSS/JS partials di dalam <script> atau <style>). */
 function includeRaw(filename) {
-  return HtmlService.createHtmlOutputFromFile(filename).getContent();
+  return HtmlService.createTemplateFromFile(filename).evaluate().getContent();
 }
 
 /** Helper: cari subfolder dengan nama tsb, buat jika belum ada. */

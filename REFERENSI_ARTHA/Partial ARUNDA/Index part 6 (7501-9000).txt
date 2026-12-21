@@ -1,0 +1,1500 @@
+    <div class="menu-title"><span class="menu-text">MENU SLB (ASESMEN)</span></div>
+    <ul class="submenu">
+        <li onclick="showPage('slb_identifikasi')"><i class="fas fa-wheelchair"></i><span class="menu-text">Asesmen Identifikasi Disabilitas</span></li>
+        <li onclick="showPage('iap-v2')"><i class="fas fa-chart-line"></i><span class="menu-text">Asesmen Perkembangan</span></li>
+        <li onclick="showPage('slb_gaya_belajar')"><i class="fas fa-brain"></i><span class="menu-text">Asesmen Gaya Belajar</span></li>
+        <li onclick="showPage('slb_rekap_asesmen')"><i class="fas fa-clipboard-list"></i><span class="menu-text">Rekap Asesmen</span></li>
+    </ul>
+</li>
+
+<li class="menu-group">
+    <div class="menu-title"><span class="menu-text">MENU SLB (PERANGKAT)</span></div>
+    <ul class="submenu">
+        <li onclick="showPage('slb_indikator_tp')"><i class="fas fa-bullseye"></i><span class="menu-text">Indikator TP</span></li>
+        <li onclick="showPage('slb_kesiapan_fase')"><i class="fas fa-tasks"></i><span class="menu-text">Asesmen Kesiapan Fase</span></li>
+        <li onclick="showPage('slb_rpm')"><i class="fas fa-file-alt"></i><span class="menu-text">RPM SLB</span></li>
+        <li onclick="showPage('slb_ppi')"><i class="fas fa-file-signature"></i><span class="menu-text">PPI</span></li>
+    </ul>
+</li>
+
+<li class="menu-group">
+    <div class="menu-title"><span class="menu-text">BAHAN AJAR &amp; SOAL</span></div>
+    <ul class="submenu">
+        <li onclick="showPage('lkpd')"><i class="fas fa-pen-ruler"></i><span class="menu-text">LKPD (Prompt Only)</span></li>
+        <li onclick="showPage('soal')"><i class="fas fa-list-check"></i><span class="menu-text">Soal (Prompt Only)</span></li>
+    </ul>
+</li>
+
+<li class="menu-group">
+    <div class="menu-title"><span class="menu-text">DATA</span></div>
+    <ul class="submenu">
+        <li onclick="showPage('backup')"><i class="fas fa-cloud-download-alt"></i><span class="menu-text">Backup Data</span></li>
+        <li onclick="showPage('restore')"><i class="fas fa-cloud-upload-alt"></i><span class="menu-text">Restore Data</span></li>
+    </ul>
+</li>
+
+<li class="menu-group">
+    <div class="menu-title"><span class="menu-text">HELP</span></div>
+    <ul class="submenu">
+        <li onclick="showPage('tentang_aplikasi')"><i class="fas fa-info-circle"></i><span class="menu-text">Tentang Aplikasi</span></li>
+        <li onclick="showPage('tentang_pengguna')"><i class="fas fa-user-tie"></i><span class="menu-text">Tentang Pengembang</span></li>
+        <li onclick="showPage('bantuan')"><i class="fas fa-hands-helping"></i><span class="menu-text">Bantuan</span></li>
+    </ul>
+</li>
+
+</ul>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="header-profile-container">
+      <div class="profile-pill" onclick="toggleUserDropdown(event)">
+        <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80" alt="Foto Profil" class="header-avatar" id="headerAvatarImg" onerror="this.src='https://via.placeholder.com/100?text=Foto'">
+        <span class="header-username" id="headerUserName">Nama Guru</span>
+        <i class="fas fa-chevron-up" id="dropdownChevron"></i>
+      </div>
+      <div class="user-dropdown-menu" id="userDropdownMenu">
+        <a href="#" onclick="bukaHalamanProfil(); return false;">
+          <i class="fas fa-user-edit"></i> Ganti Foto Profil
+        </a>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<main class="main-content" id="mainContent">
+<div class="mobile-bar">
+  <button type="button" class="mobile-menu-btn" onclick="toggleMobileNav()" aria-label="Buka menu"><i class="fas fa-bars"></i></button>
+  <span class="mobile-bar-title">APLIKASI GURU: NGAJAR DAN ADMINISTRASI</span>
+</div>
+
+<!-- ===== CHECKING / LOADING PAGE (PENGECEKAN) ===== -->
+<section id="page-checking" class="page">
+  <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height: 80vh; text-align: center;">
+    <i class="fas fa-circle-notch fa-spin" style="font-size:48px; color: var(--primary); margin-bottom: 24px;"></i>
+    <h2 style="font-size: 20px; color: var(--text-main); margin-bottom: 8px;">Memeriksa Ruang Kerja...</h2>
+    <p style="color: var(--text-muted); font-size: 14px;">Memastikan database dan folder Anda aman di Google Drive.</p>
+  </div>
+</section>
+
+<!-- ================ HALAMAN BACKUP DATA ================ -->
+<!-- ================ HALAMAN BACKUP DATA ================ -->
+<div id="page-backup" class="page">
+  <div class="page-header" style="margin-bottom: 20px;">
+    <h2 style="margin: 0; font-size: 24px; color: #1E3A8A; display: flex; align-items: center; gap: 10px;">
+      <i class="fas fa-download"></i> Backup Data
+    </h2>
+    <p style="margin: 5px 0 0 0; color: #64748b; font-size: 14px;">
+      Unduh seluruh data ARUNDA Anda dalam satu file JSON. Simpan file ini di tempat aman.
+    </p>
+  </div>
+
+  <div class="card" style="border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); border: none; background: #fff;">
+    <div class="card-body" style="padding: 24px;">
+      
+      <!-- Info Box -->
+      <div style="background: #eff6ff; border-left: 4px solid #3b82f6; padding: 16px; border-radius: 6px; margin-bottom: 24px;">
+        <h4 style="margin: 0 0 10px 0; color: #1e3a8a; font-size: 15px; display: flex; align-items: center; gap: 8px;">
+          <span>ℹ️</span> Yang akan di-backup:
+        </h4>
+        <ul style="margin: 0; padding-left: 24px; color: #334155; font-size: 14px; line-height: 1.6;">
+          <li>Profil Sekolah & Guru</li>
+          <li>Data Mapel, Rombel, Murid, Elemen CP</li>
+          <li>Analisis CP/TP/ATP, Program Tahunan & Semester</li>
+          <li>Presensi, Jurnal, Nilai</li>
+          <li>Asesmen SLB (Disabilitas, Perkembangan, Gaya Belajar, Kesiapan Fase)</li>
+          <li>Database Mapel</li>
+        </ul>
+        <p style="margin: 12px 0 0 0; font-size: 12px; color: #64748b; font-style: italic;">
+          * Catatan: Foto & logo (file di Drive) tidak termasuk. File backup hanya berisi data teks & angka.
+        </p>
+      </div>
+
+      <!-- Action Button -->
+      <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+        <button class="btn btn-primary" id="btnBackup" onclick="doBackupData()" 
+                style="padding: 10px 20px; font-weight: 600; border-radius: 8px; display: flex; align-items: center; gap: 8px; background: #1E3A8A; border: none; cursor: pointer; transition: 0.2s;">
+          <span id="backupIcon">⬇️</span> <span id="backupText">Unduh Backup (.json)</span>
+        </button>
+        <div id="backupStatus" style="font-size: 14px;"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ================ HALAMAN RESTORE DATA ================ -->
+<div id="page-restore" class="page">
+  <div class="page-header" style="margin-bottom: 20px;">
+    <h2 style="margin: 0; font-size: 24px; color: #1E3A8A; display: flex; align-items: center; gap: 10px;">
+      <i class="fas fa-rotate"></i> Restore Data
+    </h2>
+    <p style="margin: 5px 0 0 0; color: #64748b; font-size: 14px;">
+      Pulihkan data ARUNDA dari file backup JSON yang pernah Anda unduh.
+    </p>
+  </div>
+
+  <div class="card" style="border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); border: none; background: #fff;">
+    <div class="card-body" style="padding: 24px;">
+      
+      <!-- Warning Box -->
+      <div style="background: #fef2f2; border-left: 4px solid #ef4444; padding: 16px; border-radius: 6px; margin-bottom: 24px;">
+        <h4 style="margin: 0 0 8px 0; color: #991b1b; font-size: 15px; display: flex; align-items: center; gap: 8px;">
+          <span>⚠️</span> PERINGATAN KERAS
+        </h4>
+        <p style="margin: 0; color: #7f1d1d; font-size: 14px; line-height: 1.5;">
+          Restore akan <strong>MENGGANTI seluruh data</strong> pada sheet yang ada di file backup. 
+          Data Anda saat ini akan <strong>hilang</strong> dan tidak bisa dikembalikan. 
+          Disarankan melakukan <strong>Backup terlebih dahulu</strong>.
+        </p>
+      </div>
+
+      <!-- Area Input File -->
+      <div class="mb-3">
+        <label for="restoreFileInput" class="form-label fw-bold" style="font-size: 0.9rem; color: #333;">
+          PILIH FILE BACKUP (.JSON):
+        </label>
+        <input 
+          class="form-control" 
+          type="file" 
+          id="restoreFileInput" 
+          accept=".json" 
+          style="max-width: 400px; border-radius: 8px;"
+        >
+      </div>
+
+      <!-- Tombol Restore yang Baru -->
+      <button 
+        type="button" 
+        id="btnRestore" 
+        class="btn-restore" 
+        onclick="doRestoreData()"
+      >
+        <i id="restoreIcon" class="fas fa-upload"></i> <span id="restoreText">Mulai Restore</span>
+      </button>
+      <div id="restoreStatus" style="font-size: 14px; margin-top: 10px;"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ===== WELCOME / SETUP PAGE ===== -->
+<section id="page-welcome" class="page">
+  <div style="max-width:720px; margin:40px auto; padding:0 20px;">
+    <div class="prof-card" style="padding:40px; text-align:center; background:#fff; border:1px solid var(--border-color); border-radius:20px; box-shadow:0 10px 40px rgba(15,23,42,0.08);">
+      
+      <div style="font-size:64px; margin-bottom:16px;">🎓</div>
+      <h1 style="font-size:32px; color:var(--primary); margin:0 0 8px; font-weight:800;">Selamat Datang di ARUNDA</h1>
+      <p style="font-size:14px; color:var(--text-muted); margin:0 0 28px;">
+        Aplikasi Guru untuk Ngajar dan Administrasi
+      </p>
+
+      <div style="background:#EFF6FF; border-left:4px solid var(--accent); padding:16px 20px; border-radius:10px; text-align:left; margin-bottom:24px;">
+        <p style="font-size:12px; color:#1E40AF; margin:0 0 6px; font-weight:700; text-transform:uppercase; letter-spacing:0.5px;">📧 Anda login sebagai:</p>
+        <p style="font-size:15px; color:var(--primary); font-weight:700; margin:0;"><?= userEmail ?></p>
+      </div>
+
+      <? if (isSetupBroken) { ?>
+      <div style="background:#FEF2F2; border:1px solid #FECACA; border-left:4px solid #DC2626; border-radius:10px; padding:14px 18px; text-align:left; margin-bottom:24px; font-size:13px; color:#991B1B; line-height:1.6;">
+        ⚠️ <b>Ruang kerja sebelumnya tidak ditemukan.</b> Database Anda mungkin terhapus atau dipindah dari Drive. Silakan aktifkan kembali ruang kerja di bawah ini.
+      </div>
+      <? } ?>
+
+      <p style="font-size:14px; color:var(--text-main); margin:0 0 16px;">
+        Sebelum mulai, kami akan membuat <b>ruang kerja pribadi</b> di Google Drive Anda:
+      </p>
+
+      <div style="background:#F8FAFC; border:1px solid var(--border-color); border-radius:12px; padding:20px 24px; text-align:left; margin-bottom:24px; font-size:13.5px; line-height:2;">
+        <div>📁 <b>💝_WISNU_untuk_GURU_INDONESIA</b></div>
+        <div style="padding-left:24px;">└─ 📂 <b>ARUNDA</b></div>
+        <div style="padding-left:48px;">├─ 📊 Database Spreadsheet</div>
+        <div style="padding-left:48px;">├─ 🖼️ Folder Logo Sekolah</div>
+        <div style="padding-left:48px;">├─ 👨‍🏫 Folder Foto Guru</div>
+        <div style="padding-left:48px;">└─ 👦 Folder Foto Murid</div>
+      </div>
+
+      <div style="background:#FEF3C7; border:1px solid #FDE68A; border-left:4px solid #F59E0B; border-radius:10px; padding:14px 18px; text-align:left; margin-bottom:28px; display:flex; gap:12px; align-items:flex-start;">
+        <span style="font-size:20px;">🔒</span>
+        <div style="font-size:12.5px; color:#92400E; line-height:1.6;">
+          <b>Privasi Terjamin:</b> Semua data 100% tersimpan di Google Drive pribadi Anda. Pengembang <b>tidak memiliki akses</b> ke data Anda.
+        </div>
+      </div>
+
+      <button onclick="jalankanSetup()" id="btnSetup" style="background:var(--primary); color:#fff; border:none; padding:14px 36px; border-radius:12px; font-size:16px; font-weight:700; cursor:pointer; box-shadow:0 6px 20px rgba(30,58,138,0.3); transition:all 0.2s; display:inline-flex; align-items:center; justify-content:center; gap:10px;">
+        🚀 Aktifkan Ruang Kerja Saya
+      </button>
+      <p style="font-size:11.5px; color:var(--text-muted); margin:16px 0 0;">
+        Proses ini meminta izin Google sekali saja untuk membuat folder & spreadsheet.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- DASHBOARD -->
+<section id="page-dashboard" class="page">
+  <!-- CSS Khusus Dashboard akan ditaruh di bagian <style> -->
+  
+  <div class="dash-container">
+    
+    <!-- WELCOME BANNER -->
+    <div class="dash-banner">
+      <div class="dash-banner-content">
+        <div class="dash-badge">
+          <i class="fas fa-calendar-alt"></i>
+          <span id="dashDate">Memuat tanggal...</span>
+          <span class="dash-dot">•</span>
+          <span id="dashTA">Tahun Ajaran -</span>
+        </div>
+        <h1 id="dashGreeting">Selamat Datang! 👋</h1>
+        <p id="dashWelcomeText">Memuat informasi sekolah...</p>
+      </div>
+      <div class="dash-banner-actions">
+        <button onclick="showPage('jurnal'); bukaModalJurnal();" class="dash-btn-primary">
+          <i class="fas fa-pen"></i> Catat Jurnal Hari Ini
+        </button>
+        <button onclick="showPage('slb_rekap_asesmen')" id="btnPantauPPI" class="dash-btn-secondary" style="display:none;">
+          <i class="fas fa-heartbeat"></i> Pantau Siswa PPI
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI CARDS -->
+    <div class="dash-kpi-grid">
+      <!-- KPI 1 -->
+      <div class="dash-card">
+        <div class="dash-kpi-header">
+          <span class="dash-kpi-title">TOTAL ROMBEL</span>
+          <div class="dash-kpi-icon" style="color: #6366f1; background: #eef2ff;"><i class="fas fa-layer-group"></i></div>
+        </div>
+        <div class="dash-kpi-value" id="dashCardRombel">0 Kelas</div>
+        <div class="dash-kpi-sub"><span class="dash-dot-green"></span> Rombongan Belajar Aktif</div>
+      </div>
+      <!-- KPI 2 -->
+      <div class="dash-card">
+        <div class="dash-kpi-header">
+          <span class="dash-kpi-title">TOTAL MURID</span>
+          <div class="dash-kpi-icon" style="color: #3b82f6; background: #eff6ff;"><i class="fas fa-users"></i></div>
+        </div>
+        <div class="dash-kpi-value" id="dashCardMurid">0 Siswa</div>
+        <div class="dash-kpi-sub">Terdaftar di semua rombel</div>
+      </div>
+      <!-- KPI 3 -->
+      <div class="dash-card">
+        <div class="dash-kpi-header">
+          <span class="dash-kpi-title">KEHADIRAN HARI INI</span>
+          <div class="dash-kpi-icon" style="color: #10b981; background: #ecfdf5;"><i class="fas fa-user-check"></i></div>
+        </div>
+        <div class="dash-kpi-value" id="dashCardHadir">0%</div>
+        <div class="dash-kpi-sub" id="dashCardHadirSub">0 Hadir • 0 Sakit • 0 Izin • 0 Alpa</div>
+      </div>
+      <!-- KPI 4 -->
+      <div class="dash-card">
+        <div class="dash-kpi-header">
+          <span class="dash-kpi-title">PERANGKAT AJAR</span>
+          <div class="dash-kpi-icon" style="color: #f59e0b; background: #fffbeb;"><i class="fas fa-file-check"></i></div>
+        </div>
+        <div class="dash-kpi-value" id="dashCardPerangkat">0%</div>
+        <div class="dash-progress-bar">
+          <div class="dash-progress-fill" id="dashBarPerangkat" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- QUICK ACTIONS -->
+    <h2 class="dash-section-title">PINTASAN TINDAKAN CEPAT</h2>
+    <div class="dash-actions-grid">
+      <div class="dash-action-card" onclick="showPage('presensi')">
+        <div class="dash-action-icon" style="color: #6366f1; background: #eef2ff;"><i class="fas fa-clipboard-check"></i></div>
+        <div><div class="dash-action-title">Presensi Kelas</div><div class="dash-action-desc">Input kehadiran harian</div></div>
+      </div>
+      <div class="dash-action-card" onclick="showPage('penilaian')">
+        <div class="dash-action-icon" style="color: #3b82f6; background: #eff6ff;"><i class="fas fa-star"></i></div>
+        <div><div class="dash-action-title">Input Nilai TP</div><div class="dash-action-desc">Asesmen Formatif/Sumatif</div></div>
+      </div>
+      <div class="dash-action-card" onclick="showPage('jurnal'); bukaModalJurnal();">
+        <div class="dash-action-icon" style="color: #f59e0b; background: #fffbeb;"><i class="fas fa-book-open"></i></div>
+        <div><div class="dash-action-title">Jurnal Mengajar</div><div class="dash-action-desc">Tulis aktivitas harian</div></div>
+      </div>
+      <div class="dash-action-card" onclick="showPage('nilai_rapor')">
+        <div class="dash-action-icon" style="color: #8b5cf6; background: #f5f3ff;"><i class="fas fa-print"></i></div>
+        <div><div class="dash-action-title">Cetak Laporan</div><div class="dash-action-desc">Rapor Asesmen & PPI</div></div>
+      </div>
+    </div>
+
+    <!-- GRID BAWAH: JURNAL & PENGINGAT -->
+    <div class="dash-grid-2">
+      <!-- Kiri: Jurnal Terakhir -->
+      <div class="dash-card" style="padding: 24px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div class="dash-action-icon" style="color: #f59e0b; background: #fffbeb; width:36px; height:36px;"><i class="fas fa-history"></i></div>
+            <h3 style="font-size:16px; font-weight:800; color:#0f172a;">Jurnal Terakhir</h3>
+          </div>
+          <span style="font-size:12px; color:#64748b;">Terbaru</span>
+        </div>
+        <div id="dashJurnalContainer">
+          <!-- Diisi oleh JS -->
+          <p style="font-size:13px; color:#64748b;">Memuat data...</p>
+        </div>
+        <button onclick="showPage('jurnal')" style="width:100%; margin-top:16px; padding:10px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; font-weight:700; font-size:13px; color:#475569; cursor:pointer; transition:all 0.2s;">
+          Lihat Semua Jurnal
+        </button>
+      </div>
+
+      <!-- Kanan: Pusat Informasi -->
+      <div class="dash-card" style="padding: 24px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div class="dash-action-icon" style="color: #3b82f6; background: #eff6ff; width:36px; height:36px;"><i class="fas fa-bell"></i></div>
+            <h3 style="font-size:16px; font-weight:800; color:#0f172a;">Pusat Informasi & Pengingat</h3>
+          </div>
+        </div>
+        <div id="dashPengingatContainer" style="display:flex; flex-direction:column; gap:10px;">
+          <p style="font-size:13px; color:#64748b;">Memuat pengingat...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- WIDGET PPI (KHUSUS SLB) -->
+    <div id="dashPPISection" class="dash-card" style="padding: 24px; border-left: 4px solid #f43f5e; display:none; margin-bottom: 24px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div class="dash-action-icon" style="color: #f43f5e; background: #fff1f2; width:40px; height:40px; font-size:18px;"><i class="fas fa-heart-handshake"></i></div>
+          <div>
+            <h3 style="font-size:16px; font-weight:800; color:#0f172a;">Daftar Perhatian Khusus & Asesmen SLB (PPI)</h3>
+            <p style="font-size:12px; color:#64748b; margin:0;">Murid yang membutuhkan intervensi lanjutan berdasarkan Asesmen Perkembangan</p>
+          </div>
+        </div>
+        <button onclick="showPage('slb_rekap_asesmen')" style="font-size:12px; font-weight:700; color:#e11d48; background:#fff1f2; padding:8px 16px; border-radius:10px; border:none; cursor:pointer;">Lihat Semua →</button>
+      </div>
+      <div id="dashPPIContainer" class="dash-kpi-grid" style="grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));">
+        <!-- Diisi oleh JS -->
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section id="page-profil" class="page">
+  <div class="prof-container">
+    <div id="alertProfil"></div>
+    
+    <!-- HEADER & TOMBOL EDIT -->
+    <div class="prof-header">
+      <div>
+        <nav class="prof-breadcrumb">
+          <span>ARUNDA</span> <i class="fas fa-chevron-right"></i> <span>Pengaturan</span> <i class="fas fa-chevron-right"></i> <span class="active">Profil Sekolah & Guru</span>
+        </nav>
+        <h1 class="prof-title">Profil Sekolah, Guru & Tahun Ajaran</h1>
+        <p class="prof-subtitle">Atur identitas satuan pendidikan, data pendidik, serta periode akademik aktif.</p>
+      </div>
+      <div class="prof-actions">
+        <button type="button" id="profCancelBtn" onclick="toggleEditProfil(false)" class="prof-btn-cancel" style="display:none;">
+          <i class="fas fa-times"></i> Batal
+        </button>
+        <button type="button" id="profEditBtn" onclick="handleEditProfilClick()" class="prof-btn-edit">
+          <i class="fas fa-edit" id="profBtnIcon"></i> <span id="profBtnText">Edit Data Profil</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- BANNER TAHUN AJARAN -->
+    <div class="prof-banner">
+      <div class="prof-banner-left">
+        <div class="prof-banner-icon"><i class="fas fa-calendar-alt"></i></div>
+        <div>
+          <span class="prof-banner-label">Status Periode Aktif</span>
+          <h2 class="prof-banner-title">Tahun Ajaran <span id="profDisplayTA">-</span> — Semester <span id="profDisplaySem">-</span></h2>
+        </div>
+      </div>
+      <div class="prof-banner-right">
+        <div class="prof-banner-meta">
+          <p>Kurikulum Operasional</p>
+          <span id="profDisplayKurikulum">Kurikulum Merdeka</span>
+        </div>
+        <button type="button" onclick="switchProfilTab('tabProfPeriode')" class="prof-btn-sm">Ubah Periode</button>
+      </div>
+    </div>
+
+    <!-- TABS NAVIGATION -->
+    <div class="prof-tabs-container">
+      <nav class="prof-tabs">
+        <button type="button" onclick="switchProfilTab('tabProfSekolah')" id="btnTabProfSekolah" class="prof-tab active">
+          <i class="fas fa-building"></i> <span>1. Data Profil Sekolah</span>
+        </button>
+        <button type="button" onclick="switchProfilTab('tabProfGuru')" id="btnTabProfGuru" class="prof-tab">
+          <i class="fas fa-user-check"></i> <span>2. Data Guru</span>
+        </button>
+        <button type="button" onclick="switchProfilTab('tabProfPeriode')" id="btnTabProfPeriode" class="prof-tab">
+          <i class="fas fa-sliders-h"></i> <span>3. Pengaturan Periode</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- FORM CONTAINER -->
+    <form id="formProfil" onsubmit="return simpanProfil(event)">
+      
+      <!-- TAB 1: DATA SEKOLAH -->
+      <div id="tabProfSekolah" class="prof-tab-content">
+        <div class="prof-grid-layout">
+          
+          <!-- Kiri: Logo & Info -->
+          <div class="prof-card prof-card-center">
+            <h3 class="prof-card-title"><i class="fas fa-image"></i> Logo Resmi Sekolah</h3>
+            <div class="prof-upload-wrapper">
+              <div class="prof-img-box">
+                <img id="previewLogo" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 150'><rect width='150' height='150' fill='%23f1f5f9' rx='12'/><path d='M75 30 L110 55 L110 110 L40 110 L40 55 Z' fill='%231E3A8A'/><rect x='60' y='90' width='30' height='30' fill='%23ffffff'/></svg>" alt="Logo Sekolah">
+              </div>
+              <label id="uploadLogoLabel" class="prof-upload-overlay" style="display:none;">
+                <i class="fas fa-camera"></i> Ganti Logo
+                <input type="file" id="logoSekolah" accept="image/*" onchange="previewImg(this,'previewLogo')" style="display:none;">
+              </label>
+            </div>
+            <div style="text-align:center; margin-top:12px;">
+              <p style="font-size:13px; font-weight:700; color:#0f172a;">Logo Instansi</p>
+              <p style="font-size:11px; color:#64748b;">Digunakan otomatis pada kop dokumen</p>
+            </div>
+          </div>
+
+          <!-- Kanan: Form Data Sekolah -->
+          <div class="prof-card">
+            <h3 class="prof-card-title"><i class="fas fa-building"></i> Identitas Satuan Pendidikan</h3>
+            
+            <div class="prof-form-grid">
+              <div class="prof-field">
+                <label><i class="fas fa-school"></i>Jenis Sekolah</label>
+                <select id="jenisSekolah" class="prof-input" disabled>
+                  <option value="">-- Pilih --</option>
+                  <option value="Sekolah Reguler">Sekolah Reguler</option>
+                  <option value="Sekolah Luar Biasa">Sekolah Luar Biasa</option>
+                </select>
+              </div>
+              <div class="prof-field">
+                <label><i class="fas fa-building"></i>Nama Sekolah</label>
+                <input type="text" id="namaSekolah" class="prof-input" placeholder="Nama instansi..." disabled>
+              </div>
+              <div class="prof-field">
+                <label><i class="fas fa-id-card"></i>NPSN</label>
+                <input type="text" id="npsn" class="prof-input" placeholder="Nomor NPSN..." disabled>
+              </div>
+              <div class="prof-field">
+                <label><i class="fas fa-id-badge"></i>NSS</label>
+                <input type="text" id="nss" class="prof-input" placeholder="Nomor NSS..." disabled>
+              </div>
+              <div class="prof-field full">
+                <label><i class="fas fa-map-marker-alt"></i>Alamat Sekolah</label>
+                <textarea id="alamatSekolah" class="prof-input" rows="2" placeholder="Alamat lengkap..." disabled></textarea>
+              </div>
+              <div class="prof-field">
+                <label><i class="fas fa-mail-bulk"></i>Kode Pos</label>
+                <input type="text" id="kodePos" class="prof-input" placeholder="Kode pos..." disabled>
+              </div>
+              <div class="prof-field">
+                <label><i class="fas fa-map-signs"></i>Desa/Kelurahan</label>
+                <input type="text" id="desaKelurahan" class="prof-input" placeholder="Desa/Kelurahan..." disabled>
+              </div>
+              <div class="prof-field">
+                <label><i class="fas fa-map-marked-alt"></i>Kecamatan</label>
+                <input type="text" id="kecamatan" class="prof-input" placeholder="Kecamatan..." disabled>
+              </div>
+              <div class="prof-field">
+                <label><i class="fas fa-city"></i>Kabupaten/Kota</label>
+                <input type="text" id="kabupatenKota" class="prof-input" placeholder="Kabupaten/Kota..." disabled>
+              </div>
+              <div class="prof-field">
+                <label><i class="fas fa-globe"></i>Provinsi</label>
+                <input type="text" id="provinsi" class="prof-input" placeholder="Provinsi..." disabled>
+              </div>
+              <div class="prof-field">
+                <label><i class="fas fa-envelope"></i>E-mail Sekolah</label>
+                <input type="email" id="emailSekolah" class="prof-input" placeholder="email@sekolah.sch.id" disabled>
+              </div>
+            </div>
+
+            <h4 class="prof-sub-title">Kepala Sekolah</h4>
+            <div class="prof-form-grid">
+              <div class="prof-field">
+                <label><i class="fas fa-user-tie"></i>Nama Kepala Sekolah</label>
+                <input type="text" id="namaKepalaSekolah" class="prof-input" placeholder="Nama & Gelar..." disabled>
+              </div>
+              <div class="prof-field">
+                <label><i class="fas fa-id-card-alt"></i>NIP Kepala Sekolah</label>
+                <input type="text" id="nipKepalaSekolah" class="prof-input" placeholder="NIP..." disabled>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- TAB 2: DATA GURU -->
+      <div id="tabProfGuru" class="prof-tab-content" style="display:none;">
+        <div class="prof-grid-layout">
+          
+          <!-- Kiri: Foto Guru -->
+          <div class="prof-card prof-card-center">
+            <h3 class="prof-card-title"><i class="fas fa-user-tie"></i> Foto Guru</h3>
+            <div class="prof-upload-wrapper">
+              <div class="prof-img-box" style="border-radius:50%;">
+                <img id="previewFotoGuru" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 150'><circle cx='75' cy='75' r='75' fill='%23f1f5f9'/><circle cx='75' cy='55' r='25' fill='%231E3A8A'/><ellipse cx='75' cy='130' rx='45' ry='25' fill='%231E3A8A'/></svg>" alt="Foto Guru">
+              </div>
+              <label id="uploadFotoGuruLabel" class="prof-upload-overlay" style="display:none; border-radius:50%;">
+                <i class="fas fa-camera"></i> Ganti Foto
+                <input type="file" id="fotoGuru" accept="image/*" onchange="previewImg(this,'previewFotoGuru')" style="display:none;">
+              </label>
+            </div>
+            <div style="text-align:center; margin-top:12px;">
+              <p style="font-size:13px; font-weight:700; color:#0f172a;">Foto Profil</p>
+              <p style="font-size:11px; color:#64748b;">Tampil pada header dashboard</p>
+            </div>
+          </div>
+
+          <!-- Kanan: Form Data Guru -->
+          <div class="prof-card">
+            <h3 class="prof-card-title"><i class="fas fa-user"></i> Biodata Lengkap Pendidik</h3>
+            
+            <div class="prof-form-grid">
+              <div class="prof-field full">
+                <label><i class="fas fa-user"></i>Nama Lengkap & Gelar</label>
+                <input type="text" id="namaGuru" class="prof-input" placeholder="Nama lengkap..." disabled>
+              </div>
+              <div class="prof-field">
+                <label><i class="fas fa-venus-mars"></i>Jenis Kelamin</label>
+                <select id="jenisKelaminGuru" class="prof-input" disabled>
+                  <option value="">-- Pilih --</option>
+                  <option value="Laki-laki">Laki-laki</option>
+                  <option value="Perempuan">Perempuan</option>
+                </select>
+              </div>
+              <div class="prof-field">
+                <label><i class="fas fa-user-tag"></i>Penugasan / Jabatan</label>
+                <select id="penugasan" class="prof-input" disabled>
+                  <option value="">-- Pilih --</option>
+                  <option value="Guru Mata Pelajaran">Guru Mata Pelajaran</option>
+                  <option value="Guru Kelas">Guru Kelas</option>
+                  <option value="Guru Pembimbing Khusus (GPK)">Guru Pembimbing Khusus (GPK)</option>
+                  <option value="Wali Kelas">Wali Kelas</option>
+                </select>
+              </div>
+              <div class="prof-field">
+                <label><i class="fas fa-id-badge"></i>NIP</label>
+                <input type="text" id="nipGuru" class="prof-input" placeholder="NIP Guru..." disabled>
+              </div>
+              <div class="prof-field">
+                <label><i class="fas fa-id-card"></i>NUPTK</label>
+                <input type="text" id="nuptk" class="prof-input" placeholder="NUPTK..." disabled>
+              </div>
+              <div class="prof-field">
+                <label><i class="fas fa-envelope"></i>Email</label>
+                <input type="email" id="emailGuru" class="prof-input" placeholder="email@guru.com" disabled>
+              </div>
+              <div class="prof-field">
+                <label><i class="fas fa-phone-alt"></i>HP/WA</label>
+                <input type="text" id="hpWa" class="prof-input" placeholder="08xxxxxxxxxx" disabled>
+              </div>
+              <div class="prof-field full">
+                <label><i class="fas fa-share-alt"></i>Sosmed (Instagram/FB/LinkedIn)</label>
+                <input type="text" id="sosmed" class="prof-input" placeholder="@akun_sosmed" disabled>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- TAB 3: PENGATURAN PERIODE -->
+      <div id="tabProfPeriode" class="prof-tab-content" style="display:none;">
+        <div class="prof-card" style="max-width: 800px;">
+          <h3 class="prof-card-title"><i class="fas fa-sliders-h"></i> Pengaturan Periode Akademik Active</h3>
+          
+          <div class="prof-form-grid">
+            <div class="prof-field">
+              <label><i class="fas fa-calendar-alt"></i>Tahun Ajaran Active</label>
+              <input type="text" id="tahunAjaran" class="prof-input" placeholder="2025/2026" disabled>
+            </div>
+            <div class="prof-field">
+              <label><i class="fas fa-calendar-week"></i>Semester Active</label>
+              <select id="semesterProfil" class="prof-input" disabled>
+                <option value="Ganjil">Ganjil (Semester 1)</option>
+                <option value="Genap">Genap (Semester 2)</option>
+              </select>
+            </div>
+            <div class="prof-field">
+              <label><i class="fas fa-map-marker-alt"></i>Tempat TTD (Kota)</label>
+              <input type="text" id="tempatTTD" class="prof-input" placeholder="Contoh: Lubuk Basung" disabled>
+            </div>
+            <div class="prof-field">
+              <label><i class="fas fa-calendar-day"></i>Tanggal TTD (Format Teks)</label>
+              <input type="text" id="tanggalTTD" class="prof-input" placeholder="Contoh: 17 Juli 2025" disabled>
+            </div>
+          </div>
+
+          <div class="prof-alert-box">
+            <i class="fas fa-exclamation-triangle"></i>
+            <div>
+              <p style="font-weight:700; margin-bottom:4px;">Penting Sebelum Mengubah Periode:</p>
+              <p style="font-size:12px; color:#92400e;">Memindahkan Tahun Ajaran atau Semester akan menyimpan arsip administrasi lama dan menampilkan tempat kerja baru yang bersih untuk kelas di semester pilihan.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </form>
+  </div>
+</section>
+
+<section id="page-mapel_rombel" class="page">
+<div class="page-header">
+<h2><i class="fas fa-book"></i> DATA MATA PELAJARAN DAN ROMBEL</h2>
+<div class="user-info"><p>Hai, <span id="mapelUserName">Guru</span></p><p style="font-size:12px">Isi data mata pelajaran dan rombongan belajar.</p></div>
+</div>
+<div id="alertMapel"></div>
+<div class="two-col">
+  <!-- KARTU MATA PELAJARAN -->
+  <div class="section">
+    <div class="table-header">
+      <h3><i class="fas fa-book-open"></i> DATA MATA PELAJARAN</h3>
+      <div>
+        <!-- Tombol Tambah Mapel Baru tetap di atas -->
+        <button type="button" class="btn btn-sm btn-warning" onclick="bukaModalMapel()"><i class="fas fa-plus"></i> Tambah Mapel Baru</button>
+      </div>
+    </div>
+    <p class="table-info">Maksimal 25 mata pelajaran. Mapel custom (⭐) bisa dihapus dari database.</p>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead><tr><th class="no-col">No</th><th>MATA PELAJARAN</th><th style="width:120px">FASE</th><th style="width:80px">MENIT/JP</th><th style="width:80px">JP/MGG</th><th style="width:90px">MNT/PTM</th><th class="action-col">Aksi</th></tr></thead>
+        <tbody id="tbodyMapel"></tbody>
+      </table>
+    </div>
+    <!-- Tombol Tambah Baris pindah ke bawah -->
+    <div style="margin-top: 16px;">
+      <button type="button" class="btn btn-sm btn-success" onclick="tambahBarisMapel()"><i class="fas fa-plus"></i> Tambah Baris</button>
+    </div>
+  </div>
+
+  <!-- KARTU ROMBEL -->
+  <div class="section">
+    <div class="table-header">
+      <h3><i class="fas fa-users"></i> DATA ROMBEL</h3>
+      <!-- Tombol Tambah dihapus dari sini -->
+    </div>
+    <p class="table-info">Maksimal 15 rombel. Tingkat otomatis menyesuaikan Fase.</p>
+    <div class="table-wrapper">
+      <table class="data-table">
+        <thead><tr><th class="no-col">No</th><th style="width:40%">NAMA ROMBEL</th><th style="width:100px">FASE</th><th style="width:100px">TINGKAT</th><th class="action-col">Aksi</th></tr></thead>
+        <tbody id="tbodyRombel"></tbody>
+      </table>
+    </div>
+    <!-- Tombol Tambah pindah ke bawah -->
+    <div style="margin-top: 16px;">
+      <button type="button" class="btn btn-sm btn-success" onclick="tambahBarisRombel()"><i class="fas fa-plus"></i> Tambah Rombel</button>
+    </div>
+  </div>
+</div>
+
+  </div>
+  <!-- SELESAI BUNGKUS 2 KOLOM -->
+
+  <div class="form-actions">
+    <button type="button" class="btn btn-secondary" onclick="showPage('dashboard')"><i class="fas fa-arrow-left"></i> Kembali</button>
+    <button type="button" class="btn" id="btnSimpanMR" onclick="simpanMapelRombel()"><i class="fas fa-save"></i> Simpan Data</button>
+  </div>
+</section>
+
+<section id="page-murid" class="page">
+<div class="page-header">
+<h2><i class="fas fa-users"></i> DATA MURID</h2>
+<div class="user-info"><p>Hai, <span id="muridUserName">Guru</span></p><p style="font-size:12px">Pilih rombel, lalu klik [Proses].</p></div>
+</div>
+<div id="alertMurid"></div>
+<div class="selector">
+<label><i class="fas fa-chalkboard"></i> Pilih Rombel:</label>
+<select id="selectRombelMurid"><option value="">-- Pilih Rombel --</option></select>
+<button type="button" class="btn" onclick="prosesRombelMurid()"><i class="fas fa-play"></i> Proses</button>
+<span id="rombelInfo" style="margin-left:10px;color:#666;font-size:13px"></span>
+</div>
+<div id="muridTableContainer" style="display:none">
+<div class="section">
+<div class="table-header">
+<h3><i class="fas fa-user-graduate"></i> DATA MURID: <span id="muridRombelLabel">-</span></h3>
+<button type="button" class="btn btn-sm btn-success" onclick="tambahBarisMurid()"><i class="fas fa-plus"></i> Tambah Murid</button>
+</div>
+<p class="table-info">Maksimal 40 murid. Klik foto untuk upload.</p>
+<div class="table-wrapper">
+<table class="data-table murid-table">
+<thead><tr><th class="no-col">No</th><th style="width:70px">FOTO</th><th style="width:80px">NIPD</th><th style="width:100px">NISN</th><th style="min-width:180px">NAMA MURID</th><th style="width:70px">L/P</th><th style="min-width:150px">TTL</th><th style="min-width:150px">NAMA ORANGTUA</th><th style="min-width:180px">ALAMAT</th><th style="width:120px">NOMOR HP</th><th style="min-width:160px">KEBUTUHAN KHUSUS</th><th class="action-col">Aksi</th></tr></thead>
+<tbody id="tbodyMurid"><tr class="empty-row" id="emptyRowMurid"><td colspan="12">Belum ada data. Klik <b>+ Tambah Murid</b>.</td></tr></tbody>
+</table>
+</div>
+</div>
+<div class="form-actions">
+<button type="button" class="btn btn-secondary" onclick="showPage('dashboard')"><i class="fas fa-arrow-left"></i> Kembali</button>
+<button type="button" class="btn" id="btnSimpanMurid" onclick="simpanDataMurid()"><i class="fas fa-save"></i> Simpan Data</button>
+</div>
+</div>
+</section>
+
+<section id="page-foto_murid" class="page">
+<div class="page-header">
+<h2><i class="fas fa-images"></i> GALERI FOTO MURID</h2>
+<div class="user-info"><p>Hai, <span id="galeriUserName">Guru</span></p><p style="font-size:12px">Klik foto untuk zoom, klik card kosong untuk upload.</p></div>
+</div>
+<div id="alertGaleri"></div>
+<div class="galeri-selector">
+<label><i class="fas fa-chalkboard"></i> Pilih Rombel:</label>
+<select id="selectRombelGaleri"><option value="">-- Pilih Rombel --</option></select>
+<button type="button" class="btn btn-success" onclick="loadGaleri()"><i class="fas fa-sync"></i> Tampilkan</button>
+<button type="button" class="btn btn-warning" onclick="cetakGaleri()"><i class="fas fa-print"></i> Cetak</button>
+<div class="galeri-counter" id="galeriCounter"><i class="fas fa-camera"></i> 0 dari 0 murid ada foto</div>
+</div>
+<div id="galeriContainer">
+<div class="galeri-empty"><i class="fas fa-images"></i><h3>Belum Ada Rombel Dipilih</h3><p>Pilih rombel dari dropdown di atas.</p></div>
+</div>
+</section>
+
+<section id="page-elemen_cp" class="page">
+<div class="page-header">
+<h2><i class="fas fa-list"></i> DATA ELEMEN DAN CAPAIAN PEMBELAJARAN</h2>
+<div class="user-info"><p>Hai, <span id="elemenUserName">Guru</span></p><p style="font-size:12px">Pilih mapel → klik [Proses] → lengkapi Elemen & CP.</p></div>
+</div>
+<div id="alertElemen"></div>
+<div class="selector">
+<label><i class="fas fa-book"></i> Pilih Mata Pelajaran:</label>
+<select id="selectMapelElemen"><option value="">-- Pilih Mapel --</option></select>
+<button type="button" class="btn" onclick="prosesMapelElemen()"><i class="fas fa-play"></i> Proses</button>
+<span id="mapelInfo" style="margin-left:10px;color:#666;font-size:13px"></span>
+</div>
+<div id="elemenTableContainer" style="display:none">
+<div class="section">
+<div class="table-header">
+    <h3><i class="fas fa-clipboard-list"></i> ELEMEN & CP: <span id="elemenMapelLabel">-</span></h3>
+</div>
+<p class="table-info">Maksimal 10 elemen per mata pelajaran.</p>
+<div class="table-wrapper">
+<table class="data-table cp-table">
+<thead>
+    <tr>
+        <th class="no-col">No EL</th>
+        <th style="min-width:180px">ELEMEN</th>
+        <th style="min-width:400px">CAPAIAN PEMBELAJARAN</th>
+        <th class="action-col">Aksi</th>
+    </tr>
+</thead>
+<tbody id="tbodyElemen">
+    <!-- Ubah colspan dari 5 menjadi 4 -->
+    <tr class="empty-row" id="emptyRowElemen">
+        <td colspan="4">Belum ada data. Klik <b>+ Tambah Elemen</b>.</td>
+    </tr>
+</tbody>
+</table>
+</div>
+<div style="margin-top: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+    
+    <!-- Tombol Tambah Elemen (Pindah ke Kiri Bawah) -->
+    <button type="button" class="btn btn-sm btn-success" onclick="tambahBarisElemen()">
+        <i class="fas fa-plus"></i> Tambah Elemen
+    </button>
+    
+    <!-- Tombol Aksi (Kanan Bawah) -->
+    <div style="display: flex; gap: 12px;">
+        <button type="button" class="btn btn-secondary" onclick="showPage('dashboard')">
+            <i class="fas fa-arrow-left"></i> Kembali
+        </button>
+        <button type="button" class="btn" id="btnSimpanElemen" onclick="simpanDataElemen()">
+            <i class="fas fa-save"></i> Simpan Data
+        </button>
+    </div>
+
+</div>
+</div>
+<div class="prompt-section">
+<h3><i class="fas fa-robot"></i> PROMPT (Otomatis)</h3>
+<div class="prompt-info"><i class="fas fa-info-circle"></i> Salin prompt ini untuk digunakan di ChatGPT/Gemini.</div>
+<div class="prompt-actions" style="margin-bottom: 16px;">
+<button type="button" class="btn btn-sm btn-copy" onclick="generatePrompt()"><i class="fas fa-sync"></i> Generate Prompt</button>
+<button type="button" class="btn btn-sm btn-success" onclick="copyPrompt()"><i class="fas fa-copy"></i> Copy Prompt</button>
+</div>
+<div class="prompt-box" id="promptBox">Silakan isi data Elemen dan CP, lalu klik "Generate Prompt".</div>
+</div>
+</div>
+</section>
+
+<section id="page-analisis_cp" class="page">
+<div class="page-header">
+<h2><i class="fas fa-chart-line"></i> ANALISIS CP TP ATP</h2>
+<div class="user-info"><p>Hai, <span id="analisisUserName">Guru</span></p><p style="font-size:12px">Pilih mapel → klik [Proses] → lengkapi TP, Lingkup Materi, No Urut TP, Tingkat.</p></div>
+</div>
+<div id="alertAnalisis"></div>
+<div class="selector">
+<label><i class="fas fa-book"></i> Pilih Mata Pelajaran:</label>
+<select id="selectMapelAnalisis"><option value="">-- Pilih Mapel --</option></select>
+<button type="button" class="btn" onclick="prosesAnalisis()"><i class="fas fa-play"></i> Proses</button>
+<span id="analisisInfo" style="margin-left:10px;color:#666;font-size:13px"></span>
+</div>
+<div id="analisisTableContainer" style="display:none">
+<div class="section">
+<div class="table-header">
+<h3><i class="fas fa-table"></i> ANALISIS CP TP ATP: <span id="analisisMapelLabel">-</span></h3>
+<button type="button" class="btn btn-sm btn-success" onclick="tambahElemenBaru()"><i class="fas fa-plus"></i> Tambah Elemen</button>
+</div>
+<div class="analisis-info">
+<i class="fas fa-info-circle"></i> Kolom <b>Mata Pelajaran</b>, <b>Elemen</b>, dan <b>Capaian Pembelajaran</b> otomatis dari Laman Data Elemen & CP. Kolom <b>Tujuan Pembelajaran</b>, <b>Lingkup Materi</b>, <b>No Urut TP</b>, dan <b>Tingkat</b> dapat ditambah/diedit. <b>No Urut TP</b> harus unik (tidak boleh duplikat).
+</div>
+<div class="analisis-table-wrapper">
+<table class="analisis-table" id="analisisTable">
+<thead>
+<tr>
+<th style="width: 40px">NO</th>
+<th style="width: 120px">MATA PELAJARAN</th>
+<th style="width: 150px">ELEMEN</th>
+<th style="width: 250px">CAPAIAN PEMBELAJARAN</th>
+<th style="min-width: 250px">TUJUAN PEMBELAJARAN</th>
+<th style="min-width: 200px">LINGKUP MATERI</th>
+<th style="width: 80px">NO URUT TP</th>
+<th style="width: 90px">TINGKAT</th>
+<th style="width: 60px">AKSI</th>
+</tr>
+</thead>
+<tbody id="tbodyAnalisis">
+<tr class="empty-row" id="emptyRowAnalisis"><td colspan="9">Belum ada data. Klik <b>Proses</b> setelah memilih mapel.</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="form-actions">
+<button type="button" class="btn btn-secondary" onclick="showPage('dashboard')"><i class="fas fa-arrow-left"></i> Kembali</button>
+<button type="button" class="btn" id="btnSimpanAnalisis" onclick="simpanDataAnalisis()"><i class="fas fa-save"></i> Simpan Data</button>
+</div>
+</div>
+</section>
+
+<section id="page-atp_tabel" class="page">
+<div class="page-header">
+<h2><i class="fas fa-sitemap"></i> ATP (INFO TABEL)</h2>
+<div class="user-info"><p>Hai, <span id="atpTabelUserName">Guru</span></p><p style="font-size:12px">Dokumen final ATP dalam bentuk tabel.</p></div>
+</div>
+<div id="alertATPTabel"></div>
+<div class="selector no-print">
+<label><i class="fas fa-book"></i> Pilih Mata Pelajaran:</label>
+<select id="selectMapelATPTabel"><option value="">-- Pilih Mapel --</option></select>
+<button type="button" class="btn" onclick="prosesATPTabel()"><i class="fas fa-play"></i> Tampilkan</button>
+<button type="button" class="btn btn-print" onclick="cetakATPDokumen()" id="btnCetakATP" style="display:none"><i class="fas fa-print"></i> Cetak / PDF</button>
+<span id="atpTabelInfo" style="margin-left:10px;color:#666;font-size:13px"></span>
+</div>
+<div id="atpTabelContainer" style="display:none">
+<div class="atp-dokumen">
+<div class="atp-dokumen-header">
+<h2>ANALISIS CAPAIAN PEMBELAJARAN (CP) DAN PENJABARANNYA<br>KEDALAM TUJUAN PEMBELAJARAN (TP) DAN ALUR TUJUAN PEMBELAJARAN</h2>
+                <div class="atp-metadata-grid">
+                    <div><strong>Satuan Pendidikan:</strong><span id="atpDocSekolah">-</span></div>
+                    <div><strong>Mata Pelajaran:</strong><span id="atpDocMapel">-</span></div>
+                    <div><strong>Nama Guru:</strong><span id="atpDocGuru">-</span></div>
+                    <div><strong>Fase:</strong><span id="atpDocFase">-</span></div>
+                    <div><strong>NIP:</strong><span id="atpDocNIP">-</span></div>
+                    <div><strong>Tahun Ajaran:</strong><span id="atpDocTA">-</span></div>
+                </div>
+<div class="atp-stats">
+<div class="atp-stat-box"><div class="stat-value" id="atpDocStatElemen">0</div><div class="stat-label">Total Elemen</div></div>
+<div class="atp-stat-box"><div class="stat-value" id="atpDocStatTP">0</div><div class="stat-label">Total TP</div></div>
+<div class="atp-stat-box"><div class="stat-value" id="atpDocStatTingkat">-</div><div class="stat-label">Tingkat Kelas</div></div>
+</div>
+</div>
+<div class="table-wrapper">
+<table class="atp-table-final" id="atpTableFinal">
+<thead>
+<tr>
+<th style="width:30px">NO</th>
+<th style="min-width:120px">ELEMEN</th>
+<th style="min-width:200px">CP (Capaian Pembelajaran)</th>
+<th style="min-width:180px">TP (TUJUAN PEMBELAJARAN)</th>
+<th style="min-width:180px">ATP (Alur Tujuan Pembelajaran)</th>
+<th style="width:60px">KET</th>
+</tr>
+</thead>
+<tbody id="tbodyATPFinal"></tbody>
+</table>
+</div>
+                <div class="atp-signature" id="atpSignature">
+                    <!-- Kotak Kiri: Kepala Sekolah -->
+                    <div class="atp-signature-box">
+                        <div class="role">Mengetahui,<br>Kepala Sekolah</div>
+                        <div class="place">&nbsp;</div>
+                        <div class="name" id="atpKepsekNama">_______________________</div>
+                        <div class="nip">NIP. <span id="atpKepsekNIP">_______________________</span></div>
+                    </div>
+                    
+                    <!-- Kotak Kanan: Guru Mata Pelajaran -->
+                    <div class="atp-signature-box">
+                        <div class="place" id="atpTempatTTD" style="margin-bottom: 10px;">_______________, ___________ 20____</div>
+                        <div class="role">Guru Mata Pelajaran<br><span id="atpGuruMapel">-</span></div>
+                        <div class="name" id="atpGuruNama">_______________________</div>
+                        <div class="nip">NIP. <span id="atpGuruNIP">_______________________</span></div>
+                    </div>
+                </div>
+                <div class="atp-footer-info">
+                    <i>📄 Dokumen ini digenerate otomatis oleh ARUNDA pada <span id="atpTanggalCetak">-</span></i>
+                </div>
+</div>
+<div class="atp-actions no-print">
+<button type="button" class="btn btn-secondary" onclick="showPage('dashboard')"><i class="fas fa-arrow-left"></i> Kembali ke Dashboard</button>
+<button type="button" class="btn btn-print" onclick="cetakATPDokumen()"><i class="fas fa-print"></i> Cetak Dokumen Final / Simpan PDF</button>
+</div>
+</div>
+</section>
+
+<section id="page-atp_grafis" class="page">
+<div class="page-header">
+<h2><i class="fas fa-project-diagram"></i> ATP (INFO GRAFIS)</h2>
+<div class="user-info"><p>Hai, <span id="atpGrafisUserName">Guru</span></p><p style="font-size:12px">Tampilan grafis alur tujuan pembelajaran dalam bentuk timeline yang menarik.</p></div>
+</div>
+<div id="alertATPGrafis"></div>
+<div class="selector no-print">
+<label><i class="fas fa-book"></i> Pilih Mata Pelajaran:</label>
+<select id="selectMapelATPGrafis"><option value="">-- Pilih Mapel --</option></select>
+<button type="button" class="btn" onclick="prosesATPGrafis()"><i class="fas fa-play"></i> Tampilkan</button>
+<button type="button" class="btn btn-print" onclick="cetakATPGrafis()" id="btnCetakGrafis" style="display:none"><i class="fas fa-print"></i> Cetak / PDF</button>
+<span id="atpGrafisInfo" style="margin-left:10px;color:#666;font-size:13px"></span>
+</div>
+<div id="atpGrafisContainer" style="display:none">
+<div class="atp-grafis-container">
+<div class="atp-grafis-header">
+<h2><i class="fas fa-project-diagram"></i> INFO GRAFIS ALUR TUJUAN PEMBELAJARAN (ATP)</h2>
+<div class="atp-single-box">
+
+  <div class="atp-metadata-grid">
+    <!-- Kolom 1 -->
+    <div><strong>Satuan Pendidikan:</strong><span id="grafisSekolah">-</span></div>
+    <!-- Kolom 2 -->
+    <div><strong>Mata Pelajaran:</strong><span id="grafisMapel">-</span></div>
+
+    <!-- Kolom 1 -->
+    <div><strong>Nama Guru:</strong><span id="grafisGuru">-</span></div>
+    <!-- Kolom 2 -->
+    <div><strong>Fase:</strong><span id="grafisFase">-</span></div>
+
+    <!-- Kolom 1 -->
+    <div><strong>NIP:</strong><span id="grafisNIP">-</span></div>
+    <!-- Kolom 2 -->
+    <div><strong>Tahun Ajaran:</strong><span id="grafisTA">-</span></div>
+  </div>
+
+  <div class="atp-grafis-legend" id="grafisLegend"></div>
+
+</div>
+<div class="timeline" id="grafisTimeline"></div>
+<div class="atp-grafis-signature" id="grafisSignature">
+<div class="atp-signature-box">
+<div class="role">Mengetahui,<br>Kepala Sekolah</div>
+<div class="place" id="grafisTempatTTD">_______________, ___________ 20____</div>
+<div class="name" id="grafisKepsekNama">_______________________</div>
+<div class="nip">NIP. <span id="grafisKepsekNIP">_______________________</span></div>
+</div>
+<div class="atp-signature-box">
+<div class="role">Guru Mata Pelajaran<br><span id="grafisGuruMapel">-</span></div>
+<div class="place">&nbsp;</div>
+<div class="name" id="grafisGuruNama">_______________________</div>
+<div class="nip">NIP. <span id="grafisGuruNIP">_______________________</span></div>
+</div>
+</div>
+<div class="atp-grafis-footer">
+<i>📄 Dokumen ini digenerate otomatis oleh ARUNDA | APLIKASI GURU pada <span id="grafisTanggalCetak">-</span></i>
+</div>
+</div>
+<div class="atp-actions no-print">
+<button type="button" class="btn btn-secondary" onclick="showPage('dashboard')"><i class="fas fa-arrow-left"></i> Kembali ke Dashboard</button>
+<button type="button" class="btn btn-print" onclick="cetakATPGrafis()"><i class="fas fa-print"></i> Cetak Dokumen / Simpan PDF</button>
+</div>
+</div>
+</section>
+
+<!-- LAMAN PROGRAM TAHUNAN -->
+<section id="page-prota" class="page">
+<div class="page-header">
+<h2><i class="fas fa-calendar-check"></i> PROGRAM TAHUNAN</h2>
+<div class="user-info"><p>Hai, <span id="protaUserName">Guru</span></p><p style="font-size:12px">Pilih mata pelajaran dan tingkat yang ingin kamu cetak, lalu klik tombol [Proses]. Isi data pada kolom SEMESTER dan JUMLAH MINGGU. Selanjutnya kamu bisa cetak ke PDF atau kamu print.</p></div>
+</div>
+<div id="alertProta"></div>
+<div class="selector no-print">
+<label><i class="fas fa-book"></i> Pilih Mata Pelajaran:</label>
+<select id="selectMapelProta"><option value="">-- Pilih Mapel --</option></select>
+<label><i class="fas fa-layer-group"></i> Tingkat:</label>
+<select id="selectTingkatProta"><option value="SEMUA">SEMUA</option></select>
+<button type="button" class="btn" onclick="prosesProta()"><i class="fas fa-play"></i> Proses</button>
+<button type="button" class="btn btn-print" onclick="cetakProtaPerTingkat()" id="btnCetakProtaTingkat" style="display:none"><i class="fas fa-file-pdf"></i> Cetak Per Tingkat</button>
+<button type="button" class="btn btn-print" onclick="cetakProtaSemua()" id="btnCetakProtaSemua" style="display:none"><i class="fas fa-file-pdf"></i> Cetak Semua</button>
+<span id="protaInfo" style="margin-left:10px;color:#666;font-size:13px"></span>
+</div>
+<div id="protaContainer" style="display:none">
+<div class="prota-dokumen">
+<div class="prota-header">
+<h2>PROGRAM TAHUNAN</h2>
+<div class="prota-metadata">
+<div><strong>Satuan Pendidikan</strong><span>: <span id="protaSekolah">-</span></span></div>
+<div><strong>Mata Pelajaran</strong><span>: <span id="protaMapel">-</span></span></div>
+<div><strong>Fase</strong><span>: <span id="protaFase">-</span></span></div>
+<div><strong>Nama Guru</strong><span>: <span id="protaGuru">-</span></span></div>
+<div><strong>NIP</strong><span>: <span id="protaNIP">-</span></span></div>
+<div><strong>Tahun Ajaran</strong><span>: <span id="protaTA">-</span></span></div>
+</div>
+</div>
+<div id="protaAlokasiInfo"></div>
+<div class="table-wrapper">
+<table class="prota-table" id="protaTable">
+<thead>
+<tr>
+<th style="width:30px">NO</th>
+<th style="min-width:120px">ELEMEN</th>
+<th style="min-width:200px">ATP (ALUR TUJUAN PEMBELAJARAN)</th>
+<th style="width:70px">KELAS/TINGKAT</th>
+<th style="width:110px">SEMESTER</th>
+<th style="width:90px">JUMLAH MINGGU</th>
+<th style="width:120px">KET</th>
+</tr>
+</thead>
+<tbody id="tbodyProta"></tbody>
+</table>
+</div>
+<div class="prota-signature" id="protaSignature">
+    <!-- Kotak Kiri: Kepala Sekolah -->
+    <div class="prota-signature-box">
+        <div class="role">Mengetahui,<br>Kepala Sekolah</div>
+        <div class="place">&nbsp;</div>
+        <div class="name" id="protaKepsekNama">_______________________</div>
+        <div class="nip">NIP. <span id="protaKepsekNIP">_______________________</span></div>
+    </div>
+    
+    <!-- Kotak Kanan: Guru -->
+    <div class="prota-signature-box">
+        <div class="place" id="protaTempatTTD">_______________, ___________ 20____</div>
+        <div class="role">Guru Mata Pelajaran<br><span id="protaGuruMapel">-</span></div>
+        <div class="name" id="protaGuruNama">_______________________</div>
+        <div class="nip">NIP. <span id="protaGuruNIP">_______________________</span></div>
+    </div>
+</div>
+<div class="prota-footer-info">
+<i>📄 Dokumen ini digenerate otomatis oleh ARUNDA | APLIKASI GURU pada <span id="protaTanggalCetak">-</span></i>
+</div>
+</div>
+<div class="prota-actions no-print">
+<button type="button" class="btn btn-secondary" onclick="showPage('dashboard')"><i class="fas fa-arrow-left"></i> Kembali ke Dashboard</button>
+<button type="button" class="btn btn-success" id="btnSimpanProta" onclick="simpanDataProta()"><i class="fas fa-save"></i> Simpan Data</button>
+<button type="button" class="btn btn-print" onclick="cetakProtaPerTingkat()"><i class="fas fa-file-pdf"></i> Cetak Per Tingkat</button>
+<button type="button" class="btn btn-print" onclick="cetakProtaSemua()"><i class="fas fa-file-pdf"></i> Cetak Semua</button>
+</div>
+</div>
+</section>
+
+<section id="page-promes" class="page">
+<div class="page-header">
+    <h2><i class="fas fa-calendar-week"></i> PROGRAM SEMESTER</h2>
+    <div class="user-info"><p>Hai, <span id="promesUserName">Guru</span></p><p style="font-size:12px">Pilih data, lalu klik [Proses].</p></div>
+</div>
+<div id="alertPromes"></div>
+
+<div class="selector no-print">
+    <label><i class="fas fa-book"></i> Mapel:</label>
+    <select id="selectMapelPromes" onchange="updateTingkatPromes()"><option value="">-- Pilih --</option></select>
+    <label><i class="fas fa-layer-group"></i> Tingkat:</label>
+    <select id="selectTingkatPromes"><option value="">-- Pilih --</option></select>
+    <label><i class="fas fa-calendar-alt"></i> Semester:</label>
+    <select id="selectSemesterPromes">
+        <option value="GANJIL">GANJIL</option>
+        <option value="GENAP">GENAP</option>
+    </select>
+    <button type="button" class="btn" onclick="prosesPromes()"><i class="fas fa-play"></i> Proses</button>
+    <button type="button" class="btn btn-print" onclick="cetakPromes()" id="btnCetakPromes" style="display:none"><i class="fas fa-print"></i> Cetak</button>
+</div>
+
+<div id="promesContainer" style="display:none">
+    <div class="promes-dokumen">
+        <div class="promes-header">
+            <h2>PROGRAM SEMESTER</h2>
+            <div class="promes-metadata">
+                <div><strong>Satuan Pendidikan</strong><span>: <span id="promesSekolah">-</span></span></div>
+                <div><strong>Mata Pelajaran</strong><span>: <span id="promesMapel">-</span></span></div>
+                <div><strong>Nama Guru</strong><span>: <span id="promesGuru">-</span></span></div>
+                <div><strong>Fase</strong><span>: <span id="promesFase">-</span></span></div>
+                <div><strong>NIP</strong><span>: <span id="promesNIP">-</span></span></div>
+                <div><strong>Kelas/Tingkat</strong><span>: <span id="promesKelas">-</span></span></div>
+                <div><strong>Tahun Ajaran</strong><span>: <span id="promesTA">-</span></span></div>
+                <div><strong>Semester</strong><span>: <span id="promesSemesterLabel">-</span></span></div>
+            </div>
+        </div>
+
+        <div class="table-wrapper">
+            <table class="promes-table" id="promesTable">
+                <thead>
+                    <tr id="promesHeadBulan"></tr>
+                    <tr id="promesHeadMinggu"></tr>
+                </thead>
+                <tbody id="tbodyPromes"></tbody>
+            </table>
+        </div>
+
+        <div class="promes-signature">
+            <div class="promes-signature-box">
+                <div class="role">Mengetahui,<br>Kepala Sekolah</div>
+                <div class="place">&nbsp;</div>
+                <div class="name" id="promesKepsekNama">-</div>
+                <div class="nip">NIP. <span id="promesKepsekNIP">-</span></div>
+            </div>
+            <div class="promes-signature-box">
+                <div class="place" id="promesTempatTTD">-</div>
+                <div class="role">Guru Mata Pelajaran<br><span id="promesGuruMapel">-</span></div>
+                <div class="name" id="promesGuruNama">-</div>
+                <div class="nip">NIP. <span id="promesGuruNIP">-</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+</section>
+<!-- LAMAN KKTP -->
+<section id="page-kktp" class="page">
+<div class="page-header">
+    <h2><i class="fas fa-tasks"></i> KRITERIA KETERCAPAIAN TUJUAN PEMBELAJARAN (KKTP)</h2>
+    <div class="user-info"><p>Hai, <span id="kktpUserName">Guru</span></p><p style="font-size:12px">Pilih Mapel, lalu klik [Proses].</p></div>
+</div>
+<div id="alertKKTP"></div>
+
+<!-- CARD FILTER ELEGAN KKTP -->
+<div class="no-print" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; background: #FFFFFF; padding: 20px 24px; border-radius: 16px; border: 1px solid var(--border-color); box-shadow: 0 4px 15px rgba(15, 23, 42, 0.03); margin-bottom: 24px;">
+
+    <!-- Dropdown Mapel -->
+    <div style="display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 250px; max-width: 400px;">
+        <label style="margin: 0; font-size: 11.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; display: flex; align-items: center; gap: 6px;">
+            <i class="fas fa-book"></i> Pilih Mata Pelajaran
+        </label>
+        <select id="selectMapelKKTP" style="width: 100%; height: 44px; border-radius: 10px; border: 1.5px solid #CBD5E1; background: #F8FAFC; padding: 0 16px; font-size: 13.5px; font-weight: 600; color: var(--text-main); transition: all 0.2s ease; outline: none; cursor: pointer;">
+            <option value="">-- Pilih Mapel --</option>
+        </select>
+    </div>
+
+    <!-- Tombol Aksi -->
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button type="button" class="btn btn-primary" onclick="prosesKKTP()" style="height: 44px; padding: 0 20px; border-radius: 10px; font-weight: 700; font-size: 13.5px; box-shadow: 0 4px 12px rgba(30, 58, 138, 0.25); border: none; display: flex; align-items: center; gap: 8px; margin: 0;">
+            <i class="fas fa-play"></i> Proses
+        </button>
+        <button type="button" class="btn btn-warning" onclick="bukaModalSkala()" style="height: 44px; padding: 0 20px; border-radius: 10px; font-weight: 700; font-size: 13.5px; background-color: #F59E0B; color: white; border: none; display: flex; align-items: center; gap: 8px; margin: 0;">
+            <i class="fas fa-cog"></i> Atur Skala
+        </button>
+        <button type="button" class="btn btn-print" onclick="cetakKKTP()" id="btnCetakKKTP" style="display:none; height: 44px; padding: 0 20px; border-radius: 10px; font-weight: 700; font-size: 13.5px; margin: 0; align-items: center; gap: 8px;">
+            <i class="fas fa-print"></i> Cetak / PDF
+        </button>
+    </div>
+
+    <!-- Badge Info Fase -->
+    <div style="margin-left: auto; display: flex; align-items: center; height: 44px;">
+         <span id="kktpInfo" style="font-weight: 700; color: #1E3A8A; background: #EFF6FF; padding: 8px 16px; border-radius: 8px; font-size: 13px; border: 1px solid #BFDBFE; margin: 0; display: none;"></span>
+    </div>
+</div>
+
+<div id="kktpContainer" style="display:none">
+    <div class="kktp-dokumen">
+        <div class="kktp-header">
+            <h2>KRITERIA KETERCAPAIAN TUJUAN PEMBELAJARAN (KKTP)</h2>
+
+            <!-- KOP METADATA (Menggunakan style Prota) -->
+            <div class="prota-metadata" style="margin-bottom: 24px;">
+                <div><strong>Satuan Pendidikan</strong><span>: <span id="kktpSekolah">-</span></span></div>
+                <div><strong>Mata Pelajaran</strong><span>: <span id="kktpMapel">-</span></span></div>
+                <div><strong>Nama Guru</strong><span>: <span id="kktpGuru">-</span></span></div>
+                <div><strong>Fase</strong><span>: <span id="kktpFase">-</span></span></div>
+                <div><strong>NIP</strong><span>: <span id="kktpNIP">-</span></span></div>
+                <div><strong>Tahun Ajaran</strong><span>: <span id="kktpTA">-</span></span></div>
+            </div>
+
+            <!-- KOTAK INFO KKTP (Menggunakan style Prota) -->
+            <div class="prota-alokasi-info" style="margin-bottom: 24px;">
+                <i class="fas fa-info-circle"></i> <b>Informasi KKTP:</b><br>
+                <div style="margin-top: 5px; display: flex; gap: 20px; flex-wrap: wrap; align-items: center;">
+                    <span><i class="fas fa-layer-group" style="color:var(--accent); margin-right:4px;"></i> Total Elemen: <b id="kktpStatElemen" style="color:var(--primary);">0</b></span>
+                    <span><i class="fas fa-bullseye" style="color:var(--accent); margin-right:4px;"></i> Total TP: <b id="kktpStatTP" style="color:var(--primary);">0</b></span>
+                    <span style="margin-left: auto; font-size: 11px; background: #E0E7FF; padding: 6px 12px; border-radius: 6px; color: #3730A3; border: 1px solid #A5B4FC;">Skala Aktif: <b id="kktpStatSkala">-</b></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-wrapper kktp-table-wrapper">
+            <table class="kktp-table" id="kktpTable">
+                <thead id="theadKKTP"></thead>
+                <tbody id="tbodyKKTP"></tbody>
+            </table>
+        </div>
+
+        <div class="kktp-signature">
+            <div class="kktp-signature-box">
+                <div class="role">Mengetahui,<br>Kepala Sekolah</div>
+                <div class="place">&nbsp;</div>
+                <div class="name" id="kktpKepsekNama">_______________________</div>
+                <div class="nip">NIP. <span id="kktpKepsekNIP">_______________________</span></div>
+            </div>
+            <div class="kktp-signature-box">
+                <div class="place" id="kktpTempatTTD">_______________, ___________ 20____</div>
+                <div class="role">Guru Mata Pelajaran<br><span id="kktpGuruMapel">-</span></div>
+                <div class="name" id="kktpGuruNama">_______________________</div>
+                <div class="nip">NIP. <span id="kktpGuruNIP">_______________________</span></div>
+            </div>
+        </div>
+    </div>
+</div>
+</section>
+
+
+<!-- LAMAN PRESENSI MURID -->
+<section id="page-presensi" class="page">
+    <div class="page-header">
+        <h2><i class="fas fa-clipboard-check"></i> PRESENSI MURID</h2>
+        <div class="user-info">
+            <p>Hai, <span id="presensiUserName">Guru</span></p>
+            <p style="font-size:12px">Pilih rombel, lalu klik [Proses] untuk mengisi kehadiran.</p>
+        </div>
+    </div>
+
+    <div id="alertPresensi"></div>
+
+<!-- CARD FILTER ELEGAN -->
+<div class="section" style="padding: 24px 28px; margin-bottom: 24px; border-radius: 16px; background: #FFFFFF; border: 1px solid var(--border-color); box-shadow: 0 4px 20px rgba(15, 23, 42, 0.03);">
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px;">
+
+        <!-- Grup Kiri: Pilih Rombel & Tombol Proses -->
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; flex: 1;">
+            <div style="display: flex; flex-direction: column; gap: 8px; min-width: 250px; max-width: 350px; width: 100%;">
+                <label style="margin-bottom: 0; font-size: 11.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; display: flex; align-items: center; gap: 6px;">
+                    <i class="fas fa-chalkboard"></i> Pilih Rombel
+                </label>
+                <select id="selectRombelPresensi" style="width: 100%; height: 44px; border-radius: 10px; border: 1.5px solid #CBD5E1; background: #F8FAFC; padding: 0 16px; font-size: 13.5px; font-weight: 600; color: var(--text-main); transition: all 0.2s ease; outline: none; cursor: pointer;">
+                    <option value="">-- Pilih Rombel --</option>
+                </select>
+            </div>
+
+            <button type="button" class="btn btn-primary" onclick="prosesPresensi()" style="height: 44px; padding: 0 24px; border-radius: 10px; font-weight: 700; font-size: 13.5px; box-shadow: 0 4px 12px rgba(30, 58, 138, 0.25); border: none; display: flex; align-items: center; gap: 8px;">
+                <i class="fas fa-play"></i> Proses
+            </button>
+        </div>
+
+        <!-- Grup Kanan: Tombol Cetak / PDF -->
+        <button type="button" class="btn" onclick="cetakPresensi()" id="btnCetakPresensi" disabled style="height: 44px; padding: 0 24px; border-radius: 10px; font-weight: 700; font-size: 13.5px; margin-left: auto; background-color: #94A3B8; color: white; cursor: not-allowed; border: none; display: flex; align-items: center; gap: 8px; transition: all 0.3s ease;">
+            <i class="fas fa-print"></i> Cetak / PDF
+        </button>
+
+    </div>
+</div>
+
+    <div id="presensiContainer" style="display:none;">
+        <!-- KOP METADATA PRESENSI -->
+        <div class="prota-metadata presensi-metadata" style="margin-bottom: 20px;">
+            <div><strong>Satuan Pendidikan</strong><span>: <span id="presensiDocSekolah">-</span></span></div>
+            <div><strong>Mata Pelajaran</strong><span>: <span id="presensiDocMapel">Semua Mapel</span></span></div>
+            <div><strong>Kelas / Rombel</strong><span>: <span id="presensiDocRombel">-</span></span></div>
+            <div><strong>Wali Kelas</strong><span>: <span id="presensiDocGuru">-</span></span></div>
+            <div><strong>Jumlah Murid</strong><span>: <span id="presensiDocJumlahMurid">-</span></span></div>
+            <div><strong>Tahun Ajaran</strong><span>: <span id="presensiDocTA">-</span></span></div>
+        </div>
+
+        <!-- KOTAK INFO REKAP PRESENSI -->
+        <div class="prota-alokasi-info presensi-info-box" id="presensiInfoBox" style="margin-bottom: 20px;">
+            <i class="fas fa-info-circle"></i> <b>Rekap Kehadiran Kelas:</b><br>
+            <div style="margin-top: 5px; display: flex; gap: 15px; flex-wrap: wrap;">
+                <span>Hadir: <b id="infoHadir" style="color:#10B981;">0</b></span>
+                <span>Sakit: <b id="infoSakit" style="color:#F59E0B;">0</b></span>
+                <span>Izin: <b id="infoIzin" style="color:#3B82F6;">0</b></span>
+                <span>Alpa: <b id="infoAlpa" style="color:#EF4444;">0</b></span>
+                <span style="margin-left: auto;"><b id="presensiDocTotalPertemuan">0</b> Pertemuan</span>
+            </div>
+        </div>
+
+        <div class="section" style="padding: 0; overflow: hidden;">
+        <div class="presensi-doc-header" style="padding: 20px; border-bottom: 2px solid #1E3A8A; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div>
+                <h3 style="font-size: 16px; font-weight: 800; color: #1E3A8A; margin: 0;">DAFTAR PRESENSI MURID</h3>
+                <p style="margin: 4px 0 0 0; font-size: 13px; color: #475569;"><b>Kelas:</b> <span id="presensiLabelRombel">-</span></p>
+            </div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <button type="button" class="btn btn-warning" onclick="bukaModalTambahPertemuan()" id="btnTambahPertemuan" style="display: none; white-space: nowrap; margin: 0;"><i class="fas fa-plus"></i> Tambah Pertemuan</button>
+
+                <button type="button" class="btn" onclick="konfirmasiHapusSemuaPertemuan()" id="btnHapusSemuaPertemuan" style="display: none; background-color: #EF4444; color: white; white-space: nowrap; margin: 0; border: none;"><i class="fas fa-trash"></i> Hapus Semua</button>
+            </div>
+        </div>
+
+<div class="presensi-table-wrapper" style="display: flex;">
+    <!-- PANEL KIRI (KUNCI) -->
+    <div class="presensi-pane-left" id="paneLeft" onscroll="var r=document.getElementById('paneRight'); if(r && Math.abs(r.scrollTop-this.scrollTop)>1) r.scrollTop=this.scrollTop;">
+        <table class="presensi-table-left">
+            <thead id="theadPresensiLeft"></thead>
+            <tbody id="tbodyPresensiLeft"></tbody>
+        </table>
+    </div>
+
+    <!-- PANEL KANAN (SCROLL) -->
+    <div class="presensi-pane-right" id="paneRight" onscroll="var l=document.getElementById('paneLeft'); if(l && l.scrollTop!==this.scrollTop) l.scrollTop=this.scrollTop;">
+        <!-- Tabel (Tampil jika ada data) -->
+        <table class="presensi-table-right" id="tabelPresensiRight">
+            <thead id="theadPresensiRight"></thead>
+            <tbody id="tbodyPresensiRight"></tbody>
+        </table>
+        
+        <!-- Empty State (Tampil jika belum ada pertemuan) -->
+        <div id="presensiEmptyStateRight" style="display: none; width: 100%; height: 100%;">
+        </div>
+    </div>
+</div>
+        </div>
+    </div>
+</section>
+
+<!-- MODAL TAMBAH PERTEMUAN -->
+<div class="modal-overlay" id="modalTambahPertemuan">
+    <div class="modal" style="max-width: 400px;">
+        <h3 style="color: var(--primary); margin-bottom: 20px; font-weight: 800;"><i class="fas fa-calendar-plus"></i> Tambah Kolom Pertemuan</h3>
+
+        <div class="form-grid" style="grid-template-columns: 1fr; gap: 8px; margin-bottom: 16px;">
+            <label style="margin-bottom: 0;"><i class="fas fa-book" style="color: #2563EB; margin-right: 6px;"></i> Mata Pelajaran</label>
+            <select id="inputMapelPresensi" class="mapel-select"></select>
+        </div>
+
+        <div class="form-grid" style="grid-template-columns: 1fr; gap: 8px; margin-bottom: 24px;">
+            <label style="margin-bottom: 0;"><i class="fas fa-calendar-alt" style="color: #2563EB; margin-right: 6px;"></i> Tanggal</label>
+            <input type="date" id="inputTanggalPresensi" style="height: 40px;">
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 12px;">
+            <button type="button" class="btn btn-secondary" onclick="tutupModalTambahPertemuan()">Batal</button>
+            <button type="button" class="btn btn-success" id="btnSimpanPertemuan" onclick="simpanPertemuanBaru()"><i class="fas fa-save"></i> Tambah</button>
+        </div>
+    </div>
+</div>
+
+<!-- LAMAN RPM (PROMPT ONLY) -->
+<section id="page-rpm" class="page">
+    <div class="page-header">
+        <h2><i class="fas fa-robot"></i> RPM (PROMPT ONLY)</h2>
+        <div class="user-info">
+            <p>Hai, <span id="rpmUserName">Guru</span></p>
+            <p style="font-size:12px">Pilih data, lalu klik [Proses] untuk generate prompt.</p>
+        </div>
+    </div>
+    <div id="alertRPM"></div>
+
+    <!-- CONTAINER FILTER ELEGAN -->
+    <div class="rpm-premium-card">
+
+        <!-- Baris 1: Mapel & TP (Full Width) -->
+        <div class="rpm-premium-grid-top">
+            <div class="rpm-premium-field">
+                <label><i class="fas fa-book"></i> Mata Pelajaran</label>
+                <select id="selectMapelRPM" onchange="loadTPRPM()">
+                    <option value="">-- Pilih Mata Pelajaran --</option>
+                </select>
+            </div>
+            <div class="rpm-premium-field">
+                <label><i class="fas fa-bullseye"></i> Tujuan Pembelajaran (TP)</label>
+                <select id="selectTPRPM" onchange="onTPRPMChange()">
+                    <option value="">-- Pilih Mapel Terlebih Dahulu --</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Baris 2: Tingkat, Semester, Rombel (3 Kolom Sejajar) -->
+        <div class="rpm-premium-grid-bottom">
+            <div class="rpm-premium-field">
+                <label><i class="fas fa-layer-group"></i> Tingkat</label>
+                <input type="text" id="rpmTingkat" readonly placeholder="-">
+            </div>
+            <div class="rpm-premium-field">
+                <label><i class="fas fa-calendar-alt"></i> Semester</label>
+                <input type="text" id="rpmSemester" readonly placeholder="-">
+            </div>
+            <div class="rpm-premium-field">
+                <label><i class="fas fa-users"></i> Rombel</label>
+                <select id="selectRombelRPM">
+                    <option value="">-- Pilih Rombel --</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Tombol Aksi -->
+        <div class="rpm-premium-action">
+            <button type="button" class="btn btn-primary" onclick="generateRPMPrompts()" style="height: 48px; padding: 0 32px; border-radius: 10px; font-weight: 700; font-size: 14px; box-shadow: 0 4px 12px rgba(30, 58, 138, 0.25); border: none; display: flex; align-items: center; gap: 8px;">
+                <i class="fas fa-magic"></i> Generate Prompt
+            </button>
+        </div>
+
+    </div>
+
+    <!-- INFO BOX JUMLAH PERTEMUAN -->
+    <div id="rpmInfoBox" style="display:none; margin-bottom: 24px;">
+        <div class="rpm-alert-info">
+            <i class="fas fa-info-circle"></i>
+            <div>
+                <b>Jumlah Pertemuan: <span id="rpmJmlPertemuan">0</span></b><br>
+                <span style="font-size: 12.5px; color: #475569;">Berdasarkan Prota — pastikan Semester & Jumlah Minggu sudah diisi di menu Program Tahunan.</span>
+            </div>
+        </div>
+    </div>
+    <div id="rpmContainer" class="rpm-prompt-grid" style="display:none;">
+
+        <div class="section">
+            <div class="table-header" style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;">
+                <h3 style="border:none; padding:0; margin:0;"><i class="fas fa-file-alt"></i> PROMPT PER PERTEMUAN</h3>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap: wrap;">
+                    <label style="margin:0; white-space:nowrap;"><i class="fas fa-calendar-check"></i> Pertemuan Ke:</label>
+                    <select id="selectPertemuanRPM" onchange="regenPerPertemuan()" style="width:auto; min-width:120px;">
+                        <option value="1">1</option>
+                    </select>
+                    <button type="button" class="btn btn-success" onclick="copyTextarea('promptPerPertemuan')">
+                        <i class="fas fa-copy"></i> Copy
+                    </button>
+                </div>
+            </div>
+            <textarea id="promptPerPertemuan" rows="18"
+                style="width:100%; font-family:'Courier New',monospace; font-size:12px; line-height:1.5;
+                       background:#F8FAFC; border:1.5px solid #CBD5E1; border-radius:10px; padding:14px;
+                       color:#334155; resize:vertical;"></textarea>
+        </div>
+
+        <div class="section">
+            <div class="table-header" style="margin-bottom:12px;">
+                <h3 style="border:none; padding:0; margin:0;"><i class="fas fa-file-alt"></i> PROMPT SEMUA PERTEMUAN</h3>
+                <button type="button" class="btn btn-success" onclick="copyTextarea('promptSemuaPertemuan')">
+                    <i class="fas fa-copy"></i> Copy
+                </button>
+            </div>
+            <textarea id="promptSemuaPertemuan" rows="18"
+                style="width:100%; font-family:'Courier New',monospace; font-size:12px; line-height:1.5;
+                       background:#F8FAFC; border:1.5px solid #CBD5E1; border-radius:10px; padding:14px;
+                       color:#334155; resize:vertical;"></textarea>
+        </div>
+
+    </div>
+</section>
+
+<!-- LAMAN LKPD (PROMPT ONLY) -->
+<section id="page-lkpd" class="page">
+    <div class="page-header">
+        <h2><i class="fas fa-pen-ruler"></i> LKPD (PROMPT ONLY)</h2>
+        <div class="user-info">
+            <p>Hai, <span id="lkpdUserName">Guru</span></p>
+            <p style="font-size:12px">Pilih data, lalu klik [Generate Prompt] untuk membuat prompt LKPD.</p>
+        </div>
+    </div>
+    <div id="alertLKPD"></div>
+
+    <div class="rpm-premium-card">
+        <!-- Baris 1: Mapel & TP -->
+        <div class="rpm-premium-grid-top">
+            <div class="rpm-premium-field">
+                <label><i class="fas fa-book"></i> Mata Pelajaran</label>
+                <select id="selectMapelLKPD" onchange="loadTPLKPD()">
+                    <option value="">-- Pilih Mata Pelajaran --</option>
+                </select>
+            </div>
+            <div class="rpm-premium-field">
+                <label><i class="fas fa-bullseye"></i> Tujuan Pembelajaran (TP)</label>
+                <select id="selectTPLKPD" onchange="onTPLKPDChange()">
+                    <option value="">-- Pilih Mapel Terlebih Dahulu --</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Baris 2: Tingkat, Semester, Rombel -->
+        <div class="rpm-premium-grid-bottom">
+            <div class="rpm-premium-field">
+                <label><i class="fas fa-layer-group"></i> Tingkat</label>

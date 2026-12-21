@@ -1,0 +1,438 @@
+    }
+}
+
+function loadMuridPPI() {
+    var rombel = document.getElementById('selectRombelPPI').value;
+    var selMurid = document.getElementById('selectMuridPPI');
+    selMurid.innerHTML = '<option value="">-- Memuat Murid... --</option>';
+
+    if (!rombel) {
+        selMurid.innerHTML = '<option value="">-- Pilih Rombel Dulu --</option>';
+        return;
+    }
+
+    google.script.run.withSuccessHandler(function(ml) {
+        selMurid.innerHTML = '<option value="">-- Pilih Murid Target PPI --</option>';
+        (ml || []).forEach(function(m) {
+            if (m.nama) {
+                var opt = document.createElement('option');
+                opt.value = m.nama;
+                opt.textContent = m.nama;
+                selMurid.appendChild(opt);
+            }
+        });
+    }).getMuridData(rombel);
+}
+
+function generatePPIPrompt(evt) {
+    var mapelVal = document.getElementById('selectMapelPPI').value;
+    var tpVal = document.getElementById('selectTPPPI').value;
+    var rombelVal = document.getElementById('selectRombelPPI').value;
+    var namaMurid = document.getElementById('selectMuridPPI').value;
+    var tingkat = document.getElementById('ppiTingkat').value;
+    var semester = document.getElementById('ppiSemester').value;
+
+    if (!mapelVal || !tpVal || !rombelVal || !namaMurid || !tingkat) {
+        alert('Harap lengkapi Mapel, TP, Rombel, dan Murid terlebih dahulu!');
+        document.getElementById('ppiContainer').style.display = 'none';
+        document.getElementById('ppiPreviewBox').style.display = 'none';
+        return;
+    }
+
+    var btn = evt && evt.target ? evt.target.closest('button') : null;
+    var orig = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Meramu...'; }
+
+    document.getElementById('ppiContainer').style.display = 'grid';
+    document.getElementById('promptPPIText').value = 'Memuat data...';
+
+    var parts = mapelVal.split('|');
+    var mapel = parts[0]; var fase = parts[1];
+
+    google.script.run.withSuccessHandler(function(res) {
+        if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+        if (!res.success) {
+            alert('Gagal mengambil data: ' + res.error);
+            document.getElementById('ppiContainer').style.display = 'none';
+            return;
+        }
+
+        ppiCurrentData = res;
+        var selectedProta = (ppiDataList||[]).find(function(p) { return p.atpText === tpVal; });
+        var tpNo = (selectedProta && selectedProta.atpNo) ? selectedProta.atpNo + '. ' : '';
+
+        // Render Preview Box
+        document.getElementById('ppiInfoNama').textContent = namaMurid;
+        document.getElementById('ppiInfoKetunaan').textContent = res.murid.ketunaan;
+        document.getElementById('ppiInfoKuatAk').textContent = res.akademik.kuat.length + ' indikator dikuasai';
+        document.getElementById('ppiInfoLemahAk').textContent = res.akademik.lemah.length + ' indikator butuh bantuan';
+        document.getElementById('ppiPreviewBox').style.display = 'block';
+
+        // Build Prompt
+        var prompt = buildPPIPromptBody(res, tpNo, tpVal, mapel, fase, tingkat, semester);
+        document.getElementById('promptPPIText').value = prompt;
+
+    }).withFailureHandler(function(err) {
+        if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+        alert('Error: ' + err);
+        document.getElementById('ppiContainer').style.display = 'none';
+    }).getPPIData(rombelVal, mapel, fase, tpVal, namaMurid);
+}
+
+function buildPPIPromptBody(res, tpNo, tpVal, mapel, fase, tingkat, semester) {
+    var p = res.profil;
+    var m = res.murid;
+    
+    var textKuatAk = res.akademik.kuat.length > 0 ? res.akademik.kuat.map(function(k, i){ return (i+1) + '. ' + k; }).join('\n') : '- Belum ada indikator yang mencapai kriteria Mandiri/Sedikit Bantuan.';
+    var textLemahAk = res.akademik.lemah.length > 0 ? res.akademik.lemah.map(function(k, i){ return (i+1) + '. ' + k; }).join('\n') : '- Tidak ada (Semua indikator dikuasai).';
+    var textKuatIAP = res.perkembangan.kuat.length > 0 ? res.perkembangan.kuat.map(function(k, i){ return (i+1) + '. ' + k; }).join('\n') : '- Belum ada aspek yang berkembang optimal.';
+    var textLemahIAP = res.perkembangan.lemah.length > 0 ? res.perkembangan.lemah.map(function(k, i){ return (i+1) + '. ' + k; }).join('\n') : '- Tidak ada.';
+
+    return `"Kamu adalah seorang guru profesional dan ahli dalam merancang Program Pembelajaran Individual (PPI). 
+Berdasarkan data asesmen murid berikut:
+
+Nama Murid: ${m.nama}
+Kelas: ${m.kelas}
+Jenis Ketunaan: ${m.ketunaan}
+Sekolah: ${p.namaSekolah || '__________________'}
+Guru Kelas: ${p.namaGuru || '______________________'}
+
+Capaian Pembelajaran (CP): ${res.cp}
+Elemen: ${res.elemen}
+Mata Pelajaran: ${mapel} - FASE ${fase}
+Tujuan Pembelajaran (TP): ${tpNo}${tpVal}
+
+Hasil Asesmen Akademik:
+[KEKUATAN]
+${textKuatAk}
+
+[KELEMAHAN]
+${textLemahAk}
+
+Hasil Asesmen Perkembangan:
+[KEKUATAN]
+${textKuatIAP}
+
+[KELEMAHAN]
+${textLemahIAP}
+
+Tugas kamu adalah: Buatkan 1 Dokumen Program Pembelajaran Individual (PPI) dengan format penulisan yang sangat rapi dan profesional, dengan susunan sebagai berikut:
+
+A. IDENTITAS PPI
+(Meliputi: Nama, Usia, Kelas, Jenis Ketunaan, Sekolah, Guru Kelas)
+
+B. HASIL ASESMEN
+1. ASPEK AKADEMIK: ${mapel} - FASE ${fase} ${tpNo}${tpVal}
+Tabel 3 Kolom: No | Aspek | Kekuatan | Kelemahan
+(Isi Kekuatan & Kelemahan berdasarkan data asesmen akademik di atas).
+
+2. ASPEK PERKEMBANGAN
+Tabel 3 Kolom: No | Aspek Perkembangan | Kekuatan | Kelemahan
+(Isi berdasarkan data asesmen IAP di atas).
+
+C. ANALISIS HASIL ASESMEN DAN REKOMENDASI
+1. Analisis Hasil Asesmen (Uraikan permasalahan yang ditemukan berdasarkan Kelemahan Akademik dan Perkembangan di atas).
+2. Rekomendasi (Berikan rekomendasi apakah murid masih memerlukan capaian pembelajaran dari fase sebelumnya atau fase saat ini).
+
+D. ANALISIS CAPAIAN PEMBELAJARAN
+Tabel 4 Kolom: Mata Pelajaran | Elemen | Capaian Pembelajaran (CP) | Keterangan
+(Isi sesuai data CP dan Elemen di atas, Keterangan berisi kondisi murid target).
+
+E. RANCANGAN PPI
+Tabel 6 Kolom: Tujuan Jangka Panjang (CP) | Tujuan Jangka Pendek (TP) | Aktivitas Pembelajaran | Tanggal Mulai | Tanggal Selesai | Pelaksana / Asesmen
+(Buatkan rancangan spesifik untuk murid ini).
+
+F. PELAKSANAAN PPI
+1. Kegiatan Pendahuluan (Uraikan setting tempat duduk khusus, cara memancing fokus murid ini, dll).
+2. Kegiatan Inti (Uraikan langkah-langkah kegiatan dengan aktivitas khusus untuk murid ini).
+3. Kegiatan Penutup (Uraikan refleksi dan penguatan khusus).
+
+G. ASESMEN FORMATIF DAN SUMATIF SERTA TINDAK LANJUT
+1. Asesmen Formatif dan Sumatif (Buatkan rubrik penilaian sumatif dan formatif, serta buatkan 5 soal penilaian sumatif dengan instruksi unjuk kerja beserta rubrik penilaiannya).
+2. Tindak Lanjut PPI (Uraikan kriteria ketercapaian dan langkah jika tujuan PPI tercapai/belum tercapai).
+
+-----------------------------------------------------
+Pengesahan, berupa tabel 2 Kolom tanda tangan 
+Col 1 Row 1: Mengetahui
+Col 1 Row 2: Kepala Satuan Pendidikan ${p.namaSekolah || '__________________'}
+Col 1 Row 3-5: Blank
+Col 1 Row 6: ${p.namaKepalaSekolah || '______________'}
+Col 1 Row 6: NIP. ${p.nipKepalaSekolah || '______________'}
+
+Col 2 Row 1: ${p.tempatTTD || '_______, __________ 20____'}
+Col 2 Row 2: Guru Mata Pelajaran ${mapel} - FASE ${fase}
+Col 2 Row 3-5: Blank
+Col 2 Row 6: ${p.namaGuru || '______________________'}
+Col 2 Row 6: NIP. ${p.nipGuru || '______________________'}
+------------------------------------------------------
+
+BUAT DENGAN FORMAT PENULISAN YANG SANGAT RAPI DAN PROFESIONAL.
+LANGSUNG JAWAB TANPA ADA KOMENTAR ATAU PERTANYAAN TAMBAHAN.
+"`;
+}
+
+function copyTextareaPPI(id) {
+    var el = document.getElementById(id);
+    if (!el || !el.value) { alert('Tidak ada teks untuk disalin!'); return; }
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(el.value).then(function(){
+            alert('✅ Berhasil disalin ke clipboard!');
+        }).catch(function(){
+            el.select();
+            document.execCommand('copy');
+            alert('✅ Berhasil disalin!');
+        });
+    } else {
+        el.select();
+        document.execCommand('copy');
+        alert('✅ Berhasil disalin!');
+    }
+}
+
+// === BACKUP ===
+function doBackupData() {
+  var btn = document.getElementById('btnBackup');
+  var icon = document.getElementById('backupIcon');
+  var text = document.getElementById('backupText');
+  var statusEl = document.getElementById('backupStatus');
+  
+  // Efek Loading
+  btn.disabled = true;
+  btn.style.opacity = '0.7';
+  icon.innerHTML = '⏳';
+  text.innerHTML = 'Memproses...';
+  statusEl.innerHTML = '';
+
+  google.script.run
+    .withSuccessHandler(function (res) {
+      // Kembalikan Tombol
+      btn.disabled = false;
+      btn.style.opacity = '1';
+      icon.innerHTML = '⬇️';
+      text.innerHTML = 'Unduh Backup (.json)';
+      
+      if (!res || !res.success) {
+        statusEl.innerHTML = '<span style="color: #dc2626; font-weight: 600;">❌ Gagal: ' + (res && res.error || 'Unknown') + '</span>';
+        return;
+      }
+      
+      var json = JSON.stringify(res.data, null, 2);
+      var blob = new Blob([json], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var ts = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'arunda-backup-' + ts + '.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      
+      var sizeKB = Math.max(1, Math.round(blob.size / 1024));
+      statusEl.innerHTML = '<span style="color: #16a34a; font-weight: 600;">✅ Backup berhasil diunduh (' + sizeKB + ' KB).</span>';
+    })
+    .withFailureHandler(function (err) {
+      btn.disabled = false;
+      btn.style.opacity = '1';
+      icon.innerHTML = '⬇️';
+      text.innerHTML = 'Unduh Backup (.json)';
+      statusEl.innerHTML = '<span style="color: #dc2626; font-weight: 600;">❌ Error: ' + err.message + '</span>';
+    })
+    .getBackupData();
+}
+
+// === RESTORE ===
+function setRestoreStatus(statusEl, kind, html) {
+    var colors = { error: '#dc2626', warn: '#d97706', ok: '#16a34a' };
+    var c = colors[kind] || '#dc2626';
+    statusEl.innerHTML = '<span style="color: ' + c + '; font-weight: 600;">' + html + '</span>';
+}
+
+// Unduh backup saat ini sebagai jaring pengaman sebelum data ditimpa.
+function unduhBackupPengaman() {
+    return new Promise(function (resolve) {
+        google.script.run
+            .withSuccessHandler(function (res) {
+                if (res && res.success) {
+                    var json = JSON.stringify(res.data, null, 2);
+                    var blob = new Blob([json], { type: 'application/json' });
+                    var url = URL.createObjectURL(blob);
+                    var a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'arunda-sebelum-restore-' + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '') + '.json';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    resolve(true);
+                } else {
+                    resolve(false);
+                }
+            })
+            .withFailureHandler(function () { resolve(false); })
+            .getBackupData();
+    });
+}
+
+function doRestoreData() {
+    var input = document.getElementById('restoreFileInput');
+    var statusEl = document.getElementById('restoreStatus');
+    var btn = document.getElementById('btnRestore');
+    var icon = document.getElementById('restoreIcon');
+    var text = document.getElementById('restoreText');
+
+    if (!input.files || !input.files[0]) {
+        setRestoreStatus(statusEl, 'warn', '⚠️ Pilih file backup terlebih dahulu.');
+        return;
+    }
+
+    var file = input.files[0];
+    if (file.size > 40 * 1024 * 1024) {
+        setRestoreStatus(statusEl, 'error', '❌ Ukuran file terlalu besar (maks 40MB).');
+        return;
+    }
+
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+        var parsed;
+        try {
+            parsed = JSON.parse(ev.target.result);
+        } catch (e) {
+            setRestoreStatus(statusEl, 'error', '❌ File bukan JSON yang valid.');
+            return;
+        }
+
+        if (!parsed || parsed.app !== 'ARUNDA') {
+            setRestoreStatus(statusEl, 'error', '❌ File bukan backup ARUNDA.');
+            return;
+        }
+        if (parsed.version !== 1) {
+            setRestoreStatus(statusEl, 'error', '❌ Versi backup tidak didukung (harus versi 1).');
+            return;
+        }
+
+        // Efek Loading
+        btn.disabled = true;
+        icon.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+        text.innerHTML = 'Memeriksa File...';
+        statusEl.innerHTML = '';
+
+        // 1) Validasi menyeluruh di server (dry-run) — tidak menulis apa pun
+        google.script.run
+            .withSuccessHandler(async function (pre) {
+                if (!pre || !pre.success) {
+                    btn.disabled = false;
+                    icon.innerHTML = '<i class="fas fa-upload"></i>';
+                    text.innerHTML = 'Mulai Restore';
+                    setRestoreStatus(statusEl, 'error', '❌ ' + escapeHtml((pre && pre.error) || 'File backup tidak valid.'));
+                    return;
+                }
+
+                var s = pre.summary || { sheets: 0, rows: 0, cells: 0, skipped: [] };
+                var skipNote = (s.skipped && s.skipped.length)
+                    ? '\n\nSheet tidak dikenal & dilewati:\n- ' + s.skipped.join('\n- ')
+                    : '';
+
+                btn.disabled = false;
+                icon.innerHTML = '<i class="fas fa-upload"></i>';
+                text.innerHTML = 'Mulai Restore';
+
+                if (!await appKonfirmasi(
+                    '⚠️ KONFIRMASI RESTORE\n\n' +
+                    'File backup valid: ' + s.sheets + ' sheet, ' + s.rows + ' baris.\n\n' +
+                    'Data pada sheet tersebut akan DIGANTI dan tidak bisa dikembalikan.\n' +
+                    'Backup data saat ini akan diunduh otomatis sebagai pengaman.\n\n' +
+                    'Lanjutkan?' + skipNote
+                )) {
+                    setRestoreStatus(statusEl, 'warn', '⚠️ Restore dibatalkan.');
+                    return;
+                }
+
+                // 2) Minta konfirmasi kedua (unduh pengaman) lalu restore
+                btn.disabled = true;
+                icon.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+                text.innerHTML = 'Menyiapkan...';
+                statusEl.innerHTML = '';
+
+                unduhBackupPengaman().then(function () {
+                    text.innerHTML = 'Memproses Restore...';
+
+                    google.script.run
+                        .withSuccessHandler(function (res) {
+                            btn.disabled = false;
+                            icon.innerHTML = '<i class="fas fa-upload"></i>';
+                            text.innerHTML = 'Mulai Restore';
+
+                            if (!res || !res.success) {
+                                var logHtml = (res && res.log || []).map(function (l) {
+                                    return '<li>' + escapeHtml(l) + '</li>';
+                                }).join('');
+                                var doneHtml = (res && res.restoredSheets && res.restoredSheets.length)
+                                    ? '<p style="margin-top:8px;font-size:13px;color:#b45309;">Sheet yang sudah tertulis: ' +
+                                      escapeHtml(res.restoredSheets.join(', ')) + '</p>'
+                                    : '';
+                                statusEl.innerHTML =
+                                    '<div style="background:#fef2f2;border:1px solid #fecaca;padding:14px;border-radius:8px;margin-top:10px;color:#991b1b;">' +
+                                    '<strong>❌ ' + escapeHtml((res && res.error) || 'Restore gagal.') + '</strong>' +
+                                    doneHtml + logHtml + '</div>';
+                                return;
+                            }
+
+                            var logHtml = (res.log || []).map(function (l) {
+                                return '<li>' + escapeHtml(l) + '</li>';
+                            }).join('');
+
+                            statusEl.innerHTML =
+                                '<div style="background: #f0fdf4; border: 1px solid #bbf7d0; padding: 16px; border-radius: 8px; width: 100%; margin-top: 10px;">' +
+                                '<strong style="color: #166534; font-size: 16px;">✅ Restore Berhasil!</strong>' +
+                                '<ul style="margin: 10px 0 0 20px; color: #15803d; font-size: 14px; line-height: 1.5;">' + logHtml + '</ul>' +
+                                '<p style="margin-top: 12px; font-size: 13px; color: #166534; font-style: italic;">Halaman akan dimuat ulang secara otomatis...</p>' +
+                                '</div>';
+
+                            setTimeout(function () { location.reload(); }, 3000);
+                        })
+                        .withFailureHandler(function (err) {
+                            btn.disabled = false;
+                            icon.innerHTML = '<i class="fas fa-upload"></i>';
+                            text.innerHTML = 'Mulai Restore';
+                            setRestoreStatus(statusEl, 'error', '❌ Error: ' + escapeHtml(err && err.message ? err.message : String(err)));
+                        })
+                        .restoreBackupData(parsed, { dryRun: false });
+                });
+            })
+            .withFailureHandler(function (err) {
+                btn.disabled = false;
+                icon.innerHTML = '<i class="fas fa-upload"></i>';
+                text.innerHTML = 'Mulai Restore';
+                setRestoreStatus(statusEl, 'error', '❌ Error: ' + escapeHtml(err && err.message ? err.message : String(err)));
+            })
+            .restoreBackupData(parsed, { dryRun: true });
+    };
+    reader.onerror = function () {
+        setRestoreStatus(statusEl, 'error', '❌ Gagal membaca file.');
+    };
+    reader.readAsText(file);
+}
+</script>
+
+<!-- MODAL LAPORAN IAP -->
+<!-- ====== MODAL LAPORAN IAP (CUSTOM, TANPA BOOTSTRAP) ====== -->
+<div id="modalLaporanIAP" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);z-index:9999;overflow-y:auto;padding:20px;">
+  <div style="max-width:900px;margin:0 auto;background:#fff;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,0.3);overflow:hidden;">
+    <!-- Toolbar -->
+    <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;padding:12px 20px;background:#f8f9fa;border-bottom:1px solid #dee2e6;position:sticky;top:0;z-index:10;">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button onclick="iapTutupLaporan()" style="padding:6px 14px;background:#6c757d;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:14px;">&#10005; Tutup</button>
+        <span style="color:#6c757d;font-size:13px;">Tekan <kbd style="background:#e9ecef;padding:2px 6px;border-radius:4px;">Ctrl+P</kbd> untuk simpan PDF</span>
+      </div>
+      <button onclick="window.print()" style="padding:6px 14px;background:#0d6efd;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:14px;">&#128424;&#65039; Cetak / Simpan PDF</button>
+    </div>
+    <!-- Konten Laporan -->
+    <div id="iapLaporanContent" style="padding:40px;">
+      <div style="text-align:center;padding:60px;color:#6c757d;">&#9203; Memuat laporan...</div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

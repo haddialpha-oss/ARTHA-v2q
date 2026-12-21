@@ -1,0 +1,691 @@
+      const data = dokClone_(ds.draft);
+      if (cfg.jenis === 'denah') {
+        const cols = dokClamp_(data.kolom, 1, 10, 6), rows = dokClamp_(data.baris, 1, 10, 5);
+        Object.keys(data.seats).forEach(k => {
+          const p = k.split('_');
+          if (Number(p[0]) > rows || Number(p[1]) > cols || !data.seats[k]) delete data.seats[k];
+        });
+      }
+      if (cfg.jenis === 'inventaris') data.items = data.items.filter(it => String(it.nama || '').trim() !== '');
+      const btn = document.getElementById('dokBtnSimpan');
+      if (btn) btn.disabled = true;
+      ds.saving = true;
+      const menuId = ds.menu, kelasId = ds.kelasId;
+      google.script.run
+        .withSuccessHandler(res => {
+          ds.saving = false;
+          if (res && Array.isArray(res.docs)) ds.data.docs = res.docs;
+          if (ds.menu === menuId && ds.kelasId === kelasId) {
+            ds.draft = data;
+            ds.dirty = false;
+            dokView_();
+          }
+          showToast('Dokumen tersimpan.', 'success');
+        })
+        .withFailureHandler(err => {
+          ds.saving = false;
+          const b = document.getElementById('dokBtnSimpan');
+          if (b) b.disabled = false;
+          showToast('Gagal menyimpan: ' + ((err && err.message) || err), 'error');
+        })
+        .saveDokumen({ kelasId: kelasId, tahunAjaran: dokTA_(), jenis: cfg.jenis, data: data });
+    }
+
+    /* ======================= 1. COVER ======================= */
+    function dokCoverEditor_() {
+      const d = dokState.draft || {};
+      return '<div class="card no-print" style="margin-bottom:14px;"><div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));"><div class="form-group"><label class="form-label">Judul Dokumen</label><input class="form-input" value="' + esc(d.judul || '') + '" oninput="dokCover(\'judul\', this.value)"></div><div class="form-group"><label class="form-label">Sub-judul (kosong = nama kelas)</label><input class="form-input" value="' + esc(d.subjudul || '') + '" placeholder="mis. KELAS 3 SD" oninput="dokCover(\'subjudul\', this.value)"></div><div class="form-group"><label class="form-label">Logo</label><select class="form-input" onchange="dokCover(\'logo\', this.value)">' + dokOpt_('tutwuri', 'Tut Wuri Handayani', d.logo === 'tutwuri') + dokOpt_('sekolah', 'Logo Sekolah', d.logo === 'sekolah') + dokOpt_('dinas', 'Logo Dinas Pendidikan', d.logo === 'dinas') + '</select></div></div></div>';
+    }
+    function dokCover(f, v) {
+      if (!dokState.draft) return;
+      dokState.draft[f] = v;
+      dokDirty_();
+      dokRefreshPreview_();
+    }
+    function dokCoverPage_() {
+      const d = dokState.draft || dokDefault_('cover'), s = dokS_(), rm = dokRm_();
+      const pil = { tutwuri: ['LogoTutWuriUrl', 'Logo Tut Wuri Handayani'], sekolah: ['LogoUrl', 'Logo Sekolah'], dinas: ['LogoDinasUrl', 'Logo Dinas Pendidikan Daerah'] }[d.logo] || ['LogoTutWuriUrl', 'Logo Tut Wuri Handayani'];
+      const logo = s[pil[0]] ? '<img class="rc-logo" src="' + esc(s[pil[0]]) + '" alt="' + esc(pil[1]) + '">' : '<div class="rc-logo-ph">' + esc(pil[1]) + '<br>Unggah di Profil Sekolah &amp; Guru</div>';
+      const alamat = [s.AlamatSekolah, s.Desa, s.Kecamatan, s.Kabupaten].filter(Boolean).join(', ') || '-';
+      const baris = [['Nama Sekolah', s.NamaSekolah], ['NPSN', s.NPSN], ['Alamat', alamat], ['Kelas / Fase', rm.namaKelas + (rm.fase ? ' / ' + rm.fase : '')], ['Tahun Ajaran', dokTA_()], [dokSebutan_(), dokNamaGuru_()], ['NIP', s.NIP]];
+      return dokPage_('<div><div class="rc-kicker">TAHUN AJARAN ' + esc(dokTA_() || '....') + '</div><div class="rc-title">' + esc((d.judul || 'ADMINISTRASI KELAS').toUpperCase()) + '</div><div class="rc-sekolah">' + esc((d.subjudul || ('KELAS ' + rm.namaKelas)).toUpperCase()) + '</div></div>' + logo + '<div class="rc-idwrap"><table class="dok-idt">' + baris.map(r => '<tr><td class="k">' + esc(r[0]) + '</td><td class="s">:</td><td class="v">' + esc(r[1] || '-') + '</td></tr>').join('') + '</table></div><div class="rc-foot"><b>' + esc((s.NamaSekolah || 'NAMA SEKOLAH').toUpperCase()) + '</b><b>' + esc((s.Kabupaten || '').toUpperCase()) + '</b></div>', { fixed: true, cover: true });
+    }
+
+    /* ======================= PROFIL GURU ======================= */
+    function dokIco_(nama) {
+      const p = {
+        phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"></path>',
+        mail: '<path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline>',
+        pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle>',
+        at: '<circle cx="12" cy="12" r="4"></circle><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.92 7.94"></path>'
+      }[nama] || '';
+      return '<span class="dpg-ico"><svg viewBox="0 0 24 24">' + p + '</svg></span>';
+    }
+    function dokProfilGuruPage_() {
+      const s = dokS_(), rm = dokRm_();
+      const nama = String(s.NamaGuru || '').trim() || dokNamaGuru_() || '-';
+      const murid = dokMurid_();
+      const nL = murid.filter(m => /^l/i.test(String(m.jenisKelamin || '').trim())).length;
+      const nP = murid.filter(m => /^p/i.test(String(m.jenisKelamin || '').trim())).length;
+      const foto = dokFotoGuru_();
+      const v = x => esc(String(x || '').trim() || '-');
+      const kv = rows => '<div class="dpg-kv">' + rows.map(r => '<span>' + esc(r[0]) + '</span><b>' + v(r[1]) + '</b>').join('') + '</div>';
+      const kontak = (ico, label, val) => '<div class="dpg-crow">' + dokIco_(ico) + '<span><small>' + esc(label) + '</small>' + v(val) + '</span></div>';
+      const alamat = [s.AlamatSekolah, s.Desa, s.Kecamatan, s.Kabupaten, s.Provinsi].filter(Boolean).join(', ') + (s.KodePos ? ' ' + s.KodePos : '');
+      const kelas = rm ? rm.namaKelas : '';
+      const fase = rm && rm.fase ? 'Fase ' + rm.fase : '';
+      const fotoHtml = foto ? '<img src="' + esc(foto) + '" alt="Foto guru">' : '<span style="padding:3mm;">Foto guru<br>Unggah di Profil Sekolah &amp; Guru</span>';
+      const isi = '<div class="dpg">'
+        + '<div class="dpg-top"><div><div class="dpg-kicker">PROFIL ' + esc(dokSebutan_().toUpperCase()) + '</div><div class="dpg-name">' + esc(nama) + '</div><div class="dpg-role">' + esc(dokSebutan_()) + (kelas ? ' &middot; Kelas ' + esc(kelas) : '') + '</div></div><div class="dpg-foto">' + fotoHtml + '</div></div>'
+        + '<div class="dpg-grid">'
+        + '<div class="dpg-card"><div class="dpg-h">Data Diri</div>' + kv([['Nama Lengkap', nama], ['NIP', s.NIP], ['NUPTK', s.NUPTK], ['Jenis Kelamin', s.JenisKelaminGuru], ['Penugasan', s.Penugasan]]) + '</div>'
+        + '<div class="dpg-card"><div class="dpg-h">Tugas Saat Ini</div>' + kv([['Kelas / Rombel', kelas], ['Fase', fase], ['Tahun Ajaran', dokTA_()], ['Semester', s.SemesterAktif]]) + '<div class="dpg-nums"><div class="dpg-num"><b>' + murid.length + '</b><span>Murid</span></div><div class="dpg-num"><b>' + nL + '</b><span>Laki-laki</span></div><div class="dpg-num"><b>' + nP + '</b><span>Perempuan</span></div></div></div>'
+        + '<div class="dpg-card"><div class="dpg-h">Satuan Pendidikan</div>' + kv([['Nama Sekolah', s.NamaSekolah], ['NPSN', s.NPSN], ['Kepala Sekolah', s.NamaKepsek], ['NIP Kepsek', s.NIPKepsek]]) + '</div>'
+        + '<div class="dpg-card alt"><div class="dpg-h">Kontak</div><div class="dpg-contact">' + kontak('phone', 'Nomor HP', s.NoHPGuru) + kontak('at', 'Media Sosial', s.Sosmed) + kontak('mail', 'Email Sekolah', s.EmailSekolah) + kontak('pin', 'Alamat Sekolah', alamat) + '</div></div>'
+        + '</div></div>';
+      return '<div class="dok-note no-print">Data diambil dari menu <strong>Profil Sekolah &amp; Guru</strong>. Ubah di sana bila ada yang perlu diperbarui.</div>' + dokPage_(isi, { fixed: true });
+    }
+
+    /* ======================= STATISTIK MURID ======================= */
+    const DSM_BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    const DSM_BLN_S = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+    const DSM_KAIH = ['Bangun Pagi', 'Beribadah', 'Berolahraga', 'Makan Sehat', 'Gemar Belajar', 'Bermasyarakat', 'Tidur Cepat'];
+
+    function dokMuatStat_() {
+      const ds = dokState;
+      if (!dokIsStat_() || !ds.kelasId) { ds.stat = null; ds.stat2 = null; return; }
+      const req = ds.req, kelas = ds.kelasId, ta = dokTA_();
+      ds.stat = null; ds.stat2 = null;
+      const masih = () => req === ds.req && ds.kelasId === kelas && dokIsStat_();
+      google.script.run
+        .withSuccessHandler(res => { if (!masih()) return; ds.stat = res || { murid: [], presensi: {}, kaih: {} }; dokRefreshPreview_(); })
+        .withFailureHandler(err => { if (!masih()) return; ds.stat = { error: (err && err.message) || String(err) }; dokRefreshPreview_(); })
+        .getStatistikMuridData(kelas, ta);
+      google.script.run
+        .withSuccessHandler(res => { if (!masih()) return; ds.stat2 = res || { nilai: {}, koku: {}, ekskul: {}, pmb: {} }; dokRefreshPreview_(); })
+        .withFailureHandler(err => { if (!masih()) return; ds.stat2 = { error: (err && err.message) || String(err) }; dokRefreshPreview_(); })
+        .getStatistikMuridLanjut(kelas, ta);
+    }
+    function dokStatPilih(id) { dokState.statMurid = id; dokView_(); }
+    function dokStatGeser(d) {
+      const ml = dokMurid_();
+      const i = ml.findIndex(m => m.id === dokState.statMurid) + d;
+      if (i >= 0 && i < ml.length) dokStatPilih(ml[i].id);
+    }
+    /* ---------- Statistik Murid: kontrol, catatan, dan cetak semua murid ---------- */
+    function dokStatKontrol_() {
+      const ds = dokState, ml = dokMurid_();
+      if (!ml.some(m => m.id === ds.statMurid)) ds.statMurid = ml.length ? ml[0].id : '';
+      if (!ds.statSem) ds.statSem = ds.semester || 'Ganjil';
+      const semua = !!ds.statSemua;
+      const idx = ml.findIndex(m => m.id === ds.statMurid);
+      const nav = (arah, label, off) => '<button class="btn btn-white" type="button" style="padding:0 12px;" onclick="dokStatGeser(' + arah + ')" ' + (off || semua ? 'disabled' : '') + '>' + label + '</button>';
+      return '<div class="form-group"><label class="form-label">Murid</label><div style="display:flex;gap:6px;">' + nav(-1, '&lsaquo;', idx <= 0)
+        + '<select class="form-input" ' + (semua ? 'disabled' : '') + ' onchange="dokStatPilih(this.value)">' + ml.map(m => dokOpt_(m.id, m.namaPesertaDidik, m.id === ds.statMurid)).join('') + '</select>'
+        + nav(1, '&rsaquo;', idx < 0 || idx >= ml.length - 1) + '</div></div>'
+        + '<div class="form-group"><label class="form-label">Periode</label><select class="form-input" onchange="dokState.statSem=this.value; dokView_();">'
+        + dokOpt_('Ganjil', 'Semester Ganjil', ds.statSem === 'Ganjil') + dokOpt_('Genap', 'Semester Genap', ds.statSem === 'Genap') + dokOpt_('Semua', 'Semua Semester', ds.statSem === 'Semua') + '</select></div>'
+        + '<div class="form-group"><label class="form-label">Cakupan cetak</label><select class="form-input" onchange="dokState.statSemua = (this.value === \'semua\'); dokView_();">'
+        + dokOpt_('satu', 'Murid terpilih saja', !semua) + dokOpt_('semua', 'Semua murid (' + ml.length + ')', semua) + '</select></div>';
+    }
+    function dokStatCatatan_() {
+      const ds = dokState;
+      if (ds.statLoop) return '';
+      let t = 'Statistik dihitung dari data Presensi, 7KAIH, Nilai, dan Pembimbingan. Pilih murid dan periode di atas, lalu cetak.';
+      if (ds.stat2 && ds.stat2.error) t = '<strong>Data nilai gagal dimuat:</strong> ' + esc(ds.stat2.error) + '. Halaman nilai tidak ikut tampil.';
+      else if (!ds.stat2) t = 'Data nilai dan pembimbingan masih dimuat...';
+      return '<div class="dsm-note no-print">' + t + '</div>';
+    }
+    function dokStatPreview_() {
+      const ds = dokState, ml = dokMurid_();
+      if (!ds.statSemua || !ml.length || !ds.stat || ds.stat.error) return dokStatistikMuridPage_();
+      const asal = ds.statMurid;
+      let html = '';
+      ds.statLoop = true;
+      try { ml.forEach(x => { ds.statMurid = x.id; html += dokStatistikMuridPage_(); }); }
+      finally { ds.statLoop = false; ds.statMurid = asal; }
+      let t;
+      if (ds.stat2 && ds.stat2.error) t = '<strong>Data nilai gagal dimuat:</strong> ' + esc(ds.stat2.error) + '. Halaman nilai tidak ikut tampil.';
+      else if (!ds.stat2 || !ds.foto) t = '<strong>Data masih dimuat</strong> (foto atau nilai). Tunggu sebentar sebelum mencetak.';
+      else t = 'Menampilkan <strong>' + ml.length + ' murid</strong>, masing-masing 1&ndash;2 halaman. Tekan <strong>Cetak / PDF</strong> untuk mencetak semuanya.';
+      return '<div class="dsm-note no-print">' + t + '</div>' + html;
+    }
+    function dokStatSems_(src) {
+      const sem = dokState.statSem || 'Ganjil';
+      return sem === 'Semua' ? Object.keys(src || {}) : [sem];
+    }
+    function dokStatPres_(mid) {
+      const src = ((dokState.stat && dokState.stat.presensi) || {})[mid] || {};
+      const t = [0, 0, 0, 0], b = {};
+      dokStatSems_(src).forEach(sem => {
+        const o = src[sem];
+        if (!o) return;
+        o.t.forEach((v, i) => { t[i] += v; });
+        Object.keys(o.b || {}).forEach(k => {
+          if (!b[k]) b[k] = [0, 0, 0, 0];
+          o.b[k].forEach((v, i) => { b[k][i] += v; });
+        });
+      });
+      return { t: t, b: b, total: t[0] + t[1] + t[2] + t[3] };
+    }
+    function dokStatKaih_(mid) {
+      const src = ((dokState.stat && dokState.stat.kaih) || {})[mid] || {};
+      const d = [0, 0, 0, 0, 0, 0, 0], n = [0, 0, 0, 0, 0, 0, 0];
+      let h = 0;
+      dokStatSems_(src).forEach(sem => {
+        const o = src[sem];
+        if (!o) return;
+        o.d.forEach((v, i) => { d[i] += v; });
+        o.n.forEach((v, i) => { n[i] += v; });
+        h += o.h || 0;
+      });
+      return { pct: d.map((v, i) => n[i] ? Math.round(v / n[i] * 100) : null), h: h, ada: n.some(x => x > 0) };
+    }
+    function dokStatTgl_(ymd) {
+      const p = String(ymd || '').split('-');
+      if (p.length < 3 || !Number(p[1])) return '';
+      return Number(p[2]) + ' ' + DSM_BLN[Number(p[1]) - 1] + ' ' + p[0];
+    }
+    function dokStatUsia_(ymd) {
+      const p = String(ymd || '').split('-').map(Number);
+      if (p.length < 3 || !p[0] || !p[1]) return '';
+      const now = new Date();
+      let bln = (now.getFullYear() - p[0]) * 12 + (now.getMonth() + 1 - p[1]);
+      if (now.getDate() < p[2]) bln--;
+      if (bln < 0) return '';
+      return Math.floor(bln / 12) + ' tahun' + (bln % 12 ? ' ' + (bln % 12) + ' bulan' : '');
+    }
+    function dokStatDonut_(t, total) {
+      const warna = ['#6ab07c', '#f5a623', '#5b9bd5', '#e5484d'], nama = ['Hadir', 'Sakit', 'Izin', 'Alpa'];
+      let cincin = '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="#e2e8f0" stroke-width="6"></circle>', pos = 0;
+      if (total > 0) {
+        t.forEach((v, i) => {
+          if (!v) return;
+          const pjg = v / total * 100;
+          cincin += '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="' + warna[i] + '" stroke-width="6" stroke-dasharray="' + pjg.toFixed(3) + ' ' + (100 - pjg).toFixed(3) + '" stroke-dashoffset="' + (25 - pos).toFixed(3) + '"></circle>';
+          pos += pjg;
+        });
+      }
+      const pctH = total ? Math.round(t[0] / total * 100) : null;
+      const tengah = pctH === null ? '<text x="21" y="23" text-anchor="middle" font-size="5" fill="#94a3b8">-</text>'
+        : '<text x="21" y="22.5" text-anchor="middle" font-size="9" font-weight="800" fill="#0f172a">' + pctH + '%</text><text x="21" y="28" text-anchor="middle" font-size="4.2" fill="#475569">Hadir</text>';
+      const legend = nama.map((n, i) => '<div class="dsm-leg"><span class="dsm-dot" style="background:' + warna[i] + ';"></span>' + n + '<b>' + t[i] + '</b></div>').join('');
+      return '<div class="dsm-donutwrap"><svg class="dsm-donut" viewBox="0 0 42 42">' + cincin + tengah + '</svg><div class="dsm-legend">' + legend + '</div></div>';
+    }
+    function dokStatBulan_(b) {
+      const keys = Object.keys(b).sort();
+      if (!keys.length) return '';
+      const kolom = keys.map(k => {
+        const x = b[k], tot = x[0] + x[1] + x[2] + x[3], pct = tot ? Math.round(x[0] / tot * 100) : 0;
+        return { pct: pct, lbl: DSM_BLN_S[Number(k.slice(5, 7)) - 1] || k };
+      });
+      return '<div class="dsm-sub">KEHADIRAN PER BULAN (% HADIR)</div><div class="dsm-mon">'
+        + kolom.map(c => '<div class="dsm-mcol"><div class="dsm-mval">' + c.pct + '</div><div class="dsm-mbar" style="height:' + Math.max(0.6, c.pct / 100 * 19).toFixed(1) + 'mm;"></div></div>').join('')
+        + '</div><div class="dsm-mlbl">' + kolom.map(c => '<span>' + esc(c.lbl) + '</span>').join('') + '</div>';
+    }
+    function dokStatRadar_(pct) {
+      const cx = 140, cy = 100, R = 58, n = 7;
+      const pt = (i, r) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+      const poly = r => Array.from({ length: n }, (_, i) => pt(i, r).map(x => x.toFixed(1)).join(',')).join(' ');
+      let s = '<svg class="dsm-radar" viewBox="0 0 280 205">';
+      [0.25, 0.5, 0.75, 1].forEach(f => { s += '<polygon points="' + poly(R * f) + '" fill="none" stroke="#cfe3d5" stroke-width="1"></polygon>'; });
+      for (let i = 0; i < n; i++) { const p = pt(i, R); s += '<line x1="' + cx + '" y1="' + cy + '" x2="' + p[0].toFixed(1) + '" y2="' + p[1].toFixed(1) + '" stroke="#cfe3d5" stroke-width="1"></line>'; }
+      s += '<polygon points="' + Array.from({ length: n }, (_, i) => pt(i, R * (pct[i] || 0) / 100).map(x => x.toFixed(1)).join(',')).join(' ') + '" fill="#6ab07c" fill-opacity="0.38" stroke="#3b744a" stroke-width="2" stroke-linejoin="round"></polygon>';
+      for (let i = 0; i < n; i++) {
+        const p = pt(i, R * (pct[i] || 0) / 100), l = pt(i, R + 11);
+        s += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="2.6" fill="#3b744a"></circle>';
+        const anchor = Math.abs(l[0] - cx) < 6 ? 'middle' : (l[0] > cx ? 'start' : 'end');
+        s += '<text x="' + l[0].toFixed(1) + '" y="' + (l[1] + (l[1] > cy + 4 ? 6 : l[1] < cy - 4 ? 0 : 3)).toFixed(1) + '" text-anchor="' + anchor + '" font-size="9.5" font-weight="600" fill="#334155">' + esc(DSM_KAIH[i]) + '</text>';
+      }
+      return s + '</svg>';
+    }
+    function dokStatRingkas_(pres, kaih, catatan) {
+      const k = [];
+      if (pres.total > 0) k.push('Ananda hadir pada <b>' + Math.round(pres.t[0] / pres.total * 100) + '%</b> pertemuan (' + pres.t[0] + ' dari ' + pres.total + ').');
+      const isi = kaih.pct.map((p, i) => ({ p: p, nama: DSM_KAIH[i] })).filter(x => x.p !== null).sort((a, b) => b.p - a.p);
+      if (isi.length >= 2) k.push('Kebiasaan paling konsisten: <b>' + esc(isi[0].nama) + '</b> (' + isi[0].p + '%). Yang masih perlu ditingkatkan: <b>' + esc(isi[isi.length - 1].nama) + '</b> (' + isi[isi.length - 1].p + '%).');
+      else if (isi.length === 1) k.push('Kebiasaan 7KAIH yang tercatat: <b>' + esc(isi[0].nama) + '</b> (' + isi[0].p + '%).');
+      const cat = String(catatan || '').trim();
+      if (cat) k.push('<i>Catatan: ' + esc(cat.length > 220 ? cat.slice(0, 217) + '...' : cat) + '</i>');
+      return k.length ? '<div class="dsm-sum">' + k.map(x => '<p>' + x + '</p>').join('') + '</div>' : '';
+    }
+    function dokStatistikMuridPage_() {
+      const ds = dokState, rm = dokRm_();
+      const pesan = t => dokPage_('<div class="dsm-empty">' + t + '</div>', { fixed: true });
+      if (!dokMurid_().length) return pesan('Belum ada murid aktif di rombel ini.');
+      if (!ds.stat) return pesan('Memuat statistik murid...');
+      if (ds.stat.error) return pesan('Gagal memuat statistik: ' + esc(ds.stat.error));
+      const mid = ds.statMurid;
+      const m = (ds.stat.murid || []).find(x => x.id === mid) || dokMuridObj_(mid);
+      if (!m) return pesan('Pilih murid terlebih dahulu.');
+      const v = x => esc(String(x || '').trim() || '-');
+      const kv = rows => '<div class="dpg-kv">' + rows.map(r => '<span>' + esc(r[0]) + '</span><b>' + v(r[1]) + '</b>').join('') + '</div>';
+      const pres = dokStatPres_(mid), kaih = dokStatKaih_(mid);
+      const foto = dokFotoMurid_(mid);
+      const fotoHtml = foto ? '<img src="' + esc(foto) + '" alt="Foto murid">' : '<span style="padding:3mm;">Foto murid</span>';
+      const tgl = dokStatTgl_(m.tanggalLahir), usia = dokStatUsia_(m.tanggalLahir);
+      const lahir = [m.tempatLahir, tgl].filter(Boolean).join(', ');
+      const periode = ds.statSem === 'Semua' ? 'Semua Semester' : 'Semester ' + (ds.statSem || 'Ganjil');
+      const chips = [m.nisn ? 'NISN ' + m.nisn : '', m.nipd ? 'NIPD ' + m.nipd : ''].filter(Boolean).map(x => '<span class="dsm-chip">' + esc(x) + '</span>').join('');
+      const kiri = kv([['Tempat, Tgl. Lahir', lahir], ['Usia', usia], ['Jenis Kelamin', m.jenisKelamin], ['Agama', m.agama]]);
+      const kanan = kv([['Kebutuhan Khusus', m.jenisKebutuhanKhusus], ['Pend. Sebelumnya', m.pendidikanSebelumnya], ['Nama Ayah', m.namaAyah], ['Nama Ibu', m.namaIbu]].concat(m.namaWali ? [['Nama Wali', m.namaWali]] : []));
+      const habit = kaih.pct.map((p, i) => '<div class="dsm-habit"><span>' + esc(DSM_KAIH[i]) + '</span><b>' + (p === null ? '-' : p + '%') + '</b><div class="dsm-bar"><i style="width:' + (p || 0) + '%;"></i></div></div>').join('');
+      const isi = '<div class="dpg dsm">'
+        + '<div class="dpg-top"><div><div class="dpg-kicker">STATISTIK MURID</div><div class="dpg-name">' + esc(m.namaPesertaDidik || '-') + '</div><div class="dpg-role">Kelas ' + esc(rm ? rm.namaKelas : '') + ' &middot; ' + esc(dokTA_() || '-') + ' &middot; ' + esc(periode) + '</div><div class="dsm-chips">' + chips + '</div></div><div class="dpg-foto">' + fotoHtml + '</div></div>'
+        + '<div class="dpg-card"><div class="dpg-h">Tentang Ananda</div><div class="dsm-kv2">' + kiri + kanan + '</div>' + dokStatRingkas_(pres, kaih, m.catatan) + '</div>'
+        + '<div class="dsm-two">'
+        + '<div class="dpg-card"><div class="dpg-h">Kehadiran</div>' + (pres.total ? dokStatDonut_(pres.t, pres.total) + dokStatBulan_(pres.b) : '<div class="dsm-empty">Belum ada data presensi pada periode ini.</div>') + '</div>'
+        + '<div class="dpg-card"><div class="dpg-h">Pembiasaan 7KAIH</div>' + (kaih.ada ? dokStatRadar_(kaih.pct) + '<div style="margin-top:2mm;">' + habit + '</div>' : '<div class="dsm-empty">Belum ada data 7KAIH pada periode ini.</div>') + '</div>'
+        + '</div></div>';
+      return dokStatCatatan_() + dokPage_(isi, { fixed: true }) + dokStatHalaman2_(m, rm, periode);
+    }
+
+    /* ---------- Statistik Murid: halaman 2 (nilai, kokurikuler, ekskul, pembimbingan) ---------- */
+    function dokStatRata_(arr) { return arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null; }
+    function dokStatNilai_(mid) {
+      const src = ((dokState.stat2 && dokState.stat2.nilai) || {})[mid] || {};
+      const peta = {}, urut = [];
+      dokStatSems_(src).forEach(sem => (src[sem] || []).forEach(x => {
+        if (!peta[x.n]) { peta[x.n] = { n: x.n, a: [], s: [], u: [], k: null, t: 0, o: 0, ado: false }; urut.push(x.n); }
+        const p = peta[x.n];
+        if (x.a !== null) p.a.push(x.a);
+        if (x.s !== null) p.s.push(x.s);
+        if (x.u !== null) p.u.push(x.u);
+        if (p.k === null && x.k !== null) p.k = x.k;
+        p.t += x.t || 0;
+        if (x.o !== null && x.o !== undefined) { p.o += x.o; p.ado = true; }
+      }));
+      return urut.map(n => { const p = peta[n]; return { n: p.n, a: dokStatRata_(p.a), k: p.k, s: dokStatRata_(p.s), u: dokStatRata_(p.u), t: p.t, o: p.ado ? p.o : null }; });
+    }
+    function dokStatMapKumpul_(peta, mid) {
+      const src = (peta || {})[mid] || {};
+      return dokStatSems_(src).map(sem => src[sem]).filter(Boolean);
+    }
+    function dokStatNilaiCard_(mid) {
+      const daftar = dokStatNilai_(mid), semua = dokState.statSem === 'Semua';
+      const ada = daftar.filter(x => x.a !== null);
+      if (!ada.length) return '<div class="dpg-card"><div class="dpg-h">Nilai &amp; Ketercapaian TP per Mata Pelajaran</div><div class="dsm-empty">Belum ada nilai mata pelajaran pada periode ini.</div></div>';
+      const urut = ada.slice().sort((a, b) => b.a - a.a);
+      const chips = '<div class="dsm-sumchips"><span class="dsm-chip">Rata-rata ' + dokStatRata_(ada.map(x => x.a)) + '</span><span class="dsm-chip">Tertinggi: ' + esc(urut[0].n) + ' (' + urut[0].a + ')</span>'
+        + (ada.length > 1 ? '<span class="dsm-chip">Terendah: ' + esc(urut[urut.length - 1].n) + ' (' + urut[urut.length - 1].a + ')</span>' : '') + '</div>';
+      const baris = daftar.map(x => {
+        const meta = [];
+        if (!semua && x.s !== null) meta.push('STS ' + x.s);
+        if (!semua && x.u !== null) meta.push('SAS ' + x.u);
+        if (x.o !== null && x.t > 0) meta.push('TP tercapai ' + x.o + ' dari ' + x.t);
+        if (x.k !== null) meta.push('KKTP ' + x.k);
+        const rendah = x.a !== null && x.k !== null && x.a < x.k;
+        return '<div class="dsm-nrow"><div class="dsm-nhead"><span>' + esc(x.n) + '</span><b>' + (x.a === null ? '-' : x.a) + '</b></div>'
+          + '<div class="dsm-nbar"><i class="' + (rendah ? 'rendah' : '') + '" style="width:' + (x.a || 0) + '%;"></i>' + (x.k !== null ? '<u style="left:' + Math.min(100, x.k) + '%;"></u>' : '') + '</div>'
+          + '<div class="dsm-nmeta">' + (meta.length ? esc(meta.join('  \u00b7  ')) : '&nbsp;') + '</div></div>';
+      }).join('');
+      return '<div class="dpg-card' + (daftar.length > 10 ? ' dsm-dense' : '') + '"><div class="dpg-h">Nilai &amp; Ketercapaian TP per Mata Pelajaran</div>' + chips + '<div class="dsm-nlist">' + baris + '</div>'
+        + '<div class="dsm-nmeta" style="margin-top:1mm;">Garis hitam pada batang = KKTP. Batang oranye = nilai di bawah KKTP.</div></div>';
+    }
+    function dokStatKokuCard_(mid) {
+      const c = [0, 0, 0];
+      dokStatMapKumpul_(dokState.stat2 && dokState.stat2.koku, mid).forEach(a => a.forEach((v, i) => { c[i] += v; }));
+      const tot = c[0] + c[1] + c[2];
+      const nama = ['Berkembang', 'Cakap', 'Mahir'], warna = ['#f5a623', '#5b9bd5', '#6ab07c'];
+      if (!tot) return '<div class="dpg-card"><div class="dpg-h">Kokurikuler</div><div class="dsm-empty">Belum ada nilai kokurikuler.</div></div>';
+      return '<div class="dpg-card"><div class="dpg-h">Kokurikuler</div><div class="dsm-stack">' + c.map((v, i) => v ? '<i style="width:' + (v / tot * 100).toFixed(2) + '%;background:' + warna[i] + ';"></i>' : '').join('') + '</div>'
+        + '<div class="dsm-slegend">' + c.map((v, i) => '<span><span class="dsm-dot" style="background:' + warna[i] + ';"></span>' + nama[i] + ' <b>' + v + '</b></span>').join('') + '</div></div>';
+    }
+    function dokStatEkskulCard_(mid) {
+      const P = { A: 'Amat Baik', B: 'Baik', C: 'Cukup' };
+      const peta = {}, urut = [];
+      dokStatMapKumpul_(dokState.stat2 && dokState.stat2.ekskul, mid).forEach(l => l.forEach(x => { if (!peta[x.n]) urut.push(x.n); peta[x.n] = x.p; }));
+      return '<div class="dpg-card"><div class="dpg-h">Ekstrakurikuler</div>' + (urut.length
+        ? urut.map(n => '<div class="dsm-eks"><span>' + esc(n) + '</span><span class="dsm-pill">' + P[peta[n]] + '</span></div>').join('')
+        : '<div class="dsm-empty">Belum ada nilai ekstrakurikuler.</div>') + '</div>';
+    }
+    function dokStatPmbCard_(mid) {
+      const c = [0, 0, 0, 0], pres = [];
+      dokStatMapKumpul_(dokState.stat2 && dokState.stat2.pmb, mid).forEach(a => { a.c.forEach((v, i) => { c[i] += v; }); a.p.forEach(p => { if (pres.length < 3) pres.push(p); }); });
+      const lbl = ['Prestasi', 'Bimbingan', 'Panggilan Ortu', 'Home Visit'];
+      return '<div class="dpg-card"><div class="dpg-h">Pembimbingan</div><div class="dpg-nums dsm-pnums">' + c.map((v, i) => '<div class="dpg-num"><b>' + v + '</b><span>' + lbl[i] + '</span></div>').join('') + '</div>'
+        + (pres.length ? '<div class="dsm-pres">' + pres.map(p => '<div>' + esc(p.t || '-') + (p.r ? ' <small>&middot; ' + esc(p.r) + '</small>' : '') + '</div>').join('') + '</div>' : '') + '</div>';
+    }
+    function dokStatHalaman2_(m, rm, periode) {
+      const s2 = dokState.stat2;
+      if (!s2 || s2.error) return '';
+      const mid = m.id;
+      const ada = [s2.nilai, s2.koku, s2.ekskul, s2.pmb].some(p => { const x = (p || {})[mid]; return x && dokStatSems_(x).some(sem => x[sem] && (!Array.isArray(x[sem]) || x[sem].length)); });
+      if (!ada) return '';
+      const isi = '<div class="dpg dsm">'
+        + '<div class="dsm-p2head"><b>' + esc(m.namaPesertaDidik || '-') + '</b><span>Kelas ' + esc(rm ? rm.namaKelas : '') + ' &middot; ' + esc(dokTA_() || '-') + ' &middot; ' + esc(periode) + '</span></div>'
+        + dokStatNilaiCard_(mid)
+        + '<div class="dsm-two" style="flex:0 0 auto;"><div style="display:flex;flex-direction:column;gap:4.5mm;">' + dokStatKokuCard_(mid) + dokStatEkskulCard_(mid) + '</div>' + dokStatPmbCard_(mid) + '</div></div>';
+      return dokPage_(isi, { fixed: true });
+    }
+
+    /* ======================= STATISTIK ROMBEL ======================= */
+    function dokIsStat_() { return dokState.menu === 'statistik-murid' || dokState.menu === 'statistik-rombel'; }
+    function dokRombKontrol_() {
+      const ds = dokState;
+      if (!ds.statSem) ds.statSem = ds.semester || 'Ganjil';
+      return '<div class="form-group"><label class="form-label">Periode</label><select class="form-input" onchange="dokState.statSem=this.value; dokView_();">'
+        + dokOpt_('Ganjil', 'Semester Ganjil', ds.statSem === 'Ganjil') + dokOpt_('Genap', 'Semester Genap', ds.statSem === 'Genap') + dokOpt_('Semua', 'Semua Semester', ds.statSem === 'Semua') + '</select></div>';
+    }
+    function dokRombCatatan_() {
+      const ds = dokState;
+      let t = 'Ringkasan seluruh murid aktif di rombel ini, dihitung dari data Presensi, 7KAIH, Nilai, dan Pembimbingan. Pilih periode di atas, lalu cetak.';
+      if (ds.stat2 && ds.stat2.error) t = '<strong>Data nilai gagal dimuat:</strong> ' + esc(ds.stat2.error) + '. Halaman capaian tidak ikut tampil.';
+      else if (!ds.stat2) t = 'Data nilai dan pembimbingan masih dimuat...';
+      return '<div class="dsm-note no-print">' + t + '</div>';
+    }
+    function dokRombUmur_(ymd) {
+      const p = String(ymd || '').split('-').map(Number);
+      if (p.length < 3 || !p[0] || !p[1]) return null;
+      const now = new Date();
+      let bln = (now.getFullYear() - p[0]) * 12 + (now.getMonth() + 1 - p[1]);
+      if (now.getDate() < p[2]) bln--;
+      return bln < 0 ? null : Math.floor(bln / 12);
+    }
+    function dokRombHitung_(daftar, ambil) {
+      const peta = {}, urut = [];
+      daftar.forEach(m => {
+        const raw = String(ambil(m) || '').trim(), key = raw ? normStr_(raw) : '_kosong';
+        if (!peta[key]) { peta[key] = { n: raw || 'Belum diisi', c: 0, kosong: !raw }; urut.push(key); }
+        peta[key].c++;
+      });
+      return urut.map(k => peta[k]).sort((a, b) => (a.kosong - b.kosong) || (b.c - a.c));
+    }
+    function dokRombDist_(judul, arr, maks) {
+      if (!arr.length) return '';
+      let tampil = arr.slice(0, maks || 6);
+      if (arr.length > tampil.length) tampil = tampil.concat([{ n: 'Lainnya', c: arr.slice(maks || 6).reduce((s, x) => s + x.c, 0) }]);
+      const mx = Math.max.apply(null, tampil.map(x => x.c)) || 1;
+      return '<div class="dsm-sub" style="margin-top:3.5mm;">' + esc(judul) + '</div>'
+        + tampil.map(x => '<div class="dsm-dist"><span>' + esc(x.n) + '</span><div class="dsm-dbar"><i style="width:' + (x.c / mx * 100).toFixed(1) + '%;"></i></div><b>' + x.c + '</b></div>').join('');
+    }
+    function dokRombProfilCard_(ml) {
+      const dataMurid = ml.map(m => (dokState.stat.murid || []).find(x => x.id === m.id) || m);
+      const bin = u => u === null ? 'Belum diisi' : u < 7 ? 'Di bawah 7 th' : u <= 9 ? '7 - 9 th' : u <= 12 ? '10 - 12 th' : u <= 15 ? '13 - 15 th' : u <= 18 ? '16 - 18 th' : '19 th ke atas';
+      const urutUsia = ['Di bawah 7 th', '7 - 9 th', '10 - 12 th', '13 - 15 th', '16 - 18 th', '19 th ke atas', 'Belum diisi'];
+      const usia = dokRombHitung_(dataMurid, m => bin(dokRombUmur_(m.tanggalLahir))).sort((a, b) => urutUsia.indexOf(a.n) - urutUsia.indexOf(b.n));
+      return '<div class="dpg-card"><div class="dpg-h">Profil Murid</div>'
+        + dokRombDist_('JENIS KELAMIN', dokRombHitung_(dataMurid, m => m.jenisKelamin)) + dokRombDist_('AGAMA', dokRombHitung_(dataMurid, m => m.agama), 3) + dokRombDist_('KELOMPOK USIA', usia, 5) + '</div>'
+        + '<div class="dpg-card"><div class="dpg-h">Kebutuhan &amp; Latar Belakang</div>'
+        + dokRombDist_('JENIS KEBUTUHAN KHUSUS', dokRombHitung_(dataMurid, m => m.jenisKebutuhanKhusus), 4) + dokRombDist_('PENDIDIKAN SEBELUMNYA', dokRombHitung_(dataMurid, m => m.pendidikanSebelumnya), 4) + '</div>';
+    }
+    function dokRombHal1_(ml, rm, periode) {
+      const pr = ml.map(m => ({ m: m, p: dokStatPres_(m.id) }));
+      const t = [0, 0, 0, 0], b = {};
+      pr.forEach(x => { x.p.t.forEach((v, i) => { t[i] += v; }); Object.keys(x.p.b).forEach(k => { if (!b[k]) b[k] = [0, 0, 0, 0]; x.p.b[k].forEach((v, i) => { b[k][i] += v; }); }); });
+      const total = t[0] + t[1] + t[2] + t[3];
+      const kp = ml.map(m => dokStatKaih_(m.id).pct);
+      const avg = DSM_KAIH.map((_, i) => dokStatRata_(kp.map(p => p[i]).filter(v => v !== null)));
+      const adaKaih = avg.some(v => v !== null);
+      const nL = ml.filter(m => /^l/i.test(String(m.jenisKelamin || '').trim())).length, nP = ml.filter(m => /^p/i.test(String(m.jenisKelamin || '').trim())).length;
+      const habit = avg.map((p, i) => '<div class="dsm-habit"><span>' + esc(DSM_KAIH[i]) + '</span><b>' + (p === null ? '-' : p + '%') + '</b><div class="dsm-bar"><i style="width:' + (p || 0) + '%;"></i></div></div>').join('');
+      const chips = ['' + ml.length + ' murid', nL + ' laki-laki', nP + ' perempuan'].map(x => '<span class="dsm-chip">' + x + '</span>').join('');
+      return '<div class="dpg dsm dsm-r">'
+        + '<div class="dpg-top"><div><div class="dpg-kicker">STATISTIK ROMBEL</div><div class="dpg-name">Kelas ' + esc(rm ? rm.namaKelas : '-') + '</div><div class="dpg-role">' + esc(dokSebutan_()) + ': ' + esc(dokNamaGuru_() || '-') + ' &middot; ' + esc(dokTA_() || '-') + ' &middot; ' + esc(periode) + '</div><div class="dsm-chips">' + chips + '</div></div></div>'
+        + '<div class="dsm-two" style="flex:0 0 auto;">'
+        + '<div class="dpg-card"><div class="dpg-h">Kehadiran Kelas</div>' + (total ? dokStatDonut_(t, total) + dokStatBulan_(b) : '<div class="dsm-empty">Belum ada data presensi pada periode ini.</div>') + '</div>'
+        + '<div class="dpg-card"><div class="dpg-h">Pembiasaan 7KAIH (rata-rata kelas)</div>' + (adaKaih ? dokStatRadar_(avg) + '<div class="dsm-hcols">' + habit + '</div>' : '<div class="dsm-empty">Belum ada data 7KAIH pada periode ini.</div>') + '</div></div>'
+        + '<div class="dsm-two">' + dokRombProfilCard_(ml) + '</div></div>';
+    }
+    function dokRombHal2_(ml, rm, periode) {
+      const s2 = dokState.stat2;
+      if (!s2 || s2.error) return '';
+      const peta = {}, urut = [], perhatian = [];
+      ml.forEach(m => {
+        let bawah = 0;
+        dokStatNilai_(m.id).forEach(x => {
+          if (!peta[x.n]) { peta[x.n] = { n: x.n, v: [], k: null, tuntas: 0, nk: 0 }; urut.push(x.n); }
+          const p = peta[x.n];
+          if (x.a === null) return;
+          p.v.push(x.a);
+          if (p.k === null && x.k !== null) p.k = x.k;
+          if (x.k !== null) { p.nk++; if (x.a >= x.k) p.tuntas++; else bawah++; }
+        });
+        perhatian.push({ m: m, bawah: bawah, p: dokStatPres_(m.id) });
+      });
+      const mapel = urut.map(n => peta[n]).filter(p => p.v.length);
+      const koku = [0, 0, 0], eks = {}, eksUrut = [], pmb = [0, 0, 0, 0];
+      let berprestasi = 0;
+      ml.forEach(m => {
+        dokStatMapKumpul_(s2.koku, m.id).forEach(a => a.forEach((v, i) => { koku[i] += v; }));
+        const per = {};
+        dokStatMapKumpul_(s2.ekskul, m.id).forEach(l => l.forEach(x => { per[x.n] = x.p; }));
+        Object.keys(per).forEach(n => { if (!eks[n]) { eks[n] = { A: 0, B: 0, C: 0 }; eksUrut.push(n); } eks[n][per[n]]++; });
+        let pr = 0;
+        dokStatMapKumpul_(s2.pmb, m.id).forEach(a => a.c.forEach((v, i) => { pmb[i] += v; if (i === 0) pr += v; }));
+        if (pr > 0) berprestasi++;
+      });
+      const kokuTot = koku[0] + koku[1] + koku[2];
+      if (!mapel.length && !kokuTot && !eksUrut.length && !(pmb[0] + pmb[1] + pmb[2] + pmb[3])) return '';
+      /* kartu nilai */
+      let nilai;
+      if (!mapel.length) nilai = '<div class="dpg-card"><div class="dpg-h">Nilai Rata-rata per Mata Pelajaran</div><div class="dsm-empty">Belum ada nilai mata pelajaran pada periode ini.</div></div>';
+      else {
+        const rata = mapel.map(p => ({ p: p, r: dokStatRata_(p.v) }));
+        const urutR = rata.slice().sort((a, b) => b.r - a.r);
+        const chips = '<div class="dsm-sumchips"><span class="dsm-chip">Rata-rata kelas ' + dokStatRata_(rata.map(x => x.r)) + '</span><span class="dsm-chip">Tertinggi: ' + esc(urutR[0].p.n) + ' (' + urutR[0].r + ')</span>'
+          + (rata.length > 1 ? '<span class="dsm-chip">Terendah: ' + esc(urutR[urutR.length - 1].p.n) + ' (' + urutR[urutR.length - 1].r + ')</span>' : '') + '</div>';
+        const baris = rata.map(x => {
+          const p = x.p, meta = rata.length > 3 ? [] : ['Terendah ' + Math.min.apply(null, p.v) + ', tertinggi ' + Math.max.apply(null, p.v)];
+          if (p.nk) meta.push('Tuntas ' + p.tuntas + '/' + p.nk + ' (' + Math.round(p.tuntas / p.nk * 100) + '%)');
+          if (p.k !== null) meta.push('KKTP ' + p.k);
+          return '<div class="dsm-nrow"><div class="dsm-nhead"><span>' + esc(p.n) + '</span><b>' + x.r + '</b></div>'
+            + '<div class="dsm-nbar"><i class="' + (p.k !== null && x.r < p.k ? 'rendah' : '') + '" style="width:' + x.r + '%;"></i>' + (p.k !== null ? '<u style="left:' + Math.min(100, p.k) + '%;"></u>' : '') + '</div>'
+            + '<div class="dsm-nmeta">' + esc(meta.join('  \u00b7  ')) + '</div></div>';
+        }).join('');
+        nilai = '<div class="dpg-card' + (rata.length > 3 ? ' dsm-dense' : '') + (rata.length > 10 ? ' dsm-dense2' : '') + '"><div class="dpg-h">Nilai Rata-rata per Mata Pelajaran</div>' + chips + '<div class="dsm-nlist">' + baris + '</div>'
+          + '<div class="dsm-nmeta" style="margin-top:1mm;">Garis hitam = KKTP. Batang oranye = rata-rata kelas di bawah KKTP. Tuntas = nilai akhir sama dengan atau di atas KKTP.</div></div>';
+      }
+      /* kokurikuler + ekskul */
+      const warna = ['#f5a623', '#5b9bd5', '#6ab07c'], nm = ['Berkembang', 'Cakap', 'Mahir'];
+      const kokuCard = '<div class="dpg-card"><div class="dpg-h">Kokurikuler</div>' + (kokuTot
+        ? '<div class="dsm-stack">' + koku.map((v, i) => v ? '<i style="width:' + (v / kokuTot * 100).toFixed(2) + '%;background:' + warna[i] + ';"></i>' : '').join('') + '</div><div class="dsm-slegend">' + koku.map((v, i) => '<span><span class="dsm-dot" style="background:' + warna[i] + ';"></span>' + nm[i] + ' <b>' + v + '</b></span>').join('') + '</div>'
+        : '<div class="dsm-empty">Belum ada nilai kokurikuler.</div>') + '</div>';
+      const eksCard = '<div class="dpg-card"><div class="dpg-h">Ekstrakurikuler</div>' + (eksUrut.length
+        ? eksUrut.map(n => { const e = eks[n], jml = e.A + e.B + e.C; return '<div class="dsm-eks"><span>' + esc(n) + '</span><span class="dsm-pill">' + jml + ' murid</span></div>'; }).join('')
+        : '<div class="dsm-empty">Belum ada nilai ekstrakurikuler.</div>') + '</div>';
+      /* pembimbingan + perlu perhatian */
+      const lbl = ['Prestasi', 'Bimbingan', 'Panggilan Ortu', 'Home Visit'];
+      const pmbCard = '<div class="dpg-card"><div class="dpg-h">Pembimbingan</div><div class="dpg-nums dsm-pnums">' + pmb.map((v, i) => '<div class="dpg-num"><b>' + v + '</b><span>' + lbl[i] + '</span></div>').join('') + '</div>'
+        + '<div class="dsm-nmeta" style="margin-top:2.5mm;">' + berprestasi + ' dari ' + ml.length + ' murid tercatat berprestasi.</div></div>';
+      const hadirRendah = perhatian.filter(x => x.p.total > 0).map(x => ({ m: x.m, pct: Math.round(x.p.t[0] / x.p.total * 100), p: x.p })).sort((a, b) => a.pct - b.pct).slice(0, mapel.length > 10 ? 2 : 3);
+      const nilaiRendah = perhatian.filter(x => x.bawah > 0).sort((a, b) => b.bawah - a.bawah).slice(0, mapel.length > 10 ? 2 : 3);
+      const attCard = '<div class="dpg-card"><div class="dpg-h">Perlu Perhatian</div>'
+        + '<div class="dsm-sub" style="margin-top:0;">KEHADIRAN TERENDAH</div>' + (hadirRendah.length ? hadirRendah.map(x => '<div class="dsm-att"><span>' + esc(x.m.namaPesertaDidik) + '</span><b class="' + (x.pct < 80 ? 'rendah' : '') + '">' + x.pct + '%</b></div>').join('') : '<div class="dsm-empty" style="padding:2mm 0;">Belum ada data.</div>')
+        + '<div class="dsm-sub">MAPEL DI BAWAH KKTP TERBANYAK</div>' + (nilaiRendah.length ? nilaiRendah.map(x => '<div class="dsm-att"><span>' + esc(x.m.namaPesertaDidik) + '</span><b class="rendah">' + x.bawah + ' mapel</b></div>').join('') : '<div class="dsm-empty" style="padding:2mm 0;">Tidak ada.</div>') + '</div>';
+      const isi = '<div class="dpg dsm">'
+        + '<div class="dsm-p2head"><b>Kelas ' + esc(rm ? rm.namaKelas : '-') + ' &middot; Capaian &amp; Pembinaan</b><span>' + esc(dokTA_() || '-') + ' &middot; ' + esc(periode) + '</span></div>'
+        + nilai + '<div class="dsm-two" style="flex:0 0 auto;"><div class="dsm-col2">' + kokuCard + eksCard + '</div><div class="dsm-col2">' + pmbCard + attCard + '</div></div></div>';
+      return dokPage_(isi, { fixed: true });
+    }
+    function dokStatistikRombelPage_() {
+      const ds = dokState, rm = dokRm_(), ml = dokMurid_();
+      const pesan = t => dokPage_('<div class="dsm-empty">' + t + '</div>', { fixed: true });
+      if (!ml.length) return pesan('Belum ada murid aktif di rombel ini.');
+      if (!ds.stat) return pesan('Memuat statistik rombel...');
+      if (ds.stat.error) return pesan('Gagal memuat statistik: ' + esc(ds.stat.error));
+      const periode = ds.statSem === 'Semua' ? 'Semua Semester' : 'Semester ' + (ds.statSem || 'Ganjil');
+      return dokRombCatatan_() + dokPage_(dokRombHal1_(ml, rm, periode), { fixed: true }) + dokRombHal2_(ml, rm, periode);
+    }
+
+    /* ======================= 2. JADWAL KELAS ======================= */
+    function dokJadwalFind_() {
+      const ds = dokState, ta = dokTA_();
+      const list = (ds.data.jadwalList || []).filter(x => x.kelasId === ds.kelasId && x.semester === ds.semester && x.polaJadwal === ds.pola);
+      return list.find(x => x.tahunAjaran === ta) || list[0] || null;
+    }
+    function dokJadwalPage_() {
+      const ds = dokState, rm = dokRm_();
+      const j = dokJadwalFind_();
+      if (!j) {
+        return '<div class="card no-print" style="text-align:center;padding:30px;color:var(--text-muted);">Belum ada jadwal tersimpan untuk <strong>' + esc(rm.namaKelas) + '</strong> semester <strong>' + esc(ds.semester) + '</strong>.<br><br><button class="btn btn-primary" type="button" onclick="selectMenu(\'penjadwalan\')">Susun di menu Penjadwalan</button></div>';
+      }
+      const cfg = Object.assign({}, getDefaultJadwalConfig(rm), j.config || {});
+      const days = Array.isArray(cfg.days) && cfg.days.length ? cfg.days : DOK_HARI;
+      const grid = j.grid || {};
+      // Jangan sampai baris JP terakhir hilang bila grid berisi JP melebihi jpPerDay pada config.
+      let jpMax = Math.max(1, Math.min(14, Number(cfg.jpPerDay) || 9));
+      Object.keys(grid).forEach(k => {
+        const n = Number(String(k).slice(String(k).lastIndexOf('_') + 1));
+        if (!isNaN(n) && n > jpMax && n <= 14) jpMax = n;
+      });
+      const slots = buildTimeSlots(Object.assign({}, cfg, { jpPerDay: jpMax }));
+      const skip = {};
+      const body = slots.map((sl, ri) => {
+        if (sl.type === 'BREAK') {
+          return '<tr class="dj-break"><td class="dj-time">' + esc(sl.start) + '–' + esc(sl.end) + '</td><td colspan="' + days.length + '">' + esc(sl.label) + '</td></tr>';
+        }
+        const tds = days.map(day => {
+          if (skip[day + '_' + ri]) return '';
+          const cell = grid[day + '_' + sl.jpNumber];
+          if (!cell || !cell.nama) return '<td></td>';
+          let span = 1;
+          for (let k = ri + 1; k < slots.length; k++) {
+            if (slots[k].type !== 'JP') break;
+            const c2 = grid[day + '_' + slots[k].jpNumber];
+            if (c2 && c2.nama === cell.nama && c2.tipe === cell.tipe && (c2.kode || '') === (cell.kode || '')) { span++; skip[day + '_' + k] = true; } else break;
+          }
+          const cls = cell.tipe === 'KEGIATAN' ? 'dj-kegiatan' : (cell.jenis === 'Kokurikuler' ? 'dj-koku' : 'dj-mapel');
+          return '<td rowspan="' + span + '" class="' + cls + '"><b>' + esc(cell.nama) + '</b>' + (cell.kode && cell.tipe !== 'KEGIATAN' ? '<small>' + esc(cell.kode) + '</small>' : '') + '</td>';
+        }).join('');
+        return '<tr><td class="dj-time">JP ' + sl.jpNumber + '<small>' + esc(sl.start) + ' – ' + esc(sl.end) + '</small></td>' + tds + '</tr>';
+      }).join('');
+      const sub = 'Semester ' + ds.semester + (ds.pola === 'POLA_2' ? ' • Pola 2: Blok Kokurikuler' : '');
+      return dokPage_(dokKop_('JADWAL PELAJARAN', sub) + dokInfo_() + '<table class="dj-tbl"><thead><tr><th style="width:105px;">JAM / WAKTU</th>' + days.map(d => '<th>' + esc(d.toUpperCase()) + '</th>').join('') + '</tr></thead><tbody>' + body + '</tbody></table>' + dokTtd_());
+    }
+
+    /* ======================= 3. STRUKTUR KELAS ======================= */
+    function dokStrukturEditor_() {
+      const d = dokState.draft;
+      if (!d) return '';
+      const days = dokHariPiket_(d);
+      const pengurusRows = d.pengurus.map((p, i) => '<div class="dok-row"><input class="form-input" value="' + esc(p.jabatan || '') + '" placeholder="Jabatan" oninput="dokPeng(' + i + ', \'jabatan\', this.value)"><select class="form-input" onchange="dokPeng(' + i + ', \'muridId\', this.value)">' + dokMuridOpts_(p.muridId) + '</select><button class="btn btn-danger btn-sm" type="button" onclick="dokPengHapus(' + i + ')" title="Hapus">' + svg('trash', 13) + '</button></div>').join('');
+      const piketBoxes = days.map(h => {
+        const lain = {};
+        days.forEach(hh => { if (hh !== h) d.piket[hh].forEach(id => { lain[id] = true; }); });
+        const opts = dokMurid_()
+          .map(m => '<option value="' + esc(m.id) + '"' + (d.piket[h].indexOf(m.id) !== -1 ? ' disabled' : '') + '>' + esc(m.namaPesertaDidik + (lain[m.id] ? ' (piket hari lain)' : '')) + '</option>')
+          .join('');
+        return '<div class="dok-piket-box"><div class="dok-piket-h">' + h + ' <small>(' + d.piket[h].length + ')</small></div><div class="dok-chips">' + d.piket[h].map((id, k) => '<span class="dok-chip">' + esc(dokNama_(id) || '(murid dihapus)') + '<button type="button" onclick="dokPiketHapus(\'' + h + '\', ' + k + ')">×</button></span>').join('') + '</div><select class="form-input" onchange="dokPiketTambah(\'' + h + '\', this.value)"><option value="">— pilih murid —</option>' + opts + '</select></div>';
+      }).join('');
+      return '<div class="card no-print" style="margin-bottom:14px;"><div class="dok-sub" style="margin-top:0;">Pengurus Kelas</div><div style="font-size:11.5px;color:var(--text-muted);margin-bottom:8px;">Dua jabatan pertama tampil sejajar tepat di bawah ' + esc(dokSebutan_()) + '; jabatan lainnya di baris berikutnya.</div>' + pengurusRows + '<button class="btn btn-white btn-sm" type="button" onclick="dokPengTambah()">' + svg('plus', 13) + ' Tambah Jabatan</button><div class="dok-sub">Jadwal Piket</div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:10px;"><div class="form-group" style="margin:0;min-width:190px;"><label class="form-label">Jumlah Hari Piket</label><select class="form-input" onchange="dokPiketHari(this.value)">' + dokOpt_('5', '5 hari (Senin–Jumat)', Number(d.hari) !== 6) + dokOpt_('6', '6 hari (Senin–Sabtu)', Number(d.hari) === 6) + '</select></div><button class="btn btn-white btn-sm" type="button" onclick="dokPiketAuto()">Bagi Otomatis (urut abjad)</button><button class="btn btn-white btn-sm" type="button" onclick="dokPiketKosong()">Kosongkan Piket</button></div><div class="dok-piket">' + piketBoxes + '</div></div>';
+    }
+    function dokPeng(i, f, v) {
+      const p = dokState.draft.pengurus[i];
+      if (!p) return;
+      p[f] = v;
+      dokDirty_();
+      dokRefreshPreview_();
+    }
+    function dokPengTambah() { dokState.draft.pengurus.push({ jabatan: '', muridId: '' }); dokDirty_(); dokView_(); }
+    function dokPengHapus(i) { dokState.draft.pengurus.splice(i, 1); dokDirty_(); dokView_(); }
+    function dokPiketHari(v) { dokState.draft.hari = Number(v) === 6 ? 6 : 5; dokDirty_(); dokView_(); }
+    function dokPiketTambah(h, id) { if (!id) return; dokState.draft.piket[h].push(id); dokDirty_(); dokView_(); }
+    function dokPiketHapus(h, k) { dokState.draft.piket[h].splice(k, 1); dokDirty_(); dokView_(); }
+    function dokPiketKosong() { dokHariPiket_(dokState.draft).forEach(h => { dokState.draft.piket[h] = []; }); dokDirty_(); dokView_(); }
+    function dokPiketAuto() {
+      const days = dokHariPiket_(dokState.draft);
+      days.forEach(h => { dokState.draft.piket[h] = []; });
+      const ids = dokMurid_().map(m => m.id);
+      let i = 0;
+      // Setiap hari dapat minimal satu petugas; bila murid lebih sedikit daripada hari,
+      // murid yang sama boleh piket lebih dari sekali.
+      days.forEach(h => { if (ids.length) { dokState.draft.piket[h].push(ids[i % ids.length]); i++; } });
+      for (; i < ids.length; i++) dokState.draft.piket[days[i % days.length]].push(ids[i]);
+      dokDirty_(); dokView_();
+    }
+    function dokStrukturPage_() {
+      const d = dokState.draft || dokDefault_('struktur'), rm = dokRm_(), s = dokS_();
+      const days = dokHariPiket_(d);
+      const node = p => {
+        const foto = p.muridId ? dokFotoMurid_(p.muridId) : '';
+        return '<div class="dok-node">' + (foto ? '<img class="dok-photo" src="' + esc(foto) + '" alt="">' : '') + '<b>' + esc(p.jabatan || '...') + '</b><span>' + esc(dokNama_(p.muridId) || '..............') + '</span></div>';
+      };
+      const baris1 = d.pengurus.slice(0, 2), sisa = d.pengurus.slice(2);
+      const fotoGuru = dokFotoGuru_();
+      const guruNode = '<div class="dok-node top">' + (fotoGuru ? '<img class="dok-photo" src="' + esc(fotoGuru) + '" alt="">' : '') + '<b>' + esc(dokSebutan_()) + ' ' + esc(rm.namaKelas) + '</b><span>' + esc(dokNamaGuru_() || '..............') + '</span>' + (s.NIP ? '<span style="font-size:10px;">NIP. ' + esc(s.NIP) + '</span>' : '') + '</div>';
+      const bagan = '<div class="dok-bagan"><div class="dok-bagan-row">' + guruNode + '</div>' + (baris1.length ? '<div class="dok-vl"></div><div class="dok-bagan-row">' + baris1.map(node).join('') + '</div>' : '') + (sisa.length ? '<div class="dok-vl"></div><div class="dok-bagan-row">' + sisa.map(node).join('') + '</div>' : '') + '</div>';
+      const maks = Math.max(1, ...days.map(h => d.piket[h].length));
+      const piketRows = Array.from({ length: maks }, (_, i) => '<tr>' + days.map(h => {
+        const id = d.piket[h][i];
+        if (!id) return '<td>&nbsp;</td>';
+        const foto = dokFotoMurid_(id);
+        return '<td><div class="dok-piket-item">' + (foto ? '<img src="' + esc(foto) + '" alt="">' : '') + '<span>' + (i + 1) + '. ' + esc(dokNama_(id)) + '</span></div></td>';
+      }).join('') + '</tr>').join('');
+      return dokPage_(dokKop_('STRUKTUR ORGANISASI KELAS') + dokInfo_() + bagan + '<div class="rp-h">Jadwal Piket Harian</div><div class="rp-blk"><table class="rp-tbl dok-piket-tbl"><thead><tr>' + days.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + piketRows + '</tbody></table></div>' + dokTtd_());
+    }
+
+    /* ======================= 4. DENAH KELAS ======================= */
+    function dokLorong_(str, cols) {
+      // Lorong tiap N kolom: N, 2N, 3N, ... (tidak setelah kolom terakhir). 0/kosong = tanpa lorong.
+      const set = new Set();
+      const k = parseInt(String(str || '').split(/[\s,;]+/)[0], 10);
+      if (!isNaN(k) && k >= 1) for (let c = k; c < cols; c += k) set.add(c);
+      return set;
+    }
+    function dokDenahEditor_() {
+      const d = dokState.draft;
+      if (!d) return '';
+      const total = dokMurid_().length;
+      const cols = dokClamp_(d.kolom, 1, 10, 6), rows = dokClamp_(d.baris, 1, 10, 5);
+      const seated = new Set();
+      Object.keys(d.seats).forEach(k => { const p = k.split('_'); if (Number(p[0]) <= rows && Number(p[1]) <= cols && d.seats[k]) seated.add(d.seats[k]); });
+      const belum = dokMurid_().filter(m => !seated.has(m.id));
+      return '<div class="card no-print" style="margin-bottom:14px;"><div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));align-items:end;"><div class="form-group"><label class="form-label">Jumlah Kolom (1–10)</label><input type="number" min="1" max="10" class="form-input" value="' + cols + '" onchange="dokDenahSet(\'kolom\', this.value)"></div><div class="form-group"><label class="form-label">Jumlah Baris (1–10)</label><input type="number" min="1" max="10" class="form-input" value="' + rows + '" onchange="dokDenahSet(\'baris\', this.value)"></div><div class="form-group"><label class="form-label">Lorong setiap … kolom (0 = tanpa)</label><input type="number" min="0" max="9" class="form-input" value="' + (parseInt(d.lorong, 10) || 0) + '" onchange="dokDenahSet(\'lorong\', this.value)"></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;"><button class="btn btn-white btn-sm" type="button" onclick="dokDenahIsi(false)">' + svg('plus', 13) + ' Isi Urut Abjad</button><button class="btn btn-white btn-sm" type="button" onclick="dokDenahIsi(true)">' + svg('activity', 13) + ' Acak Tempat Duduk</button><button class="btn btn-white btn-sm" type="button" onclick="dokDenahKosong()">' + svg('trash', 13) + ' Kosongkan</button></div><div style="font-size:12px;color:var(--text-muted);margin-top:10px;">Klik meja pada pratinjau untuk memilih murid. Meja menampilkan foto (bila muat), nama, dan NISN; lorong diterapkan pada semua baris meja.</div><div style="font-size:12px;color:var(--text-muted);margin-top:10px;">Murid aktif: <b>' + total + '</b> • Sudah duduk: <b>' + seated.size + '</b> • Kapasitas: <b>' + (rows * cols) + '</b></div>' + (belum.length ? '<div style="margin-top:6px;"><span style="font-size:11.5px;font-weight:700;">Belum dapat tempat:</span> ' + belum.map(m => '<span class="dok-chip-un">' + esc(m.namaPesertaDidik) + '</span>').join('') + '</div>' : '') + '</div>';
+    }
+    function dokDenahSet(f, v) { dokState.draft[f] = f === 'lorong' ? String(v || '') : dokClamp_(v, 1, 10, f === 'kolom' ? 6 : 5); dokDirty_(); dokView_(); }
+    function dokDenahIsi(acak) { const d = dokState.draft; const cols = dokClamp_(d.kolom, 1, 10, 6), rows = dokClamp_(d.baris, 1, 10, 5); const murid = dokMurid_().map(m => m.id); if (acak) { for (let i = murid.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = murid[i]; murid[i] = murid[j]; murid[j] = t; } } d.seats = {}; let n = 0; for (let r = 1; r <= rows; r++) for (let c = 1; c <= cols; c++) { if (n < murid.length) d.seats[r + '_' + c] = murid[n++]; } if (murid.length > rows * cols) showToast('Kapasitas kurang: tambah kolom/baris agar semua murid kebagian tempat.', 'error'); dokDirty_(); dokView_(); }
+    function dokDenahKosong() { dokState.draft.seats = {}; dokDirty_(); dokView_(); }
+    function dokSeat(r, c, id) { const seats = dokState.draft.seats; if (id) Object.keys(seats).forEach(k => { if (seats[k] === id) delete seats[k]; }); if (id) seats[r + '_' + c] = id; else delete seats[r + '_' + c]; dokDirty_(); dokView_(); }
+    function dokDenahSeatWidth_(cols, lorong) {
+      // Perkiraan lebar meja (mm) pada A4 landscape: 297mm dikurangi padding halaman 30mm.
+      const aisles = lorong.size, gaps = (cols + aisles - 1) * 2.5;
+      return (267 - (aisles * 10) - gaps) / cols;
+    }
+    function dokDenahPage_() {
+      const d = dokState.draft || dokDefault_('denah');
+      const cols = dokClamp_(d.kolom, 1, 10, 6), rows = dokClamp_(d.baris, 1, 10, 5);
+      const lorong = dokLorong_(d.lorong, cols);
+      // Foto hanya ditampilkan bila meja cukup lebar; kalau tidak, cukup nama + NISN.
+      const fotoOk = dokDenahSeatWidth_(cols, lorong) >= 27 && rows <= 5;
+      const murid = dokMurid_();
+      const tracks = [];
+      for (let c = 1; c <= cols; c++) { tracks.push('minmax(0,1fr)'); if (lorong.has(c)) tracks.push('10mm'); }
+      const cells = Array.from({ length: rows }, (_, ri) => {
+        const r = ri + 1;
+        let out = '';
+        for (let c = 1; c <= cols; c++) {
+          const id = d.seats[r + '_' + c] || '';
+          const m = id ? dokMuridObj_(id) : null;
+          const foto = id && fotoOk ? dokFotoMurid_(id) : '';
+          const info = m
+            ? '<div class="dok-seat-info">' + (foto ? '<img src="' + esc(foto) + '" alt="">' : '') + '<div class="nm">' + esc(m.namaPesertaDidik) + '</div>' + (m.nisn ? '<div class="ns">NISN ' + esc(m.nisn) + '</div>' : '') + '</div>'
+            : '<div class="dok-seat-info">— kosong —</div>';
+          const opts = dokOpt_('', '— kosong —', !id) + murid.map(x => dokOpt_(x.id, x.namaPesertaDidik, x.id === id)).join('');
+          out += '<div class="dok-seat' + (m ? '' : ' empty') + '">' + info + '<select onchange="dokSeat(' + r + ', ' + c + ', this.value)">' + opts + '</select></div>';
+          if (lorong.has(c)) out += '<div class="dok-aisle"></div>';
+        }
+        return out;
+      }).join('');
+      const s = dokS_();
+      const fotoGuru = dokFotoGuru_();
+      const guruBox = '<div class="dok-guru-box">' + (fotoGuru ? '<img src="' + esc(fotoGuru) + '" alt="">' : '') + '<div><div class="nm">' + esc(dokNamaGuru_() || '..............') + '</div><div class="nip">NIP. ' + esc(s.NIP || '-') + '</div></div></div>';
+      return dokPage_(dokKop_('DENAH TEMPAT DUDUK') + dokInfo_() + '<div class="dok-front"><div class="dok-board">PAPAN TULIS</div>' + guruBox + '</div><div class="dok-denah-wrap"><div class="dok-denah-grid" style="grid-template-columns:' + tracks.join(' ') + ';">' + cells + '</div></div>' + dokTtd_());
+    }
+
+    /* ======================= 5. INVENTARIS KELAS ======================= */
+    function dokInventarisEditor_() { return '<div class="card no-print" style="margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;"><button class="btn btn-white btn-sm" type="button" onclick="dokInvTambah()">' + svg('plus', 13) + ' Tambah Baris</button><span style="font-size:12px;color:var(--text-muted);">Isi langsung pada tabel di bawah, lalu klik Simpan. Baris tanpa nama barang tidak ikut tersimpan.</span></div>'; }
+    function dokInv(el, i, f) { const it = dokState.draft.items[i]; if (!it) return; it[f] = el.value; const sp = el.parentNode.querySelector('.dok-pr'); if (sp) sp.textContent = el.value; dokDirty_(); if (f === 'jumlah') dokInvTotal_(); }
+    function dokInvTotal_() { const el = document.getElementById('dokInvTotal'); if (el) el.textContent = dokState.draft.items.reduce((a, it) => a + (Number(it.jumlah) || 0), 0); }
+    function dokInvTambah() { dokState.draft.items.push({ nama: '', jumlah: '', kondisi: 'Baik', ket: '' }); dokDirty_(); dokView_(); }
+    function dokInvHapus(i) { dokState.draft.items.splice(i, 1); dokDirty_(); dokView_(); }
+    function dokInventarisPage_() {
+      const d = dokState.draft || dokDefault_('inventaris');
+      const inp = (type, val, i, f) => '<input class="dok-in" type="' + type + '" ' + (type === 'number' ? 'min="0"' : '') + ' value="' + esc(val) + '" oninput="dokInv(this, ' + i + ', \'' + f + '\')"><span class="dok-pr">' + esc(val) + '</span>';
+      const rows = d.items.map((it, i) => '<tr><td class="rp-c">' + (i + 1) + '</td><td>' + inp('text', it.nama, i, 'nama') + '</td><td class="rp-c">' + inp('number', it.jumlah, i, 'jumlah') + '</td><td class="rp-c"><select class="dok-in" onchange="dokInv(this, ' + i + ', \'kondisi\')">' + ['Baik', 'Rusak Ringan', 'Rusak Berat'].map(k => dokOpt_(k, k, it.kondisi === k)).join('') + '</select><span class="dok-pr">' + esc(it.kondisi) + '</span></td><td>' + inp('text', it.ket, i, 'ket') + '</td><td class="rp-c no-print"><button class="btn btn-danger btn-sm" type="button" onclick="dokInvHapus(' + i + ')" title="Hapus baris">' + svg('trash', 13) + '</button></td></tr>').join('');
+      const total = d.items.reduce((a, it) => a + (Number(it.jumlah) || 0), 0);
+      return dokPage_(dokKop_('INVENTARIS KELAS') + dokInfo_() + '<div class="rp-blk"><table class="rp-tbl"><thead><tr><th style="width:5%;">No</th><th>Nama Barang</th><th style="width:11%;">Jumlah</th><th style="width:18%;">Kondisi</th><th style="width:26%;">Keterangan</th><th class="no-print" style="width:7%;"></th></tr></thead><tbody>' + rows + '<tr><td colspan="2" class="rp-c"><b>Total</b></td><td class="rp-c"><b id="dokInvTotal">' + total + '</b></td><td colspan="2"></td><td class="no-print"></td></tr></tbody></table></div>' + dokTtd_());
+    }
+  </script>
+</body>
+</html>

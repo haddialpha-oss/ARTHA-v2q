@@ -1,0 +1,1499 @@
+}
+
+// Bangun string literal JS yang aman untuk dipakai di dalam onclick="fn(SAFE_LITERAL, ...)"
+// Returns: 'SAFE_VALUE' (termasuk tanda petik)
+function jsStrLit_(val) {
+  return "'" + jsSafeStr_(val) + "'";
+}
+
+// Bangun atribut onclick dengan string JS single-quoted yang aman.
+// Returns: onclick="fn('SAFE_VALUE')"
+function btnOnclickAttr_(fnName, rawVal) {
+  return 'onclick="' + fnName + '(' + jsStrLit_(rawVal) + ')"';
+}
+
+function getAlokasiInfo(jenisSekolah, tingkat) {
+  if (jenisSekolah === 'Sekolah Luar Biasa') {
+    return ALOKASI_MINGGU_SLB[tingkat] || {total: 0, ganjil: 0, genap: 0};
+  }
+  return ALOKASI_MINGGU_REGULER[tingkat] || {total: 0, ganjil: 0, genap: 0};
+}
+
+// ====== FUNGSI PROFIL ======
+function simpanProfil(e) {
+  e.preventDefault();
+  var btn = document.getElementById('profEditBtn');
+  var orig = btn.innerHTML;
+  btn.disabled = true; 
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menyimpan...';
+
+  var data = {
+    jenisSekolah: document.getElementById('jenisSekolah').value,
+    namaSekolah: document.getElementById('namaSekolah').value,
+    npsn: document.getElementById('npsn').value,
+    nss: document.getElementById('nss').value,
+    alamatSekolah: document.getElementById('alamatSekolah').value,
+    kodePos: document.getElementById('kodePos').value,
+    desaKelurahan: document.getElementById('desaKelurahan').value,
+    kecamatan: document.getElementById('kecamatan').value,
+    kabupatenKota: document.getElementById('kabupatenKota').value,
+    provinsi: document.getElementById('provinsi').value,
+    emailSekolah: document.getElementById('emailSekolah').value,
+    namaKepalaSekolah: document.getElementById('namaKepalaSekolah').value,
+    nipKepalaSekolah: document.getElementById('nipKepalaSekolah').value,
+    penugasan: document.getElementById('penugasan').value,
+    tahunAjaran: document.getElementById('tahunAjaran').value,
+    tempatTTD: document.getElementById('tempatTTD').value,
+    tanggalTTD: document.getElementById('tanggalTTD').value,
+    namaGuru: document.getElementById('namaGuru').value,
+    jenisKelaminGuru: document.getElementById('jenisKelaminGuru').value,
+    nipGuru: document.getElementById('nipGuru').value,
+    nuptk: document.getElementById('nuptk').value,
+    emailGuru: document.getElementById('emailGuru').value,
+    hpWa: document.getElementById('hpWa').value,
+    sosmed: document.getElementById('sosmed').value
+  };
+
+  var logoFile = document.getElementById('logoSekolah').files[0];
+  var fotoFile = document.getElementById('fotoGuru').files[0];
+
+  Promise.all([
+    logoFile ? convertFileToBase64(logoFile).then(function(b){data.logoSekolah=b;}) : Promise.resolve(),
+    fotoFile ? convertFileToBase64(fotoFile).then(function(b){data.fotoGuru=b;}) : Promise.resolve()
+  ]).then(function() {
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled = false; btn.innerHTML = orig;
+        if (res.success) {
+          profilCache = null; // invalidate cache
+          showAlert('alertProfil', res.message, 'success');
+          toggleEditProfil(false); // Keluar dari mode edit
+          loadDashboardData(); // Update sapaan di dashboard
+          
+          if (res.logoUrl) {
+            var logoSrc = bust(res.logoUrl);
+            document.getElementById('schoolLogo').src = logoSrc; 
+            document.getElementById('previewLogo').src = logoSrc; 
+          }
+          if (res.fotoGuruUrl) {
+            var fotoSrc = bust(res.fotoGuruUrl);
+            updateFotoProfil(fotoSrc);
+            document.getElementById('previewFotoGuru').src = fotoSrc;
+          }
+           var ns = document.getElementById('namaSekolah').value;
+           var np = document.getElementById('npsn').value;
+           var nss = document.getElementById('nss').value;
+           if (ns) document.getElementById('schoolName').textContent = ns;
+           document.getElementById('schoolNpsn').textContent = 'NPSN: ' + (np || '-');
+            document.getElementById('schoolNss').textContent  = 'NSS: '  + (nss  || '-');
+            var addr = document.getElementById('alamatSekolah').value;
+            document.getElementById('schoolAddress').textContent = 'Alamat: ' + (addr || '-');
+          var ng = document.getElementById('namaGuru').value;
+          if (ng) updateNamaGuru(ng);
+          // document.getElementById('cardProfil').textContent = 'Sudah Diisi';
+        } else {
+          showAlert('alertProfil', 'Error: '+res.error, 'error');
+        }
+      })
+      .withFailureHandler(function(err) { 
+         btn.disabled=false; btn.innerHTML=orig; 
+         showAlert('alertProfil', 'Error: '+err, 'error'); 
+      })
+      .saveProfilData(data);
+  }).catch(function(err) { 
+     btn.disabled=false; btn.innerHTML=orig; 
+     showAlert('alertProfil', 'Error: '+err, 'error'); 
+  });
+  return false;
+}
+
+function loadProfilData() {
+  google.script.run.withSuccessHandler(function(data) {
+    if (!data) {
+      // Jika data kosong, otomatis aktifkan mode Edit agar bisa langsung diisi
+      toggleEditProfil(true);
+      return;
+    }
+    
+    // Tab 1: Sekolah
+    document.getElementById('jenisSekolah').value = data.jenisSekolah || '';
+    document.getElementById('namaSekolah').value = data.namaSekolah || '';
+    document.getElementById('npsn').value = data.npsn || '';
+    document.getElementById('nss').value = data.nss || '';
+    document.getElementById('alamatSekolah').value = data.alamatSekolah || '';
+    document.getElementById('kodePos').value = data.kodePos || '';
+    document.getElementById('desaKelurahan').value = data.desaKelurahan || '';
+    document.getElementById('kecamatan').value = data.kecamatan || '';
+    document.getElementById('kabupatenKota').value = data.kabupatenKota || '';
+    document.getElementById('provinsi').value = data.provinsi || '';
+    document.getElementById('emailSekolah').value = data.emailSekolah || '';
+    document.getElementById('namaKepalaSekolah').value = data.namaKepalaSekolah || '';
+    document.getElementById('nipKepalaSekolah').value = data.nipKepalaSekolah || '';
+
+    // Tab 2: Guru
+    document.getElementById('namaGuru').value = data.namaGuru || '';
+    document.getElementById('jenisKelaminGuru').value = data.jenisKelaminGuru || '';
+    document.getElementById('penugasan').value = data.penugasan || '';
+    document.getElementById('nipGuru').value = data.nipGuru || '';
+    document.getElementById('nuptk').value = data.nuptk || '';
+    document.getElementById('emailGuru').value = data.emailGuru || '';
+    document.getElementById('hpWa').value = data.hpWa || '';
+    document.getElementById('sosmed').value = data.sosmed || '';
+
+    // Tab 3: Periode
+    document.getElementById('tahunAjaran').value = data.tahunAjaran || '';
+    document.getElementById('tempatTTD').value = data.tempatTTD || '';
+    document.getElementById('tanggalTTD').value = data.tanggalTTD || '';
+    
+    // Asumsi semester diambil dari TTD atau default Ganjil (karena backend belum ada)
+    var semSelect = document.getElementById('semesterProfil');
+    if (data.tanggalTTD && data.tanggalTTD.toLowerCase().includes('januari')) {
+       semSelect.value = 'Genap';
+    } else {
+       semSelect.value = 'Ganjil';
+    }
+
+    // Images (Tambahkan Cache Buster ?t=...)
+    var timeNow = new Date().getTime();
+    if (data.logoUrl) { 
+        var logoSrc = bust(data.logoUrl);
+        document.getElementById('previewLogo').src = logoSrc; 
+        document.getElementById('schoolLogo').src = logoSrc; 
+    }
+    if (data.fotoGuruUrl) {
+       var fotoSrc = bust(data.fotoGuruUrl);
+       document.getElementById('previewFotoGuru').src = fotoSrc;
+       updateFotoProfil(fotoSrc);
+    }
+
+    // Update Banner
+    document.getElementById('profDisplayTA').textContent = data.tahunAjaran || '-';
+    document.getElementById('profDisplaySem').textContent = semSelect.value;
+    
+    // Sync Sidebar & Header
+    if (data.namaSekolah) document.getElementById('schoolName').textContent = data.namaSekolah;
+    if (data.npsn) document.getElementById('schoolNpsn').textContent = 'NPSN: ' + data.npsn;
+    if (data.nss)  document.getElementById('schoolNss').textContent  = 'NSS: '  + data.nss;
+    if (data.alamatSekolah) document.getElementById('schoolAddress').textContent = 'Alamat: ' + data.alamatSekolah;
+    if (data.namaGuru) updateNamaGuru(data.namaGuru);
+    
+    // Ambil semester dinamis untuk banner
+    semSelect.addEventListener('change', function() {
+       document.getElementById('profDisplaySem').textContent = this.value;
+    });
+
+  }).getProfilData();
+}
+
+// === LOGIKA UI TAB PROFIL ===
+function switchProfilTab(tabId) {
+    document.querySelectorAll('.prof-tab-content').forEach(el => el.style.display = 'none');
+    document.querySelectorAll('.prof-tab').forEach(btn => btn.classList.remove('active'));
+    
+    document.getElementById(tabId).style.display = 'block';
+    var btnId = 'btnTab' + tabId.replace('tab', '');
+    var btn = document.getElementById(btnId);
+    if(btn) btn.classList.add('active');
+}
+
+function toggleEditProfil(enable) {
+    var inputs = document.querySelectorAll('#page-profil .prof-input');
+    var uploadLogo = document.getElementById('uploadLogoLabel');
+    var uploadFoto = document.getElementById('uploadFotoGuruLabel');
+    var cancelBtn = document.getElementById('profCancelBtn');
+    var editBtn = document.getElementById('profEditBtn');
+    var btnIcon = document.getElementById('profBtnIcon');
+    var btnText = document.getElementById('profBtnText');
+
+    inputs.forEach(function(input) {
+        input.disabled = !enable;
+    });
+
+    if (enable) {
+        uploadLogo.style.display = 'flex';
+        uploadFoto.style.display = 'flex';
+        cancelBtn.style.display = 'inline-flex';
+        
+        editBtn.classList.add('saving');
+        editBtn.innerHTML = '<i class="fas fa-save" id="profBtnIcon"></i> <span id="profBtnText">Simpan Data Profil</span>';
+    } else {
+        uploadLogo.style.display = 'none';
+        uploadFoto.style.display = 'none';
+        cancelBtn.style.display = 'none';
+        
+        editBtn.classList.remove('saving');
+        editBtn.innerHTML = '<i class="fas fa-edit" id="profBtnIcon"></i> <span id="profBtnText">Edit Data Profil</span>';
+    }
+}
+
+function handleEditProfilClick() {
+    var btnText = document.getElementById('profBtnText').innerText;
+    if (btnText === 'Edit Data Profil') {
+        toggleEditProfil(true);
+    } else {
+        document.getElementById('formProfil').dispatchEvent(new Event('submit'));
+    }
+}
+function loadDaftarMapel(callback) {
+  google.script.run
+    .withSuccessHandler(function(list) { daftarMapel = list||[]; if (callback) callback(); })
+    .withFailureHandler(function() { if (callback) callback(); })
+    .getDaftarMapel();
+}
+
+function buildMapelDropdown(val) {
+  var html = '<option value="">-- Pilih --</option>';
+  daftarMapel.forEach(function(m) {
+    var sel = (m.nama===val)?'selected':'';
+    var badge = (m.tipe==='Custom')?' ⭐':'';
+    html += '<option value="'+escapeHtml(m.nama)+'" '+sel+'>'+escapeHtml(m.nama)+badge+'</option>';
+  });
+  return html;
+}
+
+function bukaModalMapel() {
+  document.getElementById('inputNamaMapelBaru').value = '';
+  document.getElementById('alertModalMapel').innerHTML = '';
+  document.getElementById('modalTambahMapel').classList.add('active');
+  setTimeout(function() { document.getElementById('inputNamaMapelBaru').focus(); }, 100);
+}
+function tutupModalMapel() { document.getElementById('modalTambahMapel').classList.remove('active'); }
+
+function simpanMapelBaru() {
+  var nama = document.getElementById('inputNamaMapelBaru').value.trim();
+  if (!nama) { document.getElementById('alertModalMapel').innerHTML='<div class="alert alert-error">Nama kosong!</div>'; return; }
+  var btn = document.getElementById('btnSimpanMapelBaru');
+  btn.disabled = true; btn.innerHTML = '⏳ Menyimpan...';
+  google.script.run
+    .withSuccessHandler(function(res) {
+      btn.disabled = false; btn.innerHTML = '<i class="fas fa-save"></i> Simpan';
+      if (res.success) {
+        document.getElementById('alertModalMapel').innerHTML = '<div class="alert alert-success">'+res.message+'</div>';
+        document.getElementById('inputNamaMapelBaru').value = '';
+        loadDaftarMapel(function() {
+          document.querySelectorAll('.mapel-select').forEach(function(sel) {
+            var v = sel.value; sel.innerHTML = buildMapelDropdown(v);
+          });
+        });
+        setTimeout(tutupModalMapel, 1500);
+      } else document.getElementById('alertModalMapel').innerHTML='<div class="alert alert-error">'+res.error+'</div>';
+    })
+    .withFailureHandler(function(err) { btn.disabled=false; btn.innerHTML='<i class="fas fa-save"></i> Simpan'; document.getElementById('alertModalMapel').innerHTML='<div class="alert alert-error">Error: '+err+'</div>'; })
+    .tambahMapelBaru(nama);
+}
+
+async function hapusMapelDariDb(nama) {
+  if (!await appKonfirmasi('Hapus "'+nama+'" dari database?')) return;
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (res.success) {
+        alert(res.message);
+        loadDaftarMapel(function() {
+          document.querySelectorAll('.mapel-select').forEach(function(sel) {
+            var v = sel.value; sel.innerHTML = buildMapelDropdown(v);
+          });
+        });
+      } else alert('Gagal: '+res.error);
+    })
+    .withFailureHandler(function(err) { alert('Error: '+err); })
+    .hapusMapelCustom(nama);
+}
+
+// ====== FUNGSI MAPEL & ROMBEL ======
+function buildFaseDropdown(val) {
+  var html = '<option value="">--</option>';
+  faseOptions.forEach(function(f) { html += '<option value="'+f+'" '+(f===val?'selected':'')+'>Fase '+f+'</option>'; });
+  return html;
+}
+
+function buildTingkatDropdown(fase, val) {
+  var html = '<option value="">--</option>';
+  if (fase && faseTingkatMap[fase]) {
+    faseTingkatMap[fase].forEach(function(t) { html += '<option value="'+t+'" '+(t===val?'selected':'')+'>'+t+'</option>'; });
+  }
+  return html;
+}
+
+function buildKebutuhanDropdown(val) {
+  var html = '';
+  daftarKebutuhanKhusus.forEach(function(k) {
+    var sel = (k===val)?'selected':'';
+    if (k==='TIDAK ADA') html += '<option value="'+k+'" '+sel+'>'+k+'</option>';
+    else html += '<option value="'+k+'" '+sel+'>'+k+'</option>';
+  });
+  return html;
+}
+
+function updateEmptyState(el) {
+  if (el.tagName === 'SELECT') {
+    if (!el.value || el.value === '') el.classList.add('is-empty');
+    else el.classList.remove('is-empty');
+  } else if (el.tagName === 'INPUT') {
+    if (!el.value.trim()) el.classList.add('is-empty');
+    else el.classList.remove('is-empty');
+  }
+}
+
+function tambahBarisMapel(data) {
+  var tbody = document.getElementById('tbodyMapel');
+  var empty = document.getElementById('emptyRowMapel');
+  if (empty) empty.remove();
+  if (tbody.querySelectorAll('tr:not(.empty-row)').length >= 25) { alert('Maksimal 25!'); return; }
+  data = data || {mapel:'',fase:'',menitJp:'',jpMinggu:'',jlhMnt:''};
+  var obj = daftarMapel.find(function(m){return m.nama===data.mapel;});
+  var isCustom = obj && obj.tipe==='Custom';
+  
+  // Tentukan class is-empty jika kosong
+  var clsMapel = data.mapel ? '' : 'is-empty';
+  var clsFase = data.fase ? '' : 'is-empty';
+  var clsMenit = data.menitJp ? '' : 'is-empty';
+  var clsJp = data.jpMinggu ? '' : 'is-empty';
+  var clsMnt = data.jlhMnt ? '' : 'is-empty';
+
+  var row = document.createElement('tr');
+  row.innerHTML = '<td class="no-col"></td>'+
+    '<td><div class="mapel-select-wrapper"><select class="mapel-select '+clsMapel+'" onchange="onMapelChange(this); updateEmptyState(this)">'+buildMapelDropdown(data.mapel)+'</select>'+(isCustom?'<button type="button" class="btn-hapus-mapel" '+btnOnclickAttr_('hapusMapelDariDb', data.mapel)+'><i class="fas fa-trash"></i></button>':'')+'</div></td>'+
+    '<td><select class="fase-select '+clsFase+'" onchange="updateEmptyState(this)">'+buildFaseDropdown(data.fase)+'</select></td>'+
+    '<td><input type="number" class="menit-input '+clsMenit+'" value="'+data.menitJp+'" placeholder="40" oninput="hitungMnt(this); updateEmptyState(this)" onchange="hitungMnt(this)"></td>'+
+    '<td><input type="number" class="jp-input '+clsJp+'" value="'+data.jpMinggu+'" placeholder="2" oninput="hitungMnt(this); updateEmptyState(this)" onchange="hitungMnt(this)"></td>'+
+    '<td><input type="number" class="mnt-input '+clsMnt+'" value="'+data.jlhMnt+'" placeholder="80" oninput="updateEmptyState(this)"></td>'+
+    '<td class="action-col"><button type="button" class="btn btn-danger" onclick="hapusBaris(this)"><i class="fas fa-trash"></i></button></td>';
+  tbody.appendChild(row);
+  updateNomor('tbodyMapel');
+}
+
+function onMapelChange(sel) {
+  var wrapper = sel.parentElement;
+  var btn = wrapper.querySelector('.btn-hapus-mapel');
+  if (btn) btn.remove();
+  var obj = daftarMapel.find(function(m){return m.nama===sel.value;});
+  if (obj && obj.tipe==='Custom') {
+    var b = document.createElement('button');
+    b.type='button'; b.className='btn-hapus-mapel';
+    b.onclick = function() { hapusMapelDariDb(sel.value); };
+    b.innerHTML = '<i class="fas fa-trash"></i>';
+    wrapper.appendChild(b);
+  }
+}
+
+function hitungMnt(input) {
+  var row = input.closest('tr');
+  var m = parseFloat(row.querySelector('.menit-input').value)||0;
+  var j = parseFloat(row.querySelector('.jp-input').value)||0;
+  if (m>0 && j>0) row.querySelector('.mnt-input').value = m*j;
+}
+
+function tambahBarisRombel(data) {
+  var tbody = document.getElementById('tbodyRombel');
+  var empty = document.getElementById('emptyRowRombel');
+  if (empty) empty.remove();
+  if (tbody.querySelectorAll('tr:not(.empty-row)').length >= 15) { alert('Maksimal 15!'); return; }
+  data = data || {namaRombel:'',fase:'',tingkat:''};
+  
+  // Tentukan class is-empty jika kosong
+  var clsNama = data.namaRombel ? '' : 'is-empty';
+  var clsFase = data.fase ? '' : 'is-empty';
+  var clsTingkat = data.tingkat ? '' : 'is-empty';
+
+  var row = document.createElement('tr');
+  row.innerHTML = '<td class="no-col"></td>'+
+    '<td><input type="text" class="rombel-input '+clsNama+'" value="'+escapeHtml(data.namaRombel)+'" placeholder="Contoh: VII-A" oninput="updateEmptyState(this)"></td>'+
+    '<td><select class="fase-rombel-select '+clsFase+'" onchange="onFaseRombel(this); updateEmptyState(this)">'+buildFaseDropdown(data.fase)+'</select></td>'+
+    '<td><select class="tingkat-select '+clsTingkat+'" onchange="updateEmptyState(this)">'+buildTingkatDropdown(data.fase, data.tingkat)+'</select></td>'+
+    '<td class="action-col"><button type="button" class="btn btn-danger" onclick="hapusBaris(this)"><i class="fas fa-trash"></i></button></td>';
+  tbody.appendChild(row);
+  updateNomor('tbodyRombel');
+}
+
+function onFaseRombel(sel) {
+  var row = sel.closest('tr');
+  var tingkatSelect = row.querySelector('.tingkat-select');
+  tingkatSelect.innerHTML = buildTingkatDropdown(sel.value, '');
+  updateEmptyState(tingkatSelect);
+}
+
+function updateNomor(tbodyId) {
+  var rows = document.getElementById(tbodyId).querySelectorAll('tr:not(.empty-row)');
+  rows.forEach(function(r, i) { r.querySelector('.no-col').textContent = i+1; });
+}
+
+async function hapusBaris(btn) {
+  if (await appKonfirmasi('Hapus baris ini?')) {
+    btn.closest('tr').remove();
+    updateNomor('tbodyMapel');
+    updateNomor('tbodyRombel');
+    checkEmpty('tbodyMapel','emptyRowMapel',7,'Belum ada data. Klik <b>+ Tambah Baris</b>.');
+    checkEmpty('tbodyRombel','emptyRowRombel',5,'Belum ada data. Klik <b>+ Tambah</b>.');
+  }
+}
+
+function checkEmpty(tbodyId, emptyId, cols, msg) {
+  var tbody = document.getElementById(tbodyId);
+  if (tbody.querySelectorAll('tr:not(.empty-row)').length === 0) {
+    tbody.innerHTML = '<tr class="empty-row" id="'+emptyId+'"><td colspan="'+cols+'">'+msg+'</td></tr>';
+  }
+}
+
+function simpanMapelRombel() {
+  var btn = document.getElementById('btnSimpanMR');
+  var orig = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = '⏳ Menyimpan...';
+  var mapelList = [];
+  document.getElementById('tbodyMapel').querySelectorAll('tr:not(.empty-row)').forEach(function(row) {
+    var m = row.querySelector('.mapel-select').value;
+    var f = row.querySelector('.fase-select').value;
+    if (m||f) mapelList.push({mapel:m,fase:f,menitJp:row.querySelector('.menit-input').value,jpMinggu:row.querySelector('.jp-input').value,jlhMnt:row.querySelector('.mnt-input').value});
+  });
+  var rombelList = [];
+  document.getElementById('tbodyRombel').querySelectorAll('tr:not(.empty-row)').forEach(function(row) {
+    var n = row.querySelector('.rombel-input').value;
+    var f = row.querySelector('.fase-rombel-select').value;
+    if (n||f) rombelList.push({namaRombel:n,fase:f,tingkat:row.querySelector('.tingkat-select').value});
+  });
+  google.script.run
+    .withSuccessHandler(function(r1) {
+      if (!r1.success) { btn.disabled=false; btn.innerHTML=orig; showAlert('alertMapel','Gagal: '+r1.error,'error'); return; }
+      google.script.run
+        .withSuccessHandler(function(r2) {
+          btn.disabled=false; btn.innerHTML=orig;
+          if (r2.success) {
+            showAlert('alertMapel','✅ Mapel ('+mapelList.length+') dan Rombel ('+rombelList.length+') disimpan!','success');
+            // ID lama 'cardMapel' tidak ada di DOM; perbarui KPI dashboard yang benar.
+            var dashRombel = document.getElementById('dashCardRombel');
+            if (dashRombel) dashRombel.textContent = rombelList.length + ' Kelas';
+          } else showAlert('alertMapel','Mapel OK, Rombel gagal: '+r2.error,'error');
+        })
+        .withFailureHandler(function(err) { btn.disabled=false; btn.innerHTML=orig; showAlert('alertMapel','Rombel gagal: '+err,'error'); })
+        .saveRombelData(rombelList);
+    })
+    .withFailureHandler(function(err) { btn.disabled=false; btn.innerHTML=orig; showAlert('alertMapel','Mapel gagal: '+err,'error'); })
+    .saveMapelData(mapelList);
+}
+
+function loadMapelRombelData() {
+  loadDaftarMapel(function() {
+    google.script.run
+      .withSuccessHandler(function(ml) {
+        var tbody = document.getElementById('tbodyMapel');
+        tbody.innerHTML = '';
+        if (ml && ml.length > 0) {
+          ml.forEach(function(m){tambahBarisMapel(m);});
+        } else {
+          tambahBarisMapel(); // Tampilkan 1 baris kosong jika data kosong
+        }
+        
+        google.script.run
+          .withSuccessHandler(function(rl) {
+            var tbodyR = document.getElementById('tbodyRombel');
+            tbodyR.innerHTML = '';
+            if (rl && rl.length > 0) {
+              rl.forEach(function(r){tambahBarisRombel(r);});
+            } else {
+              tambahBarisRombel(); // Tampilkan 1 baris kosong jika data kosong
+            }
+            
+            var mc = ml ? ml.length : 0, rc = rl ? rl.length : 0;
+            if (mc > 0 || rc > 0) {
+              var dashRombel = document.getElementById('dashCardRombel');
+              if (dashRombel) dashRombel.textContent = rc + ' Kelas';
+            }
+          })
+          .getRombelData();
+      })
+      .getMapelData();
+  });
+}
+
+// ====== FUNGSI MURID ======
+function loadHalamanMurid() {
+  google.script.run
+    .withSuccessHandler(function(rl) {
+      daftarRombel = rl||[];
+      var sel = document.getElementById('selectRombelMurid');
+      sel.innerHTML = '<option value="">-- Pilih Rombel --</option>';
+      daftarRombel.forEach(function(r) {
+        if (r.namaRombel) {
+          var opt = document.createElement('option');
+          opt.value = r.namaRombel;
+          opt.textContent = r.namaRombel+' (Fase '+r.fase+' - '+r.tingkat+')';
+          sel.appendChild(opt);
+        }
+      });
+      if (rombelAktif) { sel.value = rombelAktif; prosesRombelMurid(); }
+    })
+    .getRombelData();
+}
+
+function prosesRombelMurid() {
+  var sel = document.getElementById('selectRombelMurid');
+  var rombel = sel.value;
+  if (!rombel) { alert('Pilih rombel!'); return; }
+  rombelAktif = rombel;
+  document.getElementById('muridRombelLabel').textContent = rombel;
+  document.getElementById('muridTableContainer').style.display = 'block';
+  var obj = daftarRombel.find(function(r){return r.namaRombel===rombel;});
+  if (obj) document.getElementById('rombelInfo').textContent = 'Fase '+obj.fase+' - '+obj.tingkat;
+  google.script.run
+    .withSuccessHandler(function(ml) { muridSaatIni = ml||[]; renderTabelMurid(); })
+    .withFailureHandler(function(err) { alert('Gagal: '+err); })
+    .getMuridData(rombel);
+}
+
+function renderTabelMurid() {
+  var tbody = document.getElementById('tbodyMurid');
+  tbody.innerHTML = '';
+  if (muridSaatIni.length===0) {
+    tbody.innerHTML = '<tr class="empty-row" id="emptyRowMurid"><td colspan="12">Belum ada data. Klik <b>+ Tambah Murid</b>.</td></tr>';
+    return;
+  }
+  muridSaatIni.forEach(function(m, i) { tambahBarisMuridWithData(m, i+1); });
+  updateNomor('tbodyMurid');
+}
+
+function tambahBarisMurid() {
+  var count = document.getElementById('tbodyMurid').querySelectorAll('tr:not(.empty-row)').length;
+  if (count>=40) { alert('Maksimal 40!'); return; }
+  tambahBarisMuridWithData({noMurid:count+1,fotoUrl:'',nipd:'',nisn:'',nama:'',lp:'',ttl:'',namaOrtu:'',alamat:'',noHp:'',kebutuhanKhusus:'TIDAK ADA'}, count+1);
+  updateNomor('tbodyMurid');
+}
+
+function tambahBarisMuridWithData(m, no) {
+  var tbody = document.getElementById('tbodyMurid');
+  var empty = document.getElementById('emptyRowMurid');
+  if (empty) empty.remove();
+  var fotoSrc = m.fotoUrl || 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2090%20120%22%3E%3Crect%20width%3D%2290%22%20height%3D%22120%22%20fill%3D%22%23E2E8F0%22%2F%3E%3Ctext%20x%3D%2245%22%20y%3D%2264%22%20font-family%3D%22Arial%22%20font-size%3D%2214%22%20fill%3D%22%2394A3B8%22%20text-anchor%3D%22middle%22%3EFoto%3C%2Ftext%3E%3C%2Fsvg%3E';
+  var row = document.createElement('tr');
+  row.innerHTML = '<td class="no-col">'+no+'</td>'+
+    '<td><img src="'+escapeHtml(fotoSrc)+'" class="foto-murid-preview" onclick="document.getElementById(\'fotoInput_'+no+'\').click()"><input type="file" id="fotoInput_'+no+'" class="foto-upload-input" accept="image/*" onchange="previewFotoMurid(this,'+no+')"></td>'+
+    '<td><input type="text" class="nipd-input" value="'+escapeHtml(m.nipd||'')+'" placeholder="NIPD"></td>'+
+    '<td><input type="text" class="nisn-input" value="'+escapeHtml(m.nisn||'')+'" placeholder="NISN"></td>'+
+    '<td><input type="text" class="nama-input" value="'+escapeHtml(m.nama||'')+'" placeholder="Nama Murid"></td>'+
+    '<td><select class="lp-input"><option value="">--</option><option value="L" '+(m.lp==='L'?'selected':'')+'>L</option><option value="P" '+(m.lp==='P'?'selected':'')+'>P</option></select></td>'+
+    '<td><input type="text" class="ttl-input" value="'+escapeHtml(m.ttl||'')+'" placeholder="Tempat, Tgl Lahir"></td>'+
+    '<td><input type="text" class="ortu-input" value="'+escapeHtml(m.namaOrtu||'')+'" placeholder="Nama Ortu"></td>'+
+    '<td><input type="text" class="alamat-input" value="'+escapeHtml(m.alamat||'')+'" placeholder="Alamat"></td>'+
+    '<td><input type="text" class="hp-input" value="'+escapeHtml(m.noHp||'')+'" placeholder="No HP"></td>'+
+    '<td><select class="kebutuhan-input ' + ((m.kebutuhanKhusus && m.kebutuhanKhusus !== 'TIDAK ADA') ? 'is-special' : '') + '" onchange="updateKebutuhanColor(this)">'+buildKebutuhanDropdown(m.kebutuhanKhusus||'TIDAK ADA')+'</select></td>'+
+    '<td class="action-col"><button type="button" class="btn btn-danger" onclick="hapusBarisMurid(this)"><i class="fas fa-trash"></i></button></td>';
+  tbody.appendChild(row);
+}
+
+function updateKebutuhanColor(selectElement) {
+  if (selectElement.value === 'TIDAK ADA') {
+    selectElement.classList.remove('is-special');
+  } else {
+    selectElement.classList.add('is-special');
+  }
+}
+
+function previewFotoMurid(input, no) {
+  if (input.files && input.files[0]) {
+    var file = input.files[0];
+    var fileErr = validasiFileGambar_(file);
+    if (fileErr) { alert(fileErr); input.value=''; return; }
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var row = input.closest('tr');
+      row.querySelector('.foto-murid-preview').src = e.target.result;
+      row.setAttribute('data-foto-base64', e.target.result);
+    };
+    reader.readAsDataURL(file);
+  }
+}
+
+async function hapusBarisMurid(btn) {
+  if (await appKonfirmasi('Hapus murid ini?')) {
+    btn.closest('tr').remove();
+    updateNomor('tbodyMurid');
+    checkEmpty('tbodyMurid','emptyRowMurid',12,'Belum ada data. Klik <b>+ Tambah Murid</b>.');
+  }
+}
+
+function simpanDataMurid() {
+  if (!rombelAktif) { alert('Pilih rombel!'); return; }
+  var btn = document.getElementById('btnSimpanMurid');
+  var orig = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = '⏳ Menyimpan...';
+  var list = [];
+  document.getElementById('tbodyMurid').querySelectorAll('tr:not(.empty-row)').forEach(function(row, i) {
+var src = (row.querySelector('.foto-murid-preview') || {}).src || '';
+var fotoUrl = (src.indexOf('placeholder.com') > -1) ? '' : src;
+list.push({
+noMurid: i+1, fotoUrl: fotoUrl,
+      fotoBase64: row.getAttribute('data-foto-base64')||'',
+      nipd: row.querySelector('.nipd-input').value, nisn: row.querySelector('.nisn-input').value,
+      nama: row.querySelector('.nama-input').value, lp: row.querySelector('.lp-input').value,
+      ttl: row.querySelector('.ttl-input').value, namaOrtu: row.querySelector('.ortu-input').value,
+      alamat: row.querySelector('.alamat-input').value, noHp: row.querySelector('.hp-input').value,
+      kebutuhanKhusus: row.querySelector('.kebutuhan-input').value||'TIDAK ADA'
+    });
+  });
+  google.script.run
+    .withSuccessHandler(function(res) {
+      btn.disabled = false; btn.innerHTML = orig;
+      if (res.success) {
+        showAlert('alertMurid', res.message, 'success');
+        // Bersihkan flag upload lebih dulu agar foto tidak di-upload ulang saat simpan berikutnya.
+        document.getElementById('tbodyMurid').querySelectorAll('tr:not(.empty-row)').forEach(function(r){r.removeAttribute('data-foto-base64');});
+        // ID lama 'cardMurid' tidak ada di DOM; perbarui KPI dashboard yang benar.
+        var dashMurid = document.getElementById('dashCardMurid');
+        if (dashMurid) dashMurid.textContent = res.count + ' Siswa';
+      } else showAlert('alertMurid', 'Error: '+res.error, 'error');
+    })
+    .withFailureHandler(function(err) { btn.disabled=false; btn.innerHTML=orig; showAlert('alertMurid', 'Error: '+err, 'error'); })
+    .saveMuridData(rombelAktif, list);
+}
+
+// ====== FUNGSI GALERI ======
+function loadHalamanGaleri() {
+  google.script.run
+    .withSuccessHandler(function(rl) {
+      daftarRombel = rl||[];
+      var sel = document.getElementById('selectRombelGaleri');
+      sel.innerHTML = '<option value="">-- Pilih Rombel --</option>';
+      daftarRombel.forEach(function(r) {
+        if (r.namaRombel) {
+          var opt = document.createElement('option');
+          opt.value = r.namaRombel;
+          opt.textContent = r.namaRombel+' (Fase '+r.fase+' - '+r.tingkat+')';
+          sel.appendChild(opt);
+        }
+      });
+      if (rombelGaleriAktif) { sel.value = rombelGaleriAktif; loadGaleri(); }
+    })
+    .getRombelData();
+}
+
+function loadGaleri() {
+  var sel = document.getElementById('selectRombelGaleri');
+  var rombel = sel.value;
+  if (!rombel) { alert('Pilih rombel!'); return; }
+  rombelGaleriAktif = rombel;
+  document.getElementById('galeriContainer').innerHTML = '<div class="galeri-empty"><i class="fas fa-spinner fa-spin"></i><h3>Memuat...</h3></div>';
+  google.script.run
+    .withSuccessHandler(function(ml) { galeriData = ml||[]; renderGaleri(); })
+    .withFailureHandler(function(err) { document.getElementById('galeriContainer').innerHTML = '<div class="galeri-empty"><i class="fas fa-exclamation-triangle"></i><h3>Gagal</h3><p>'+err+'</p></div>'; })
+    .getGaleriMurid(rombel);
+}
+
+function renderGaleri() {
+  var container = document.getElementById('galeriContainer');
+  if (galeriData.length===0) {
+    container.innerHTML = '<div class="galeri-empty"><i class="fas fa-users-slash"></i><h3>Belum Ada Data Murid</h3><p>Isi data murid di menu <b>Data Murid</b> terlebih dahulu.</p></div>';
+    document.getElementById('galeriCounter').innerHTML = '<i class="fas fa-camera"></i> 0 dari 0 murid ada foto';
+    return;
+  }
+  var adaFoto = galeriData.filter(function(m){return m.fotoUrl && m.fotoUrl!=='';}).length;
+  document.getElementById('galeriCounter').innerHTML = '<i class="fas fa-camera"></i> '+adaFoto+' dari '+galeriData.length+' murid ada foto';
+  var html = '<div class="galeri-grid">';
+
+  galeriData.forEach(function(m) {
+    var hasFoto = m.fotoUrl && m.fotoUrl!=='';
+    var cls = hasFoto ? 'galeri-card' : 'galeri-card foto-kosong';
+    var fotoHtml = hasFoto ? '<img src="'+m.fotoUrl+'" class="galeri-foto" onclick="bukaModalZoom('+m.noMurid+')">' : '<i class="fas fa-user-plus galeri-foto-placeholder"></i>';
+
+    var namaText = m.nama || 'Belum ada nama';
+    var lpCls = m.lp === 'L' ? 'L' : (m.lp === 'P' ? 'P' : '');
+    var lpHtml = m.lp ? '<span class="galeri-lp ' + lpCls + '">' + m.lp + '</span>' : '';
+    
+    var nipdText = m.nipd ? m.nipd : '-';
+    var nisnText = m.nisn ? m.nisn : '-';
+    var alamatText = m.alamat ? m.alamat : '-';
+    var noHpText = m.noHp ? m.noHp : '-';
+    var inklusiText = (m.kebutuhanKhusus && m.kebutuhanKhusus !== 'TIDAK ADA') ? m.kebutuhanKhusus : '-';
+
+    var onclick = hasFoto ? '' : 'onclick="bukaModalUpload(' + jsStrLit_(m.noMurid) + ', ' + jsStrLit_(m.nama || '') + ')"';
+
+    html += '<div class="'+cls+'" '+onclick+'>'+
+      '<div class="galeri-no">'+m.noMurid+'</div>'+
+      '<div class="galeri-header" style="display: flex; justify-content: flex-end; align-items: center; gap: 6px;">'+
+        '<span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; flex: 1;" title="'+escapeHtml(namaText)+'">'+escapeHtml(namaText)+'</span>'+
+        lpHtml +
+      '</div>'+
+      '<div class="galeri-foto-wrapper">'+fotoHtml+'</div>'+
+       '<div class="galeri-info-bawah" style="display: flex; flex-direction: column; gap: 4px;">'+
+        '<div style="display: flex; align-items: flex-start; gap: 6px;"><i class="fas fa-id-badge" style="color: var(--primary); font-size: 11px; margin-top: 2px; min-width: 14px; text-align: center;"></i> <span style="word-break: break-word;">'+escapeHtml(nipdText)+' / '+escapeHtml(nisnText)+'</span></div>'+
+        '<div style="display: flex; align-items: flex-start; gap: 6px;"><i class="fas fa-map-marker-alt" style="color: var(--primary); font-size: 11px; margin-top: 2px; min-width: 14px; text-align: center;"></i> <span style="word-break: break-word;">'+escapeHtml(alamatText)+'</span></div>'+
+        '<div style="display: flex; align-items: flex-start; gap: 6px;"><i class="fas fa-phone-alt" style="color: var(--primary); font-size: 11px; margin-top: 2px; min-width: 14px; text-align: center;"></i> <span style="word-break: break-word;">'+escapeHtml(noHpText)+'</span></div>'+
+        '<div style="display: flex; align-items: flex-start; gap: 6px;"><i class="fas fa-wheelchair" style="color: var(--primary); font-size: 11px; margin-top: 2px; min-width: 14px; text-align: center;"></i> <span style="word-break: break-word;">'+escapeHtml(inklusiText)+'</span></div>'+
+      '</div>'+
+    '</div>';
+  });
+
+  html += '</div>';
+  container.innerHTML = html;
+}
+function bukaModalZoom(no) {
+  var m = galeriData.find(function(x){return x.noMurid==no;});
+  if (!m || !m.fotoUrl) return;
+  
+  document.getElementById('zoomFoto').src = m.fotoUrl;
+  document.getElementById('zoomNama').textContent = m.nama || 'Murid #'+m.noMurid;
+
+  var lpCls = m.lp === 'L' ? 'L' : (m.lp === 'P' ? 'P' : '');
+  var lpBadge = m.lp ? '<span class="galeri-lp ' + lpCls + '" style="font-size: 13px; padding: 4px 10px;">' + m.lp + '</span>' : '';
+  document.getElementById('zoomLpBadge').innerHTML = lpBadge;
+
+  var nipdText = m.nipd ? m.nipd : '-';
+  var nisnText = m.nisn ? m.nisn : '-';
+  var alamatText = m.alamat ? m.alamat : '-';
+  var noHpText = m.noHp ? m.noHp : '-';
+  var inklusiText = (m.kebutuhanKhusus && m.kebutuhanKhusus !== 'TIDAK ADA') ? m.kebutuhanKhusus : '-';
+
+  var detailsHtml = '';
+  detailsHtml += '<div style="display: flex; align-items: flex-start; gap: 10px;"><i class="fas fa-id-badge" style="color: var(--primary); font-size: 14px; margin-top: 2px; width: 16px; text-align: center;"></i> <span>' + escapeHtml(nipdText) + ' / ' + escapeHtml(nisnText) + '</span></div>';
+  detailsHtml += '<div style="display: flex; align-items: flex-start; gap: 10px;"><i class="fas fa-map-marker-alt" style="color: var(--primary); font-size: 14px; margin-top: 2px; width: 16px; text-align: center;"></i> <span>' + escapeHtml(alamatText) + '</span></div>';
+  detailsHtml += '<div style="display: flex; align-items: flex-start; gap: 10px;"><i class="fas fa-phone-alt" style="color: var(--primary); font-size: 14px; margin-top: 2px; width: 16px; text-align: center;"></i> <span>' + escapeHtml(noHpText) + '</span></div>';
+  detailsHtml += '<div style="display: flex; align-items: flex-start; gap: 10px;"><i class="fas fa-wheelchair" style="color: var(--primary); font-size: 14px; margin-top: 2px; width: 16px; text-align: center;"></i> <span>' + escapeHtml(inklusiText) + '</span></div>';
+
+  document.getElementById('zoomDetails').innerHTML = detailsHtml;
+  document.getElementById('modalZoom').classList.add('active');
+}
+function tutupModalZoom() { document.getElementById('modalZoom').classList.remove('active'); }
+
+function bukaModalUpload(no, nama) {
+  uploadTarget = {noMurid:no, nama:nama, rombel:rombelGaleriAktif};
+  document.getElementById('uploadInfoMurid').textContent = 'Upload foto untuk: '+(nama||'Murid #'+no)+' ('+rombelGaleriAktif+')';
+  document.getElementById('inputFotoGaleri').value = '';
+  document.getElementById('previewFotoGaleri').style.display = 'none';
+  // document.getElementById('btnUploadGaleri').disabled = true;
+  document.getElementById('modalUpload').classList.add('active');
+}
+function tutupModalUpload() { document.getElementById('modalUpload').classList.remove('active'); uploadTarget=null; }
+
+function previewFotoGaleri(input) {
+  if (input.files && input.files[0]) {
+    var file = input.files[0];
+    var fileErr = validasiFileGambar_(file);
+    if (fileErr) { alert(fileErr); input.value=''; return; }
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      document.getElementById('previewFotoGaleri').src = e.target.result;
+      document.getElementById('previewFotoGaleri').style.display = 'block';
+      document.getElementById('btnUploadGaleri').disabled = false;
+    };
+    reader.readAsDataURL(file);
+  }
+}
+
+function uploadFotoGaleri() {
+  if (!uploadTarget) return;
+  var input = document.getElementById('inputFotoGaleri');
+  if (!input.files || !input.files[0]) { alert('Pilih foto!'); return; }
+  var btn = document.getElementById('btnUploadGaleri');
+  btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mengupload...';
+  convertFileToBase64(input.files[0]).then(function(b64) {
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled = false; btn.innerHTML = '<i class="fas fa-upload"></i> Upload';
+        if (res.success) { tutupModalUpload(); showAlert('alertGaleri', res.message, 'success'); loadGaleri(); }
+        else alert('Gagal: '+res.error);
+      })
+      .withFailureHandler(function(err) { btn.disabled=false; btn.innerHTML='<i class="fas fa-upload"></i> Upload'; alert('Error: '+err); })
+      .uploadFotoMuridGaleri(b64, uploadTarget.noMurid, uploadTarget.nama, uploadTarget.rombel);
+  });
+}
+
+function cetakGaleri() {
+  if (!rombelGaleriAktif || galeriData.length === 0) {
+    alert('Pilih rombel dan pastikan ada data murid!');
+    return;
+  }
+
+  var w = window.open('', '_blank');
+  if (!w) {
+    alert('Popup diblokir. Silakan izinkan popup untuk situs ini.');
+    return;
+  }
+
+  w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Menyiapkan Dokumen...</title></head><body style="display:flex;align-items:center;justify-content:center;height:100vh;font-family:Segoe UI,Arial,sans-serif;margin:0;background:#F4F7FC;"><div style="text-align:center;color:#1E3A8A;"><div style="font-size:56px;margin-bottom:20px;">&#9203;</div><div style="font-weight:800;font-size:18px;letter-spacing:0.5px;text-transform:uppercase;">Menyiapkan Dokumen...</div><div style="font-size:13px;color:#64748B;margin-top:8px;">Mohon tunggu sebentar</div></div></body></html>');
+  w.document.close();
+
+  google.script.run
+    .withSuccessHandler(function(profil) {
+      profil = profil || {};
+
+      var totalMurid = galeriData.length;
+      var adaFoto = galeriData.filter(function(m) { return m.fotoUrl && m.fotoUrl !== ''; }).length;
+      var tanpaFoto = totalMurid - adaFoto;
+
+      var html = '<!DOCTYPE html><html lang="id"><head>';
+      html += '<meta charset="UTF-8">';
+      html += '<title>Daftar Hadir Bergambar - ' + escapeHtml(rombelGaleriAktif) + '</title>';
+      html += '<style>';
+
+      html += '@page { size: A4 portrait; margin: 12mm 10mm 15mm 10mm; }';
+      html += '* { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }';
+      html += 'body { font-family: "Segoe UI", Arial, Helvetica, sans-serif; font-size: 10px; color: #0F172A; margin: 0; padding: 0; background: #fff; line-height: 1.4; }';
+
+      html += '.header { display: flex; align-items: center; gap: 14px; padding-bottom: 10px; border-bottom: 3px double #1E3A8A; margin-bottom: 12px; }';
+      html += '.header-logo-wrap { width: 70px; height: 70px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }';
+      html += '.header-logo { width: 70px; height: 70px; object-fit: contain; }';
+      html += '.header-logo-placeholder { width: 70px; height: 70px; border: 1.5px dashed #CBD5E1; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 9px; color: #94A3B8; font-weight: 700; background: #F8FAFC; letter-spacing: 0.5px; }';
+      html += '.header-text { flex: 1; text-align: center; }';
+      html += '.header-school { font-size: 17px; font-weight: 800; color: #1E3A8A; margin: 0 0 3px; letter-spacing: 0.3px; text-transform: uppercase; line-height: 1.2; }';
+      html += '.header-address { font-size: 9px; color: #475569; margin: 1px 0; line-height: 1.3; }';
+      html += '.header-title { font-size: 12.5px; font-weight: 800; color: #0F172A; margin-top: 6px; padding-top: 6px; border-top: 1px solid #E2E8F0; letter-spacing: 1.2px; }';
+      html += '.header-spacer { width: 70px; flex-shrink: 0; }';
+
+      html += '.metadata { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; padding: 10px 14px; background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%); border-left: 4px solid #2563EB; border-radius: 6px; }';
+      html += '.meta-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }';
+      html += '.meta-label { font-size: 8px; color: #475569; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; }';
+      html += '.meta-value { font-size: 11px; color: #1E3A8A; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }';
+
+      html += '.grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 14px; }';
+
+      html += '.card { border: 1.5px solid #CBD5E1; border-radius: 8px; overflow: hidden; background: #fff; page-break-inside: avoid; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }';
+      html += '.card-head { display: flex; justify-content: space-between; align-items: center; padding: 4px 6px; background: #1E3A8A; }';
+      html += '.card-num { display: flex; align-items: center; justify-content: center; width: 18px; height: 18px; background: #2563EB; border-radius: 50%; color: #fff; font-size: 9px; font-weight: 800; border: 1.5px solid #fff; line-height: 1; }';
+      html += '.card-lp { font-size: 8px; font-weight: 800; padding: 1px 6px; border-radius: 3px; background: #fff; color: #1E3A8A; line-height: 1.2; }';
+      html += '.card-lp.L { background: #DBEAFE; color: #1E40AF; }';
+      html += '.card-lp.P { background: #FCE7F3; color: #BE185D; }';
+      html += '.card-photo { width: 100%; aspect-ratio: 3/4; object-fit: cover; object-position: center top; display: block; background: #F1F5F9; }';
+      html += '.card-photo-empty { width: 100%; aspect-ratio: 3/4; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(135deg, #F8FAFC 0%, #F1F5F9 100%); color: #94A3B8; gap: 4px; }';
+      html += '.card-photo-empty-icon { font-size: 24px; line-height: 1; opacity: 0.5; }';
+      html += '.card-photo-empty-text { font-size: 7px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; text-align: center; padding: 0 4px; line-height: 1.3; }';
+      html += '.card-body { padding: 5px 6px 7px; text-align: center; }';
+      html += '.card-name { font-size: 9.5px; font-weight: 800; color: #0F172A; margin-bottom: 3px; line-height: 1.2; min-height: 23px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }';
+      html += '.card-info { font-size: 7.5px; color: #64748B; line-height: 1.5; font-weight: 500; }';
+      html += '.card-info strong { color: #1E3A8A; font-weight: 700; }';
+      html += '.card-tag { display: inline-block; margin-top: 4px; padding: 1px 5px; background: #FEF2F2; color: #DC2626; border: 1px solid #FCA5A5; border-radius: 3px; font-size: 6.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px; line-height: 1.3; }';
+
+      html += '.signature { margin-top: 16px; display: flex; justify-content: space-between; padding: 0 24px; page-break-inside: avoid; }';
+      html += '.sig-box { text-align: center; width: 42%; font-size: 10px; }';
+      html += '.sig-place { margin-bottom: 6px; font-weight: 600; font-size: 10px; color: #334155; }';
+      html += '.sig-role { margin-bottom: 48px; font-size: 10px; color: #334155; line-height: 1.4; }';
+      html += '.sig-name { font-weight: 800; text-decoration: underline; font-size: 10.5px; margin-bottom: 2px; color: #0F172A; }';
+      html += '.sig-nip { font-size: 9px; color: #475569; }';
+
+      html += '.footer { margin-top: 12px; padding-top: 8px; border-top: 1px dashed #CBD5E1; text-align: center; font-size: 8px; color: #64748B; font-style: italic; }';
+
+      html += '</style></head><body>';
+
+      html += '<div class="header">';
+      if (profil.logoUrl) {
+        html += '<div class="header-logo-wrap"><img src="' + profil.logoUrl + '" class="header-logo" alt="Logo"></div>';
+      } else {
+        html += '<div class="header-logo-wrap"><div class="header-logo-placeholder">LOGO</div></div>';
+      }
+      html += '<div class="header-text">';
+      html += '<h1 class="header-school">' + escapeHtml(profil.namaSekolah || 'NAMA SEKOLAH') + '</h1>';
+      var alamatParts = [profil.alamatSekolah, profil.desaKelurahan, profil.kecamatan, profil.kabupatenKota, profil.provinsi].filter(function(x) { return x && String(x).trim(); });
+      if (alamatParts.length > 0) {
+        html += '<p class="header-address">' + escapeHtml(alamatParts.join(', ')) + '</p>';
+      }
+      var kontakParts = [];
+      if (profil.npsn) kontakParts.push('NPSN: ' + profil.npsn);
+      if (profil.emailSekolah) kontakParts.push('Email: ' + profil.emailSekolah);
+      if (kontakParts.length > 0) {
+        html += '<p class="header-address">' + escapeHtml(kontakParts.join('   |   ')) + '</p>';
+      }
+      html += '<div class="header-title">DAFTAR HADIR BERGAMBAR</div>';
+      html += '</div>';
+      html += '<div class="header-spacer"></div>';
+      html += '</div>';
+
+      html += '<div class="metadata">';
+      html += '<div class="meta-item"><span class="meta-label">Kelas / Rombel</span><span class="meta-value">' + escapeHtml(rombelGaleriAktif) + '</span></div>';
+      html += '<div class="meta-item"><span class="meta-label">Tahun Ajaran</span><span class="meta-value">' + escapeHtml(profil.tahunAjaran || '_____ / _____') + '</span></div>';
+      html += '<div class="meta-item"><span class="meta-label">Wali Kelas</span><span class="meta-value">' + escapeHtml(profil.namaGuru || '-') + '</span></div>';
+      html += '<div class="meta-item"><span class="meta-label">Jumlah Murid</span><span class="meta-value">' + totalMurid + ' Murid' + (tanpaFoto > 0 ? ' (' + adaFoto + ' berfoto)' : '') + '</span></div>';
+      html += '</div>';
+
+      html += '<div class="grid">';
+      galeriData.forEach(function(m) {
+        var hasFoto = m.fotoUrl && m.fotoUrl !== '';
+        html += '<div class="card">';
+
+        html += '<div class="card-head">';
+        html += '<div class="card-num">' + m.noMurid + '</div>';
+        var lpCls = m.lp === 'L' ? 'L' : (m.lp === 'P' ? 'P' : '');
+        html += '<div class="card-lp ' + lpCls + '">' + escapeHtml(m.lp || '-') + '</div>';
+        html += '</div>';
+
+        if (hasFoto) {
+          html += '<img src="' + m.fotoUrl + '" class="card-photo" alt="' + escapeHtml(m.nama || '') + '">';
+        } else {
+          html += '<div class="card-photo-empty">';
+          html += '<div class="card-photo-empty-icon">👤</div>';
+          html += '<div class="card-photo-empty-text">Foto<br>Belum Ada</div>';
+          html += '</div>';
+        }
+
+        html += '<div class="card-body">';
+        html += '<div class="card-name">' + escapeHtml(m.nama || '(Tanpa Nama)') + '</div>';
+        html += '<div class="card-info">';
+        var detailArr = [];
+        if (m.nipd) detailArr.push('<strong>NIPD:</strong> ' + escapeHtml(m.nipd));
+        if (m.nisn) detailArr.push('<strong>NISN:</strong> ' + escapeHtml(m.nisn));
+        if (detailArr.length > 0) {
+          html += detailArr.join('<br>');
+        } else {
+          html += '<em style="color:#94A3B8">-</em>';
+        }
+        html += '</div>';
+        if (m.kebutuhanKhusus && m.kebutuhanKhusus !== 'TIDAK ADA') {
+          html += '<div class="card-tag">' + escapeHtml(m.kebutuhanKhusus) + '</div>';
+        }
+        html += '</div>';
+
+        html += '</div>';
+      });
+      html += '</div>';
+
+      var tempatTTD = profil.tempatTTD || '_______________';
+      var tanggalTTD = profil.tanggalTTD || '___________ 20____';
+
+      html += '<div class="signature">';
+      html += '<div class="sig-box">';
+      html += '<div class="sig-role">Mengetahui,<br>Kepala Sekolah</div>';
+      html += '<div class="sig-name">' + escapeHtml(profil.namaKepalaSekolah || '_______________________') + '</div>';
+      html += '<div class="sig-nip">NIP. ' + escapeHtml(profil.nipKepalaSekolah || '_______________________') + '</div>';
+      html += '</div>';
+      html += '<div class="sig-box">';
+      html += '<div class="sig-place">' + escapeHtml(tempatTTD) + ', ' + escapeHtml(tanggalTTD) + '</div>';
+      html += '<div class="sig-role">Guru / Wali Kelas</div>';
+      html += '<div class="sig-name">' + escapeHtml(profil.namaGuru || '_______________________') + '</div>';
+      html += '<div class="sig-nip">NIP. ' + escapeHtml(profil.nipGuru || '_______________________') + '</div>';
+      html += '</div>';
+      html += '</div>';
+
+      html += '<div class="footer">Dokumen ini digenerate otomatis oleh ARUNDA | APLIKASI GURU pada ' + new Date().toLocaleString('id-ID') + '</div>';
+
+      html += '<script>window.onload=function(){setTimeout(function(){window.print();},800);}<' + '/script>';
+      html += '</body></html>';
+
+      w.document.open();
+      w.document.write(html);
+      w.document.close();
+    })
+    .withFailureHandler(function(err) {
+      w.close();
+      alert('Gagal memuat data profil: ' + err);
+    })
+    .getProfilData();
+}
+// ====== FUNGSI ELEMEN & CP ======
+function loadHalamanElemen() {
+  google.script.run
+    .withSuccessHandler(function(ml) {
+      var sel = document.getElementById('selectMapelElemen');
+      sel.innerHTML = '<option value="">-- Pilih Mapel --</option>';
+      (ml||[]).forEach(function(m) {
+        if (m.mapel && m.fase) {
+          var opt = document.createElement('option');
+          opt.value = m.mapel+'|'+m.fase;
+          opt.textContent = m.mapel+' - Fase '+m.fase;
+          sel.appendChild(opt);
+        }
+      });
+      if (mapelAktif && faseAktif) { sel.value = mapelAktif+'|'+faseAktif; prosesMapelElemen(); }
+    })
+    .getDaftarMapelSudahDiinput();
+}
+
+function prosesMapelElemen() {
+  var sel = document.getElementById('selectMapelElemen');
+  var val = sel.value;
+  if (!val) { alert('Pilih mapel!'); return; }
+  var parts = val.split('|');
+  mapelAktif = parts[0]; faseAktif = parts[1];
+  document.getElementById('elemenMapelLabel').textContent = mapelAktif+' - Fase '+faseAktif;
+  document.getElementById('elemenTableContainer').style.display = 'block';
+  document.getElementById('mapelInfo').textContent = 'Fase '+faseAktif;
+  google.script.run
+    .withSuccessHandler(function(el) { elemenSaatIni = el||[]; renderTabelElemen(); generatePrompt(); })
+    .withFailureHandler(function(err) { alert('Gagal: '+err); })
+    .getElemenCPData(mapelAktif, faseAktif);
+}
+
+function renderTabelElemen() {
+  var tbody = document.getElementById('tbodyElemen');
+  tbody.innerHTML = '';
+  if (elemenSaatIni.length===0) {
+    tbody.innerHTML = '<tr class="empty-row" id="emptyRowElemen"><td colspan="4">Belum ada data. Klik <b>+ Tambah Elemen</b>.</td></tr>';
+    return;
+  }
+  elemenSaatIni.forEach(function(e, i) { tambahBarisElemenWithData(e, i+1); });
+  updateNomor('tbodyElemen');
+}
+
+function tambahBarisElemen() {
+  var count = document.getElementById('tbodyElemen').querySelectorAll('tr:not(.empty-row)').length;
+  if (count>=10) { alert('Maksimal 10!'); return; }
+  tambahBarisElemenWithData({noEl:count+1,elemen:'',cp:'',prompt:''}, count+1);
+  updateNomor('tbodyElemen');
+}
+
+function tambahBarisElemenWithData(e, no) {
+  var tbody = document.getElementById('tbodyElemen');
+  var empty = document.getElementById('emptyRowElemen');
+  if (empty) empty.remove();
+  var row = document.createElement('tr');
+  row.innerHTML = '<td class="no-col">'+no+'</td>'+
+    '<td><textarea class="elemen-input" rows="3" placeholder="Contoh: Menyimak - Berbicara">'+escapeHtml(e.elemen||'')+'</textarea></td>'+
+    '<td><textarea class="cp-input" rows="3" placeholder="Capaian Pembelajaran...">'+escapeHtml(e.cp||'')+'</textarea></td>'+
+    '<td class="action-col"><button type="button" class="btn btn-danger" onclick="hapusBaris(this)"><i class="fas fa-trash"></i></button></td>';
+  tbody.appendChild(row);
+}
+
+function simpanDataElemen() {
+  if (!mapelAktif || !faseAktif) { alert('Pilih mapel!'); return; }
+  var btn = document.getElementById('btnSimpanElemen');
+  var orig = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = '⏳ Menyimpan...';
+  var list = [];
+  document.getElementById('tbodyElemen').querySelectorAll('tr:not(.empty-row)').forEach(function(row, i) {
+    list.push({noEl:i+1, elemen:row.querySelector('.elemen-input').value, cp:row.querySelector('.cp-input').value, prompt:''});
+  });
+  google.script.run
+    .withSuccessHandler(function(res) {
+      btn.disabled = false; btn.innerHTML = orig;
+      if (res.success) showAlert('alertElemen', res.message, 'success');
+      else showAlert('alertElemen', 'Error: '+res.error, 'error');
+    })
+    .withFailureHandler(function(err) { btn.disabled=false; btn.innerHTML=orig; showAlert('alertElemen', 'Error: '+err, 'error'); })
+    .saveElemenCPData(mapelAktif, faseAktif, list);
+}
+
+function generatePrompt() {
+  if (!mapelAktif || !faseAktif) { document.getElementById('promptBox').textContent='Pilih mapel dan fase.'; return; }
+  var ns = document.getElementById('namaSekolah').value||'Nama Sekolah';
+  var js = document.getElementById('jenisSekolah').value||'Jenis Sekolah';
+  var tingkat = faseTingkatMap[faseAktif] ? faseTingkatMap[faseAktif].join(', ') : '';
+  var rows = document.getElementById('tbodyElemen').querySelectorAll('tr:not(.empty-row)');
+  var cpText = '\n';
+  rows.forEach(function(row, i) {
+    cpText += (i+1) + '. Elemen ' + (i+1) + ': ' + (row.querySelector('.elemen-input').value||'Elemen '+(i+1)) + ' , dengan CP: ' + (row.querySelector('.cp-input').value||'CP '+(i+1)) + ' \n';
+  });
+  cpText += '\n';
+  if (cpText === '\n\n') { document.getElementById('promptBox').textContent='Isi data Elemen dan CP.'; return; }
+  var p = '"Kamu adalah seorang guru profesional dan ahli dalam mata pelajaran ' + mapelAktif + ' - FASE ' + faseAktif + ' Tingkat: ' + tingkat + '\n';
+  p += 'di ' + js + ' (' + ns + '), berdasarkan informasi elemen dan Capaian Pembelajaran (CP) berikut: \n\n';
+  p += cpText;
+  p += 'Tugas kamu adalah:\n';
+  p += '1. Buatkan tujuan pembelajaran (TP) untuk masing-masing CP dengan cara menganalisis jumlah Konten atau materi pada CP tersebut dan jumlah kompetensi (ditandai dengan kata kerja operasional) pada CP tersebut, usahakan minimal TP dalam 1 CP adalah 3 dan maksimal TP dalam 1 CP adalah 20 TP\n';
+  p += '2. Tujuan Pembelajaran dibuat langsung dimulai dengan kata kerja operasional yang ada pada CP tanpa menggunakan kata \'siswa mampu ...\' (Pisahkan TP jika ada kata \'dan\')\n';
+  p += '>>Contoh: \nKalimat CP: Melakukan proses penyelidikan statistika untuk mengidentifikasi dan menjelaskan asosiasi antara dua variabel kategorikal (kualitatif) dan antara dua variabel numerikal (kuantitatif)\nTP1: Melakukan proses penyelidikan statistika untuk mengidentifikasi asosiasi antara dua variabel kategorikal (kualitatif)\nTP2: Melakukan proses penyelidikan statistika untuk menjelaskan asosiasi antara dua variabel kategorikal (kualitatif)\nTP3: Melakukan proses penyelidikan statistika untuk mengidentifikasi asosiasi antara dua variabel numerikal (kuantitatif)\nTP4: Melakukan proses penyelidikan statistika untuk menjelaskan asosiasi antara dua variabel numerikal (kuantitatif)<<\n';
+  p += '3. Buat Lingkup materi dimana setiap Tujuan Pembelajaran memiliki 1 lingkup materi\n';
+  p += '4. Buat materi pelajaran yang sesuai dengan tujuan pembelajaran tersebut\n';
+  p += '5. Buat Alur Tujuan Pembelajaran (ATP): Alur tujuan pembelajaran merupakan tujuan pembelajaran yang diurutkan, bukan turunan atau rincian dari tujuan pembelajaran. Buat dalam bentuk nomor urut dengan ketentuan: Pengurutan dari yang Konkret ke yang Abstrak/Pengurutan Deduktif/Pengurutan dari Mudah ke yang lebih Sulit/Pengurutan Hierarki/Pengurutan Prosedural/Scaffolding\n';
+  p += '6. Buat dalam bentuk table dengan format (Tabel 1)\n\n';
+  p += 'No; Elemen (HARUS berurut); CP; Tujuan Pembelajaran (Tanpa Penomoran) ; Lingkup materi (Konten); No pengurutan ATP [berdasarkan tugas 5] (Nomor Saja: bisa acak sesuai hasil pengurutan setelah diurutkan dari yang Konkret ke yang Abstrak/Pengurutan Deduktif/Pengurutan dari Mudah ke yang lebih Sulit/Pengurutan Hierarki/Pengurutan Prosedural/Scaffolding); Tingkat/Kelas (1 tp per Tingkat/Kelas sesuai dengan urutan ATP, buat tingkat saja tanpa ada kata \'Kelas\')               \n\n';
+  p += '7. Buat Alur Tujuan Pembelajaran (ATP) tampilkan dengan penomoran TP (NoElemen.NoTP)\n';
+  p += '8. Buat Tabel ATP dengan Format (Tabel 2)\n\n';
+  p += 'No; ATP (Lengkap dengan Nomor dan TP); Tingkat/Kelas (1 tp per Tingkat/Kelas dan TIDAK ADA PENGULANGAN TP); Semester (pelaksanaan TP: GANJIL atau GENAP menggunakan huruf kapital); Jumlah Minggu [Angka saja] Pelaksanaan TP (dengan ketentuan harus sebagai berikut:\n\n';
+  p += 'Untuk Sekolah Reguler:\n';
+  p += 'Kelas I memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\n';
+  p += 'Kelas II memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\n';
+  p += 'Kelas III memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\n';
+  p += 'Kelas IV memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\n';
+  p += 'Kelas V memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\n';
+  p += 'Kelas VI memiliki total 32 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 12 minggu pada semester genap.\n';
+  p += 'Kelas VII memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\n';
+  p += 'Kelas VIII memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\n';
+  p += 'Kelas IX memiliki total 32 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 12 minggu pada semester genap.\n';
+  p += 'Kelas X memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\n';
+  p += 'Kelas XI memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\n';
+  p += 'Kelas XII memiliki total 32 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 12 minggu pada semester genap.\n';
+  p += 'Sehingga Jumlah Minggu Efektif Berdasarkan Fase adalah sebagai berikut:\n';
+  p += 'Fase A (Kelas I–II) memiliki total 72 minggu efektif.\nFase B (Kelas III–IV) memiliki total 72 minggu efektif.\nFase C (Kelas V–VI) memiliki total 68 minggu efektif.\nFase D (Kelas VII–VIII–IX) memiliki total 104 minggu efektif.\nFase E (Kelas X) memiliki total 36 minggu efektif.\nFase F (Kelas XI–XII) memiliki total 68 minggu efektif.\n\n';
+  p += 'Untuk Sekolah Luar Biasa:\n';
+  p += 'Kelas I memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas II memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas III memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas IV memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas V memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas VI memiliki total 32 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 12 minggu pada semester genap.\n';
+  p += 'Kelas VII memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap, pembelajaran tidak penuh 36 (tiga puluh enam) minggu untuk memenuhi alokasi Kokurikuler, Intrakurikuler dialokasikan 27 (dua puluh tujuh) minggu (15 minggu semester ganjil dan 12 minggu semester genap) untuk Pendidikan Agama dan Budi Pekerti, Pendidikan Pancasila, Bahasa Indonesia, Matematika, Ilmu Pengetahuan Alam, Ilmu Pengetahuan Sosial, Bahasa Inggris, Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK), dan Seni dan Budaya\n';
+  p += 'Kelas VIII memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap, pembelajaran tidak penuh 36 (tiga puluh enam) minggu untuk memenuhi alokasi Kokurikuler, Intrakurikuler dialokasikan 27 (dua puluh tujuh) minggu (15 minggu semester ganjil dan 12 minggu semester genap) untuk Pendidikan Agama dan Budi Pekerti, Pendidikan Pancasila, Bahasa Indonesia, Matematika, Ilmu Pengetahuan Alam, Ilmu Pengetahuan Sosial, Bahasa Inggris, Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK), dan Seni dan Budaya\n';
+  p += 'Kelas IX memiliki total 32 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 12 minggu pada semester genap, pembelajaran tidak penuh 32 (tiga puluh dua) minggu untuk memenuhi alokasi Kokurikuler, Intrakurikuler dialokasikan 24 (dua puluh empat) minggu (15 minggu semester ganjil dan 9 minggu semester genap) untuk Pendidikan Agama dan Budi Pekerti, Pendidikan Pancasila, Bahasa Indonesia, Matematika, Ilmu Pengetahuan Alam, Ilmu Pengetahuan Sosial, Bahasa Inggris, Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK), dan Seni dan Budaya\n';
+  p += 'Kelas X memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap, pembelajaran tidak penuh 36 (tiga puluh enam) minggu untuk memenuhi alokasi Kokurikuler, Intrakurikuler dialokasikan 27 (dua puluh tujuh) minggu (15 minggu semester ganjil dan 12 minggu semester genap) untuk Pendidikan Agama dan Budi Pekerti, Pendidikan Pancasila, Bahasa Indonesia, Matematika, Ilmu Pengetahuan Alam, Ilmu Pengetahuan Sosial, Bahasa Inggris, Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK), dan Seni dan Budaya\n';
+  p += 'Kelas XI memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap, pembelajaran tidak penuh 36 (tiga puluh enam) minggu untuk memenuhi alokasi Kokurikuler, Intrakurikuler dialokasikan 27 (dua puluh tujuh) minggu (15 minggu semester ganjil dan 12 minggu semester genap) untuk Pendidikan Agama dan Budi Pekerti, Pendidikan Pancasila, Bahasa Indonesia, Matematika, Ilmu Pengetahuan Alam, Ilmu Pengetahuan Sosial, Bahasa Inggris, Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK), dan Seni dan Budaya\n';
+  p += 'Kelas XII memiliki total 32 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 12 minggu pada semester genap, pembelajaran tidak penuh 32 (tiga puluh dua) minggu untuk memenuhi alokasi Kokurikuler, Intrakurikuler dialokasikan 24 (dua puluh empat) minggu (15 minggu semester ganjil dan 9 minggu semester genap) untuk Pendidikan Agama dan Budi Pekerti, Pendidikan Pancasila, Bahasa Indonesia, Matematika, Ilmu Pengetahuan Alam, Ilmu Pengetahuan Sosial, Bahasa Inggris, Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK), dan Seni dan Budaya\n';
+  p += 'Sehingga Jumlah Minggu Efektif Berdasarkan Fase adalah sebagai berikut:\n';
+  p += 'Fase A (Kelas I–II) memiliki total 72 minggu efektif.\nFase B (Kelas III–IV) memiliki total 72 minggu efektif.\nFase C (Kelas V–VI) memiliki total 68 minggu efektif.\nFase D (Kelas VII–VIII–IX) memiliki total 104 minggu efektif.\nFase E (Kelas X) memiliki total 36 minggu efektif.\nFase F (Kelas XI–XII) memiliki total 68 minggu efektif.\n\n';
+  p += 'Catatan: Tidak ada Alokasi minggu efektif untuk kegiatan lainya dan jangan sampai ada sisa minggu, dan TIDAK ADA PENGULANGAN TP\n\n';
+  p += 'Selaraskan Tingkat/Kelas antara Tabel 1 dan Tabel 2, pastikan bahwa penentuan Tingkat/Kelas untuk setiap Tujuan Pembelajaran (TP) konsisten di kedua tabel.)\n\n';
+  p += '9. Buatkan Indikator tujuan pembelajaran (Tabel 3) pastikan Tabel 3 ini selaras dengan Tabel 1 dan Tabel 2\n';
+  p += 'No; Elemen; CP; TP (Selaraskan dengan table 1); Indikator TP [Tanpa Nomor] (6 per Indikator [6 X Jumlah TP pada Tabel 1] menggunakan KKO dari Taksoomi SOLO berurut mulai dari level Prestructural ke Extended Abstract); Tingkatan Taksonomi Solo (per indikator)\n\n';
+  p += 'KKO Lima tingkatan Taksonomi SOLO:\n';
+  p += 'Berikut adalah tingkatan kata kerja dalam Taksonomi SOLO:\n';
+  p += '1. Prestructural: Peserta didik belum memahami konsep sama sekali atau hanya memberikan respons yang tidak relevan.\n';
+  p += '2. Unistructural: Peserta didik mampu mengenali atau melakukan satu aspek sederhana dari konsep, seperti menghafal, mengidentifikasi, mengenali, menghitung, mendefinisikan, menggambar, menemukan, memberi label, mencocokkan, menyebutkan, mengutip, mengingat, membacakan, mengurutkan, memberi tahu, menulis, atau meniru.\n';
+  p += '3. Multistructural: Peserta didik dapat menyebutkan atau melakukan beberapa aspek terpisah dari konsep tanpa menghubungkannya, misalnya mengklassifikasikan, menjelaskan, mendaftar, melaporkan, mendiskusikan, mengilustrasikan, memilih, menceritakan, menghitung, mengurutkan, membuat garis besar, atau memisahkan.\n';
+  p += '4. Relasional: Peserta didik mampu menghubungkan berbagai aspek menjadi satu kesatuan yang bermakna, seperti menerapkan, memadukan, menganalisis, menjelaskan sebab-akibat, memprediksi, menyimpulkan, meringkas, meninjau, mendebat, mentransfer, membuat rencana, mencirikan, membandingkan, mengontraskan, membedakan, mengatur, memperdebatkan, membuat kasus, menyusun, meninjau dan menulis ulang, memeriksa, menerjemahkan, memparafrasekan, atau memecahkan masalah.\n';
+  p += '5. Extended Abstract: Peserta didik dapat mengembangkan pemikiran ke tingkat abstrak dan orisinal, seperti berteori, berhipotesis, menggeneralisasi, merefleksikan, menghasilkan ide baru, menciptakan, menyusun, menemukan, mengawali, membuktikan dengan prinsip dasar, membuat kasus orisinal, atau memecahkan masalah dengan prinsip dasar.\n';
+  document.getElementById('promptBox').textContent = p;
+}
+
+function copyPrompt() {
+  var text = document.getElementById('promptBox').textContent;
+  if (!text || text.indexOf('Pilih')>-1 || text.indexOf('Isi')>-1) { alert('Tidak ada prompt!'); return; }
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(function(){alert('✅ Prompt disalin!');}).catch(function(){fallbackCopy(text);});
+  } else fallbackCopy(text);
+}
+function fallbackCopy(text) {
+  var ta = document.createElement('textarea');
+  ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); alert('✅ Prompt disalin!'); } catch(e) { alert('Gagal copy manual.'); }
+  document.body.removeChild(ta);
+}
+
+// ====== FUNGSI ANALISIS CP TP ATP ======
+function loadHalamanAnalisis() {
+  google.script.run
+    .withSuccessHandler(function(ml) {
+      var sel = document.getElementById('selectMapelAnalisis');
+      sel.innerHTML = '<option value="">-- Pilih Mapel --</option>';
+      (ml||[]).forEach(function(m) {
+        if (m.mapel && m.fase) {
+          var opt = document.createElement('option');
+          opt.value = m.mapel+'|'+m.fase;
+          opt.textContent = m.mapel+' - Fase '+m.fase;
+          sel.appendChild(opt);
+        }
+      });
+    })
+    .getDaftarMapelSudahDiinput();
+}
+
+function prosesAnalisis() {
+  var sel = document.getElementById('selectMapelAnalisis');
+  var val = sel.value;
+  if (!val) { alert('Pilih mata pelajaran!'); return; }
+  var parts = val.split('|');
+  mapelAktif = parts[0]; faseAktif = parts[1];
+  document.getElementById('analisisMapelLabel').textContent = mapelAktif + ' - Fase ' + faseAktif;
+  document.getElementById('analisisTableContainer').style.display = 'block';
+  document.getElementById('analisisInfo').textContent = 'Fase ' + faseAktif;
+  var tbody = document.getElementById('tbodyAnalisis');
+  tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:30px"><i class="fas fa-spinner fa-spin"></i> Memuat data...</td></tr>';
+  google.script.run
+    .withSuccessHandler(function(elemenList) {
+      if (!elemenList || elemenList.length === 0) {
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="9">Belum ada data Elemen & CP untuk mapel ini.</td></tr>';
+        return;
+      }
+      google.script.run
+        .withSuccessHandler(function(analisisList) {
+          if (analisisList && analisisList.length > 0) {
+            analisisData = analisisList.map(function(a) {
+              return {
+                noEl: a.noEl, elemen: a.elemen, cp: a.cp,
+                tpList: a.tpList && a.tpList.length > 0 ? a.tpList.map(function(tp) {
+                  return {tp: tp.tp, lingkupMateri: tp.lingkupMateri, noUrutTP: tp.noUrutTP || tp.urutanTP || '', tingkat: tp.tingkat};
+                }) : [{tp:'',lingkupMateri:'',noUrutTP:'',tingkat:''}]
+              };
+            });
+          } else {
+            analisisData = elemenList.map(function(el) {
+              return { noEl: el.noEl, elemen: el.elemen, cp: el.cp, tpList: [{tp:'',lingkupMateri:'',noUrutTP:'',tingkat:''}] };
+            });
+          }
+          renderTabelAnalisis();
+        })
+        .withFailureHandler(function(err) { alert('Gagal: '+err); })
+        .getAnalisisData(mapelAktif, faseAktif);
+    })
+    .withFailureHandler(function(err) { alert('Gagal: '+err); })
+    .getElemenCPData(mapelAktif, faseAktif);
+}
+
+function validateUrutTP(inputElement) {
+    var allInputs = document.querySelectorAll('.urut-input');
+    var value = inputElement.value.trim();
+
+    // Bersihkan semua peringatan di semua input terlebih dahulu
+    allInputs.forEach(function(inp) {
+        inp.classList.remove('is-invalid');
+        inp.removeAttribute('data-error-type');
+    });
+
+    // Jika kosong, tidak perlu dicek (biarkan kosong)
+    if (value === '') return;
+
+    // Cek 1: Apakah isinya bukan angka bulat positif?
+    // (isNaN akan true jika huruf, Number.isInteger false jika desimal, <= 0 akan menangkap 0 dan minus)
+    var numValue = Number(value);
+    if (isNaN(numValue) || !Number.isInteger(numValue) || numValue <= 0) {
+        inputElement.classList.add('is-invalid');
+        inputElement.setAttribute('data-error-type', 'format');
+        inputElement.title = '❌ Harus berupa angka bulat positif (1, 2, 3, dst)';
+        return; // Hentikan pengecekan jika formatnya saja sudah salah
+    }
+
+    // Cek 2: Apakah angkanya duplikat?
+    var duplicates = [];
+    allInputs.forEach(function(inp) {
+        if (inp.value.trim() === value) {
+            duplicates.push(inp);
+        }
+    });
+
+    if (duplicates.length > 1) {
+        duplicates.forEach(function(inp) {
+            inp.classList.add('is-invalid');
+            inp.setAttribute('data-error-type', 'duplicate');
+            inp.title = '❌ Nomor urut ini sudah dipakai di baris lain!';
+        });
+    }
+}
+
+function renderTabelAnalisis() {
+  var tbody = document.getElementById('tbodyAnalisis');
+  tbody.innerHTML = '';
+  if (analisisData.length === 0) {
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="9">Belum ada data.</td></tr>';
+    return;
+  }
+  try {
+    var globalNo = 1;
+    analisisData.forEach(function(el, elIndex) {
+      var tpCount = el.tpList.length;
+      if (tpCount === 0) tpCount = 1;
+      for (var t = 0; t < tpCount; t++) {
+        var tp = el.tpList[t] || {tp:'',lingkupMateri:'',noUrutTP:'',tingkat:''};
+        var row = document.createElement('tr');
+        row.setAttribute('data-el-index', elIndex);
+        row.setAttribute('data-tp-index', t);
+        var isFirstRow = (t === 0);
+        var rowspanAttr = isFirstRow ? ' rowspan="'+tpCount+'"' : '';
+        var noHtml = isFirstRow ? '<td class="no-cell"'+rowspanAttr+'>'+globalNo+'</td>' : '';
+        var mapelHtml = isFirstRow ? '<td class="static-cell"'+rowspanAttr+'>'+escapeHtml(mapelAktif)+' - Fase '+faseAktif+'</td>' : '';
+        var elemenHtml = isFirstRow ? '<td class="elemen-cell"'+rowspanAttr+'>'+escapeHtml(el.elemen||'-')+'</td>' : '';
+        var cpHtml = isFirstRow ? '<td class="cp-cell"'+rowspanAttr+'>'+escapeHtml(el.cp||'-')+'</td>' : '';
+        var tpHtml = '<td class="tp-cell"><textarea class="tp-input" placeholder="Tujuan Pembelajaran...">'+escapeHtml(tp.tp||'')+'</textarea></td>';
+        var lmHtml = '<td class="lm-cell"><textarea class="lm-input" placeholder="Lingkup Materi...">'+escapeHtml(tp.lingkupMateri||'')+'</textarea></td>';
+        var tingkatHtml = '<td><select class="tingkat-input"><option value="">--</option>';
+        var tingkatUntukFase = faseTingkatMap[faseAktif] || [];
+        tingkatUntukFase.forEach(function(ting) {
+          tingkatHtml += '<option value="'+ting+'" '+(ting===tp.tingkat?'selected':'')+'>'+ting+'</option>';
+        });
+        tingkatHtml += '</select></td>';
+        var urutHtml = '<td><input type="number" class="urut-input" value="'+escapeHtml(tp.noUrutTP||tp.urutanTP||'')+'" title="No Urut TP (harus unik)" oninput="validateUrutTP(this)" min="1" step="1"></td>';
+        var aksiHtml = '<td class="aksi-cell">';
+        // Selalu gunakan ikon tempat sampah untuk menghapus satu TP
+        aksiHtml += '<button type="button" class="btn btn-danger btn-sm" title="Hapus TP ini" onclick="hapusTP('+elIndex+','+t+')"><i class="fas fa-trash"></i></button>';
+        aksiHtml += '</td>';
+        
+        row.innerHTML = noHtml + mapelHtml + elemenHtml + cpHtml + tpHtml + lmHtml + urutHtml + tingkatHtml + aksiHtml;
+        tbody.appendChild(row);
+      }
+      globalNo++;
+      
+      var tambahRow = document.createElement('tr');
+      tambahRow.className = 'tambah-tp-row';
+      tambahRow.setAttribute('data-el-index', elIndex);
+      
+      // Tombol dibuat rapi menggunakan class CSS baru
+      tambahRow.innerHTML = '<td colspan="4" style="text-align:right;font-weight:bold;color:var(--blue); vertical-align: middle;">+ Tambah TP untuk: '+escapeHtml(el.elemen||'')+'</td>'+
+        '<td colspan="5" style="text-align:center">' +
+        '<div style="display: flex; justify-content: center; align-items: center; gap: 12px;">' +
+            '<button type="button" class="btn-tambah-tp" onclick="tambahTP('+elIndex+')"><i class="fas fa-plus"></i> Tambah TP</button>' +
+            '<button type="button" class="btn-hapus-elemen" title="Hapus Elemen ini" onclick="hapusElemen('+elIndex+')"><i class="fas fa-trash"></i> Hapus Elemen</button>' +
+        '</div>' +
+        '</td>';
+      tbody.appendChild(tambahRow);
+    });
+  } catch(e) {
+    console.error('[ANALISIS] Error:', e);
+    tbody.innerHTML = '<tr class="empty-row"><td colspan="9">Error: ' + e.message + '</td></tr>';
+  }
+}
+
+function syncAnalisisDOM() {
+  var rows = document.getElementById('tbodyAnalisis').querySelectorAll('tr:not(.tambah-tp-row):not(.empty-row)');
+  if (rows.length === 0) return;
+  
+  analisisData.forEach(function(el) { el.tpList = []; });
+  
+  rows.forEach(function(row) {
+    var elIdx = parseInt(row.getAttribute('data-el-index'));
+    var tpIdx = parseInt(row.getAttribute('data-tp-index'));
+    if (isNaN(elIdx) || isNaN(tpIdx)) return;
+    
+    var tpVal = row.querySelector('.tp-input');
+    var lmVal = row.querySelector('.lm-input');
+    var urutVal = row.querySelector('.urut-input');
+    var tingkatVal = row.querySelector('.tingkat-input');
+    
+    if (tpVal && lmVal && urutVal && tingkatVal) {
+      if (!analisisData[elIdx]) return;
+      if (!analisisData[elIdx].tpList[tpIdx]) analisisData[elIdx].tpList[tpIdx] = {};
+      
+      analisisData[elIdx].tpList[tpIdx] = {
+        tp: tpVal.value,
+        lingkupMateri: lmVal.value,
+        noUrutTP: urutVal.value.trim(),
+        tingkat: tingkatVal.value
+      };
+    }
+  });
+}
+
+function tambahTP(elIndex) {
+  syncAnalisisDOM();
+  if (!analisisData[elIndex]) return;
+  analisisData[elIndex].tpList.push({tp:'',lingkupMateri:'',noUrutTP:'',tingkat:''});
+  renderTabelAnalisis();
+}
+
+async function hapusTP(elIndex, tpIndex) {
+  syncAnalisisDOM();
+  if (!analisisData[elIndex]) return;
+  if (analisisData[elIndex].tpList.length <= 1) { alert('Minimal harus ada 1 TP per elemen!'); return; }
+  if (await appKonfirmasi('Hapus TP ini?')) {
+    analisisData[elIndex].tpList.splice(tpIndex, 1);
+    renderTabelAnalisis();
+  }
+}
+
+async function hapusElemen(elIndex) {
+  syncAnalisisDOM();
+  if (!analisisData[elIndex]) return;
+  if (await appKonfirmasi('Hapus elemen "'+analisisData[elIndex].elemen+'" beserta semua TP-nya?')) {
+    analisisData.splice(elIndex, 1);
+    renderTabelAnalisis();
+  }
+}
+
+async function tambahElemenBaru() {
+  var elemenName = await appPrompt('Nama Elemen baru:');
+  if (!elemenName || !elemenName.trim()) return;
+  var cpName = await appPrompt('Capaian Pembelajaran untuk "'+elemenName+'":');
+  if (!cpName) return;
+  analisisData.push({
+    noEl: analisisData.length + 1,
+    elemen: elemenName.trim(),
+    cp: cpName.trim(),
+    tpList: [{tp:'',lingkupMateri:'',noUrutTP:'',tingkat:''}]
+  });
+  renderTabelAnalisis();
+}
+
+function simpanDataAnalisis() {
+  if (!mapelAktif || !faseAktif) { alert('Pilih mapel!'); return; }
+  if (analisisData.length === 0) { alert('Tidak ada data untuk disimpan!'); return; }
+  var rows = document.getElementById('tbodyAnalisis').querySelectorAll('tr:not(.tambah-tp-row):not(.empty-row)');
+  analisisData.forEach(function(el) { el.tpList = []; });
+  var noUrutList = [];
+  var duplikatFound = [];
+  rows.forEach(function(row) {
+    var elIdx = parseInt(row.getAttribute('data-el-index'));
+    var tpIdx = parseInt(row.getAttribute('data-tp-index'));
+    if (isNaN(elIdx) || isNaN(tpIdx)) return;
+    var tpVal = row.querySelector('.tp-input');
+    var lmVal = row.querySelector('.lm-input');
+    var urutVal = row.querySelector('.urut-input');
+    var tingkatVal = row.querySelector('.tingkat-input');
+    if (tpVal && lmVal && urutVal && tingkatVal) {
+      if (!analisisData[elIdx]) return;
+      if (!analisisData[elIdx].tpList[tpIdx]) analisisData[elIdx].tpList[tpIdx] = {};
+      var noUrut = urutVal.value.trim();
+      analisisData[elIdx].tpList[tpIdx] = {
+        tp: tpVal.value,
+        lingkupMateri: lmVal.value,
+        noUrutTP: noUrut,
+        tingkat: tingkatVal.value
+      };
+      if (noUrut !== '') {
+        var numUrut = parseInt(noUrut);
+        if (!isNaN(numUrut)) {
+          if (noUrutList.indexOf(numUrut) !== -1) {
+            duplikatFound.push(numUrut);
+          } else {
+            noUrutList.push(numUrut);
+          }
+        }
+      }
+    }
+  });
+  if (duplikatFound.length > 0) {
+    alert('❌ No Urut TP duplikat: ' + duplikatFound.join(', ') + '\nSetiap TP harus memiliki No Urut yang unik!');
+    return;
+  }
+  var btn = document.getElementById('btnSimpanAnalisis');
+  var orig = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = '⏳ Menyimpan...';
+  google.script.run
+    .withSuccessHandler(function(res) {
+      btn.disabled = false; btn.innerHTML = orig;
+      if (res.success) {
+        showAlert('alertAnalisis', res.message, 'success');
+        alert('✅ Data berhasil disimpan!');
+      } else showAlert('alertAnalisis', '❌ Gagal: '+res.error, 'error');
+    })
+    .withFailureHandler(function(err) { btn.disabled=false; btn.innerHTML=orig; showAlert('alertAnalisis', '❌ Error: '+err, 'error'); })
+    .saveAnalisisData(mapelAktif, faseAktif, analisisData);
+}
+
+// ====== FUNGSI ATP INFO TABEL ======
+function loadHalamanATPTabel() {
+  google.script.run
+    .withSuccessHandler(function(ml) {
+      var sel = document.getElementById('selectMapelATPTabel');
+      sel.innerHTML = '<option value="">-- Pilih Mapel --</option>';
+      (ml||[]).forEach(function(m) {
+        if (m.mapel && m.fase) {
+          var opt = document.createElement('option');
+          opt.value = m.mapel+'|'+m.fase;
+          opt.textContent = m.mapel+' - Fase '+m.fase;
+          sel.appendChild(opt);
+        }
+      });
+    })
+    .withFailureHandler(function(err) { console.error('[ATP TABEL] Gagal load:', err); })
+    .getDaftarMapelSudahDiinput();
+}
+
+function prosesATPTabel() {
+  var sel = document.getElementById('selectMapelATPTabel');
+  var val = sel.value;
+  if (!val) { alert('Pilih mata pelajaran!'); return; }
+  var parts = val.split('|');
+  var mapel = parts[0];
+  var fase = parts[1];
+  var reqId = ++currentProtaRequestId;
+  loadedMapelATP = ''; loadedFaseATP = '';
+  atpData = null;
+  document.getElementById('atpTabelInfo').textContent = 'Fase ' + fase;
+  document.getElementById('btnCetakATP').style.display = 'inline-block';
+  var container = document.getElementById('atpTabelContainer');
+  container.style.display = 'block';
+  var tbodyFinal = document.getElementById('tbodyATPFinal');
+  tbodyFinal.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:30px"><i class="fas fa-spinner fa-spin"></i> Memuat data ATP...</td></tr>';
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res || !res.success) {
+        tbodyFinal.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:30px;color:#dc3545"><i class="fas fa-exclamation-triangle"></i> ' + (res ? res.error : 'Data tidak tersedia') + '</td></tr>';
+        return;
+      }
+      atpData = res;
+      loadedMapelATP = mapel; loadedFaseATP = fase;
+      document.getElementById('atpDocSekolah').textContent = (res.profil && res.profil.namaSekolah) ? res.profil.namaSekolah : '__________________';
+      document.getElementById('atpDocMapel').textContent = res.mapel + ' - FASE ' + res.fase;
+      document.getElementById('atpDocFase').textContent = res.fase;
+      document.getElementById('atpDocGuru').textContent = (res.profil && res.profil.namaGuru) ? res.profil.namaGuru : '______________________';
+      document.getElementById('atpDocNIP').textContent = (res.profil && res.profil.nipGuru) ? res.profil.nipGuru : '______________________';
+      document.getElementById('atpDocTA').textContent = (res.profil && res.profil.tahunAjaran) ? res.profil.tahunAjaran : '20____/20____';
+      document.getElementById('atpDocStatElemen').textContent = res.totalElemen;
+      document.getElementById('atpDocStatTP').textContent = res.totalTP;
+      document.getElementById('atpDocStatTingkat').textContent = res.tingkatList.length > 0 ? res.tingkatList.join(', ') : '-';
+      if (res.profil) {
+        var tempatTTD = res.profil.tempatTTD || '_______________';
+        var tanggalTTD = res.profil.tanggalTTD || '___________ 20____';
+        document.getElementById('atpTempatTTD').textContent = tempatTTD + ', ' + tanggalTTD;
+        document.getElementById('atpKepsekNama').textContent = (res.profil.namaKepalaSekolah || '_______________________');
+        document.getElementById('atpKepsekNIP').textContent = (res.profil.nipKepalaSekolah || '_______________________');
+        document.getElementById('atpGuruMapel').textContent = res.mapel + ' - FASE ' + res.fase;
+        document.getElementById('atpGuruNama').textContent = (res.profil.namaGuru || '_______________________');
+        document.getElementById('atpGuruNIP').textContent = (res.profil.nipGuru || '_______________________');
+      }
+      var now = new Date();
+      var tanggalStr = now.getDate() + '/' + (now.getMonth()+1) + '/' + now.getFullYear() + ' ' + now.getHours() + ':' + String(now.getMinutes()).padStart(2,'0');
+      document.getElementById('atpTanggalCetak').textContent = tanggalStr;
+      renderATPFinal(res);
+    })
+    .withFailureHandler(function(err) {
+      tbodyFinal.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:30px;color:#dc3545">Error: ' + err + '</td></tr>';
+    })
+    .getATPDokumenData(mapel, fase);
+}

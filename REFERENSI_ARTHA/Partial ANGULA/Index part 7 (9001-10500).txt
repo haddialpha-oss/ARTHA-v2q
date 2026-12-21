@@ -1,0 +1,1500 @@
+            <p style="color:var(--text-muted);font-size:13.5px;line-height:1.7;max-width:460px;margin:0 auto 16px;">Dashboard Anda akan hidup setelah ada kelas dan murid. Ikuti langkah awal di samping, dimulai dari membuat rombel.</p>
+            <button class="btn btn-slate" type="button" onclick="selectMenu('data-rombel')">${svg('grid', 15)} Buat Rombel Pertama</button>
+          </div></div>${sisiDasar}</div>`;
+        return;
+      }
+
+      // ---- Pemilih kelas ----
+      let pilih = dashKelasPilihan_();
+      if (pilih && !semua.some(k => k.id === pilih)) pilih = '';
+      if (semua.length === 1) pilih = semua[0].id;
+      const tampil = pilih ? semua.filter(k => k.id === pilih) : semua;
+      const detail = tampil.length === 1;
+      const kelasAktif = detail ? tampil[0].id : '';
+
+      // ---- Panel kanan dinamis: urutan kartu menyesuaikan kondisi ----
+      state.dashNowIds = tampil.map(k => k.id);
+      const now = dashNowIsi_();
+      const d2 = new Date();
+      const jamStr = String(d2.getHours()).padStart(2, '0') + ':' + String(d2.getMinutes()).padStart(2, '0');
+      const nowCard = `<div class="card">
+        <div class="dsh-title"><span>Sekarang &amp; Berikutnya</span><span class="dsh-clock" id="dshClock">${jamStr}</span></div>
+        <div id="dshNowBody">${now.html}</div></div>`;
+      const baru = langkahSelesai < langkah.length && (r.totalMurid || 0) === 0;
+      const infoSmt = dashSemesterInfo_();
+      const fokusRapor = !!infoSmt && (infoSmt.fase === 'rapor' || infoSmt.fase === 'selesai');
+      const kartuSemester = fokusRapor ? dashRaporHtml_(tampil, infoSmt, kelasAktif) : dashSemesterHtml_(infoSmt, true);
+      const kartu = [];
+      if (baru) kartu.push(langkahHtml);
+      if (now.aktif) kartu.push(nowCard);
+      kartu.push(dashLanjutHtml_());
+      if (fokusRapor) kartu.push(kartuSemester);
+      kartu.push(dashMuridHtml_(tampil, detail));
+      kartu.push(dashKalenderHtml_(tampil));
+      kartu.push(dashBackupHtml_());
+      if (!fokusRapor) kartu.push(kartuSemester);
+      if (!baru) kartu.push(langkahHtml);
+      if (!now.aktif) kartu.push(nowCard);
+      kartu.push(profilHtml);
+      kartu.push(ultahHtml);
+      const kartuIsi = kartu.filter(Boolean);
+      if (kartuIsi.length < 4) kartuIsi.push(dashTipsHtml_()); // cadangan agar panel tidak sepi
+      const sisiHtml = `<div class="dsh-side">${kartuIsi.join('')}</div>`;
+
+      const chipHtml = semua.length > 1 ? `<div class="dsh-chips">
+        <button class="dsh-chip ${pilih === '' ? 'active' : ''}" type="button" onclick="dashPilihKelas('')">Semua Kelas (${semua.length})</button>
+        ${semua.map(k => `<button class="dsh-chip ${pilih === k.id ? 'active' : ''}" type="button" onclick="dashPilihKelas('${esc(k.id)}')">${esc(k.nama)}</button>`).join('')}
+      </div>` : '';
+
+      // ---- Aksi cepat ----
+      const aksi = [
+        ['presensi', 'Isi Presensi', 'check'], ['jurnal-kelas', 'Tulis Jurnal', 'file'],
+        ['nilai-intra', 'Input Nilai', 'edit'], ['penjadwalan', 'Jadwal Pelajaran', 'calendar']
+      ];
+      const aksiHtml = `<div class="dsh-quick">${aksi.map(a => `<button class="dsh-qbtn" type="button" onclick="dashBuka_('${a[0]}','${esc(kelasAktif)}')"><span class="dsh-qic">${svg(a[2], 17)}</span>${a[1]}</button>`).join('')}</div>`;
+
+      // ---- Hari ini ----
+      const aktif = tampil.filter(k => k.hariIni.hariAktif && k.murid > 0);
+      const presensiOk = aktif.filter(k => k.hariIni.presensi.terisi).length;
+      const jurnalOk = aktif.filter(k => k.hariIni.jurnal).length;
+      const ringkasHari = aktif.length
+        ? `Presensi ${presensiOk}/${aktif.length} kelas • Jurnal ${jurnalOk}/${aktif.length} kelas`
+        : 'Tidak ada kelas yang perlu diisi hari ini';
+      const hariIniHtml = `<div class="card">
+        <div class="dsh-title"><span>Hari Ini • ${esc(r.namaHari)}</span><span class="dsh-sub">${esc(ringkasHari)}</span></div>
+        <div class="dsh-head"><div>Kelas</div><div>Jadwal</div><div>Presensi</div><div>Jurnal</div></div>
+        ${tampil.map(k => dashBarisHariIni_(k, detail)).join('')}
+      </div>`;
+
+      // ---- Statistik bulan ini ----
+      const ag = dashAgg_(tampil);
+      const kpiHtml = `<div class="dsh-kpis">
+        <div class="dsh-kpi" onclick="dashBuka_('data-murid','${esc(kelasAktif)}')"><b>${ag.murid}</b><span>Murid aktif</span></div>
+        <div class="dsh-kpi" onclick="dashBuka_('presensi','${esc(kelasAktif)}')"><b>${ag.pct === null ? '–' : ag.pct + '%'}</b><span>Kehadiran bulan ini</span></div>
+        <div class="dsh-kpi" onclick="dashBuka_('jurnal-kelas','${esc(kelasAktif)}')"><b>${ag.jurnalHari}</b><span>Hari jurnal terisi${tampil.length > 1 ? ' (total)' : ''}</span></div>
+        <div class="dsh-kpi" onclick="dashBuka_('nilai-intra','${esc(kelasAktif)}')"><b>${ag.nilaiPct === null ? '–' : ag.nilaiPct + '%'}</b><span>Nilai intra terisi</span></div>
+      </div>`;
+
+      // ---- Perlu perhatian ----
+      const att = (r.perhatian || []).filter(x => !x.kelasId || !pilih || x.kelasId === pilih).slice();
+      if (pctProfil < 100) att.push({ kelasId: '', kelas: '', level: pctProfil < 60 ? 'kuning' : 'info', teks: 'Profil sekolah & guru baru ' + pctProfil + '% lengkap', menu: 'profil-sekolah-guru' });
+      const rank = { merah: 0, kuning: 1, info: 2 };
+      att.sort((a, b) => rank[a.level] - rank[b.level]);
+      const batas = state.dashPerhatianSemua ? 50 : 5;
+      const attHtml = `<div class="card">
+        <div class="dsh-title"><span>Perlu Perhatian</span><span class="dsh-sub">${att.length ? att.length + ' hal' : ''}</span></div>
+        ${att.length ? att.slice(0, batas).map(x => `<div class="dsh-att" onclick="dashBuka_('${esc(x.menu)}','${esc(x.kelasId)}')">
+            <span class="dsh-dot ${esc(x.level)}"></span>
+            <span class="dsh-att-t">${x.kelas && !detail ? `<span class="dsh-tag">${esc(x.kelas)}</span> ` : ''}${esc(x.teks)}</span>
+            <span class="dsh-att-go">→</span></div>`).join('')
+          : `<div class="dsh-empty">✅ Semua beres. Tidak ada yang perlu perhatian.</div>`}
+        ${att.length > 5 ? `<div style="text-align:center;margin-top:8px;"><button class="dsh-link" type="button" onclick="dashSemuaPerhatian_(${state.dashPerhatianSemua ? 'false' : 'true'})">${state.dashPerhatianSemua ? 'Tampilkan lebih sedikit' : 'Tampilkan semua (' + att.length + ')'}</button></div>` : ''}
+      </div>`;
+
+      // ---- Grafik ----
+      const tren = dashTren_(tampil);
+      const barHtml = tren.map(t => {
+        const ada = typeof t.pct === 'number' && !isNaN(t.pct);
+        const tinggi = ada ? Math.max(3, Math.round(t.pct * 0.95)) : 3;
+        const cls = !ada ? 'none' : (t.pct < 75 ? 'low' : '');
+        return `<div class="dsh-bcol"><span class="dsh-bval">${ada ? t.pct + '%' : ''}</span><div class="dsh-bar ${cls}" style="height:${tinggi}%"></div><span class="dsh-blbl">${esc(t.label)}</span></div>`;
+      }).join('');
+      const tot = ag.total || 0;
+      const seg = (n, w) => (tot ? `<div style="width:${n / tot * 100}%;background:${w}"></div>` : '');
+      const kompHtml = tot
+        ? `<div class="dsh-stack">${seg(ag.H, '#519362')}${seg(ag.S, '#e0a030')}${seg(ag.I, '#6aa6d6')}${seg(ag.A, '#e05252')}</div>
+           <div class="dsh-leg"><span><i style="background:#519362"></i>Hadir ${ag.H}</span><span><i style="background:#e0a030"></i>Sakit ${ag.S}</span><span><i style="background:#6aa6d6"></i>Izin ${ag.I}</span><span><i style="background:#e05252"></i>Alpa ${ag.A}</span></div>`
+        : `<div class="dsh-empty">Belum ada data presensi bulan ini.</div>`;
+      const grafikHtml = `<div class="card">
+        <div class="dsh-title">Kehadiran 6 Minggu Terakhir <span class="dsh-sub">rata-rata % hadir per minggu</span></div>
+        ${tren.some(t => typeof t.pct === 'number' && !isNaN(t.pct)) ? `<div class="dsh-bars">${barHtml}</div>` : `<div class="dsh-empty">Grafik muncul setelah presensi diisi.</div>`}
+        <div style="margin-top:18px;border-top:1px solid var(--border-light);padding-top:14px;">
+          <div class="dsh-title" style="font-size:13.5px;margin-bottom:0;">Komposisi Kehadiran Bulan Ini</div>${kompHtml}
+        </div>
+      </div>`;
+
+      const nilaiHtml = `<div class="card">
+        <div class="dsh-title">Progres Nilai Intrakurikuler <span class="dsh-sub">semester ${esc(r.semester)}</span></div>
+        ${tampil.map(k => `<div style="margin-bottom:14px;cursor:pointer;" onclick="dashBuka_('nilai-intra','${esc(k.id)}')">
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;margin-bottom:5px;"><span>${esc(k.nama)}</span><span style="color:var(--text-muted);">${typeof k.nilai.pct !== 'number' ? (k.nilai.mapel === 0 ? 'Belum ada mapel' : '–') : k.nilai.pct + '%'}</span></div>
+          <div class="dsh-prog"><div style="width:${k.nilai.pct || 0}%"></div></div></div>`).join('')}
+      </div>`;
+
+      el.innerHTML = `${chipHtml}
+        <div class="dsh-grid">
+          <div class="dsh-main">${aksiHtml}${hariIniHtml}${kpiHtml}${attHtml}${grafikHtml}${nilaiHtml}</div>
+          ${sisiHtml}
+        </div>
+        <div class="dsh-meta" style="text-align:center;margin-top:18px;">ANGULA • ${esc(d.appVersion || '')}</div>`;
+
+      clearInterval(window.__dshTimer);
+      window.__dshTimer = setInterval(dashTickNow_, 30000);
+    }
+
+    /* ================= DATA & FOTO MURID PAGE ================= */
+    function renderMurid() {
+      document.getElementById('main').innerHTML = `
+        <div class="page-header">
+          <div class="page-title">
+            <h1>Data & Foto Murid</h1>
+            <div class="page-subtitle">Kelola identitas murid, foto, kebutuhan khusus, rombel, dan mutasi/kenaikan kelas.</div>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-slate" type="button" onclick="openModalMurid()">${svg('plus', 15)} Tambah Murid</button>
+          </div>
+        </div>
+        <div id="muridWorkspace" class="loading">Memuat data murid...</div>
+      `;
+      fetchMurid();
+    }
+
+    function fetchMurid() {
+      google.script.run
+        .withSuccessHandler(res => {
+          if (!res) {
+            document.getElementById('muridWorkspace').innerHTML = '<div style="color:var(--danger);">Server mengembalikan data kosong (kemungkinan ada nilai tanggal yang tidak bisa dikirim). Periksa Code.js terbaru.</div>';
+            return;
+          }
+          state.muridList = res.muridList || [];
+          state.riwayatList = res.riwayatList || [];
+          if (res.rombelList) state.listRombel = res.rombelList;
+          renderMuridWorkspace();
+        })
+        .withFailureHandler(err => {
+          document.getElementById('muridWorkspace').innerHTML = `<div style="color:var(--danger);">Gagal memuat data murid: ${esc(err.message)}</div>`;
+        })
+        .getMuridData();
+    }
+
+    function setMuridFilterRombel(val) {
+      state.muridFilterRombel = val;
+      renderMuridWorkspace();
+    }
+
+    function setMuridFilterStatus(val) {
+      state.muridFilterStatus = val;
+      renderMuridWorkspace();
+    }
+
+    function onSearchMurid(val) {
+      state.muridSearch = val;
+      renderMuridWorkspace();
+      const inp = document.getElementById('inputSearchMurid');
+      if (inp) { inp.focus(); inp.setSelectionRange(val.length, val.length); }
+    }
+
+    function renderMuridWorkspace() {
+      const container = document.getElementById('muridWorkspace');
+      if (!container) return;
+
+      const all = state.muridList || [];
+      const rombels = state.listRombel || [];
+
+      const byStatus = all.filter(m => state.muridFilterStatus === 'ALL' || (m.statusMurid || 'Aktif') === state.muridFilterStatus);
+      const q = (state.muridSearch || '').toLowerCase().trim();
+
+      const filtered = byStatus.filter(m => {
+        const matchRombel = state.muridFilterRombel === 'ALL' || m.kelasId === state.muridFilterRombel;
+        const matchSearch = !q ||
+          (m.namaPesertaDidik || '').toLowerCase().includes(q) ||
+          String(m.nisn || '').toLowerCase().includes(q) ||
+          String(m.nipd || '').toLowerCase().includes(q) ||
+          (m.namaKelas || '').toLowerCase().includes(q) ||
+          (m.jenisKebutuhanKhusus || '').toLowerCase().includes(q);
+        return matchRombel && matchSearch;
+      });
+
+      const statusList = ['Aktif', 'Mutasi Keluar', 'Lulus', 'Nonaktif', 'ALL'];
+
+      const rowsHtml = filtered.length === 0
+        ? `<tr><td colspan="9" style="text-align:center; padding:28px; color:var(--text-muted);">Belum ada data murid yang sesuai filter.</td></tr>`
+        : filtered.map((m, idx) => {
+            const initial = (m.namaPesertaDidik || 'M').charAt(0).toUpperCase();
+            const thumbHtml = m.fotoUrl
+              ? `<img src="${esc(m.fotoUrl)}" alt="${esc(m.namaPesertaDidik)}">`
+              : initial;
+
+            const st = m.statusMurid || 'Aktif';
+            const badgeClass = st === 'Aktif' ? 'badge-aktif' : (st === 'Mutasi Keluar' ? 'badge-mutasi' : 'badge-nonaktif');
+            const jkk = m.jenisKebutuhanKhusus && m.jenisKebutuhanKhusus !== 'Tidak Ada'
+              ? `<span class="rombel-tag" style="background:var(--peach-badge); color:var(--peach-text);">${esc(m.jenisKebutuhanKhusus)}</span>`
+              : `<span style="color:var(--text-muted); font-size:12px;">Tidak Ada</span>`;
+
+            return `
+              <tr>
+                <td style="font-weight:700; color:var(--text-muted);">${idx + 1}</td>
+                <td><div class="murid-thumb">${thumbHtml}</div></td>
+                <td>
+                  <div style="font-weight:700; color:#182420;">${esc(m.namaPesertaDidik)}</div>
+                  <div style="font-size:11.5px; color:var(--text-muted);">NISN: ${esc(m.nisn || '-')} • NIPD: ${esc(m.nipd || '-')}</div>
+                </td>
+                <td>${esc(m.jenisKelamin || '-')}</td>
+                <td>${m.namaKelas ? `<span class="rombel-tag">${esc(m.namaKelas)}</span>` : `<span style="color:var(--text-muted);">-</span>`}</td>
+                <td>${jkk}</td>
+                <td style="font-size:12px;">${esc(m.tahunAjaran || '-')} (${esc(m.semester || '-')})</td>
+                <td><span class="badge ${badgeClass}">${esc(st)}</span></td>
+                <td>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button type="button" class="btn btn-white btn-sm" title="Mutasi / Kenaikan" onclick="openModalMutasiMurid('${m.id}')">Mutasi</button>
+                    <button type="button" class="icon-action" title="Edit Murid" onclick="openModalMurid('${m.id}')">${svg('edit', 13)}</button>
+                    <button type="button" class="icon-action del" title="Hapus Murid" onclick="actHapusMurid('${m.id}')">${svg('trash', 13)}</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join('');
+
+      container.className = '';
+      container.innerHTML = `
+        <div class="toolbar">
+          <div class="filter-pills">
+            ${statusList.map(st => {
+              const lbl = st === 'ALL' ? 'Semua Status' : st;
+              const cnt = st === 'ALL' ? all.length : all.filter(x => (x.statusMurid || 'Aktif') === st).length;
+              return `
+                <button type="button" class="pill-btn ${state.muridFilterStatus === st ? 'active' : ''}" onclick="setMuridFilterStatus('${st}')">
+                  ${lbl} <span class="pill-count">${cnt}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <select class="form-input" style="width:auto; padding:7px 11px; font-size:12.5px;" onchange="setMuridFilterRombel(this.value)">
+              <option value="ALL" ${state.muridFilterRombel === 'ALL' ? 'selected' : ''}>Semua Rombel</option>
+              ${rombels.map(rm => `<option value="${esc(rm.id)}" ${state.muridFilterRombel === rm.id ? 'selected' : ''}>${esc(rm.namaKelas)} (${esc(rm.tahunAjaran)})</option>`).join('')}
+            </select>
+
+            <div class="search-box">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <input id="inputSearchMurid" type="text" value="${esc(state.muridSearch)}" oninput="onSearchMurid(this.value)" placeholder="Cari nama, NISN, NIPD...">
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>NO</th>
+                  <th>FOTO</th>
+                  <th>NAMA & IDENTITAS</th>
+                  <th>L/P</th>
+                  <th>ROMBEL</th>
+                  <th>KEBUTUHAN KHUSUS</th>
+                  <th>PERIODE</th>
+                  <th>STATUS</th>
+                  <th>AKSI</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function openModalMurid(id = '') {
+      const form = document.getElementById('formMurid');
+      form.reset();
+      document.getElementById('muridId').value = id;
+      state.muridPendingFoto = null;
+      state.muridHapusFotoFlag = false;
+      state.muridExistingFotoUrl = '';
+
+      const s = (state.dashboard && state.dashboard.settings) || {};
+      const rombelSelect = document.getElementById('muridKelasId');
+      rombelSelect.innerHTML = `<option value="">- Belum Ditentukan -</option>` +
+        (state.listRombel || []).map(rm => `<option value="${esc(rm.id)}">${esc(rm.namaKelas)} • ${esc(rm.tahunAjaran)} (${esc(rm.semester)})</option>`).join('');
+
+      if (id) {
+        const m = (state.muridList || []).find(x => x.id === id);
+        if (m) {
+          document.getElementById('modalMuridTitle').textContent = 'Edit Data & Foto Murid';
+          state.muridExistingFotoUrl = m.fotoUrl || '';
+          document.getElementById('muridNama').value = m.namaPesertaDidik || '';
+          document.getElementById('muridNIPD').value = m.nipd || '';
+          document.getElementById('muridNISN').value = m.nisn || '';
+          document.getElementById('muridJK').value = m.jenisKelamin || '';
+          document.getElementById('muridAgama').value = m.agama || '';
+          document.getElementById('muridTempatLahir').value = m.tempatLahir || '';
+          document.getElementById('muridTanggalLahir').value = m.tanggalLahir || '';
+          document.getElementById('muridJKK').value = m.jenisKebutuhanKhusus || 'Tidak Ada';
+          document.getElementById('muridPendidikanSblm').value = m.pendidikanSebelumnya || '';
+          document.getElementById('muridAlamat').value = m.alamatPesertaDidik || '';
+          rombelSelect.value = m.kelasId || '';
+          document.getElementById('muridStatus').value = m.statusMurid || 'Aktif';
+          document.getElementById('muridTA').value = m.tahunAjaran || s.TahunAjaranAktif || '';
+          document.getElementById('muridSemester').value = m.semester || s.SemesterAktif || 'Ganjil';
+          document.getElementById('muridNamaAyah').value = m.namaAyah || '';
+          document.getElementById('muridKerjaAyah').value = m.pekerjaanAyah || '';
+          document.getElementById('muridHPAyah').value = m.noHPAyah || '';
+          document.getElementById('muridNamaIbu').value = m.namaIbu || '';
+          document.getElementById('muridKerjaIbu').value = m.pekerjaanIbu || '';
+          document.getElementById('muridHPIbu').value = m.noHPIbu || '';
+          document.getElementById('muridAlamatOrtu').value = m.alamatOrangTua || '';
+          document.getElementById('muridNamaWali').value = m.namaWali || '';
+          document.getElementById('muridKerjaWali').value = m.pekerjaanWali || '';
+          document.getElementById('muridHPWali').value = m.noHPWali || '';
+          document.getElementById('muridAlamatWali').value = m.alamatWali || '';
+          document.getElementById('muridCatatan').value = m.catatan || '';
+        }
+      } else {
+        document.getElementById('modalMuridTitle').textContent = 'Tambah Murid Baru';
+        document.getElementById('muridTA').value = s.TahunAjaranAktif || '';
+        document.getElementById('muridSemester').value = s.SemesterAktif || 'Ganjil';
+        document.getElementById('muridStatus').value = 'Aktif';
+        document.getElementById('muridJKK').value = 'Tidak Ada';
+        if (s.KelasAktif) rombelSelect.value = s.KelasAktif;
+      }
+
+      refreshMuridPhotoPreview();
+      document.getElementById('modalMurid').classList.add('show');
+    }
+
+    function closeModalMurid() {
+      document.getElementById('modalMurid').classList.remove('show');
+    }
+
+    // Perkecil gambar di browser sebelum diunggah. PNG tetap PNG (transparansi TTD/logo), lainnya JPEG.
+    function resizeImageFile(file, maxDim, cb) {
+      const isPng = file.type === 'image/png';
+      const reader = new FileReader();
+      reader.onload = e => {
+        const original = String(e.target.result || '');
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const hh = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = hh;
+          const ctx = canvas.getContext('2d');
+          if (!isPng) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, hh); }
+          ctx.drawImage(img, 0, 0, w, hh);
+          const mime = isPng ? 'image/png' : 'image/jpeg';
+          cb(canvas.toDataURL(mime, 0.85), mime);
+        };
+        img.onerror = () => cb(original, file.type);
+        img.src = original;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleMuridFotoPick(input) {
+      const file = input.files[0];
+      input.value = '';
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) {
+        toast('Ukuran foto maksimal 5 MB.');
+        return;
+      }
+      resizeImageFile(file, 480, (dataUrl, mime) => {
+        const parts = String(dataUrl || '').split(',');
+        state.muridPendingFoto = {
+          fileName: file.name,
+          mimeType: mime,
+          dataBase64: parts[1] || '',
+          previewUrl: dataUrl
+        };
+        state.muridHapusFotoFlag = false;
+        refreshMuridPhotoPreview();
+      });
+    }
+
+    function clearMuridFotoSelection() {
+      state.muridPendingFoto = null;
+      state.muridExistingFotoUrl = '';
+      state.muridHapusFotoFlag = true;
+      refreshMuridPhotoPreview();
+    }
+
+    function refreshMuridPhotoPreview() {
+      const box = document.getElementById('muridFormPhotoPreview');
+      const txt = document.getElementById('muridPhotoStatusText');
+      const delBtn = document.getElementById('btnHapusMuridFoto');
+      if (!box || !txt || !delBtn) return;
+
+      const namaVal = (document.getElementById('muridNama').value || 'M').trim();
+      const initial = (namaVal || 'M').charAt(0).toUpperCase();
+
+      if (state.muridPendingFoto && state.muridPendingFoto.previewUrl) {
+        box.innerHTML = `<img src="${state.muridPendingFoto.previewUrl}" alt="Foto Murid">`;
+        txt.textContent = `Foto baru siap diunggah: ${state.muridPendingFoto.fileName}`;
+        delBtn.style.display = 'inline-flex';
+      } else if (!state.muridHapusFotoFlag && state.muridExistingFotoUrl) {
+        box.innerHTML = `<img src="${esc(state.muridExistingFotoUrl)}" alt="Foto Murid">`;
+        txt.textContent = 'Foto tersimpan di Google Drive';
+        delBtn.style.display = 'inline-flex';
+      } else {
+        box.innerHTML = initial;
+        txt.textContent = state.muridHapusFotoFlag ? 'Foto akan dihapus saat disimpan' : 'Belum ada foto terpilih';
+        delBtn.style.display = 'none';
+      }
+    }
+
+    document.getElementById('formMurid').addEventListener('submit', e => {
+      e.preventDefault();
+      const payload = {
+        id: document.getElementById('muridId').value,
+        namaPesertaDidik: document.getElementById('muridNama').value,
+        nipd: document.getElementById('muridNIPD').value,
+        nisn: document.getElementById('muridNISN').value,
+        jenisKelamin: document.getElementById('muridJK').value,
+        agama: document.getElementById('muridAgama').value,
+        tempatLahir: document.getElementById('muridTempatLahir').value,
+        tanggalLahir: document.getElementById('muridTanggalLahir').value,
+        jenisKebutuhanKhusus: document.getElementById('muridJKK').value,
+        pendidikanSebelumnya: document.getElementById('muridPendidikanSblm').value,
+        alamatPesertaDidik: document.getElementById('muridAlamat').value,
+        kelasId: document.getElementById('muridKelasId').value,
+        statusMurid: document.getElementById('muridStatus').value,
+        tahunAjaran: document.getElementById('muridTA').value,
+        semester: document.getElementById('muridSemester').value,
+        namaAyah: document.getElementById('muridNamaAyah').value,
+        pekerjaanAyah: document.getElementById('muridKerjaAyah').value,
+        noHPAyah: document.getElementById('muridHPAyah').value,
+        namaIbu: document.getElementById('muridNamaIbu').value,
+        pekerjaanIbu: document.getElementById('muridKerjaIbu').value,
+        noHPIbu: document.getElementById('muridHPIbu').value,
+        alamatOrangTua: document.getElementById('muridAlamatOrtu').value,
+        namaWali: document.getElementById('muridNamaWali').value,
+        pekerjaanWali: document.getElementById('muridKerjaWali').value,
+        noHPWali: document.getElementById('muridHPWali').value,
+        alamatWali: document.getElementById('muridAlamatWali').value,
+        catatan: document.getElementById('muridCatatan').value,
+        fotoData: state.muridPendingFoto ? {
+          fileName: state.muridPendingFoto.fileName,
+          mimeType: state.muridPendingFoto.mimeType,
+          dataBase64: state.muridPendingFoto.dataBase64
+        } : null,
+        hapusFoto: state.muridHapusFotoFlag
+      };
+
+      const btn = e.target.querySelector('button[type="submit"]');
+      const orig = btn.innerHTML;
+      btn.innerHTML = 'Menyimpan...'; btn.disabled = true;
+
+      google.script.run
+        .withSuccessHandler(res => {
+          state.muridList = (res && res.muridList) || [];
+          state.riwayatList = (res && res.riwayatList) || [];
+          if (state.dashboard && state.dashboard.counts) {
+            state.dashboard.counts.murid = state.muridList.filter(x => (x.statusMurid || 'Aktif') === 'Aktif').length;
+            renderMenu();
+          }
+          toast('Data murid berhasil disimpan.');
+          btn.innerHTML = orig; btn.disabled = false;
+          closeModalMurid();
+          renderMuridWorkspace();
+        })
+        .withFailureHandler(err => {
+          toast('Gagal: ' + err.message);
+          btn.innerHTML = orig; btn.disabled = false;
+        })
+        .saveMurid(payload);
+    });
+
+    function openModalMutasiMurid(id) {
+      const m = (state.muridList || []).find(x => x.id === id);
+      if (!m) return;
+
+      const s = (state.dashboard && state.dashboard.settings) || {};
+      document.getElementById('mutasiMuridId').value = m.id;
+      document.getElementById('mutasiNamaMurid').textContent = m.namaPesertaDidik;
+      document.getElementById('mutasiRombelLama').textContent = m.namaKelas || '-';
+      document.getElementById('mutasiJenis').value = 'Naik Rombel';
+      document.getElementById('mutasiStatus').value = 'Aktif';
+      document.getElementById('mutasiTA').value = s.TahunAjaranAktif || m.tahunAjaran || '';
+      document.getElementById('mutasiSemester').value = s.SemesterAktif || m.semester || 'Ganjil';
+      document.getElementById('mutasiTanggal').value = new Date().toISOString().slice(0, 10);
+      document.getElementById('mutasiCatatan').value = '';
+
+      const sel = document.getElementById('mutasiTargetKelasId');
+      sel.innerHTML = `<option value="">- Pilih Rombel Tujuan -</option>` +
+        (state.listRombel || []).map(rm => `<option value="${esc(rm.id)}" ${rm.id === m.kelasId ? 'selected' : ''}>${esc(rm.namaKelas)} • ${esc(rm.tahunAjaran)} (${esc(rm.semester)})</option>`).join('');
+
+      onMutasiJenisChange();
+
+      const riwayatMurid = (state.riwayatList || []).filter(r => r.muridId === m.id);
+      const box = document.getElementById('mutasiRiwayatBox');
+      if (riwayatMurid.length === 0) {
+        box.innerHTML = `<div style="font-size:12px; color:var(--text-muted); text-align:center;">Belum ada riwayat tercatat.</div>`;
+      } else {
+        box.innerHTML = riwayatMurid.map(r => `
+          <div class="mini-list-item">
+            <div>
+              <strong>${esc(r.jenisPeristiwa || '-')}</strong> • ${esc(r.namaKelas || '-')}
+              <div style="font-size:11px; color:var(--text-muted);">${esc(r.tahunAjaran || '-')} (${esc(r.semester || '-')}) • ${esc(r.tanggalMulai || '')}</div>
+            </div>
+            <span class="badge badge-aktif">${esc(r.status || '-')}</span>
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('modalMutasiMurid').classList.add('show');
+    }
+
+    function onMutasiJenisChange() {
+      const jenis = document.getElementById('mutasiJenis').value;
+      const statusEl = document.getElementById('mutasiStatus');
+      const kelasEl = document.getElementById('mutasiTargetKelasId');
+      if (jenis === 'Mutasi Keluar' || jenis === 'Lulus' || jenis === 'Nonaktif') {
+        statusEl.value = jenis;
+        kelasEl.disabled = true;
+      } else {
+        statusEl.value = 'Aktif';
+        kelasEl.disabled = false;
+      }
+    }
+
+    function closeModalMutasiMurid() {
+      document.getElementById('modalMutasiMurid').classList.remove('show');
+    }
+
+    document.getElementById('formMutasiMurid').addEventListener('submit', e => {
+      e.preventDefault();
+      const payload = {
+        muridId: document.getElementById('mutasiMuridId').value,
+        jenisAksi: document.getElementById('mutasiJenis').value,
+        statusMurid: document.getElementById('mutasiStatus').value,
+        targetKelasId: document.getElementById('mutasiTargetKelasId').value,
+        tahunAjaran: document.getElementById('mutasiTA').value,
+        semester: document.getElementById('mutasiSemester').value,
+        tanggal: document.getElementById('mutasiTanggal').value,
+        catatan: document.getElementById('mutasiCatatan').value
+      };
+
+      const btn = e.target.querySelector('button[type="submit"]');
+      const orig = btn.innerHTML;
+      btn.innerHTML = 'Memproses...'; btn.disabled = true;
+
+      google.script.run
+        .withSuccessHandler(res => {
+          state.muridList = (res && res.muridList) || [];
+          state.riwayatList = (res && res.riwayatList) || [];
+          if (state.dashboard && state.dashboard.counts) {
+            state.dashboard.counts.murid = state.muridList.filter(x => (x.statusMurid || 'Aktif') === 'Aktif').length;
+            renderMenu();
+          }
+          toast('Mutasi / perubahan rombel berhasil dicatat.');
+          btn.innerHTML = orig; btn.disabled = false;
+          closeModalMutasiMurid();
+          if (state.currentMenu === 'mutasi') renderMutasiView_(); else renderMuridWorkspace();
+        })
+        .withFailureHandler(err => {
+          toast('Gagal: ' + err.message);
+          btn.innerHTML = orig; btn.disabled = false;
+        })
+        .mutasiMurid(payload);
+    });
+
+    async function actHapusMurid(id) {
+      if (!await angulaConfirm('Hapus data murid beserta fotonya secara permanen?', 'Hapus Murid')) return;
+      toast('Menghapus...');
+      google.script.run
+        .withSuccessHandler(res => {
+          state.muridList = (res && res.muridList) || [];
+          state.riwayatList = (res && res.riwayatList) || [];
+          if (state.dashboard && state.dashboard.counts) {
+            state.dashboard.counts.murid = state.muridList.filter(x => (x.statusMurid || 'Aktif') === 'Aktif').length;
+            renderMenu();
+          }
+          toast('Data murid berhasil dihapus.');
+          renderMuridWorkspace();
+        })
+        .withFailureHandler(err => toast('Gagal: ' + err.message))
+        .deleteMurid(id);
+    }
+    /* ================= DATA KURIKULER ================= */
+    function renderKurikuler() {
+      document.getElementById('main').innerHTML = `
+        <div class="page-header">
+          <div class="page-title">
+            <h1>Data Kurikuler</h1>
+            <div class="page-subtitle">Master data Intrakurikuler, Kokurikuler, dan Ekstrakurikuler (berlaku lintas tahun ajaran).</div>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-white" type="button" onclick="openModalMasterMapel()">${svg('book', 15)} Database Mapel</button>
+            <button class="btn btn-slate" type="button" onclick="openModalKurikuler()">${svg('plus', 15)} Tambah Data</button>
+          </div>
+        </div>
+        <div id="krkWorkspace" class="loading">Memuat data kurikuler...</div>
+      `;
+      fetchKurikuler();
+    }
+
+    function fetchKurikuler() {
+      google.script.run
+        .withSuccessHandler(res => {
+          state.kurikulerItems = (res && res.items) || [];
+          state.masterMapel = (res && res.masterMapel) || [];
+          if (res && res.rombelList) state.listRombel = res.rombelList;
+          populateMasterMapelDatalist();
+          renderKurikulerWorkspace();
+        })
+        .withFailureHandler(err => {
+          document.getElementById('krkWorkspace').innerHTML = `<div style="color:var(--danger);">Gagal memuat data kurikuler: ${esc(err.message)}</div>`;
+        })
+        .getKurikulerData();
+    }
+
+    function populateMasterMapelDatalist() {
+      const dl = document.getElementById('masterMapelDatalist');
+      if (!dl) return;
+      dl.innerHTML = (state.masterMapel || [])
+        .map(m => `<option value="${esc(m.namaMapel)}"></option>`)
+        .join('');
+    }
+
+    function switchKrkTab(tabName) {
+      state.krkActiveTab = tabName;
+      state.krkFilterFase = 'ALL';
+      renderKurikulerWorkspace();
+    }
+
+    function setKrkFilterFase(fase) {
+      state.krkFilterFase = fase;
+      renderKurikulerWorkspace();
+    }
+
+    function onSearchKrk(val) {
+      state.krkSearch = val;
+      renderKurikulerWorkspace();
+      const inp = document.getElementById('inputSearchKrk');
+      if (inp) { inp.focus(); inp.setSelectionRange(val.length, val.length); }
+    }
+
+    function renderKurikulerWorkspace() {
+      const container = document.getElementById('krkWorkspace');
+      if (!container) return;
+
+      const all = state.kurikulerItems || [];
+      const tab = state.krkActiveTab;
+
+      const countIntra = all.filter(x => x.jenis === 'Intrakurikuler').length;
+      const countKoku = all.filter(x => x.jenis === 'Kokurikuler').length;
+      const countEkskul = all.filter(x => x.jenis === 'Ekstrakurikuler').length;
+
+      const byTab = all.filter(x => x.jenis === tab);
+      const faseList = ['Fase A', 'Fase B', 'Fase C', 'Fase D', 'Fase E', 'Fase F'];
+      const faseCounts = {};
+      faseList.forEach(f => faseCounts[f] = byTab.filter(x => x.fase === f).length);
+
+      const q = (state.krkSearch || '').toLowerCase().trim();
+      const filtered = byTab.filter(item => {
+        const matchFase = tab === 'Ekstrakurikuler' || state.krkFilterFase === 'ALL' || item.fase === state.krkFilterFase;
+        const matchSearch = !q ||
+          (item.namaKurikuler || '').toLowerCase().includes(q) ||
+          (item.kode || '').toLowerCase().includes(q) ||
+          (item.guruMapel || '').toLowerCase().includes(q) ||
+          (item.tingkat || '').toLowerCase().includes(q) ||
+          (item.rombelTerkait || '').toLowerCase().includes(q);
+        return matchFase && matchSearch;
+      });
+
+      const addLabel = tab === 'Intrakurikuler'
+        ? '+ Tambah Mapel'
+        : (tab === 'Kokurikuler' ? '+ Tambah Kokurikuler' : '+ Tambah Ekstrakurikuler');
+
+      let tableHtml = '';
+      if (tab === 'Intrakurikuler') {
+        const rows = filtered.length === 0
+          ? `<tr><td colspan="12" style="text-align:center; padding:28px; color:var(--text-muted);">Belum ada data Intrakurikuler.</td></tr>`
+          : filtered.map((item, idx) => {
+              const rombelBadges = item.rombelTerkait
+                ? item.rombelTerkait.split(',').map(r => `<span class="rombel-tag">${esc(r.trim())}</span>`).join(' ')
+                : `<span style="color:var(--text-muted); font-size:11.5px;">-</span>`;
+              return `
+                <tr>
+                  <td style="font-weight:700; color:var(--text-muted);">${idx + 1}</td>
+                  <td><strong>${esc(item.fase || '-')}</strong></td>
+                  <td>${esc(item.tingkat || '-')}</td>
+                  <td style="font-weight:700; color:#182420;">${esc(item.namaKurikuler)}</td>
+                  <td><span class="kode-pill">${esc(item.kode || '-')}</span></td>
+                  <td>${esc(item.guruMapel || '-')}</td>
+                  <td style="text-align:right;">${Number(item.alokasiIntra || 0)}</td>
+                  <td style="text-align:right;">${Number(item.alokasiKoku || 0)}</td>
+                  <td style="text-align:right;"><strong style="color:var(--green-dark);">${Number(item.totalJP || 0)}</strong></td>
+                  <td>${esc(item.kktp || '-')}</td>
+                  <td>${rombelBadges}</td>
+                  <td>
+                    <div style="display:flex; gap:6px;">
+                      <button type="button" class="icon-action" title="Edit" onclick="openModalKurikuler('${item.id}')">${svg('edit', 13)}</button>
+                      <button type="button" class="icon-action del" title="Hapus" onclick="actHapusKurikuler('${item.id}')">${svg('trash', 13)}</button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join('');
+
+        tableHtml = `
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>NO</th>
+                  <th>FASE</th>
+                  <th>TINGKAT</th>
+                  <th>NAMA MATA PELAJARAN</th>
+                  <th>KODE MAPEL</th>
+                  <th>NAMA GURU MAPEL</th>
+                  <th style="text-align:right;">ALOKASI INTRA / THN</th>
+                  <th style="text-align:right;">ALOKASI KOKU / THN</th>
+                  <th style="text-align:right;">TOTAL JP</th>
+                  <th>KKTP / KKM</th>
+                  <th>ROMBEL</th>
+                  <th>AKSI</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        `;
+      } else if (tab === 'Kokurikuler') {
+        const rows = filtered.length === 0
+          ? `<tr><td colspan="7" style="text-align:center; padding:28px; color:var(--text-muted);">Belum ada data Kokurikuler.</td></tr>`
+          : filtered.map((item, idx) => {
+              const rombelBadges = item.rombelTerkait
+                ? item.rombelTerkait.split(',').map(r => `<span class="rombel-tag">${esc(r.trim())}</span>`).join(' ')
+                : `<span style="color:var(--text-muted); font-size:11.5px;">-</span>`;
+              return `
+                <tr>
+                  <td style="font-weight:700; color:var(--text-muted);">${idx + 1}</td>
+                  <td><strong>${esc(item.fase || '-')}</strong></td>
+                  <td>${esc(item.tingkat || '-')}</td>
+                  <td style="font-weight:700; color:#182420;">${esc(item.namaKurikuler)}</td>
+                  <td style="text-align:right;"><strong style="color:var(--green-dark);">${Number(item.alokasiKoku || item.totalJP || 0)} JP</strong></td>
+                  <td>${rombelBadges}</td>
+                  <td>
+                    <div style="display:flex; gap:6px;">
+                      <button type="button" class="icon-action" title="Edit" onclick="openModalKurikuler('${item.id}')">${svg('edit', 13)}</button>
+                      <button type="button" class="icon-action del" title="Hapus" onclick="actHapusKurikuler('${item.id}')">${svg('trash', 13)}</button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join('');
+
+        tableHtml = `
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>NO</th>
+                  <th>FASE</th>
+                  <th>TINGKAT</th>
+                  <th>TEMA</th>
+                  <th style="text-align:right;">ALOKASI WAKTU / THN</th>
+                  <th>ROMBEL</th>
+                  <th>AKSI</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        `;
+      } else {
+        const rows = filtered.length === 0
+          ? `<tr><td colspan="5" style="text-align:center; padding:28px; color:var(--text-muted);">Belum ada data Ekstrakurikuler.</td></tr>`
+          : filtered.map((item, idx) => `
+              <tr>
+                <td style="font-weight:700; color:var(--text-muted);">${idx + 1}</td>
+                <td style="font-weight:700; color:#182420;">${esc(item.namaKurikuler)}</td>
+                <td>${esc(item.guruMapel || '-')}</td>
+                <td style="color:var(--text-muted);">${esc(item.catatan || '-')}</td>
+                <td>
+                  <div style="display:flex; gap:6px;">
+                    <button type="button" class="icon-action" title="Edit" onclick="openModalKurikuler('${item.id}')">${svg('edit', 13)}</button>
+                    <button type="button" class="icon-action del" title="Hapus" onclick="actHapusKurikuler('${item.id}')">${svg('trash', 13)}</button>
+                  </div>
+                </td>
+              </tr>
+            `).join('');
+
+        tableHtml = `
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>NO</th>
+                  <th>NAMA EKSTRAKURIKULER</th>
+                  <th>PEMBINA</th>
+                  <th>KETERANGAN</th>
+                  <th>AKSI</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      const fasePillsHtml = tab === 'Ekstrakurikuler' ? '' : `
+        <div class="filter-pills">
+          <button type="button" class="pill-btn ${state.krkFilterFase === 'ALL' ? 'active' : ''}" onclick="setKrkFilterFase('ALL')">
+            Semua Fase <span class="pill-count">${byTab.length}</span>
+          </button>
+          ${faseList.map(f => `
+            <button type="button" class="pill-btn ${state.krkFilterFase === f ? 'active' : ''}" onclick="setKrkFilterFase('${f}')">
+              ${f} <span class="pill-count">${faseCounts[f]}</span>
+            </button>
+          `).join('')}
+        </div>
+      `;
+
+      container.className = '';
+      container.innerHTML = `
+        <div class="tabs">
+          <button type="button" class="tab-btn ${tab === 'Intrakurikuler' ? 'active' : ''}" onclick="switchKrkTab('Intrakurikuler')">
+            ${svg('book', 15)} Intrakurikuler <span class="tab-count">${countIntra}</span>
+          </button>
+          <button type="button" class="tab-btn ${tab === 'Kokurikuler' ? 'active' : ''}" onclick="switchKrkTab('Kokurikuler')">
+            ${svg('pie', 15)} Kokurikuler <span class="tab-count">${countKoku}</span>
+          </button>
+          <button type="button" class="tab-btn ${tab === 'Ekstrakurikuler' ? 'active' : ''}" onclick="switchKrkTab('Ekstrakurikuler')">
+            ${svg('award', 15)} Ekstrakurikuler <span class="tab-count">${countEkskul}</span>
+          </button>
+        </div>
+
+        <div class="toolbar">
+          ${fasePillsHtml || '<div></div>'}
+          <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <div class="search-box">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <input id="inputSearchKrk" type="text" value="${esc(state.krkSearch)}" oninput="onSearchKrk(this.value)" placeholder="Cari ${tab.toLowerCase()}...">
+            </div>
+            <button type="button" class="btn btn-green btn-sm" onclick="openModalKurikuler()">${addLabel}</button>
+          </div>
+        </div>
+
+        <div class="card">
+          ${tableHtml}
+        </div>
+      `;
+    }
+
+    function openModalKurikuler(id = '') {
+      const existing = id ? (state.kurikulerItems || []).find(x => x.id === id) : null;
+      const jenis = existing ? existing.jenis : state.krkActiveTab;
+
+      document.getElementById('krkId').value = id;
+      document.getElementById('krkJenis').value = jenis;
+      state.krkManualKode = Boolean(existing && existing.kode);
+
+      const titleMap = {
+        'Intrakurikuler': existing ? 'Edit Mata Pelajaran (Intrakurikuler)' : 'Tambah Mata Pelajaran (Intrakurikuler)',
+        'Kokurikuler': existing ? 'Edit Data Kokurikuler' : 'Tambah Data Kokurikuler',
+        'Ekstrakurikuler': existing ? 'Edit Data Ekstrakurikuler' : 'Tambah Data Ekstrakurikuler'
+      };
+      document.getElementById('modalKurikulerTitle').textContent = titleMap[jenis] || 'Data Kurikuler';
+
+      const s = (state.dashboard && state.dashboard.settings) || {};
+      const defaultGuru = s.NamaGuru || '';
+      const box = document.getElementById('krkFieldsContainer');
+
+      if (jenis === 'Intrakurikuler') {
+        box.innerHTML = `
+          <div class="form-group">
+            <label class="form-label">Fase</label>
+            <select id="krkFase" class="form-input" onchange="onKrkFaseChange()" required>
+              <option value="">- Pilih Fase -</option>
+              <option value="Fase A">Fase A</option>
+              <option value="Fase B">Fase B</option>
+              <option value="Fase C">Fase C</option>
+              <option value="Fase D">Fase D</option>
+              <option value="Fase E">Fase E</option>
+              <option value="Fase F">Fase F</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tingkat</label>
+            <select id="krkTingkat" class="form-input" onchange="onKrkTingkatChange()" disabled required>
+              <option value="">- Pilih Fase Dulu -</option>
+            </select>
+          </div>
+
+          <div class="form-group full">
+            <label class="form-label">
+              <span class="form-label-left">Nama Mata Pelajaran</span>
+              <button type="button" class="inline-link-btn" onclick="openModalMasterMapel()">+ Kelola Database Mapel</button>
+            </label>
+            <input type="text" id="krkNama" class="form-input" list="masterMapelDatalist" placeholder="Pilih dari daftar atau ketik nama mata pelajaran..." oninput="onKrkNamaInput()" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Kode Mapel (Otomatis / Bisa Diedit)</label>
+            <input type="text" id="krkKode" class="form-input" placeholder="Otomatis..." oninput="state.krkManualKode = true">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nama Guru Mapel</label>
+            <input type="text" id="krkGuru" class="form-input" placeholder="Nama guru pengampu...">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Alokasi Waktu Intra / Thn (JP)</label>
+            <input type="number" min="0" id="krkIntra" class="form-input" value="0" oninput="calcKrkTotalJP()">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Alokasi Waktu Koku / Thn (JP)</label>
+            <input type="number" min="0" id="krkKoku" class="form-input" value="0" oninput="calcKrkTotalJP()">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Total JP / Tahun (Otomatis)</label>
+            <input type="number" id="krkTotalJP" class="form-input" value="0" readonly>
+          </div>
+          <div class="form-group">
+            <label class="form-label">KKTP / KKM</label>
+            <input type="text" id="krkKKTP" class="form-input" placeholder="Contoh: 75 atau Deskripsi">
+          </div>
+
+          <div class="form-group full">
+            <label class="form-label">Rombel Terkait (Otomatis Sesuai Fase & Tingkat)</label>
+            <div class="rombel-preview-box" id="krkRombelPreview">Pilih Fase & Tingkat untuk melihat rombel terkait...</div>
+          </div>
+        `;
+
+        if (existing) {
+          document.getElementById('krkFase').value = existing.fase || '';
+          updateTingkatOptions('krkFase', 'krkTingkat');
+          document.getElementById('krkTingkat').value = existing.tingkat || '';
+          document.getElementById('krkNama').value = existing.namaKurikuler || '';
+          document.getElementById('krkKode').value = existing.kode || '';
+          document.getElementById('krkGuru').value = existing.guruMapel || '';
+          document.getElementById('krkIntra').value = existing.alokasiIntra || 0;
+          document.getElementById('krkKoku').value = existing.alokasiKoku || 0;
+          document.getElementById('krkTotalJP').value = existing.totalJP || 0;
+          document.getElementById('krkKKTP').value = existing.kktp || '';
+        } else {
+          document.getElementById('krkGuru').value = defaultGuru;
+        }
+        updateKrkRombelPreview();
+
+      } else if (jenis === 'Kokurikuler') {
+        box.innerHTML = `
+          <div class="form-group">
+            <label class="form-label">Fase</label>
+            <select id="krkFase" class="form-input" onchange="onKrkFaseChange()" required>
+              <option value="">- Pilih Fase -</option>
+              <option value="Fase A">Fase A</option>
+              <option value="Fase B">Fase B</option>
+              <option value="Fase C">Fase C</option>
+              <option value="Fase D">Fase D</option>
+              <option value="Fase E">Fase E</option>
+              <option value="Fase F">Fase F</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tingkat</label>
+            <select id="krkTingkat" class="form-input" onchange="onKrkTingkatChange()" disabled required>
+              <option value="">- Pilih Fase Dulu -</option>
+            </select>
+          </div>
+
+          <div class="form-group full">
+            <label class="form-label">Tema Kokurikuler</label>
+            <input type="text" id="krkNama" class="form-input" placeholder="Contoh: Gaya Hidup Berkelanjutan / Kewirausahaan" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Alokasi Waktu / Tahun (JP)</label>
+            <input type="number" min="0" id="krkKoku" class="form-input" value="0" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Rombel Terkait (Otomatis)</label>
+            <div class="rombel-preview-box" id="krkRombelPreview">Pilih Fase & Tingkat...</div>
+          </div>
+
+          <div class="form-group full">
+            <label class="form-label">Catatan (Opsional)</label>
+            <input type="text" id="krkCatatan" class="form-input" placeholder="Keterangan dimensi profil lulusan...">
+          </div>
+        `;
+
+        if (existing) {
+          document.getElementById('krkFase').value = existing.fase || '';
+          updateTingkatOptions('krkFase', 'krkTingkat');
+          document.getElementById('krkTingkat').value = existing.tingkat || '';
+          document.getElementById('krkNama').value = existing.namaKurikuler || '';
+          document.getElementById('krkKoku').value = existing.alokasiKoku || existing.totalJP || 0;
+          document.getElementById('krkCatatan').value = existing.catatan || '';
+        }
+        updateKrkRombelPreview();
+
+      } else {
+        box.innerHTML = `
+          <div class="form-group full">
+            <label class="form-label">Nama Ekstrakurikuler</label>
+            <input type="text" id="krkNama" class="form-input" placeholder="Contoh: Pramuka / PMR / Seni Tari / Futsal" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Pembina</label>
+            <input type="text" id="krkGuru" class="form-input" placeholder="Nama pembina ekstrakurikuler...">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Keterangan</label>
+            <input type="text" id="krkCatatan" class="form-input" placeholder="Jadwal latihan / keterangan...">
+          </div>
+        `;
+
+        if (existing) {
+          document.getElementById('krkNama').value = existing.namaKurikuler || '';
+          document.getElementById('krkGuru').value = existing.guruMapel || '';
+          document.getElementById('krkCatatan').value = existing.catatan || '';
+        } else {
+          document.getElementById('krkGuru').value = defaultGuru;
+        }
+      }
+
+      document.getElementById('modalKurikuler').classList.add('show');
+    }
+
+    function closeModalKurikuler() {
+      document.getElementById('modalKurikuler').classList.remove('show');
+    }
+
+    function onKrkFaseChange() {
+      updateTingkatOptions('krkFase', 'krkTingkat');
+      updateKrkRombelPreview();
+      if (!state.krkManualKode) generateKrkKodePreview();
+    }
+
+    function onKrkTingkatChange() {
+      updateKrkRombelPreview();
+      if (!state.krkManualKode) generateKrkKodePreview();
+    }
+
+    function onKrkNamaInput() {
+      if (!state.krkManualKode) generateKrkKodePreview();
+    }
+
+    function generateKrkKodePreview() {
+      const kodeEl = document.getElementById('krkKode');
+      const namaEl = document.getElementById('krkNama');
+      const tingkatEl = document.getElementById('krkTingkat');
+      if (!kodeEl || !namaEl) return;
+
+      const nama = namaEl.value.trim();
+      if (!nama) { kodeEl.value = ''; return; }
+
+      const clean = nama.replace(/[^\w\s]/g, ' ').trim().toUpperCase();
+      const stopWords = new Set(['DAN', 'ATAU', 'YANG', 'DI', 'KE', 'DARI', 'UNTUK', 'KELOMPOK', 'MATA', 'PELAJARAN']);
+      const words = clean.split(/\s+/).filter(Boolean);
+      const filtered = words.filter(w => !stopWords.has(w));
+      const target = filtered.length > 0 ? filtered : words;
+
+      let base = target.length === 1 ? target[0].slice(0, 3) : target.slice(0, 4).map(w => w.charAt(0)).join('');
+      base = (base || 'MAP').replace(/[^A-Z0-9]/g, '').slice(0, 5);
+      const t = tingkatEl && tingkatEl.value ? '-' + tingkatEl.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase() : '';
+      kodeEl.value = base + t;
+    }
+
+    function calcKrkTotalJP() {
+      const intraEl = document.getElementById('krkIntra');
+      const kokuEl = document.getElementById('krkKoku');
+      const totalEl = document.getElementById('krkTotalJP');
+      if (!intraEl || !kokuEl || !totalEl) return;
+      totalEl.value = (Number(intraEl.value) || 0) + (Number(kokuEl.value) || 0);
+    }
+
+    function updateKrkRombelPreview() {
+      const box = document.getElementById('krkRombelPreview');
+      const faseEl = document.getElementById('krkFase');
+      const tingkatEl = document.getElementById('krkTingkat');
+      if (!box || !faseEl || !tingkatEl) return;
+
+      const fNorm = faseEl.value.trim().toLowerCase();
+      const tNorm = tingkatEl.value.trim().toLowerCase();
+      if (!fNorm && !tNorm) {
+        box.textContent = 'Pilih Fase & Tingkat untuk melihat rombel terkait...';
+        return;
+      }
+
+      const matched = (state.listRombel || [])
+        .filter(rm => {
+          const rf = String(rm.fase || '').trim().toLowerCase();
+          const rt = String(rm.tingkat || '').trim().toLowerCase();
+          if (fNorm && tNorm) return rf === fNorm && rt === tNorm;
+          if (tNorm) return rt === tNorm;
+          return rf === fNorm;
+        })
+        .map(rm => `${rm.namaKelas} (${rm.tahunAjaran})`);
+
+      box.textContent = matched.length > 0
+        ? matched.join(', ')
+        : 'Belum ada rombel pada Fase & Tingkat ini (akan otomatis terhubung saat rombel dibuat).';
+    }
+
+    document.getElementById('formKurikuler').addEventListener('submit', e => {
+      e.preventDefault();
+      const jenis = document.getElementById('krkJenis').value;
+      const payload = {
+        id: document.getElementById('krkId').value,
+        jenis: jenis,
+        fase: document.getElementById('krkFase') ? document.getElementById('krkFase').value : '',
+        tingkat: document.getElementById('krkTingkat') ? document.getElementById('krkTingkat').value : '',
+        namaKurikuler: document.getElementById('krkNama') ? document.getElementById('krkNama').value : '',
+        kode: document.getElementById('krkKode') ? document.getElementById('krkKode').value : '',
+        guruMapel: document.getElementById('krkGuru') ? document.getElementById('krkGuru').value : '',
+        alokasiIntra: document.getElementById('krkIntra') ? Number(document.getElementById('krkIntra').value || 0) : 0,
+        alokasiKoku: document.getElementById('krkKoku') ? Number(document.getElementById('krkKoku').value || 0) : 0,
+        kktp: document.getElementById('krkKKTP') ? document.getElementById('krkKKTP').value : '',
+        catatan: document.getElementById('krkCatatan') ? document.getElementById('krkCatatan').value : ''
+      };
+
+      const btn = e.target.querySelector('button[type="submit"]');
+      const orig = btn.innerHTML;
+      btn.innerHTML = 'Menyimpan...'; btn.disabled = true;
+
+      google.script.run
+        .withSuccessHandler(res => {
+          state.kurikulerItems = (res && res.items) || [];
+          state.masterMapel = (res && res.masterMapel) || state.masterMapel;
+          if (state.dashboard && state.dashboard.counts) {
+            state.dashboard.counts.kurikuler = state.kurikulerItems.length;
+            renderMenu();
+          }
+          toast('Data kurikuler berhasil disimpan.');
+          btn.innerHTML = orig; btn.disabled = false;
+          closeModalKurikuler();
+          renderKurikulerWorkspace();
+        })
+        .withFailureHandler(err => {
+          toast('Gagal: ' + err.message);
+          btn.innerHTML = orig; btn.disabled = false;
+        })
+        .saveKurikuler(payload);
+    });
+
+    async function actHapusKurikuler(id) {
+      if (!await angulaConfirm('Hapus data kurikuler ini?', 'Hapus Data Kurikuler')) return;
+      toast('Menghapus...');
+      google.script.run
+        .withSuccessHandler(res => {
+          state.kurikulerItems = (res && res.items) || [];
+          if (state.dashboard && state.dashboard.counts) {
+            state.dashboard.counts.kurikuler = state.kurikulerItems.length;
+            renderMenu();
+          }
+          toast('Data kurikuler dihapus.');
+          renderKurikulerWorkspace();
+        })
+        .withFailureHandler(err => toast('Gagal: ' + err.message))
+        .deleteKurikuler(id);
+    }
+
+    function openModalMasterMapel() {
+      renderCustomMapelList();
+      document.getElementById('modalMasterMapel').classList.add('show');
+    }
+
+    function closeModalMasterMapel() {
+      document.getElementById('modalMasterMapel').classList.remove('show');
+    }
+
+    function renderCustomMapelList() {
+      const box = document.getElementById('customMapelListBox');
+      if (!box) return;
+      const customs = (state.masterMapel || []).filter(m => m.sumber === 'Custom');
+      if (customs.length === 0) {
+        box.innerHTML = `<div style="font-size:12px; color:var(--text-muted); padding:10px; text-align:center;">Belum ada mapel custom / muatan lokal tambahan. (${(state.masterMapel || []).length} mapel standar tersedia)</div>`;
+        return;
+      }
+      box.innerHTML = customs.map(m => `
+        <div class="mini-list-item">
+          <div>
+            <strong>${esc(m.namaMapel)}</strong>
+            <div style="font-size:11px; color:var(--text-muted);">${esc(m.kategori)}</div>
+          </div>
+          <button type="button" class="icon-action del" title="Hapus" onclick="actDeleteMasterMapel('${m.id}')">${svg('trash', 13)}</button>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('formAddMapel').addEventListener('submit', e => {
+      e.preventDefault();
+      const namaEl = document.getElementById('newMapelNama');
+      const katEl = document.getElementById('newMapelKategori');
+      const namaMapel = namaEl.value.trim();
+      if (!namaMapel) return;
+
+      const btn = e.target.querySelector('button[type="submit"]');
+      const orig = btn.innerHTML;
+      btn.innerHTML = 'Menyimpan...'; btn.disabled = true;
+
+      google.script.run
+        .withSuccessHandler(res => {
+          state.masterMapel = (res && res.masterMapel) || [];
+          populateMasterMapelDatalist();
+          renderCustomMapelList();
+          const krkNamaEl = document.getElementById('krkNama');
+          if (krkNamaEl && document.getElementById('modalKurikuler').classList.contains('show')) {
+            krkNamaEl.value = namaMapel;
+            onKrkNamaInput();
+          }
+          namaEl.value = '';
+          toast('Mata pelajaran berhasil ditambahkan ke database.');
+          btn.innerHTML = orig; btn.disabled = false;
+        })
+        .withFailureHandler(err => {
+          toast('Gagal: ' + err.message);
+          btn.innerHTML = orig; btn.disabled = false;
+        })
+        .addMasterMapel({ namaMapel: namaMapel, kategori: katEl.value });
+    });
+
+    async function actDeleteMasterMapel(id) {
+      if (!await angulaConfirm('Hapus mata pelajaran custom ini dari database?', 'Hapus Mapel')) return;
+      google.script.run
+        .withSuccessHandler(res => {
+          state.masterMapel = (res && res.masterMapel) || [];
+          populateMasterMapelDatalist();
+          renderCustomMapelList();
+          toast('Mapel dihapus dari database.');
+        })
+        .withFailureHandler(err => toast('Gagal: ' + err.message))
+        .deleteMasterMapel(id);
+    }
+
+    /* ================= TAHUN AJARAN PAGE ================= */
+    function renderTahunAjaran() {
+      document.getElementById('main').innerHTML = `
+        <div class="page-header">
+          <div class="page-title">
+            <h1>Pengaturan Tahun Ajaran</h1>
+            <div class="page-subtitle">Kelola periode akademik dan tentukan semester yang aktif.</div>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-slate" type="button" onclick="openModalTA()">${svg('plus', 15)} Tambah Periode</button>
+          </div>
+        </div>
+        <div id="taWorkspace" class="loading">Memuat data tahun ajaran...</div>
+      `;
+      fetchTahunAjaran();
+    }
+
+    function fetchTahunAjaran() {
+      google.script.run
+        .withSuccessHandler(list => {
+          state.listTA = list || [];
+          renderTAWorkspace();
+        })
+        .withFailureHandler(err => {
+          document.getElementById('taWorkspace').innerHTML = `<div style="color:var(--danger);">Gagal memuat data: ${esc(err.message)}</div>`;
+        })
+        .getTahunAjaranList();
+    }
+
+    function renderTAWorkspace() {
+      const list = state.listTA || [];
+      const activeItem = list.find(i => i.status === 'Aktif');
+      const total = list.length;
+      const aktifCount = list.filter(i => i.status === 'Aktif').length;
+      const nonaktifCount = total - aktifCount;
+
+      const bannerHtml = `
+        <div class="banner">
+          <div class="banner-left">
+            <div class="banner-icon">${svg('calendar', 22, '#ffffff')}</div>
+            <div class="banner-text">
+              <h3>Periode Akademik Aktif Saat Ini</h3>
+              <p>${activeItem ? `${esc(activeItem.tahun)} &bull; Semester ${esc(activeItem.semester)}` : 'Belum ada periode yang diatur aktif'}</p>
+            </div>
+          </div>
+          <div class="banner-right">
+            <div class="banner-status">
+              <h4>Status Sistem</h4>
+              <p>${activeItem ? 'Siap Operasional' : 'Perlu Pengaturan'}</p>
+            </div>
+          </div>
+        </div>
+      `;
+
+      let cardsHtml = '';
+      if (list.length === 0) {
+        cardsHtml = `<div class="card" style="text-align:center; padding:40px; color:var(--text-muted);">Belum ada data tahun ajaran. Klik <strong>+ Tambah Periode</strong> di atas.</div>`;
+      } else {
+        cardsHtml = `<div class="folder-grid">
+          ${list.map(item => {
+            const isAktif = item.status === 'Aktif';
+            return `
+              <div class="folder-card ${isAktif ? '' : 'peach'}">
+                <div>
+                  <div class="folder-top">
+                    <span>Semester ${esc(item.semester)}</span>
+                    <span class="folder-privacy">${isAktif ? svg('check', 12) + ' Aktif' : 'Arsip'}</span>
+                  </div>
+                  <div class="folder-title">${esc(item.tahun)}</div>
+                  <div class="folder-sub">${item.tglMulai ? esc(item.tglMulai) + ' s/d ' + esc(item.tglSelesai || '-') : 'Rentang tanggal belum diatur'}</div>
+                  <span class="status-chip ${isAktif ? 'chip-green' : 'chip-peach'}">${isAktif ? 'Sedang Aktif' : 'Nonaktif'}</span>
+                </div>
+                <div class="folder-footer">
+                  <span>${item.catatan ? esc(item.catatan) : 'Periode Akademik'}</span>
+                  <div class="folder-actions">
+                    ${!isAktif ? `<button class="icon-action" title="Set Aktif" onclick="actSetAktifTA('${item.id}')">${svg('check', 13)}</button>` : ''}
+                    <button class="icon-action" title="Edit" onclick="openModalTA('${item.id}')">${svg('edit', 13)}</button>
+                    ${!isAktif ? `<button class="icon-action del" title="Hapus" onclick="actHapusTA('${item.id}')">${svg('trash', 13)}</button>` : ''}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>`;
+      }
+
+      document.getElementById('taWorkspace').className = 'workspace-grid';
+      document.getElementById('taWorkspace').innerHTML = `
+        <div>
+          ${bannerHtml}
+          ${cardsHtml}
+        </div>
+        <div class="right-panel">
+          <div class="widget-card">
+            <div class="widget-header">${svg('calendar', 16)} Ringkasan Periode</div>
+            <div class="widget-sub">Distribusi status tahun ajaran</div>
+            <div class="status-split">
+              <div class="big-total"><strong>${total}</strong><span>Total</span></div>
+              <div class="status-list">
+                <div class="status-row"><span><span class="dot" style="background:var(--green-frame)"></span>Aktif</span><strong>${aktifCount}</strong></div>
+                <div class="status-row"><span><span class="dot" style="background:var(--peach-text)"></span>Nonaktif</span><strong>${nonaktifCount}</strong></div>
+              </div>
+            </div>
+          </div>
+          <div class="widget-card">
+            <div class="widget-header">${svg('activity', 16)} Catatan Penting</div>
+            <div class="widget-sub">Aturan pergantian semester</div>
+            <p style="font-size:12px; color:#475569; line-height:1.5;">
+              Mengaktifkan periode baru akan memperbarui tahun ajaran & semester aktif di seluruh modul administrasi, rombel, dan rapor.
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    function openModalTA(id = '') {
+      const form = document.getElementById('formTA');
+      form.reset();
+      document.getElementById('taId').value = id;
+
+      if (id) {
+        document.getElementById('modalTATitle').textContent = 'Edit Tahun Ajaran';
+        const item = state.listTA.find(i => i.id === id);
+        if (item) {
+          document.getElementById('taTahun').value = item.tahun;
+          document.getElementById('taSemester').value = item.semester;
+          document.getElementById('taTglMulai').value = item.tglMulai;
+          document.getElementById('taTglSelesai').value = item.tglSelesai;
+          document.getElementById('taCatatan').value = item.catatan;
+        }
+      } else {
+        document.getElementById('modalTATitle').textContent = 'Tambah Tahun Ajaran';
+        const y = new Date().getFullYear();
+        document.getElementById('taTahun').value = `${y}/${y+1}`;
+      }
+      document.getElementById('modalTA').classList.add('show');
+    }
+
+    function closeModalTA() { document.getElementById('modalTA').classList.remove('show'); }
+
+    document.getElementById('formTA').addEventListener('submit', e => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const payload = Object.fromEntries(fd.entries());
+      const btn = e.target.querySelector('button[type="submit"]');
+      const orig = btn.innerHTML;
+      btn.innerHTML = 'Menyimpan...'; btn.disabled = true;
+
+      google.script.run
+        .withSuccessHandler(list => {
+          state.listTA = list || [];
+          toast('Tahun ajaran disimpan.');
+          btn.innerHTML = orig; btn.disabled = false;
+          closeModalTA();
+          renderTAWorkspace();
+          if (state.dashboard && state.dashboard.counts) {
+            state.dashboard.counts.tahunAjaran = state.listTA.length;
+            renderMenu();
+          }
+        })
+        .withFailureHandler(err => {
+          toast('Gagal: ' + err.message);
+          btn.innerHTML = orig; btn.disabled = false;
+        })
+        .saveTahunAjaran(payload);
+    });
+
+    async function actSetAktifTA(id) {
+      if (!await angulaConfirm('Jadikan periode ini sebagai Tahun Ajaran Aktif?', 'Set Aktif Tahun Ajaran')) return;
+      toast('Mengatur periode aktif...');
+      google.script.run
+        .withSuccessHandler(list => {
+          state.listTA = list || [];
+          toast('Periode aktif diperbarui.');
+          renderTAWorkspace();
+          google.script.run.withSuccessHandler(d => {
+            state.dashboard = d;
+            updateHeaderProfile(d);
+            renderMenu();
+          }).getDashboardData();
+        })
+        .withFailureHandler(err => toast('Gagal: ' + err.message))
+        .setAktifTahunAjaran(id);
+    }
+
+    async function actHapusTA(id) {
+      if (!await angulaConfirm('Hapus tahun ajaran ini?', 'Hapus Tahun Ajaran')) return;
+      toast('Menghapus...');
+      google.script.run
+        .withSuccessHandler(list => {
+          state.listTA = list || [];
+          toast('Tahun ajaran dihapus.');
+          renderTAWorkspace();
+          if (state.dashboard && state.dashboard.counts) {
+            state.dashboard.counts.tahunAjaran = state.listTA.length;
+            renderMenu();
+          }
+          // Periode aktif bisa berpindah bila yang dihapus adalah periode yang sedang aktif.
+          google.script.run.withSuccessHandler(d => {
+            state.dashboard = d;
+            updateHeaderProfile(d);
+            renderMenu();
+          }).getDashboardData();
+        })
+        .withFailureHandler(err => toast('Gagal: ' + err.message))
+        .deleteTahunAjaran(id);
+    }
+
+    /* ================= DATA ROMBEL PAGE ================= */
+    const TINGKAT_BY_FASE = {
+      'Fase A': ['I', 'II'],
+      'Fase B': ['III', 'IV'],
+      'Fase C': ['V', 'VI'],
+      'Fase D': ['VII', 'VIII', 'IX'],
+      'Fase E': ['X'],
+      'Fase F': ['XI', 'XII']
+    };
+
+    function updateTingkatOptions(faseSelectId = 'rombelFase', tingkatSelectId = 'rombelTingkat') {
+      const faseEl = document.getElementById(faseSelectId);
+      const tingkatEl = document.getElementById(tingkatSelectId);
+      if (!faseEl || !tingkatEl) return;
+
+      const fase = faseEl.value;
+      const list = TINGKAT_BY_FASE[fase] || [];
+
+      if (list.length === 0) {
+        tingkatEl.innerHTML = '<option value="">- Pilih Fase Dulu -</option>';
+        tingkatEl.disabled = true;
+      } else {
+        tingkatEl.innerHTML = '<option value="">- Pilih Tingkat -</option>' +
+          list.map(t => `<option value="${t}">${t}</option>`).join('');
+        tingkatEl.disabled = false;
+      }
+    }
+
+    function renderRombel() {
+      document.getElementById('main').innerHTML = `
+        <div class="page-header">
+          <div class="page-title">

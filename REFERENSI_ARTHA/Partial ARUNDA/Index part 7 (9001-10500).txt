@@ -1,0 +1,1500 @@
+                <input type="text" id="lkpdTingkat" readonly placeholder="-">
+            </div>
+            <div class="rpm-premium-field">
+                <label><i class="fas fa-calendar-alt"></i> Semester</label>
+                <input type="text" id="lkpdSemester" readonly placeholder="-">
+            </div>
+            <div class="rpm-premium-field">
+                <label><i class="fas fa-users"></i> Rombel</label>
+                <select id="selectRombelLKPD">
+                    <option value="">-- Pilih Rombel --</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Baris 3: Jenis LKPD -->
+        <div class="rpm-premium-grid-top" style="margin-top:20px; margin-bottom:0;">
+            <div class="rpm-premium-field">
+                <label><i class="fas fa-shapes"></i> Jenis LKPD</label>
+                <select id="selectJenisLKPD" onchange="onJenisLKPDChange()">
+                    <option value="">-- Pilih Jenis LKPD --</option>
+                </select>
+                <div id="lkpdJenisHint" class="lamp-hint"></div>
+            </div>
+        </div>
+
+        <!-- Baris 4: Jumlah Aktivitas & Gaya Ilustrasi -->
+        <div class="lamp-grid-2">
+            <div class="rpm-premium-field">
+                <label><i class="fas fa-list-ol"></i> Jumlah Aktivitas</label>
+                <input type="number" id="lkpdJumlahAktivitas" value="5" min="1" max="15">
+                <div id="lkpdAktivitasHint" class="lamp-hint"></div>
+            </div>
+            <div class="rpm-premium-field">
+                <label><i class="fas fa-palette"></i> Gaya Ilustrasi</label>
+                <select id="selectGayaLKPD"></select>
+            </div>
+        </div>
+
+        <!-- Tombol Aksi -->
+        <div class="rpm-premium-action">
+            <button type="button" class="btn btn-primary" onclick="generateLKPDPrompts()" style="height: 48px; padding: 0 32px; border-radius: 10px; font-weight: 700; font-size: 14px; box-shadow: 0 4px 12px rgba(30, 58, 138, 0.25);">
+                <i class="fas fa-magic"></i> Generate Prompt
+            </button>
+        </div>
+    </div>
+
+    <!-- INFO TOPIK -->
+    <div id="lkpdInfoBox" style="display:none; margin-bottom: 24px;">
+        <div class="lamp-alert-info">
+            <i class="fas fa-info-circle"></i>
+            <div id="lkpdInfoContent"></div>
+        </div>
+    </div>
+
+    <!-- HASIL PROMPT -->
+    <div id="lkpdContainer" class="lamp-prompt-grid" style="display:none;">
+        <div class="section">
+            <div class="table-header">
+                <h3 style="border:none; padding:0; margin:0;"><i class="fas fa-file-alt"></i> PROMPT DOKUMEN LKPD</h3>
+                <button type="button" class="btn btn-success" onclick="copyTextarea('promptLKPDDokumen')">
+                    <i class="fas fa-copy"></i> Copy
+                </button>
+            </div>
+            <textarea id="promptLKPDDokumen" rows="18"></textarea>
+        </div>
+        <div class="section">
+            <div class="table-header">
+                <h3 style="border:none; padding:0; margin:0;"><i class="fas fa-image"></i> PROMPT GAMBAR LKPD</h3>
+                <button type="button" class="btn btn-success" onclick="copyTextarea('promptLKPDGambar')">
+                    <i class="fas fa-copy"></i> Copy
+                </button>
+            </div>
+            <textarea id="promptLKPDGambar" rows="18"></textarea>
+        </div>
+    </div>
+</section>
+
+<!-- LAMAN SOAL (PROMPT ONLY) -->
+<section id="page-soal" class="page">
+    <div class="page-header">
+        <h2><i class="fas fa-list-check"></i> SOAL (PROMPT ONLY)</h2>
+        <div class="user-info">
+            <p>Hai, <span id="soalUserName">Guru</span></p>
+            <p style="font-size:12px">Pilih data, lalu klik [Generate Prompt] untuk membuat prompt paket soal.</p>
+        </div>
+    </div>
+    <div id="alertSoal"></div>
+
+    <div class="rpm-premium-card">
+        <!-- Baris 1: Mapel -->
+        <div class="rpm-premium-grid-top" style="margin-bottom:20px;">
+            <div class="rpm-premium-field">
+                <label><i class="fas fa-book"></i> Mata Pelajaran</label>
+                <select id="selectMapelSoal" onchange="loadTPSoal()">
+                    <option value="">-- Pilih Mata Pelajaran --</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Baris 2: TP (boleh lebih dari satu) -->
+        <div class="rpm-premium-grid-top">
+            <div class="rpm-premium-field">
+                <label><i class="fas fa-bullseye"></i> Tujuan Pembelajaran (TP) &mdash; boleh lebih dari satu</label>
+                <div id="soalTPBox" class="soal-tp-box">
+                    <div class="lamp-hint" style="padding:8px;">Pilih mata pelajaran terlebih dahulu.</div>
+                </div>
+                <div class="soal-tp-tools">
+                    <button type="button" class="btn btn-primary" onclick="soalPilihSemuaTP()">
+                        <i class="fas fa-check-double"></i> Pilih semua TP (tingkat & semester yang sama)
+                    </button>
+                    <button type="button" class="btn" onclick="soalKosongkanTP()" style="background:#94A3B8; color:#fff;">
+                        <i class="fas fa-eraser"></i> Kosongkan
+                    </button>
+                    <span id="soalTPCount" class="lamp-hint">Belum ada TP dipilih</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Baris 3: Tingkat, Semester, Rombel -->
+        <div class="rpm-premium-grid-bottom">
+            <div class="rpm-premium-field">
+                <label><i class="fas fa-layer-group"></i> Tingkat</label>
+                <input type="text" id="soalTingkat" readonly placeholder="-">
+            </div>
+            <div class="rpm-premium-field">
+                <label><i class="fas fa-calendar-alt"></i> Semester</label>
+                <input type="text" id="soalSemester" readonly placeholder="-">
+            </div>
+            <div class="rpm-premium-field">
+                <label><i class="fas fa-users"></i> Rombel</label>
+                <select id="selectRombelSoal">
+                    <option value="">-- Pilih Rombel --</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Baris 4: Peruntukan & Jumlah Soal -->
+        <div class="lamp-grid-2">
+            <div class="rpm-premium-field">
+                <label><i class="fas fa-clipboard-check"></i> Peruntukan</label>
+                <select id="selectPeruntukanSoal" onchange="soalOnPeruntukanChange()">
+                    <option value="">-- Pilih Peruntukan --</option>
+                </select>
+                <div id="soalPeruntukanHint" class="lamp-hint"></div>
+            </div>
+            <div class="rpm-premium-field">
+                <label><i class="fas fa-list-ol"></i> Jumlah Soal</label>
+                <input type="number" id="soalJumlahSoal" value="20" min="1" max="60">
+                <div id="soalJumlahHint" class="lamp-hint"></div>
+            </div>
+        </div>
+
+        <!-- Baris 5: Bentuk Soal -->
+        <div class="rpm-premium-grid-top" style="margin-top:20px; margin-bottom:0;">
+            <div class="rpm-premium-field">
+                <label><i class="fas fa-shapes"></i> Bentuk Soal</label>
+                <div class="soal-bentuk-grid">
+                    <div class="soal-bentuk-group">
+                        <div class="soal-bentuk-title">Objektif</div>
+                        <label class="lamp-check"><input type="checkbox" class="soal-bentuk" value="pg" checked> Pilihan Ganda</label>
+                        <label class="lamp-check"><input type="checkbox" class="soal-bentuk" value="pgk" checked> Pilihan Ganda Kompleks</label>
+                        <label class="lamp-check"><input type="checkbox" class="soal-bentuk" value="jodoh" checked> Menjodohkan</label>
+                        <label class="lamp-check"><input type="checkbox" class="soal-bentuk" value="isian" checked> Isian Singkat</label>
+                    </div>
+                    <div class="soal-bentuk-group">
+                        <div class="soal-bentuk-title">Non-Objektif</div>
+                        <label class="lamp-check"><input type="checkbox" class="soal-bentuk" value="uraian" checked> Uraian</label>
+                    </div>
+                </div>
+                <div id="soalPGHint" class="lamp-hint"></div>
+            </div>
+        </div>
+
+        <!-- Tombol Aksi -->
+        <div class="rpm-premium-action">
+            <button type="button" class="btn btn-primary" onclick="generateSoalPrompt()" style="height: 48px; padding: 0 32px; border-radius: 10px; font-weight: 700; font-size: 14px; box-shadow: 0 4px 12px rgba(30, 58, 138, 0.25);">
+                <i class="fas fa-magic"></i> Generate Prompt
+            </button>
+        </div>
+    </div>
+
+    <!-- INFO -->
+    <div id="soalInfoBox" style="display:none; margin-bottom: 24px;">
+        <div class="lamp-alert-info">
+            <i class="fas fa-info-circle"></i>
+            <div id="soalInfoContent"></div>
+        </div>
+    </div>
+
+    <!-- HASIL PROMPT -->
+    <div id="soalContainer" class="lamp-prompt-grid" style="display:none; grid-template-columns: 1fr;">
+        <div class="section">
+            <div class="table-header">
+                <h3 style="border:none; padding:0; margin:0;"><i class="fas fa-file-alt"></i> PROMPT PAKET SOAL</h3>
+                <button type="button" class="btn btn-success" onclick="copyTextarea('promptSoal')">
+                    <i class="fas fa-copy"></i> Copy
+                </button>
+            </div>
+            <textarea id="promptSoal" rows="24"></textarea>
+        </div>
+    </div>
+</section>
+
+<!-- LAMAN PENILAIAN -->
+<section id="page-penilaian" class="page">
+    <div class="page-header">
+        <h2><i class="fas fa-star"></i> DAFTAR NILAI MURID</h2>
+        <div class="user-info">
+            <p>Hai, <span id="penilaianUserName">Guru</span></p>
+            <p style="font-size:12px">Pilih Mapel, Rombel, dan Semester. Nilai akan tersimpan otomatis.</p>
+        </div>
+    </div>
+    <div id="alertPenilaian"></div>
+
+    <div class="section" style="padding: 24px 28px; margin-bottom: 24px; border-radius: 16px; background: #FFFFFF; border: 1px solid var(--border-color); box-shadow: 0 4px 20px rgba(15, 23, 42, 0.03);">
+        <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px;">
+            <div style="display: flex; flex-direction: column; gap: 8px; min-width: 200px; flex: 1;">
+                <label style="margin-bottom: 0; font-size: 11.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;"><i class="fas fa-book" style="color: #2563EB; margin-right: 6px;"></i> Mata Pelajaran</label>
+                <select id="selectMapelPenilaian" onchange="updateFilterPenilaian()" style="height: 44px; border-radius: 10px;"><option value="">-- Pilih Mapel --</option></select>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px; min-width: 200px; flex: 1;">
+                <label style="margin-bottom: 0; font-size: 11.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;"><i class="fas fa-chalkboard" style="color: #2563EB; margin-right: 6px;"></i> Rombel</label>
+                <select id="selectRombelPenilaian" onchange="updateFilterPenilaian()" style="height: 44px; border-radius: 10px;"><option value="">-- Pilih Rombel --</option></select>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px; min-width: 150px;">
+                <label style="margin-bottom: 0; font-size: 11.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;"><i class="fas fa-calendar-alt" style="color: #2563EB; margin-right: 6px;"></i> Semester</label>
+                <select id="selectSemesterPenilaian" style="height: 44px; border-radius: 10px;">
+                    <option value="GANJIL">GANJIL</option>
+                    <option value="GENAP">GENAP</option>
+                </select>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="prosesPenilaian()" style="height: 44px; padding: 0 24px; border-radius: 10px; font-weight: 700;"><i class="fas fa-play"></i> Proses</button>
+            <button type="button" class="btn" onclick="cetakPenilaian()" id="btnCetakPenilaian" disabled style="height: 44px; padding: 0 24px; border-radius: 10px; font-weight: 700; background-color: #94A3B8; color: white; cursor: not-allowed;"><i class="fas fa-print"></i> Cetak / PDF</button>
+            <button type="button" class="btn btn-warning" onclick="setupSheetNilai()" style="height: 44px; padding: 0 20px; border-radius: 10px; font-weight: 700; background-color: #F59E0B; color: white; margin-left: auto;"><i class="fas fa-database"></i> Setup Sheet Nilai</button>
+        </div>
+    </div>
+
+    <div id="penilaianContainer" style="display:none;">
+        <div class="prota-metadata" style="margin-bottom: 20px;">
+            <div><strong>Satuan Pendidikan</strong><span>: <span id="nilaiDocSekolah">-</span></span></div>
+            <div><strong>Mata Pelajaran</strong><span>: <span id="nilaiDocMapel">-</span></span></div>
+            <div><strong>Kelas / Rombel</strong><span>: <span id="nilaiDocRombel">-</span></span></div>
+            <div><strong>Guru Mata Pelajaran</strong><span>: <span id="nilaiDocGuru">-</span></span></div>
+            <div><strong>Tingkat</strong><span>: <span id="nilaiDocTingkat">-</span></span></div>
+            <div><strong>Semester</strong><span>: <span id="nilaiDocSemester">-</span></span></div>
+        </div>
+
+        <!-- Tabel Nilai dengan Sticky Kiri -->
+        <div class="section" style="padding: 0; overflow: hidden; border: 1px solid #CBD5E1; border-radius: 10px;">
+            <div class="penilaian-table-wrapper">
+                <table id="tabelPenilaian">
+                    <thead id="theadPenilaian" style="position: sticky; top: 0; z-index: 10;"></thead>
+                    <tbody id="tbodyPenilaian"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- LAMAN NILAI RAPOR -->
+<section id="page-nilai_rapor" class="page">
+    <div class="page-header">
+        <h2><i class="fas fa-file-alt"></i> NILAI RAPOR</h2>
+        <div class="user-info">
+            <p>Hai, <span id="nilaiRaporUserName">Guru</span></p>
+            <p style="font-size:12px">Rekapitulasi nilai akhir dan deskripsi capaian murid.</p>
+        </div>
+    </div>
+    <div id="alertNilaiRapor"></div>
+
+    <div class="section no-print" style="padding: 24px 28px; margin-bottom: 24px; border-radius: 16px; background: #FFFFFF; border: 1px solid var(--border-color); box-shadow: 0 4px 20px rgba(15, 23, 42, 0.03);">
+        <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px;">
+            <div style="display: flex; flex-direction: column; gap: 8px; min-width: 200px; flex: 1;">
+                <label style="margin-bottom: 0; font-size: 11.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;"><i class="fas fa-book" style="color: #2563EB; margin-right: 6px;"></i> Mata Pelajaran</label>
+                <select id="selectMapelNilaiRapor" onchange="updateFilterNilaiRapor()" style="height: 44px; border-radius: 10px;"><option value="">-- Pilih Mapel --</option></select>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px; min-width: 200px; flex: 1;">
+                <label style="margin-bottom: 0; font-size: 11.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;"><i class="fas fa-chalkboard" style="color: #2563EB; margin-right: 6px;"></i> Rombel</label>
+                <select id="selectRombelNilaiRapor" onchange="updateFilterNilaiRapor()" style="height: 44px; border-radius: 10px;"><option value="">-- Pilih Rombel --</option></select>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px; min-width: 200px;">
+                <label style="margin-bottom: 0; font-size: 11.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;"><i class="fas fa-calendar-alt" style="color: #2563EB; margin-right: 6px;"></i> Pilihan Semester</label>
+                <select id="selectSemesterNilaiRapor" style="height: 44px; border-radius: 10px;">
+                    <option value="Mid Semester Ganjil">Mid Semester Ganjil</option>
+                    <option value="Semester Ganjil">Semester Ganjil</option>
+                    <option value="Mid Semester Genap">Mid Semester Genap</option>
+                    <option value="Semester Genap">Semester Genap</option>
+                </select>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="prosesNilaiRapor()" style="height: 44px; padding: 0 24px; border-radius: 10px; font-weight: 700;"><i class="fas fa-play"></i> Proses</button>
+            <button type="button" class="btn" onclick="cetakNilaiRapor()" id="btnCetakNilaiRapor" disabled style="height: 44px; padding: 0 24px; border-radius: 10px; font-weight: 700; background-color: #94A3B8; color: white; cursor: not-allowed;"><i class="fas fa-print"></i> Cetak / PDF</button>
+        </div>
+    </div>
+
+    <div id="nilaiRaporContainer" style="display:none;">
+        <div class="prota-metadata" style="margin-bottom: 20px;">
+            <div><strong>Satuan Pendidikan</strong><span>: <span id="raporDocSekolah">-</span></span></div>
+            <div><strong>Mata Pelajaran</strong><span>: <span id="raporDocMapel">-</span></span></div>
+            <div><strong>Guru Mata Pelajaran</strong><span>: <span id="raporDocGuru">-</span></span></div>
+            <div><strong>Kelas / Rombel</strong><span>: <span id="raporDocRombel">-</span></span></div>
+            <div><strong>Fase</strong><span>: <span id="raporDocFase">-</span></span></div>
+            <div><strong>Tingkat</strong><span>: <span id="raporDocTingkat">-</span></span></div>
+            <div><strong>Semester</strong><span>: <span id="raporDocSemester">-</span></span></div>
+            <div><strong>Tahun Ajaran</strong><span>: <span id="raporDocTA">-</span></span></div>
+        </div>
+
+        <div class="section" style="padding: 0; overflow: hidden; border: 1px solid #CBD5E1; border-radius: 10px;">
+            <div class="table-wrapper">
+                <!-- Tambahkan table-layout: fixed agar lebar kolom persis sesuai persentase -->
+                <table class="data-table" id="tabelNilaiRapor" style="width: 100%; margin: 0; table-layout: fixed;">
+                    <thead>
+                        <tr>
+                            <th style="width: 5%; text-align: center;">NO</th>
+                            <th style="width: 25%; text-align: left; padding-left: 15px !important;">NAMA MURID</th>
+                            <th style="width: 10%; text-align: center;">NILAI RAPOR</th>
+                            <th style="width: 50%; text-align: left; padding-left: 15px !important;">DESKRIPSI</th>
+                            <th style="width: 10%; text-align: center;">KET</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyNilaiRapor"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- LAMAN COVER & DAFTAR ISI -->
+<section id="page-cover" class="page">
+    <div class="page-header">
+        <h2><i class="fas fa-file-word"></i> COVER & DAFTAR ISI</h2>
+        <div class="user-info">
+            <p>Hai, <span id="coverUserName">Guru</span></p>
+            <p style="font-size:12px">Generate halaman sampul dan daftar isi perangkat pembelajaran.</p>
+        </div>
+    </div>
+    <div id="alertCover"></div>
+
+    <div class="section no-print" style="padding: 24px 28px; margin-bottom: 24px; border-radius: 16px; background: #FFFFFF; border: 1px solid var(--border-color); box-shadow: 0 4px 20px rgba(15, 23, 42, 0.03);">
+        <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px;">
+            <div style="display: flex; flex-direction: column; gap: 8px; min-width: 250px; flex: 1;">
+                <label style="margin-bottom: 0; font-size: 11.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;"><i class="fas fa-book" style="color: #2563EB; margin-right: 6px;"></i> Mata Pelajaran</label>
+                <select id="selectMapelCover" style="height: 44px; border-radius: 10px;"><option value="">-- Pilih Mapel --</option></select>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px; min-width: 200px;">
+                <label style="margin-bottom: 0; font-size: 11.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;"><i class="fas fa-image" style="color: #2563EB; margin-right: 6px;"></i> Tampilkan Gambar</label>
+                <select id="selectGambarCover" onchange="updateGambarCover()" style="height: 44px; border-radius: 10px;">
+                    <option value="logo">Logo Sekolah</option>
+                    <option value="foto">Foto Guru</option>
+                </select>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="prosesCover()" style="height: 44px; padding: 0 24px; border-radius: 10px; font-weight: 700;"><i class="fas fa-play"></i> Proses</button>
+            <button type="button" class="btn" onclick="cetakCover()" id="btnCetakCover" disabled style="height: 44px; padding: 0 24px; border-radius: 10px; font-weight: 700; background-color: #94A3B8; color: white; cursor: not-allowed;"><i class="fas fa-print"></i> Cetak / PDF</button>
+        </div>
+    </div>
+
+    <div id="coverContainer" style="display:none; background: #E2E8F0; padding: 30px; border-radius: 16px; flex-direction: column; align-items: center; gap: 30px; overflow-x: auto;">
+        <!-- KERTAS A4 COVER -->
+        <div class="a4-preview" id="previewCover">
+            <!-- Ornamen Background -->
+            <div class="ornamen-lingkaran-besar"></div>
+            <div class="ornamen-lingkaran-kecil"></div>
+            <div class="ornamen-garis-lengkung"></div>
+            
+            <div class="cover-content">
+                <h1 class="cover-judul">PERANGKAT<br>PEMBELAJARAN</h1>
+                <h2 class="cover-mapel" id="coverMapelTeks">Mata Pelajaran - FASE X</h2>
+                
+                <div class="cover-logo-wrapper">
+                    <img id="coverMainImage" src="" alt="Gambar Cover" class="cover-logo" style="display: none;">
+                    <div id="coverLogoPlaceholder" class="cover-logo-placeholder" style="display: flex;">
+                        <i class="fas fa-school"></i>
+                    </div>
+                </div>
+                
+                <div class="cover-disusun">
+                    <p>Disusun Oleh:</p>
+                    <div class="cover-kotak-nama">
+                        <strong id="coverNamaGuru">Nama Guru</strong>
+                        <span id="coverNipGuru">NIP. -</span>
+                    </div>
+                </div>
+                
+                <div class="cover-footer">
+                    <h3 id="coverNamaSekolah">NAMA SEKOLAH</h3>
+                    <p id="coverAlamatSekolah">Alamat Sekolah</p>
+                    <p id="coverTahunAjaran" style="font-weight: bold; margin-top: 5px;">Tahun Ajaran 202_/202_</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- KERTAS A4 DAFTAR ISI -->
+        <div class="a4-preview" id="previewDaftarIsi">
+            <div class="daftar-isi-content">
+                <h1 class="daftar-isi-judul">DAFTAR ISI</h1>
+                <ul class="daftar-isi-list">
+                    <li><span>1.</span> Cover</li>
+                    <li><span>2.</span> Daftar Isi</li>
+                    <li><span>3.</span> Analisis CP TP ATP</li>
+                    <li><span>4.</span> ATP (Info Tabel)</li>
+                    <li><span>5.</span> Program Tahunan (Prota)</li>
+                    <li><span>6.</span> Program Semester (Promes)</li>
+                    <li><span>7.</span> RPM (Prompt Only)</li>
+                    <li><span>8.</span> KKTP</li>
+                    <li><span>9.</span> Presensi</li>
+                    <li><span>10.</span> Jurnal</li>
+                    <li><span>11.</span> Penilaian</li>
+                    <li><span>12.</span> Nilai Rapor</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- LAMAN JURNAL GURU -->
+<section id="page-jurnal" class="page">
+    <div class="page-header">
+        <h2><i class="fas fa-book-open"></i> JURNAL GURU</h2>
+        <div class="user-info">
+            <p>Hai, <span id="jurnalUserName">Guru</span></p>
+            <p style="font-size:12px">Catat kegiatan pembelajaran harian Anda di sini.</p>
+        </div>
+    </div>
+    <div id="alertJurnal"></div>
+
+    <!-- KOTAK METADATA (KOP) -->
+    <div class="jurnal-metadata">
+        <div><strong>Satuan Pendidikan</strong><span>: <span id="jurnalDocSekolah">-</span></span></div>
+        <div><strong>Mata Pelajaran</strong><span>: <span id="jurnalDocMapel">Semua Mapel</span></span></div>
+        <div><strong>Fase</strong><span>: <span id="jurnalDocFase">-</span></span></div>
+        <div><strong>Nama Guru</strong><span>: <span id="jurnalDocGuru">-</span></span></div>
+        <div><strong>NIP</strong><span>: <span id="jurnalDocNIP">-</span></span></div>
+        <div><strong>Tahun Ajaran</strong><span>: <span id="jurnalDocTA">-</span></span></div>
+    </div>
+
+    <!-- KOTAK INFO (ALOKASI / TOTAL JURNAL) -->
+    <div class="jurnal-info-box" id="jurnalInfoBox">
+        <i class="fas fa-info-circle"></i> <b>Total Jurnal:</b> <span id="jurnalTotalData">0</span> catatan. Pastikan seluruh jurnal telah diisi sebelum dicetak.
+    </div>
+
+    <!-- TOMBOL AKSI -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+        <div style="display: flex; gap: 12px;">
+            <button type="button" class="btn btn-success" onclick="bukaModalJurnal()"><i class="fas fa-plus"></i> Tambah Jurnal Baru</button>
+            <button type="button" class="btn btn-warning" onclick="buatSheetJurnal()" style="background-color: #F59E0B; color: white;"><i class="fas fa-database"></i> Setup Sheet Jurnal</button>
+        </div>
+        <div>
+            <button type="button" class="btn btn-print" onclick="cetakJurnal()"><i class="fas fa-print"></i> Cetak / PDF</button>
+        </div>
+    </div>
+
+    <!-- TABEL DATA -->
+    <div class="section" style="margin-top: 0;">
+        <div class="table-wrapper">
+            <table class="data-table" style="min-width: 100%;">
+                <thead>
+                    <tr>
+                        <th style="width:40px">NO</th>
+                        <th style="width:120px">TANGGAL</th>
+                        <th style="width:80px">JAM KE</th>
+                        <th style="width:80px">ROMBEL</th>
+                        <th style="width:150px">MATA PELAJARAN</th>
+                        <th>PEMBAHASAN</th>
+                        <th>MURID PERHATIAN</th>
+                        <th style="width:60px">AKSI</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyJurnal">
+                    <tr><td colspan="8" style="text-align:center;padding:20px;">Memuat data...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+<!-- MODAL TAMBAH JURNAL -->
+<div class="modal-overlay" id="modalJurnal">
+    <div class="modal" style="max-width: 800px; width: 95%;">
+        <h3 style="color: var(--primary); margin-bottom: 20px;"><i class="fas fa-edit"></i> Tambah Jurnal Mengajar</h3>
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+            <div>
+                <div class="form-grid" style="grid-template-columns: 1fr; gap: 4px; margin-bottom: 12px;">
+                    <label><i class="fas fa-calendar-alt" style="color: #2563EB; margin-right: 6px;"></i> Tanggal</label>
+                    <input type="date" id="jurnalTanggal">
+                </div>
+                <div class="form-grid" style="grid-template-columns: 1fr; gap: 4px; margin-bottom: 12px;">
+                    <label><i class="fas fa-chalkboard" style="color: #2563EB; margin-right: 6px;"></i> Rombel</label>
+                    <select id="jurnalRombel" onchange="loadMuridJurnal()"></select>
+                </div>
+                <div class="form-grid" style="grid-template-columns: 1fr; gap: 4px; margin-bottom: 12px;">
+                    <label><i class="fas fa-book" style="color: #2563EB; margin-right: 6px;"></i> Mata Pelajaran</label>
+                    <select id="jurnalMapel" onchange="loadTPJurnal()"></select>
+                </div>
+                <div class="form-grid" style="grid-template-columns: 1fr; gap: 4px; margin-bottom: 12px;">
+                    <label><i class="fas fa-comments" style="color: #2563EB; margin-right: 6px;"></i> Pembahasan (Dari TP)</label>
+                    <select id="jurnalPembahasan"></select>
+                </div>
+            </div>
+            
+            <div>
+                <div class="form-grid" style="grid-template-columns: 1fr; gap: 4px; margin-bottom: 12px;">
+                    <label><i class="fas fa-clock" style="color: #2563EB; margin-right: 6px;"></i> Jam Ke (Centang)</label>
+                    <div id="jurnalJamContainer" style="display:flex; flex-wrap:wrap; gap:8px; padding:8px; background:#F8FAFC; border:1px solid #CBD5E1; border-radius:8px;">
+                    </div>
+                </div>
+                <div class="form-grid" style="grid-template-columns: 1fr; gap: 4px; margin-bottom: 12px;">
+                    <label><i class="fas fa-sticky-note" style="color: #2563EB; margin-right: 6px;"></i> Catatan Mapel</label>
+                    <textarea id="jurnalCatatanMapel" rows="2" placeholder="Opsional..."></textarea>
+                </div>
+                <div class="form-grid" style="grid-template-columns: 1fr; gap: 4px; margin-bottom: 12px;">
+                    <label><i class="fas fa-info-circle" style="color: #2563EB; margin-right: 6px;"></i> Keterangan</label>
+                    <input type="text" id="jurnalKeterangan" placeholder="Opsional...">
+                </div>
+            </div>
+        </div>
+
+        <div class="form-grid" style="grid-template-columns: 1fr; gap: 4px; margin-bottom: 12px;">
+            <label><i class="fas fa-exclamation-triangle" style="color: #2563EB; margin-right: 6px;"></i> Murid yang Perlu Perhatian</label>
+             <div id="jurnalMuridContainer" style="max-height: 150px; overflow-y: auto; overflow-x: hidden; padding: 12px; background: #F8FAFC; border: 1px solid #CBD5E1; border-radius: 8px; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; align-items: start;">
+            </div>
+        </div>
+        <div class="form-grid" style="grid-template-columns: 1fr; gap: 4px; margin-bottom: 20px;">
+            <label><i class="fas fa-comment-medical" style="color: #2563EB; margin-right: 6px;"></i> Catatan Murid</label>
+            <textarea id="jurnalCatatanMurid" rows="2" placeholder="Catatan untuk murid yang perlu perhatian..."></textarea>
+        </div>
+
+        <div class="modal-actions" style="display: flex; justify-content: flex-end; gap: 12px;">
+            <button type="button" class="btn btn-secondary" onclick="tutupModalJurnal()">Batal</button>
+            <button type="button" class="btn btn-success" id="btnSimpanJurnal" onclick="simpanJurnalBaru()"><i class="fas fa-save"></i> Simpan Jurnal</button>
+        </div>
+    </div>
+</div>
+<!-- ========================================== -->
+<!-- ====== HALAMAN PLACEHOLDER MENU SLB ====== -->
+<!-- ========================================== -->
+<section id="page-slb_identifikasi" class="page">
+    <div class="page-header">
+        <h2><i class="fas fa-wheelchair"></i> Asesmen Identifikasi Disabilitas</h2>
+        <div class="user-info"><p>Pilih Rombel dan Murid untuk memulai asesmen.</p></div>
+    </div>
+    <div id="alertAsesmen"></div>
+
+    <div class="card mb-3" id="aid-selector-card">
+        <div class="card-body" style="padding: 24px !important;">
+            <div class="iap-card-header">
+                <i class="fas fa-bullseye text-accent"></i>
+                <span>Pilih Rombel dan Murid untuk memulai asesmen</span>
+            </div>
+            <div class="iap-selector-flex">
+                <div class="iap-field">
+                    <label class="form-label"><i class="fas fa-chalkboard" style="color: #2563EB; margin-right: 6px;"></i> Pilih Rombel</label>
+                    <select id="selectRombelAsesmen" class="form-select" onchange="loadMuridAsesmen()">
+                        <option value="">-- Pilih Rombel --</option>
+                    </select>
+                </div>
+                <div class="iap-field">
+                    <label class="form-label"><i class="fas fa-user-graduate" style="color: #2563EB; margin-right: 6px;"></i> Pilih Murid</label>
+                    <select id="selectMuridAsesmen" class="form-select" onchange="loadRiwayatAsesmen()">
+                        <option value="">-- Pilih Murid --</option>
+                    </select>
+                </div>
+                <div class="iap-actions">
+                    <button class="btn-main-action" onclick="mulaiAsesmen()">
+                        <i class="fas fa-plus-circle"></i> Asesmen Baru
+                    </button>
+                    <button class="btn-icon-action" onclick="setupSheetAsesmen(this)" title="Setup Sheet">
+                        <i class="fas fa-cog"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3" id="riwayatAsesmenContainer" style="display:none;">
+        <div class="card-body">
+            <h6 class="fw-bold mb-3" style="display:flex; align-items:center; gap:10px; color:var(--primary); font-size: 14px;">
+                <span style="font-size: 16px;"><i class="fas fa-history me-2"></i>Riwayat Asesmen:</span>
+                <span id="aid-riwayat-nama" class="badge" style="background:#1E3A8A; color:#fff; font-size:13px; padding:6px 12px; border-radius:6px; letter-spacing:0.5px;">-</span>
+            </h6>
+            <div class="table-responsive">
+                <table class="table table-hover table-sm">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 15%;">TANGGAL</th>
+                            <th style="width: 20%;">ASESOR</th>
+                            <th style="width: 45%;">DUGAAN DISABILITAS</th>
+                            <th style="width: 20%;" class="text-center">AKSI</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyRiwayatAsesmen">
+                        <tr><td colspan="4" class="text-center text-muted">Belum ada riwayat asesmen.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="formAsesmenContainer" style="display:none;">
+        <!-- Kop Identitas (Desain Baru Sama Seperti IAP V2) -->
+        <div class="card mb-3" style="position:relative; box-shadow: none; border: 1px solid var(--border-color); background: #FFFFFF; border-radius: 16px; overflow: hidden;">
+            <div class="card-body" style="padding: 24px 28px;">
+                
+                <h6 class="fw-bold mb-3 text-primary" style="border-bottom:1px solid #E2E8F0; padding-bottom:12px;">
+                  <i class="fas fa-id-card me-2"></i>Identitas Asesmen
+                </h6>
+                
+                <div class="iap-id-card-grid mt-3">
+                  
+                  <!-- KOLOM 1: FOTO -->
+                  <div class="iap-id-photo">
+                    <img id="asesmenFotoMurid" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2090%20120%22%3E%3Crect%20width%3D%2290%22%20height%3D%22120%22%20fill%3D%22%23E2E8F0%22%2F%3E%3Ctext%20x%3D%2245%22%20y%3D%2264%22%20font-family%3D%22Arial%22%20font-size%3D%2214%22%20fill%3D%22%2394A3B8%22%20text-anchor%3D%22middle%22%3EFoto%3C%2Ftext%3E%3C%2Fsvg%3E" alt="Foto Murid">
+                  </div>
+                  
+                  <!-- KOLOM 2: BIODATA MURID -->
+                  <div class="iap-id-details">
+                    <div class="iap-id-row"><span class="label">Nama Murid</span><span class="sep">:</span><span class="value" id="asesmenNamaMurid">-</span></div>
+                    <div class="iap-id-row"><span class="label">Tempat, Tgl Lahir</span><span class="sep">:</span><span class="value" id="asesmenTtl">-</span></div>
+                    <div class="iap-id-row"><span class="label">Jenis Kelamin</span><span class="sep">:</span><span class="value" id="asesmenLp">-</span></div>
+                    <div class="iap-id-row"><span class="label">Alamat Rumah</span><span class="sep">:</span><span class="value" id="asesmenAlamat">-</span></div>
+                    <div class="iap-id-row"><span class="label">Pelayanan Khusus</span><span class="sep">:</span><span class="value" id="asesmenKebutuhan" style="color:#2563EB;">-</span></div>
+                  </div>
+                  
+                  <!-- KOLOM 3: DATA ASESMEN -->
+                  <div class="iap-id-details">
+                    <div class="iap-id-row"><span class="label">Kelas / Rombel</span><span class="sep">:</span><span class="value" id="asesmenRombel">-</span></div>
+                    <div class="iap-id-row"><span class="label">Tanggal Asesmen</span><span class="sep">:</span><input type="date" id="asesmenTanggal" class="iap-input-mini"></div>
+                    <div class="iap-id-row"><span class="label">Nama Asesor</span><span class="sep">:</span><span class="value" id="asesmenAsesor" style="color:var(--accent);">-</span></div>
+                  </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="section" style="padding: 15px 20px; margin-bottom: 20px; border-radius: 12px; background: #fff; box-shadow: 0 4px 15px rgba(0,0,0,0.02);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <strong style="font-size: 13px; color: var(--primary);">Progres Pengisian</strong>
+                <span id="aid-progress-text" style="font-size: 13px; font-weight: 800; color: var(--accent);">0 Soal Terjawab</span>
+            </div>
+            <div style="width: 100%; height: 10px; background-color: #E2E8F0; border-radius: 10px; overflow: hidden;">
+                <div id="aid-progress-bar" style="width: 0%; height: 100%; background-color: var(--accent); transition: width 0.3s ease;"></div>
+            </div>
+        </div>
+        <!-- Tabs Kategori -->
+        <div class="card mb-3 no-print" style="padding: 0; overflow: visible;">
+            <div class="card-body p-0">
+                <ul class="nav nav-tabs iap-tabs-horizontal slb-tab-cards" id="aid-tab-nav">
+                    <li class="nav-item">
+                        <button type="button" class="nav-link active" data-ins="A" onclick="switchTab('A', this)">
+                            <div class="iap-card-top">
+                                <span class="iap-tab-badge">A</span>
+                                <span class="iap-tab-count" id="aid-tab-count-A">0/7 butir</span>
+                            </div>
+                            <div class="iap-card-bottom"><span class="iap-tab-label">Tuna Netra</span></div>
+                            <div class="iap-card-progress"><div class="iap-card-progress-bar" id="aid-bar-A"></div></div>
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button type="button" class="nav-link" data-ins="B" onclick="switchTab('B', this)">
+                            <div class="iap-card-top">
+                                <span class="iap-tab-badge">B</span>
+                                <span class="iap-tab-count" id="aid-tab-count-B">0/9 butir</span>
+                            </div>
+                            <div class="iap-card-bottom"><span class="iap-tab-label">Tuna Rungu</span></div>
+                            <div class="iap-card-progress"><div class="iap-card-progress-bar" id="aid-bar-B"></div></div>
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button type="button" class="nav-link" data-ins="C" onclick="switchTab('C', this)">
+                            <div class="iap-card-top">
+                                <span class="iap-tab-badge">C</span>
+                                <span class="iap-tab-count" id="aid-tab-count-C">0/16 butir</span>
+                            </div>
+                            <div class="iap-card-bottom"><span class="iap-tab-label">Tuna Grahita</span></div>
+                            <div class="iap-card-progress"><div class="iap-card-progress-bar" id="aid-bar-C"></div></div>
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button type="button" class="nav-link" data-ins="D" onclick="switchTab('D', this)">
+                            <div class="iap-card-top">
+                                <span class="iap-tab-badge">D</span>
+                                <span class="iap-tab-count" id="aid-tab-count-D">0/5 butir</span>
+                            </div>
+                            <div class="iap-card-bottom"><span class="iap-tab-label">Tuna Daksa</span></div>
+                            <div class="iap-card-progress"><div class="iap-card-progress-bar" id="aid-bar-D"></div></div>
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button type="button" class="nav-link" data-ins="E" onclick="switchTab('E', this)">
+                            <div class="iap-card-top">
+                                <span class="iap-tab-badge">E</span>
+                                <span class="iap-tab-count" id="aid-tab-count-E">0/9 butir</span>
+                            </div>
+                            <div class="iap-card-bottom"><span class="iap-tab-label">Tuna Laras</span></div>
+                            <div class="iap-card-progress"><div class="iap-card-progress-bar" id="aid-bar-E"></div></div>
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button type="button" class="nav-link" data-ins="Q" onclick="switchTab('Q', this)">
+                            <div class="iap-card-top">
+                                <span class="iap-tab-badge">Q</span>
+                                <span class="iap-tab-count" id="aid-tab-count-Q">0/13 butir</span>
+                            </div>
+                            <div class="iap-card-bottom"><span class="iap-tab-label">Autis</span></div>
+                            <div class="iap-card-progress"><div class="iap-card-progress-bar" id="aid-bar-Q"></div></div>
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button type="button" class="nav-link" data-ins="H" onclick="switchTab('H', this)">
+                            <div class="iap-card-top">
+                                <span class="iap-tab-badge">H</span>
+                                <span class="iap-tab-count" id="aid-tab-count-H">0/18 butir</span>
+                            </div>
+                            <div class="iap-card-bottom"><span class="iap-tab-label">ADHD</span></div>
+                            <div class="iap-card-progress"><div class="iap-card-progress-bar" id="aid-bar-H"></div></div>
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button type="button" class="nav-link" data-ins="SL" onclick="switchTab('SL', this)">
+                            <div class="iap-card-top">
+                                <span class="iap-tab-badge">SL</span>
+                                <span class="iap-tab-count" id="aid-tab-count-SL">0/6 butir</span>
+                            </div>
+                            <div class="iap-card-bottom"><span class="iap-tab-label">Lamban Belajar</span></div>
+                            <div class="iap-card-progress"><div class="iap-card-progress-bar" id="aid-bar-SL"></div></div>
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button type="button" class="nav-link" data-ins="K" onclick="switchTab('K', this)">
+                            <div class="iap-card-top">
+                                <span class="iap-tab-badge">K</span>
+                                <span class="iap-tab-count" id="aid-tab-count-K">0/12 butir</span>
+                            </div>
+                            <div class="iap-card-bottom"><span class="iap-tab-label">Kesulitan Belajar</span></div>
+                            <div class="iap-card-progress"><div class="iap-card-progress-bar" id="aid-bar-K"></div></div>
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button type="button" class="nav-link" data-ins="I" onclick="switchTab('I', this)">
+                            <div class="iap-card-top">
+                                <span class="iap-tab-badge">I</span>
+                                <span class="iap-tab-count" id="aid-tab-count-I">0/25 butir</span>
+                            </div>
+                            <div class="iap-card-bottom"><span class="iap-tab-label">Cerdas Istimewa</span></div>
+                            <div class="iap-card-progress"><div class="iap-card-progress-bar" id="aid-bar-I"></div></div>
+                        </button>
+                    </li>
+                </ul>
+                <div class="p-3" id="tabContentContainer"></div>
+            </div>
+        </div>
+
+        <!-- Hasil & Kesimpulan -->
+        <div class="section">
+            <h3><i class="fas fa-chart-pie"></i> Hasil &amp; Kesimpulan</h3>
+            <div style="display: flex; gap: 30px; align-items: stretch; flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 300px; overflow: hidden;">
+                    <table class="tabel-kesimpulan" id="tabelKesimpulan"></table>
+                </div>
+                <div style="flex: 1; min-width: 300px; position: relative; height: 350px; display: flex; justify-content: center; align-items: center;">
+                    <canvas id="radarChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2 no-print" style="margin-top: 24px;">
+            <button type="button" class="btn btn-outline-secondary" onclick="tutupAsesmen()">
+                <i class="fas fa-times me-1"></i> Batal
+            </button>
+            <button type="button" class="btn btn-success flex-fill" onclick="simpanDataAsesmen(this)">
+                <i class="fas fa-save me-1"></i> Simpan Asesmen
+            </button>
+        </div>
+    </div>
+</section>
+
+<section id="page-iap-v2" class="page">
+  <div class="page-header">
+    <h2><i class="fas fa-chart-line"></i> Instrumen Asesmen Perkembangan (IAP)</h2>
+    <div class="user-info"><p>Asesmen perkembangan 6 instrumen · 14 sub-instrumen · 112 butir · skor maksimal 448 untuk murid SLB.</p></div>
+  </div>
+  <div id="alertIapV2"></div>
+
+  <!-- === PILIH ROMBEL & MURID === -->
+  <div class="card mb-3" id="iap-selector-card">
+    <div class="card-body" style="padding: 24px !important;">
+      
+      <div class="iap-card-header">
+        <i class="fas fa-bullseye text-accent"></i>
+        <span>Pilih Rombel dan Murid untuk memulai asesmen</span>
+      </div>
+
+      <div class="iap-selector-flex">
+        <div class="iap-field">
+          <label class="form-label"><i class="fas fa-chalkboard" style="color: #2563EB; margin-right: 6px;"></i> Pilih Rombel</label>
+          <select id="iap-rombel" class="form-select" onchange="iapLoadMurid()">
+            <option value="">-- Pilih Rombel --</option>
+          </select>
+        </div>
+        
+        <div class="iap-field">
+          <label class="form-label"><i class="fas fa-user-graduate" style="color: #2563EB; margin-right: 6px;"></i> Pilih Murid</label>
+          <select id="iap-murid" class="form-select" onchange="iapLoadRiwayat()">
+            <option value="">-- Pilih Murid --</option>
+          </select>
+        </div>
+        
+        <div class="iap-actions">
+          <button class="btn-main-action" onclick="iapMulaiAsesmen()">
+            <i class="fas fa-plus-circle"></i> Asesmen Baru
+          </button>
+          <button class="btn-icon-action" onclick="iapSetupSheet()" title="Setup Sheet">
+            <i class="fas fa-cog"></i>
+          </button>
+        </div>
+      </div>
+      
+    </div>
+  </div>
+
+  <!-- === RIWAYAT ASESMEN === -->
+  <div class="card mb-3" id="iap-riwayat-card" style="display:none;">
+    <div class="card-body">
+      <h6 class="fw-bold mb-3" style="display:flex; align-items:center; gap:10px; color:var(--primary);">
+        <span style="font-size: 16px;"><i class="fas fa-history me-2"></i>Riwayat Asesmen:</span>
+        <span id="iap-riwayat-nama-murid" class="badge" style="background:#1E3A8A; color:#fff; font-size:14px; padding:6px 12px; border-radius:6px; letter-spacing:0.5px;">-</span>
+      </h6>
+      <div class="table-responsive">
+        <table class="table table-hover table-sm">
+          <thead class="table-light">
+            <tr>
+              <th>TANGGAL</th>
+              <th>ASESOR</th>
+              <th>TOTAL SKOR</th>
+              <th>KATEGORI</th>
+              <th class="text-center">AKSI</th>
+            </tr>
+          </thead>
+          <tbody id="iap-riwayat-tbody">
+            <tr><td colspan="5" class="text-center text-muted">Belum ada riwayat asesmen.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- === FORM ASESMEN (TERSEMBUNYI SAMPAI "ASESMEN BARU" DIKLIK) === -->
+  <div id="iap-form-container" style="display:none;">
+
+    <!-- Identitas Asesmen -->
+    <div class="card mb-3" style="position:relative;">
+      
+      <!-- Badge Draft (Disembunyikan by default) -->
+      <div id="iap-draft-badge" class="iap-draft-badge-top" style="display:none;">
+        <span class="badge-edit" style="background:#EFF6FF; color:#2563EB; border:1px solid #BFDBFE; padding:6px 14px; border-radius:20px; font-weight:700; font-size:12px; box-shadow:0 2px 5px rgba(0,0,0,0.05);">
+          <i class="fas fa-check-circle me-1"></i> Draft dilanjutkan
+        </span>
+      </div>
+
+      <div class="card-body" style="padding: 24px 28px;">
+        
+        <h6 class="fw-bold mb-3 text-primary" style="border-bottom:1px solid #E2E8F0; padding-bottom:12px;">
+          <i class="fas fa-id-card me-2"></i>Identitas Asesmen
+        </h6>
+        
+        <div class="iap-id-card-grid mt-3">
+          
+          <!-- KOLOM 1: FOTO -->
+          <div class="iap-id-photo">
+            <img id="iap-foto-murid" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2090%20120%22%3E%3Crect%20width%3D%2290%22%20height%3D%22120%22%20fill%3D%22%23E2E8F0%22%2F%3E%3Ctext%20x%3D%2245%22%20y%3D%2264%22%20font-family%3D%22Arial%22%20font-size%3D%2214%22%20fill%3D%22%2394A3B8%22%20text-anchor%3D%22middle%22%3EFoto%3C%2Ftext%3E%3C%2Fsvg%3E" alt="Foto Murid">
+          </div>
+          
+          <!-- KOLOM 2: BIODATA MURID -->
+          <div class="iap-id-details">
+            <div class="iap-id-row"><span class="label">Nama Murid</span><span class="sep">:</span><span class="value" id="iap-info-nama">-</span></div>
+            <div class="iap-id-row"><span class="label">Tempat, Tgl Lahir</span><span class="sep">:</span><span class="value" id="iap-info-ttl">-</span></div>
+            <div class="iap-id-row"><span class="label">Jenis Kelamin</span><span class="sep">:</span><span class="value" id="iap-info-jk">-</span></div>
+            <div class="iap-id-row"><span class="label">Alamat Rumah</span><span class="sep">:</span><span class="value" id="iap-info-alamat">-</span></div>
+            <div class="iap-id-row"><span class="label">Pelayanan Khusus</span><span class="sep">:</span><span class="value" id="iap-info-pelayanan" style="color:#2563EB;">-</span></div>
+          </div>
+          
+          <!-- KOLOM 3: DATA ASESMEN -->
+          <div class="iap-id-details">
+            <div class="iap-id-row"><span class="label">Kelas / Rombel</span><span class="sep">:</span><span class="value" id="iap-info-kelas">-</span></div>
+            <div class="iap-id-row"><span class="label">Tanggal Asesmen</span><span class="sep">:</span><input type="date" id="iap-tanggal" class="iap-input-mini"></div>
+            <div class="iap-id-row"><span class="label">Nama Asesor</span><span class="sep">:</span><input type="text" id="iap-asesor" class="iap-input-mini" placeholder="Nama guru pengisi" oninput="iapState.asesor = this.value"></div>
+            <div class="iap-id-row"><span class="label">Jumlah Butir</span><span class="sep">:</span><span class="value">112 butir (Maks. 448)</span></div>
+            <input type="hidden" id="iap-pelayanan">
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Progress Bar Total -->
+    <div class="card mb-3">
+      <div class="card-body py-2">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <strong class="small">Progres Keseluruhan</strong>
+          <span id="iap-progress-text" class="small fw-bold text-primary">0/112</span>
+        </div>
+        <div class="iap-custom-progress">
+          <div id="iap-progress-bar" class="iap-custom-progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab Navigation (6 Instrumen) -->
+    <div class="card mb-3">
+      <div class="card-body p-0">
+        <ul class="nav nav-tabs iap-tabs-horizontal slb-tab-cards" id="iap-tab-nav">
+          <li class="nav-item">
+            <button class="nav-link active" data-ins="A" onclick="iapSwitchTab('A')">
+              <div class="iap-card-top">
+                <span class="iap-tab-badge" style="background:#E0E7FF; color:#3B82F6;">A</span>
+                <span class="iap-tab-count" id="iap-tab-count-A">0/25 butir</span>
+              </div>
+              <div class="iap-card-bottom">
+                <span class="iap-tab-label">Motorik</span>
+              </div>
+              <div class="iap-card-progress"><div class="iap-card-progress-bar" id="iap-bar-A"></div></div>
+            </button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" data-ins="B" onclick="iapSwitchTab('B')">
+              <div class="iap-card-top">
+                <span class="iap-tab-badge" style="background:#CCFBF1; color:#0D9488;">B</span>
+                <span class="iap-tab-count" id="iap-tab-count-B">0/48 butir</span>
+              </div>
+              <div class="iap-card-bottom">
+                <span class="iap-tab-label">Persepsi</span>
+              </div>
+              <div class="iap-card-progress"><div class="iap-card-progress-bar" id="iap-bar-B"></div></div>
+            </button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" data-ins="C" onclick="iapSwitchTab('C')">
+              <div class="iap-card-top">
+                <span class="iap-tab-badge" style="background:#FCE7F3; color:#DB2777;">C</span>
+                <span class="iap-tab-count" id="iap-tab-count-C">0/9 butir</span>
+              </div>
+              <div class="iap-card-bottom">
+                <span class="iap-tab-label">Sosialisasi</span>
+              </div>
+              <div class="iap-card-progress"><div class="iap-card-progress-bar" id="iap-bar-C"></div></div>
+            </button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" data-ins="D" onclick="iapSwitchTab('D')">
+              <div class="iap-card-top">
+                <span class="iap-tab-badge" style="background:#FFEDD5; color:#EA580C;">D</span>
+                <span class="iap-tab-count" id="iap-tab-count-D">0/16 butir</span>
+              </div>
+              <div class="iap-card-bottom">
+                <span class="iap-tab-label">Komunikasi</span>
+              </div>
+              <div class="iap-card-progress"><div class="iap-card-progress-bar" id="iap-bar-D"></div></div>
+            </button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" data-ins="E" onclick="iapSwitchTab('E')">
+              <div class="iap-card-top">
+                <span class="iap-tab-badge" style="background:#FEE2E2; color:#EF4444;">E</span>
+                <span class="iap-tab-count" id="iap-tab-count-E">0/4 butir</span>
+              </div>
+              <div class="iap-card-bottom">
+                <span class="iap-tab-label">Emosi</span>
+              </div>
+              <div class="iap-card-progress"><div class="iap-card-progress-bar" id="iap-bar-E"></div></div>
+            </button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" data-ins="F" onclick="iapSwitchTab('F')">
+              <div class="iap-card-top">
+                <span class="iap-tab-badge" style="background:#F3E8FF; color:#9333EA;">F</span>
+                <span class="iap-tab-count" id="iap-tab-count-F">0/10 butir</span>
+              </div>
+              <div class="iap-card-bottom">
+                <span class="iap-tab-label">Kemandirian</span>
+              </div>
+              <div class="iap-card-progress"><div class="iap-card-progress-bar" id="iap-bar-F"></div></div>
+            </button>
+          </li>
+        </ul>
+
+        <!-- Konten Tab (dinamis) -->
+        <div class="p-3" id="iap-tab-content">
+          <!-- Akan di-render oleh JavaScript -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+<div class="d-flex gap-2 mb-4 flex-wrap align-items-center" style="margin-top: 24px;">
+  <button class="btn btn-outline-secondary" onclick="iapBatal()"><i class="fas fa-times me-1"></i> Batal</button>
+  
+  <!-- Tombol Sebelumnya (Akan muncul jika bukan di tab A) -->
+  <button class="btn btn-secondary" onclick="iapPrevTab()" id="iap-btn-prev" style="display:none;">
+      <i class="fas fa-arrow-left me-1"></i> Sebelumnya
+  </button>
+
+  <button class="btn btn-success flex-fill" onclick="iapSimpan()" id="iap-btn-simpan">
+    <i class="fas fa-save me-1"></i> Simpan Asesmen
+  </button>
+
+  <!-- Tombol Selanjutnya (Akan hilang jika sudah di tab F) -->
+  <button class="btn btn-primary" onclick="iapNextTab()" id="iap-btn-next">
+      Selanjutnya <i class="fas fa-arrow-right ms-1"></i>
+  </button>
+</div>
+
+  </div>
+</section>
+
+<section id="page-slb_gaya_belajar" class="page">
+  <div class="page-header">
+    <h2><i class="fas fa-brain"></i> Asesmen Gaya Belajar</h2>
+    <div class="user-info"><p>Asesmen Gaya Belajar (Visual, Auditori, Kinestetik).</p></div>
+  </div>
+  <div id="alertGb"></div>
+
+  <!-- === PILIH ROMBEL & MURID === -->
+  <div class="card mb-3" id="gb-selector-card">
+    <div class="card-body" style="padding: 24px !important;">
+      
+      <div class="iap-card-header">
+        <i class="fas fa-bullseye text-accent"></i>
+        <span>Pilih Rombel dan Murid untuk memulai asesmen</span>
+      </div>
+
+      <div class="iap-selector-flex">
+        <div class="iap-field">
+          <label class="form-label"><i class="fas fa-chalkboard" style="color: #2563EB; margin-right: 6px;"></i> Pilih Rombel</label>
+          <select id="gb-rombel" class="form-select" onchange="gbLoadMurid()">
+            <option value="">-- Pilih Rombel --</option>
+          </select>
+        </div>
+        
+        <div class="iap-field">
+          <label class="form-label"><i class="fas fa-user-graduate" style="color: #2563EB; margin-right: 6px;"></i> Pilih Murid</label>
+          <select id="gb-murid" class="form-select">
+            <option value="">-- Pilih Murid --</option>
+          </select>
+        </div>
+        
+        <div class="iap-actions">
+          <button class="btn-main-action" onclick="gbMulaiAsesmen()">
+            <i class="fas fa-plus-circle"></i> Asesmen Baru
+          </button>
+          <button class="btn-icon-action" onclick="gbSetupSheet()" title="Setup Sheet">
+            <i class="fas fa-cog"></i>
+          </button>
+        </div>
+      </div>
+      
+    </div>
+  </div>
+
+  <!-- === RIWAYAT ASESMEN === -->
+  <div class="card mb-3" id="gb-riwayat-card" style="display:none;">
+    <div class="card-body">
+      <h6 class="fw-bold mb-3" style="display:flex; align-items:center; gap:10px; color:var(--primary);">
+        <span style="font-size: 16px;"><i class="fas fa-history me-2"></i>Riwayat Asesmen:</span>
+        <span id="gb-riwayat-nama-murid" class="badge" style="background:#1E3A8A; color:#fff; font-size:14px; padding:6px 12px; border-radius:6px; letter-spacing:0.5px;">-</span>
+      </h6>
+      <div class="table-responsive">
+        <table class="table table-hover table-sm">
+          <thead class="table-light">
+            <tr>
+              <th>TANGGAL</th>
+              <th>ASESOR</th>
+              <th>HASIL AKHIR</th>
+              <th class="text-center">AKSI</th>
+            </tr>
+          </thead>
+          <tbody id="gb-riwayat-tbody">
+            <tr><td colspan="4" class="text-center text-muted">Belum ada riwayat asesmen.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- === FORM ASESMEN === -->
+  <div id="gb-form-container" style="display:none;">
+
+    <!-- Identitas Asesmen -->
+    <div class="card mb-3" style="position:relative;">
+      <div class="card-body" style="padding: 24px 28px;">
+        
+        <h6 class="fw-bold mb-3 text-primary" style="border-bottom:1px solid #E2E8F0; padding-bottom:12px;">
+          <i class="fas fa-id-card me-2"></i>Identitas Asesmen
+        </h6>
+        
+        <div class="iap-id-card-grid mt-3">
+          
+          <div class="iap-id-photo">
+            <img id="gb-foto-murid" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2090%20120%22%3E%3Crect%20width%3D%2290%22%20height%3D%22120%22%20fill%3D%22%23E2E8F0%22%2F%3E%3Ctext%20x%3D%2245%22%20y%3D%2264%22%20font-family%3D%22Arial%22%20font-size%3D%2214%22%20fill%3D%22%2394A3B8%22%20text-anchor%3D%22middle%22%3EFoto%3C%2Ftext%3E%3C%2Fsvg%3E" alt="Foto Murid">
+          </div>
+          
+          <div class="iap-id-details">
+            <div class="iap-id-row"><span class="label">Nama Murid</span><span class="sep">:</span><span class="value" id="gb-info-nama">-</span></div>
+            <div class="iap-id-row"><span class="label">Tempat, Tgl Lahir</span><span class="sep">:</span><span class="value" id="gb-info-ttl">-</span></div>
+            <div class="iap-id-row"><span class="label">Jenis Kelamin</span><span class="sep">:</span><span class="value" id="gb-info-jk">-</span></div>
+            <div class="iap-id-row"><span class="label">Alamat Rumah</span><span class="sep">:</span><span class="value" id="gb-info-alamat">-</span></div>
+            <div class="iap-id-row"><span class="label">Pelayanan Khusus</span><span class="sep">:</span><span class="value" id="gb-info-pelayanan" style="color:#2563EB;">-</span></div>
+          </div>
+          
+          <div class="iap-id-details">
+            <div class="iap-id-row"><span class="label">Kelas / Rombel</span><span class="sep">:</span><span class="value" id="gb-info-kelas">-</span></div>
+            <div class="iap-id-row"><span class="label">Tanggal Asesmen</span><span class="sep">:</span><input type="date" id="gb-tanggal" class="iap-input-mini"></div>
+            <div class="iap-id-row"><span class="label">Nama Asesor</span><span class="sep">:</span><input type="text" id="gb-asesor" class="iap-input-mini" placeholder="Nama guru pengisi" oninput="gbState.asesor = this.value"></div>
+            <div class="iap-id-row"><span class="label">Jumlah Butir</span><span class="sep">:</span><span class="value">34 butir</span></div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Progress Bar Total -->
+    <div class="card mb-3">
+      <div class="card-body py-2">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <strong class="small">Progres Keseluruhan</strong>
+          <span id="gb-progress-text" class="small fw-bold text-primary">0/34</span>
+        </div>
+        <div class="iap-custom-progress">
+          <div id="gb-progress-bar" class="iap-custom-progress-fill" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab Navigation (3 Gaya Belajar) -->
+    <div class="card mb-3">
+      <div class="card-body p-0">
+        <ul class="nav nav-tabs iap-tabs-horizontal slb-tab-cards" id="gb-tab-nav">
+          <li class="nav-item">
+            <button class="nav-link active" data-ins="V" onclick="gbSwitchTab('V')">
+              <div class="iap-card-top">
+                <span class="iap-tab-badge" style="background:#E0E7FF; color:#3B82F6;">V</span>
+                <span class="iap-tab-count" id="gb-tab-count-V">0/12 butir</span>
+              </div>
+              <div class="iap-card-bottom">
+                <span class="iap-tab-label">Visual</span>
+              </div>
+              <div class="iap-card-progress"><div class="iap-card-progress-bar" id="gb-bar-V"></div></div>
+            </button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" data-ins="A" onclick="gbSwitchTab('A')">
+              <div class="iap-card-top">
+                <span class="iap-tab-badge" style="background:#CCFBF1; color:#0D9488;">A</span>
+                <span class="iap-tab-count" id="gb-tab-count-A">0/9 butir</span>
+              </div>
+              <div class="iap-card-bottom">
+                <span class="iap-tab-label">Auditori</span>
+              </div>
+              <div class="iap-card-progress"><div class="iap-card-progress-bar" id="gb-bar-A"></div></div>
+            </button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" data-ins="K" onclick="gbSwitchTab('K')">
+              <div class="iap-card-top">
+                <span class="iap-tab-badge" style="background:#FCE7F3; color:#DB2777;">K</span>
+                <span class="iap-tab-count" id="gb-tab-count-K">0/13 butir</span>
+              </div>
+              <div class="iap-card-bottom">
+                <span class="iap-tab-label">Kinestetik</span>
+              </div>
+              <div class="iap-card-progress"><div class="iap-card-progress-bar" id="gb-bar-K"></div></div>
+            </button>
+          </li>
+        </ul>
+
+        <div class="p-3" id="gb-tab-content"></div>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="d-flex gap-2 mb-4" style="margin-top: 24px;">
+      <button class="btn btn-outline-secondary" onclick="gbBatal()"><i class="fas fa-times me-1"></i> Batal</button>
+      <button class="btn btn-success flex-fill" onclick="gbSimpan()" id="gb-btn-simpan">
+        <i class="fas fa-save me-1"></i> Simpan Asesmen
+      </button>
+    </div>
+
+  </div>
+</section>
+
+<!-- Rekap Asesmen -->
+<section id="page-slb_rekap_asesmen" class="page">
+  <div class="page-header">
+    <h2><i class="fas fa-clipboard-list"></i> Rekap Asesmen</h2>
+    <div class="user-info"><p>Ringkasan hasil asesmen seluruh murid per rombel.</p></div>
+  </div>
+  <div id="alertRekapAsesmen"></div>
+
+  <!-- FILTER CARD (MENGGUNAKAN CLASS SELECTOR STANDAR) -->
+  <div class="section no-print" style="padding: 24px 28px; margin-bottom: 24px; border-radius: 16px; background: #FFFFFF; border: 1px solid var(--border-color); box-shadow: 0 4px 20px rgba(15, 23, 42, 0.03);">
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px;">
+      
+      <!-- Dropdown Rombel -->
+      <div style="display: flex; flex-direction: column; gap: 8px; min-width: 250px; flex: 1; max-width: 400px;">
+        <label style="margin-bottom: 0; font-size: 11.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; display: flex; align-items: center; gap: 6px;">
+          <i class="fas fa-chalkboard"></i> Pilih Rombel
+        </label>
+        <select id="rekap-rombel" style="width: 100%; height: 44px; border-radius: 10px; border: 1.5px solid #CBD5E1; background: #F8FAFC; padding: 0 16px; font-size: 13.5px; font-weight: 600; color: var(--text-main); transition: all 0.2s ease; outline: none; cursor: pointer;">
+          <option value="">-- Pilih Rombel --</option>
+        </select>
+      </div>
+
+      <!-- Tombol Aksi -->
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button type="button" class="btn btn-primary" onclick="prosesRekapAsesmen()" style="height: 44px; padding: 0 24px; border-radius: 10px; font-weight: 700; font-size: 13.5px; box-shadow: 0 4px 12px rgba(30, 58, 138, 0.25); border: none; display: flex; align-items: center; gap: 8px; margin: 0;">
+          <i class="fas fa-play"></i> Tampilkan
+        </button>
+        <button type="button" class="btn btn-warning" onclick="cetakRekapAsesmen()" style="height: 44px; padding: 0 20px; border-radius: 10px; font-weight: 700; font-size: 13.5px; background-color: #F59E0B; color: white; border: none; display: flex; align-items: center; gap: 8px; margin: 0;">
+          <i class="fas fa-print"></i> Cetak Rekap
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- CONTAINER HASIL -->
+  <div id="rekapAsesmenContainer" style="display:none;">
+
+    <!-- STATISTIK CARD (DISAMAKAN DENGAN DASHBOARD) -->
+    <div class="dashboard-cards" style="margin-top: 0; margin-bottom: 24px;">
+      
+      <!-- Card Identifikasi -->
+      <div class="card">
+        <div class="card-header-top">
+          <div class="card-icon-box" style="color: #3B82F6; background: rgba(59, 130, 246, 0.1);"><i class="fas fa-wheelchair"></i></div>
+          <span class="card-badge-status" style="background: rgba(59, 130, 246, 0.1); color: #3B82F6;">Identifikasi</span>
+        </div>
+        <h3>Asesmen Disabilitas</h3>
+        <p id="rekapStatIdentifikasi" style="font-size: 24px; margin-top: 6px;">0/0</p>
+        <div class="card-footer-info">
+          <i class="fas fa-check-circle" style="font-size: 11px; color: var(--success);"></i> Murid sudah diasesmen
+        </div>
+      </div>
+
+      <!-- Card Perkembangan -->
+      <div class="card">
+        <div class="card-header-top">
+          <div class="card-icon-box" style="color: #10B981; background: rgba(16, 185, 129, 0.1);"><i class="fas fa-chart-line"></i></div>
+          <span class="card-badge-status" style="background: rgba(16, 185, 129, 0.1); color: #10B981;">IAP</span>
+        </div>
+        <h3>Asesmen Perkembangan</h3>
+        <p id="rekapStatPerkembangan" style="font-size: 24px; margin-top: 6px;">0/0</p>
+        <div class="card-footer-info">
+          <i class="fas fa-check-circle" style="font-size: 11px; color: var(--success);"></i> Murid sudah diasesmen
+        </div>
+      </div>
+
+      <!-- Card Gaya Belajar -->
+      <div class="card">
+        <div class="card-header-top">
+          <div class="card-icon-box" style="color: #F59E0B; background: rgba(245, 158, 11, 0.1);"><i class="fas fa-brain"></i></div>
+          <span class="card-badge-status" style="background: rgba(245, 158, 11, 0.1); color: #F59E0B;">Gaya Belajar</span>
+        </div>
+        <h3>Asesmen Gaya Belajar</h3>
+        <p id="rekapStatGayaBelajar" style="font-size: 24px; margin-top: 6px;">0/0</p>
+        <div class="card-footer-info">
+          <i class="fas fa-check-circle" style="font-size: 11px; color: var(--success);"></i> Murid sudah diasesmen
+        </div>
+      </div>
+
+    </div>
+
+    <!-- TABEL REKAP -->
+    <div class="card" style="padding:0; overflow:hidden;">
+      <div class="table-responsive">
+        <table class="table" style="margin-bottom:0; width:100%; border-collapse: collapse;">
+          <thead style="background:#1E3A8A; color: white;">
+          <thead style="background:#1E3A8A; color: white;">
+            <tr>
+              <th style="color:white; width:40px; text-align:center; border-bottom: none; vertical-align:middle;">NO</th>
+              <th style="color:white; width:100px; text-align:center; border-bottom: none; vertical-align:middle;">FOTO</th>
+              <th style="color:white; width:150px; border-bottom: none; vertical-align:middle;">NAMA MURID / NISN</th>
+              <th style="color:white; width:200px; border-bottom: none; vertical-align:middle;">ASESMEN IDENTIFIKASI DISABILITAS</th>
+              <th style="color:white; border-bottom: none; vertical-align:middle;">ASESMEN PERKEMBANGAN</th>
+              <th style="color:white; width:180px; text-align:center; border-bottom: none; vertical-align:middle;">ASESMEN GAYA BELAJAR</th>
+            </tr>
+          </thead>
+          <tbody id="rekapAsesmenTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- Indikator TP -->
+<section id="page-slb_indikator_tp" class="page">
+    <div class="page-header">
+        <h2><i class="fas fa-bullseye"></i> Indikator Ketercapaian TP</h2>
+        <div class="user-info"><p>Hai, <span id="indikatorUserName">Guru</span></p><p style="font-size:12px">Lengkapi indikator ketercapaian TP dan Level SOLO.</p></div>
+    </div>
+    <div id="alertIndikatorTP"></div>
+
+    <div class="selector no-print">
+        <label><i class="fas fa-book"></i> Pilih Mata Pelajaran:</label>
+        <select id="selectMapelIndikatorTP"><option value="">-- Pilih Mapel --</option></select>
+        <button type="button" class="btn" onclick="prosesIndikatorTP()"><i class="fas fa-play"></i> Proses</button>
+        <button type="button" class="btn btn-success" onclick="setupSheetIndikatorTP()" style="margin-left: 10px;"><i class="fas fa-database"></i> Setup Sheet</button>
+        <span id="indikatorTPInfo" style="margin-left:10px;color:#666;font-size:13px"></span>
+    </div>
+
+    <div id="indikatorTPContainer" style="display:none">
+        <div class="section" style="padding: 24px; border-radius: 16px; background: #FFFFFF; border: 1px solid var(--border-color);">
+            <div class="table-header">
+                <h3><i class="fas fa-table"></i> INDIKATOR TP: <span id="indikatorMapelLabel">-</span></h3>
+                <button type="button" class="btn btn-print" onclick="cetakIndikatorTP()" id="btnCetakIndikatorTP" style="display:none"><i class="fas fa-print"></i> Cetak / PDF</button>
+            </div>
+            
+            <div class="indikator-table-wrapper" style="margin-top: 15px;">
+                <table class="indikator-table" id="tabelIndikatorTP">
+                    <thead>
+                        <tr>
+                            <th style="width: 40px">NO</th>
+                            <th style="width: 120px">MATA PELAJARAN</th>
+                            <th style="width: 150px">ELEMEN</th>
+                            <th style="width: 220px">CAPAIAN PEMBELAJARAN</th>
+                            <th style="width: 220px">TUJUAN PEMBELAJARAN</th>
+                            <th style="min-width: 250px">INDIKATOR KETERCAPAIAN TP</th>
+                            <th style="width: 150px">LEVEL INDIKATOR (SOLO)</th>
+                            <th style="width: 60px">AKSI</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyIndikatorTP">
+                        <tr class="empty-row"><td colspan="8" style="text-align:center;">Belum ada data. Klik <b>Proses</b> setelah memilih mapel.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="form-actions no-print">
+            <button type="button" class="btn btn-secondary" onclick="showPage('dashboard')"><i class="fas fa-arrow-left"></i> Kembali</button>
+            <button type="button" class="btn" id="btnSimpanIndikatorTP" onclick="simpanDataIndikatorTP()"><i class="fas fa-save"></i> Simpan Data</button>
+        </div>
+    </div>
+</section>
+
+<!-- Asesmen Kesiapan Fase -->
+<section id="page-slb_kesiapan_fase" class="page">
+    <div class="page-header">
+        <h2><i class="fas fa-tasks"></i> Asesmen Kesiapan Fase</h2>
+        <div class="user-info">
+            <p>Hai, <span id="kesiapanUserName">Guru</span></p>
+            <p style="font-size:12px">Pilih Mapel, Elemen, Rombel, dan Murid untuk memulai asesmen.</p>
+        </div>
+    </div>
+    <div id="alertKesiapanFase"></div>
+
+    <!-- Card Filter (Disamakan dengan IAP V2) -->
+    <div class="card mb-3" id="kesiapan-selector-card">
+        <div class="card-body" style="padding: 24px !important;">
+            
+            <div class="iap-card-header">
+                <i class="fas fa-filter text-accent"></i>
+                <span>Filter Data Asesmen</span>
+            </div>
+
+            <div class="iap-selector-flex">
+                <div class="iap-field" style="min-width: 200px;">
+                    <label class="form-label"><i class="fas fa-book" style="color: #2563EB; margin-right: 6px;"></i> Mata Pelajaran</label>
+                    <select id="selectMapelKesiapan" class="form-select" onchange="loadElemenKesiapan()">
+                        <option value="">-- Pilih Mapel --</option>
+                    </select>
+                </div>
+                
+                <div class="iap-field" style="min-width: 150px;">
+                    <label class="form-label"><i class="fas fa-layer-group" style="color: #2563EB; margin-right: 6px;"></i> Elemen</label>
+                    <select id="selectElemenKesiapan" class="form-select">
+                        <option value="">-- Pilih Elemen --</option>
+                    </select>
+                </div>
+
+                <div class="iap-field" style="min-width: 150px;">
+                    <label class="form-label"><i class="fas fa-chalkboard" style="color: #2563EB; margin-right: 6px;"></i> Rombel</label>
+                    <select id="selectRombelKesiapan" class="form-select" onchange="loadMuridKesiapan()">
+                        <option value="">-- Pilih Rombel --</option>
+                    </select>
+                </div>
+
+                <div class="iap-field" style="min-width: 150px;">
+                    <label class="form-label"><i class="fas fa-user-graduate" style="color: #2563EB; margin-right: 6px;"></i> Nama Murid</label>
+                    <select id="selectMuridKesiapan" class="form-select">
+                        <option value="">-- Pilih Murid --</option>
+                    </select>
+                </div>
+                
+                <div class="iap-actions">
+                    <button class="btn-main-action" onclick="prosesKesiapanFase()">
+                        <i class="fas fa-play"></i> Proses
+                    </button>
+                    <button class="btn-icon-action" onclick="setupSheetKesiapanFase()" title="Setup Sheet">
+                        <i class="fas fa-cog"></i>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Container Asesmen (Tersembunyi Awalnya) -->
+    <div id="kesiapanContainer" style="display:none;">
+        
+        <!-- Kartu Identitas -->
+        <div class="card mb-3" style="position:relative; background:#FFF; border-radius:16px; border: 1px solid var(--border-color);">
+            <div class="card-body" style="padding: 24px 28px;">
+                <h6 class="fw-bold mb-3 text-primary" style="border-bottom:1px solid #E2E8F0; padding-bottom:12px;">
+                    <i class="fas fa-id-card me-2"></i>Identitas Siswa
+                </h6>
+                <div class="iap-id-card-grid mt-3" style="display: grid; grid-template-columns: 90px 1fr 1fr; gap: 20px;">
+                    <div class="iap-id-photo">
+                        <img id="kesiapanFotoMurid" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2090%20120%22%3E%3Crect%20width%3D%2290%22%20height%3D%22120%22%20fill%3D%22%23E2E8F0%22%2F%3E%3Ctext%20x%3D%2245%22%20y%3D%2264%22%20font-family%3D%22Arial%22%20font-size%3D%2214%22%20fill%3D%22%2394A3B8%22%20text-anchor%3D%22middle%22%3EFoto%3C%2Ftext%3E%3C%2Fsvg%3E" alt="Foto Murid">
+                    </div>
+                    <div class="iap-id-details" style="display: flex; flex-direction: column; gap: 8px;">
+                        <div class="iap-id-row" style="display: grid; grid-template-columns: 130px 15px 1fr; align-items: center; font-size: 13px;">
+                            <span class="label" style="font-size:11px; font-weight:700; color:#64748B; text-transform:uppercase;">Nama Siswa</span><span class="sep">:</span><span class="value" id="kesiapanNamaMurid" style="font-weight:600;">-</span>
+                        </div>
+                        <div class="iap-id-row" style="display: grid; grid-template-columns: 130px 15px 1fr; align-items: center; font-size: 13px;">
+                            <span class="label" style="font-size:11px; font-weight:700; color:#64748B; text-transform:uppercase;">Tempat/Tgl Lahir</span><span class="sep">:</span><span class="value" id="kesiapanTtl" style="font-weight:600;">-</span>
+                        </div>
+                        <div class="iap-id-row" style="display: grid; grid-template-columns: 130px 15px 1fr; align-items: center; font-size: 13px;">
+                            <span class="label" style="font-size:11px; font-weight:700; color:#64748B; text-transform:uppercase;">Kebutuhan Khusus</span><span class="sep">:</span><span class="value" id="kesiapanKebutuhan" style="font-weight:600; color:#2563EB;">-</span>
+                        </div>
+                        <div class="iap-id-row" style="display: grid; grid-template-columns: 130px 15px 1fr; align-items: center; font-size: 13px;">
+                            <span class="label" style="font-size:11px; font-weight:700; color:#64748B; text-transform:uppercase;">Tanggal Asesmen</span><span class="sep">:</span>
+                            <input type="date" id="kesiapanTanggal" class="iap-input-mini" style="height: 32px; border-radius: 6px; border: 1.5px solid #CBD5E1; padding: 0 10px; width: 100%; max-width: 200px; font-weight:600;">
+                        </div>
+                    </div>
+                    <div class="iap-id-details" style="display: flex; flex-direction: column; gap: 8px;">
+                        <div class="iap-id-row" style="display: grid; grid-template-columns: 130px 15px 1fr; align-items: center; font-size: 13px;">
+                            <span class="label" style="font-size:11px; font-weight:700; color:#64748B; text-transform:uppercase;">Mata Pelajaran</span><span class="sep">:</span><span class="value" id="kesiapanMapelDisplay" style="font-weight:600;">-</span>
+                        </div>
+                        <div class="iap-id-row" style="display: grid; grid-template-columns: 130px 15px 1fr; align-items: center; font-size: 13px;">
+                            <span class="label" style="font-size:11px; font-weight:700; color:#64748B; text-transform:uppercase;">Kelas / Rombel</span><span class="sep">:</span><span class="value" id="kesiapanRombelDisplay" style="font-weight:600;">-</span>
+                        </div>
+                        <div class="iap-id-row" style="display: grid; grid-template-columns: 130px 15px 1fr; align-items: center; font-size: 13px;">
+                            <span class="label" style="font-size:11px; font-weight:700; color:#64748B; text-transform:uppercase;">Elemen</span><span class="sep">:</span><span class="value" id="kesiapanElemenDisplay" style="font-weight:600;">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabel Asesmen -->
+        <div class="section" style="padding:0; overflow:hidden; background:#FFF; border-radius:16px; border: 1px solid var(--border-color); margin-bottom: 24px;">
+            <!-- PROGRESS BAR KESIAPAN FASE -->
+            <div style="padding: 20px 24px; background: #F8FAFC; border-bottom: 1px solid var(--border-color);">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <strong style="font-size: 14px; color: var(--primary); font-weight: 800;">
+                        <i class="fas fa-tasks" style="margin-right: 6px; color: var(--accent);"></i> Progres Pengisian Asesmen
+                    </strong>
+                    <span id="kesiapan-progress-text" style="font-size: 13px; font-weight: 800; color: var(--accent); background: #EFF6FF; padding: 4px 12px; border-radius: 20px; border: 1px solid #BFDBFE;">
+                        0 / 0 Indikator (0%)
+                    </span>
+                </div>
+                <div style="width: 100%; height: 10px; background-color: #E2E8F0; border-radius: 10px; overflow: hidden; box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);">
+                    <div id="kesiapan-progress-bar" style="width: 0%; height: 100%; background-color: var(--accent); border-radius: 10px; transition: width 0.4s ease;"></div>
+                </div>
+            </div>
+
+            <div class="kesiapan-table-wrapper">
+                <table class="kesiapan-table" id="tabelKesiapan">
+                    <thead>
+                        <tr>
+                            <th style="width: 40px;">NO</th>
+                            <th>MATA PELAJARAN</th>
+                            <th>ELEMEN</th>
+                            <th>CAPAIAN PEMBELAJARAN</th>
+                            <th>TUJUAN PEMBELAJARAN</th>
+                            <th>MATERI ESENSIAL</th>
+                            <th>INDIKATOR</th>
+                            <th style="width: 60px; background: #1E40AF;">BP</th>
+                            <th style="width: 60px; background: #1E40AF;">BB</th>
+                            <th style="width: 60px; background: #1E40AF;">SB</th>
+                            <th style="width: 60px; background: #1E40AF;">SM</th>
+                            <th>KETERANGAN</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyKesiapan">
+                        <!-- Diisi via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- KETERANGAN PENILAIAN (DESAIN BARU) -->
+        <div class="card" style="padding: 24px; border-radius: 12px; background: #FFF; border: 1px solid #E2E8F0; margin-bottom: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
+            <h6 style="font-weight:800; color:var(--primary); margin-bottom:20px; font-size:14px; border-bottom: 2px solid #E2E8F0; padding-bottom: 12px;">
+                <i class="fas fa-info-circle" style="margin-right:6px;"></i> Keterangan Penilaian
+            </h6>
+            
+            <div style="display: grid; grid-template-columns: 60px 60px 1fr 120px 1fr; gap: 8px; font-size: 11px; font-weight: 700; color: #64748B; text-transform: uppercase; padding: 0 12px 12px 12px; border-bottom: 2px solid #E2E8F0; margin-bottom: 16px;">
+                <div style="text-align:center;">Nilai</div>

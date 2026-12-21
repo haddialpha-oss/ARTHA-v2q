@@ -1,0 +1,1499 @@
+  }
+
+  const tanggal = document.getElementById('iap-tanggal').value;
+  const asesor = document.getElementById('iap-asesor').value.trim();
+
+  if (!tanggal) { alert('Tanggal asesmen wajib diisi!'); return; }
+  if (!asesor) { alert('Nama asesor wajib diisi!'); return; }
+
+  const isComplete = cek.lengkap;
+  let confirmMsg;
+  if (isComplete) {
+    confirmMsg = iapState.isEditMode
+      ? 'Simpan perubahan pada asesmen ini?'
+      : 'Asesmen lengkap (112/112). Simpan sekarang?';
+  } else {
+    confirmMsg = 'Masih ada ' + cek.kurang + ' butir belum diisi (' + cek.terisi + '/112).\n\nSimpan sebagai DRAFT? Draft bisa dilanjutkan nanti.';
+  }
+  if (!await appKonfirmasi(confirmMsg)) return;
+
+  const hitung = iapHitungSkor(iapState.jawaban);
+  const detailObj = Object.assign({}, iapState.jawaban);
+  detailObj._pelayananKhusus_ = iapState.pelayananKhusus || 'TIDAK ADA';
+
+  const data = {
+    rombel: iapState.rombel,
+    namaMurid: iapState.namaMurid,
+    tanggal: tanggal,
+    asesor: asesor,
+    kelas: iapState.kelas,
+    ttl: iapState.ttl,
+    jenisKelamin: iapState.jenisKelamin,
+    detail: detailObj,
+    nilaiTotal: hitung.total,
+    kategori: hitung.kategori.nama,
+    isDraft: !isComplete
+  };
+
+  const btnSimpan = document.getElementById('iap-btn-simpan');
+  const textAwal = btnSimpan.innerHTML;
+  btnSimpan.disabled = true;
+  btnSimpan.innerHTML = '⏳ Menyimpan...';
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      btnSimpan.disabled = false;
+      btnSimpan.innerHTML = textAwal;
+
+      if (res.success) {
+        alert(res.message + '\n\nTotal: ' + hitung.total + '/448 (' + hitung.persen + '%)' +
+              (isComplete ? '' : '\nStatus: DRAFT (bisa dilanjutkan nanti)'));
+        iapClearLocalDraft();
+        iapResetForm();
+        iapLoadRiwayat();
+      } else {
+        alert('Gagal menyimpan: ' + res.error);
+      }
+    })
+    .withFailureHandler(function(err) {
+      btnSimpan.disabled = false;
+      btnSimpan.innerHTML = textAwal;
+      alert('Error: ' + err.message);
+    })
+    .simpanPerkembanganV2(data);
+}
+
+// Internal reset (tanpa konfirmasi, tanpa hapus draft)
+function iapResetForm() {
+  iapState.jawaban = {};
+  iapState.isEditMode = false;
+  iapState.editingId = null;
+  document.getElementById('iap-form-container').style.display = 'none';
+  document.getElementById('iap-tanggal').readOnly = false;
+  document.getElementById('iap-tanggal').style.background = '';
+  document.getElementById('iap-btn-simpan').innerHTML = '<i class="fas fa-save me-1"></i> Simpan Asesmen';
+  document.getElementById('iap-rombel').disabled = false;
+  document.getElementById('iap-murid').disabled = false;
+  // Reset badge draft
+  var badge = document.getElementById('iap-draft-badge');
+  if (badge) badge.style.display = 'none';
+
+  // Muat ulang daftar murid agar tidak tertimpa setelah mode edit
+  var rombelTerpilih = document.getElementById('iap-rombel').value;
+  if (rombelTerpilih) {
+    iapLoadMurid();
+  }
+}
+// User-facing batal (draft TETAP tersimpan, hanya tutup form)
+async function iapBatal() {
+  if (Object.keys(iapState.jawaban).length > 0) {
+    if (!await appKonfirmasi('Tutup form sekarang?\n\nDraft tetap tersimpan di browser.\nLanjutkan nanti dengan klik "Asesmen Baru".')) return;
+  }
+  iapResetForm();
+}
+
+// === LOAD RIWAYAT ===
+function iapLoadRiwayat() {
+  const rombel = document.getElementById('iap-rombel').value;
+  const namaMurid = document.getElementById('iap-murid').value;
+
+  const titleNama = document.getElementById('iap-riwayat-nama-murid');
+  if (titleNama) titleNama.textContent = namaMurid || '-';
+
+  if (!rombel || !namaMurid) {
+    document.getElementById('iap-riwayat-card').style.display = 'none';
+    return;
+  }
+
+  // Tampilkan card, beri loading text
+  document.getElementById('iap-riwayat-card').style.display = 'block';
+  document.getElementById('iap-riwayat-tbody').innerHTML = '<tr><td colspan="5" class="text-center text-muted"><i class="fas fa-spinner fa-spin"></i> Memuat riwayat...</td></tr>';
+
+  // === 1. CEK DRAFT LOKAL (LOCAL STORAGE) ===
+  const localDraft = iapLoadLocalDraft(rombel, namaMurid);
+  let localDraftHtml = '';
+  
+  if (localDraft && localDraft.jawaban && Object.keys(localDraft.jawaban).length > 0) {
+    const hitungDraft = iapHitungSkor(localDraft.jawaban);
+    localDraftHtml = '<tr style="background:#FFFBEB;">';
+    localDraftHtml += '<td>' + (localDraft.savedAt ? new Date(localDraft.savedAt).toLocaleDateString('id-ID') : '-') + '</td>';
+    localDraftHtml += '<td>' + (localDraft.asesor || '-') + '</td>';
+    localDraftHtml += '<td><strong>' + (hitungDraft.total) + '/448</strong> (' + (hitungDraft.persen || 0) + '%)</td>';
+    localDraftHtml += '<td><span class="badge" style="background:#F59E0B;color:white;font-size:11px;padding:4px 8px;"><i class="fas fa-file-edit"></i> DRAFT LOKAL</span></td>';
+    localDraftHtml += '<td>';
+    localDraftHtml += '<div class="btn-action-group">';
+    // Tombol ini akan memicu iapMulaiAsesmen yang secara otomatis mendeteksi draft
+    localDraftHtml += '<button class="btn btn-sm btn-warning" onclick="iapMulaiAsesmen()" title="Lanjutkan Draft" style="font-weight:700; font-size:11px;"><i class="fas fa-play me-1"></i> Lanjutkan</button>';
+    localDraftHtml += '<button class="btn-table-action btn-del-tbl" onclick="iapHapusDraftLokal()" title="Hapus Draft"><i class="fas fa-trash"></i></button>';
+    localDraftHtml += '</div>';
+    localDraftHtml += '</td>';
+    localDraftHtml += '</tr>';
+  }
+
+  // === 2. CEK RIWAYAT SERVER ===
+  google.script.run.withSuccessHandler(function(res) {
+    const tbody = document.getElementById('iap-riwayat-tbody');
+    let serverHtml = '';
+
+    if (!res.success) {
+      serverHtml = '<tr><td colspan="5" class="text-center text-danger">Gagal memuat riwayat dari server: ' + (res.error || 'Unknown error') + '</td></tr>';
+    } else if (!res.data || res.data.length === 0) {
+      // Jika tidak ada draft lokal DAN tidak ada riwayat server
+      if (!localDraftHtml) {
+        serverHtml = '<tr><td colspan="5" class="text-center text-muted">Belum ada riwayat asesmen untuk murid ini.</td></tr>';
+      }
+    } else {
+      res.data.forEach(function(r) {
+        const hitung = iapHitungSkor(r.detail || {});
+        const kat = hitung.kategori;
+        const isDraft = r.isDraft === true;
+
+        serverHtml += '<tr' + (isDraft ? ' style="background:#FFFBEB;"' : '') + '>';
+        serverHtml += '<td>' + formatTanggalIndo(r.tanggal) + '</td>';
+        serverHtml += '<td>' + (r.asesor || '-') + '</td>';
+        serverHtml += '<td><strong>' + (r.nilaiTotal || hitung.total) + '/448</strong> (' + (hitung.persen || 0) + '%)</td>';
+        
+        if (isDraft) {
+          serverHtml += '<td><span class="badge" style="background:#F59E0B;color:white;font-size:11px;padding:4px 8px;"><i class="fas fa-file-edit"></i> DRAFT SERVER</span></td>';
+        } else {
+          serverHtml += '<td><span class="badge-kategori" style="background:' + kat.warna + '">' + kat.emoji + ' ' + kat.nama + '</span></td>';
+        }
+        
+        serverHtml += '<td>';
+        serverHtml += '<div class="btn-action-group">';
+        
+        if (isDraft) {
+          serverHtml += '<button class="btn btn-sm btn-warning" onclick="iapEditAsesmen(\'' + r.id + '\')" title="Lanjutkan Draft" style="font-weight:700; font-size:11px;"><i class="fas fa-play me-1"></i> Lanjutkan</button>';
+        } else {
+          serverHtml += '<button class="btn-table-action btn-edit-tbl" onclick="iapEditAsesmen(\'' + r.id + '\')" title="Edit"><i class="fas fa-pen"></i></button>';
+        }
+        
+        serverHtml += '<button class="btn-table-action btn-pdf-tbl" onclick="iapLihatLaporan(\'' + r.id + '\')" title="Lihat Laporan"><i class="fas fa-file-pdf"></i></button>';
+        serverHtml += '<button class="btn-table-action btn-del-tbl" onclick="iapHapusRiwayat(\'' + r.id + '\')" title="Hapus"><i class="fas fa-trash"></i></button>';
+        serverHtml += '</div>';
+        serverHtml += '</td>';
+        serverHtml += '</tr>';
+      });
+    }
+    
+    // Gabungkan Draft Lokal di atas, lalu Riwayat Server di bawahnya
+    tbody.innerHTML = localDraftHtml + serverHtml;
+    
+  }).withFailureHandler(function(err) {
+    const tbody = document.getElementById('iap-riwayat-tbody');
+    let html = '';
+    if (localDraftHtml) {
+      html = localDraftHtml;
+    } else {
+      // Tampilkan pesan error yang sebenarnya agar mudah didiagnosis
+      html = '<tr><td colspan="5" class="text-center text-danger">Gagal memuat riwayat: ' + (err.message || err) + '</td></tr>';
+    }
+    tbody.innerHTML = html;
+  }).getRiwayatPerkembanganV2(rombel, namaMurid);
+}
+
+// Fungsi baru untuk menghapus draft lokal dari tabel riwayat
+async function iapHapusDraftLokal() {
+  const rombel = document.getElementById('iap-rombel').value;
+  const namaMurid = document.getElementById('iap-murid').value;
+  if (!rombel || !namaMurid) return;
+  
+  if (!await appKonfirmasi('Hapus draft lokal ini? Data yang belum disimpan ke server akan hilang.')) return;
+  
+  try {
+    localStorage.removeItem(IAP_DRAFT_KEY_PREFIX + rombel + '|' + namaMurid);
+  } catch(e) { console.warn('Gagal hapus draft:', e); }
+  
+  iapLoadRiwayat(); // Muat ulang tabel
+}
+
+async function iapEditAsesmen(idAsesmen) {
+  if (!await appKonfirmasi('Edit asesmen ini?\n\nData yang ada akan dimuat ke form untuk dikoreksi.')) return;
+
+  google.script.run.withSuccessHandler(function(res) {
+    if (!res || !res.success) {
+      alert('Gagal memuat data: ' + ((res && res.error) || 'Unknown'));
+      return;
+    }
+
+    const data = res.data;
+    iapState.rombel = data.rombel;
+    iapState.namaMurid = data.namaMurid;
+    iapState.kelas = data.kelas || data.rombel;
+    iapState.ttl = data.ttl || '';
+    iapState.jenisKelamin = data.jenisKelamin || '';
+    iapState.tanggal = data.tanggal;
+    iapState.asesor = data.asesor || '';
+    iapState.jawaban = {};
+    if (data.detail) {
+      Object.keys(data.detail).forEach(function(k) {
+        if (k.indexOf('_isDraft_') === -1 && k.indexOf('_pelayananKhusus_') === -1 && k.indexOf('__') === -1) {
+          iapState.jawaban[k] = data.detail[k];
+        }
+      });
+    }
+    iapState.isEditMode = true;
+    iapState.editingId = idAsesmen;
+    iapState.activeTab = 'A';
+
+    document.getElementById('iap-tanggal').value = data.tanggal;
+    document.getElementById('iap-tanggal').readOnly = true;
+    document.getElementById('iap-tanggal').style.background = '#F1F5F9';
+    document.getElementById('iap-asesor').value = data.asesor || '';
+    
+    document.getElementById('iap-form-container').style.display = 'block';
+    document.getElementById('iap-btn-simpan').innerHTML = '<i class="fas fa-save me-1"></i> Simpan Perubahan';
+    document.getElementById('iap-draft-badge').style.display = 'none'; // Sembunyikan draft di mode edit
+
+    // Ambil data murid untuk Foto & Alamat
+    google.script.run.withSuccessHandler(function(list) {
+      const m = list.find(function(x) { return x.nama === data.namaMurid; }) || {};
+      
+      iapFetchDiagnosis(data.rombel, data.namaMurid, function(diagnosisText) {
+        const pelayanan = diagnosisText || data.pelayananKhusus || (data.detail && (data.detail._pelayananKhusus_ || data.detail.__pelayananKhusus__)) || 'TIDAK ADA';
+        iapState.pelayananKhusus = pelayanan;
+
+        iapPopulateIdentitasCard({
+          nama: data.namaMurid,
+          ttl: data.ttl || m.ttl,
+          lp: data.jenisKelamin || m.lp,
+          alamat: m.alamat || '-',
+          foto: m.fotoUrl || '',
+          kelas: data.kelas || data.rombel,
+          kebutuhan: pelayanan
+        });
+
+        // Setup dropdown murid (disable) — JANGAN timpa dengan innerHTML
+        const muridSel = document.getElementById('iap-murid');
+
+        var optSudahAda = false;
+        for (let i = 0; i < muridSel.options.length; i++) {
+            if (muridSel.options[i].value === data.namaMurid) {
+                optSudahAda = true;
+                break;
+            }
+        }
+
+        if (!optSudahAda) {
+            // Bangun ulang daftar murid dari data server, lalu pilih yang sesuai
+            muridSel.innerHTML = '<option value="">-- Pilih Murid --</option>';
+            (list || []).forEach(function(m) {
+                const opt = document.createElement('option');
+                opt.value = m.nama;
+                opt.textContent = m.nama;
+                opt.dataset.ttl = m.ttl || '';
+                opt.dataset.lp = m.lp || '';
+                opt.dataset.kebutuhan = m.kebutuhanKhusus || 'TIDAK ADA';
+                opt.dataset.foto = m.fotoUrl || '';
+                opt.dataset.alamat = m.alamat || '';
+                muridSel.appendChild(opt);
+            });
+        }
+
+        for (let j = 0; j < muridSel.options.length; j++) {
+            if (muridSel.options[j].value === data.namaMurid) {
+                muridSel.selectedIndex = j;
+                break;
+            }
+        }
+        muridSel.disabled = true;
+        
+        iapSwitchTab('A');
+        iapUpdateAllProgress();
+        document.getElementById('iap-form-container').scrollIntoView({ behavior: 'smooth' });
+      });
+    }).getMuridData(data.rombel);
+  }).getLaporanPerkembangan(idAsesmen);
+}
+
+// === LIHAT LAPORAN (CUSTOM MODAL, TANPA BOOTSTRAP) ===
+function iapLihatLaporan(idAsesmen) {
+  // 1. BUKA TAB BARU LANGSUNG (Mencegah Popup Blocker)
+  const w = window.open('', '_blank');
+  if (!w) {
+    alert('Popup diblokir. Silakan izinkan popup di browser Anda untuk mencetak PDF.');
+    return;
+  }
+
+  // 2. Tampilkan Loading di Tab Baru
+  w.document.write('<div style="text-align:center;padding:100px;font-family:sans-serif;"><div style="display:inline-block;width:40px;height:40px;border:4px solid #e9ecef;border-top:4px solid #0d47a1;border-radius:50%;animation:spin 1s linear infinite;"></div><h3 style="margin-top:20px;color:#0d47a1;">Menyiapkan Laporan IAP...</h3><p>Mohon tunggu sebentar.</p></div>');
+  w.document.close();
+
+  // 3. Ambil Data Laporan IAP
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res.success) {
+        w.close();
+        alert('Gagal memuat data laporan: ' + res.error);
+        return;
+      }
+
+      const data = res.data;
+      const profil = res.profil || res.data.profil || {};
+
+      // 4. Ambil data murid (Foto & Biodata)
+      google.script.run.withSuccessHandler(function(muridList) {
+        const murid = muridList.find(function(x) { return x.nama === data.namaMurid; }) || {};
+
+        // 5. Ambil data Diagnosis dari Asesmen Identifikasi Disabilitas
+        google.script.run.withSuccessHandler(function(resDiagnosis) {
+          // Format data diagnosis menjadi teks
+          let pelayananText = '-';
+          if (resDiagnosis && resDiagnosis.success && resDiagnosis.diagnosis && resDiagnosis.diagnosis.length > 0) {
+            pelayananText = resDiagnosis.diagnosis.map(function(d) { return d.nama; }).join(', ');
+          } else if (data.pelayananKhusus && data.pelayananKhusus !== '-' && data.pelayananKhusus !== 'TIDAK ADA' && data.pelayananKhusus !== '(Isi dengan dugaan ketunaan)') {
+            pelayananText = data.pelayananKhusus;
+          } else {
+            pelayananText = '-';
+          }
+
+          const hitung = iapHitungSkor(data.detail || {});
+
+          // 6. Tulis Laporan ke Tab Baru
+          w.document.open();
+          w.document.write(iapRenderLaporanPrint(data, hitung, profil, murid, pelayananText));
+          w.document.close();
+
+        }).withFailureHandler(function() {
+           // Jika gagal ambil diagnosis, tetap lanjut cetak dengan data fallback
+           let pelayananText = data.pelayananKhusus || '-';
+           const hitung = iapHitungSkor(data.detail || {});
+           w.document.open();
+           w.document.write(iapRenderLaporanPrint(data, hitung, profil, murid, pelayananText));
+           w.document.close();
+        }).getDiagnosisRingkas(data.rombel, data.namaMurid);
+
+      }).withFailureHandler(function(err) {
+        w.close();
+        alert('Gagal memuat data murid: ' + err);
+      }).getMuridData(data.rombel);
+
+    })
+    .withFailureHandler(function(err) {
+      w.close();
+      alert('Error: ' + err.message);
+    })
+    .getLaporanPerkembangan(idAsesmen);
+}
+function iapRenderLaporanPrint(data, hitung, profil, murid, pelayananText) {
+  murid = murid || {};
+  pelayananText = pelayananText || '-';
+
+  const namaSekolah = profil.namaSekolah || '-';
+  const namaGuru = profil.namaGuru || data.asesor || '-';
+  const kelasDisplay = data.kelas || data.rombel || '-';
+  const jawaban = data.detail || {};
+  let html = '';
+
+  const urlFoto = murid.fotoUrl || '';
+  const imgHtml = urlFoto ? '<img src="' + urlFoto + '" style="width:100%; height:100%; object-fit:cover;">' : '<div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:#f1f5f9; color:#94a3b8; font-size:7pt;">FOTO</div>';
+  const ttl = murid.ttl || data.ttl || '-';
+  const jk = (murid.lp === 'L' || data.jenisKelamin === 'L') ? 'Laki-Laki' : ((murid.lp === 'P' || data.jenisKelamin === 'P') ? 'Perempuan' : '-');
+
+  html += '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Laporan IAP - ' + (data.namaMurid || '') + '</title>';
+  html += '<style>';
+  // Margin kertas sedikit dipertipis
+  html += '@page { size: A4 portrait; margin: 10mm 12mm; }';
+  html += 'body { font-family: "Segoe UI", Arial, sans-serif; font-size: 8.5pt; color: #000; line-height: 1.3; margin: 0; padding: 0; background: #fff; }';
+  html += '* { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }';
+
+  html += '.page-break { page-break-after: always; }';
+  html += '.page-break:last-child { page-break-after: auto; }';
+  html += '.text-center { text-align: center; }';
+  html += '.text-right { text-align: right; }';
+  html += '.fw-bold { font-weight: 700; }';
+  html += '.mb-1 { margin-bottom: 3px; }';
+  html += '.mb-2 { margin-bottom: 6px; }';
+  html += '.mb-3 { margin-bottom: 10px; }';
+  html += '.mt-2 { margin-top: 6px; }';
+  html += '.mt-3 { margin-top: 10px; }';
+
+  // Header lebih tipis
+  html += '.iap-header { text-align: center; border-bottom: 2px solid #0d47a1; padding-bottom: 5px; margin-bottom: 10px; }';
+  html += '.iap-header h1 { margin: 0 0 2px 0; color: #0d47a1; font-size: 14pt; }';
+  html += '.iap-header h2 { margin: 0; color: #495057; font-size: 10pt; font-weight: normal; }';
+
+  // Identitas Box lebih kecil
+  html += '.identitas-box { display: flex; border: 1px solid #0d47a1; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; align-items: center; background: #fff; gap: 15px; }';
+  html += '.identitas-foto { width: 60px; height: 80px; border: 1px solid #ccc; border-radius: 4px; overflow: hidden; flex-shrink: 0; }';
+  html += '.identitas-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 20px; }';
+  html += '.identitas-row { display: grid; grid-template-columns: 110px 10px 1fr; font-size: 8.5pt; line-height: 1.2; align-items: start; }';
+  html += '.identitas-label { font-weight: 700; color: #000; }';
+  html += '.identitas-sep { font-weight: bold; }';
+  html += '.identitas-value { font-weight: 500; word-break: break-word; }';
+
+  // Score Card lebih pendek
+  html += '.score-card-combined { display: flex; border: 1.5px solid #0d47a1; border-radius: 8px; margin-bottom: 12px; overflow: hidden; page-break-inside: avoid; }';
+  html += '.score-left { background: #0d47a1; color: white; padding: 8px 12px; width: 35%; display: flex; flex-direction: column; justify-content: center; text-align: center; }';
+  html += '.score-left .label { font-size: 7.5pt; opacity: 0.9; text-transform: uppercase; }';
+  html += '.score-left .value { font-size: 18pt; font-weight: bold; line-height: 1; margin: 3px 0; }';
+  html += '.score-left .sub { font-size: 8pt; }';
+  html += '.score-right { padding: 8px 12px; width: 65%; display: flex; flex-direction: column; justify-content: center; background: #fff; border-left: 1.5px solid #0d47a1; }';
+  html += '.score-right .label { font-size: 7.5pt; color: #6c757d; text-transform: uppercase; margin-bottom: 2px; font-weight: bold; }';
+  html += '.kategori-badge-combined { display: inline-block; padding: 3px 10px; border-radius: 12px; font-weight: bold; font-size: 9pt; color: #fff; margin-bottom: 4px; white-space: nowrap; width: fit-content; }';
+  html += '.rekomendasi-combined { font-size: 7.5pt; font-style: italic; color: #495057; line-height: 1.2; }';
+
+  // Chart Bars dibuat sangat tipis
+  html += '.chart-container { margin-bottom: 10px; }';
+  html += '.chart-row { display: flex; align-items: center; margin-bottom: 2px; }';
+  html += '.chart-label { width: 25px; font-weight: bold; font-size: 8pt; text-align: right; margin-right: 8px; }';
+  html += '.chart-bar-wrap { flex: 1; height: 10px; background: #e9ecef; border-radius: 2px; overflow: hidden; }';
+  html += '.chart-bar-fill { height: 100%; border-radius: 2px; }';
+  html += '.chart-value { width: 30px; font-weight: bold; font-size: 8pt; text-align: right; margin-left: 8px; }';
+
+  // Legend lebih kecil
+  html += '.legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 5px; font-size: 7pt; justify-content: center; }';
+  html += '.legend-item { display: flex; align-items: center; gap: 4px; }';
+  html += '.legend-color { width: 10px; height: 10px; border-radius: 2px; }';
+
+  // Table Font diperkecil
+  html += 'table { width: 100%; border-collapse: collapse; font-size: 8pt; margin-bottom: 10px; page-break-inside: auto; table-layout: fixed; }';
+  html += 'th, td { border: 1px solid #dee2e6; padding: 4px 6px; vertical-align: middle; word-wrap: break-word; }';
+  html += 'th { background: #0d47a1; color: #fff; font-weight: bold; text-align: left; }';
+  html += 'tbody tr:nth-child(even) { background: #f8f9fa; }';
+  html += 'tr { page-break-inside: avoid; }';
+  html += 'thead { display: table-header-group; }';
+
+  html += '.sub-title { font-size: 9pt; font-weight: bold; background: #e9ecef; padding: 4px 8px; margin: 10px 0 4px 0; border-left: 3px solid #0d47a1; border-radius: 2px; page-break-after: avoid; }';
+  html += '.ins-title { font-size: 10.5pt; font-weight: bold; color: #0d47a1; margin: 15px 0 8px 0; border-bottom: 2px solid #0d47a1; padding-bottom: 4px; page-break-after: avoid; }';
+
+  html += '.ttd-container { margin-top: 30px; display: flex; justify-content: space-between; padding: 0 20px; page-break-inside: avoid; }';
+  html += '.ttd-box { text-align: center; width: 40%; font-size: 9pt; }';
+  html += '.ttd-role { margin-bottom: 50px; }';
+  html += '.ttd-name { font-weight: bold; text-decoration: underline; }';
+
+  html += '</style></head><body>';
+
+  // ================= HALAMAN 1 & 2 DIGABUNG =================
+  html += '<div class="page-break">';
+  html += '<div class="iap-header"><h1>LAPORAN HASIL ASESMEN</h1><h2>IAP – Instrumen Asesmen Perkembangan</h2></div>';
+
+  html += '<div class="identitas-box">';
+  html += '<div class="identitas-foto">' + imgHtml + '</div>';
+  html += '<div class="identitas-grid">';
+  html += '<div class="identitas-row"><div class="identitas-label">Nama Murid</div><div class="identitas-sep">:</div><div class="identitas-value fw-bold">' + (data.namaMurid || '-') + '</div></div>';
+  html += '<div class="identitas-row"><div class="identitas-label">Tempat, Tgl Lahir</div><div class="identitas-sep">:</div><div class="identitas-value">' + ttl + '</div></div>';
+  html += '<div class="identitas-row"><div class="identitas-label">Jenis Kelamin</div><div class="identitas-sep">:</div><div class="identitas-value">' + jk + '</div></div>';
+  html += '<div class="identitas-row"><div class="identitas-label">Pelayanan Khusus</div><div class="identitas-sep">:</div><div class="identitas-value">' + pelayananText + '</div></div>';
+  html += '<div class="identitas-row"><div class="identitas-label">Sekolah</div><div class="identitas-sep">:</div><div class="identitas-value">' + namaSekolah + '</div></div>';
+  html += '<div class="identitas-row"><div class="identitas-label">Kelas</div><div class="identitas-sep">:</div><div class="identitas-value">' + kelasDisplay + '</div></div>';
+  html += '<div class="identitas-row"><div class="identitas-label">Nama Asesor</div><div class="identitas-sep">:</div><div class="identitas-value">' + namaGuru + '</div></div>';
+  html += '<div class="identitas-row"><div class="identitas-label">Tanggal Asesmen</div><div class="identitas-sep">:</div><div class="identitas-value">' + (data.tanggal || '-') + '</div></div>';
+  html += '</div></div>';
+
+  html += '<div class="score-card-combined">';
+  html += '<div class="score-left"><div class="label">TOTAL SKOR KESELURUHAN</div><div class="value">' + hitung.total + ' / 448</div><div class="sub">Persentase nilai: ' + hitung.persen + '%</div></div>';
+  html += '<div class="score-right"><div class="label">KATEGORI & REKOMENDASI</div><div class="kategori-badge-combined" style="background:' + hitung.kategori.warna + '">' + hitung.kategori.nama + '</div><div class="rekomendasi-combined"><strong>Rekomendasi:</strong> ' + hitung.kategori.rekomendasi + '</div></div>';
+  html += '</div>';
+
+  html += '<h3 class="text-center mb-2" style="font-size:10pt; text-decoration: underline;">Bagan Persentase Nilai per Sub-Instrumen</h3>';
+  html += '<div class="chart-container">';
+  const subUrutan = ['A1','A2','B1','B2','B3','B4','B5','C1','D1','D2','D3','D4','E1','F1'];
+  subUrutan.forEach(function(subK) {
+    const sub = hitung.sub[subK];
+    if (!sub) return;
+    html += '<div class="chart-row"><div class="chart-label">' + subK + '</div><div class="chart-bar-wrap"><div class="chart-bar-fill" style="width:' + sub.persen + '%; background:' + sub.kategori.warna + '"></div></div><div class="chart-value">' + sub.persen + '%</div></div>';
+  });
+  html += '</div>';
+
+  html += '<div class="legend">';
+  IAP_KATEGORI.forEach(function(k) {
+    html += '<div class="legend-item"><div class="legend-color" style="background:' + k.warna + '"></div><span>' + k.min + '–' + k.max + ' ' + k.nama + '</span></div>';
+  });
+  html += '</div>';
+  html += '<div class="text-center mb-3" style="font-size:7pt; color:#6c757d;"><strong>Kode sub-instrumen:</strong> ' + subUrutan.join(' · ') + '</div>';
+
+  // --- TABEL 1: RINGKASAN INSTRUMEN A-F ---
+  html += '<h3 class="text-center mb-2" style="font-size:10pt; text-decoration: underline;">Ringkasan per Instrumen (A–F)</h3>';
+  html += '<table><thead><tr><th style="width:50px;" class="text-center">KODE</th><th>INSTRUMEN</th><th style="width:50px;" class="text-center">BUTIR</th><th style="width:80px;" class="text-right">SKOR</th><th style="width:70px;" class="text-center">PERSENTASE</th><th style="width:120px;" class="text-center">KATEGORI</th></tr></thead><tbody>';
+  Object.keys(IAP_STRUKTUR).forEach(function(insK) {
+    const ins = hitung.ins[insK];
+    html += '<tr><td class="fw-bold text-center">' + insK + '</td><td>' + ins.nama + '</td><td class="text-center">' + IAP_STRUKTUR[insK].totalButir + '</td><td class="text-right">' + ins.skor + ' / ' + ins.maks + '</td><td class="text-center fw-bold">' + ins.persen + '</td><td class="text-center"><span style="display:inline-block; white-space:nowrap; background:' + ins.kategori.warna + '; color:#fff; padding:2px 8px; border-radius:10px; font-size:7.5pt;">' + ins.kategori.nama + '</span></td></tr>';
+  });
+  html += '<tr style="background:#e9ecef;font-weight:700;"><td colspan="2" class="text-center">TOTAL</td><td class="text-center">112</td><td class="text-right">' + hitung.total + ' / 448</td><td class="text-center">' + hitung.persen + '</td><td class="text-center"><span style="display:inline-block; white-space:nowrap; background:' + hitung.kategori.warna + '; color:#fff; padding:2px 8px; border-radius:10px; font-size:7.5pt;">' + hitung.kategori.nama + '</span></td></tr>';
+  html += '</tbody></table>';
+
+  // --- TABEL 2: RINGKASAN SUB-INSTRUMEN (LANGSUNG DI BAWAHNYA) ---
+  html += '<h3 class="text-center mb-2 mt-3" style="font-size:10pt; text-decoration: underline;">Ringkasan per Sub-Instrumen (14)</h3>';
+  html += '<table><thead><tr><th style="width:50px;" class="text-center">SUB</th><th style="width:80px;" class="text-right">SKOR</th><th style="width:70px;" class="text-center">PERSENTASE</th><th style="width:120px;" class="text-center">KATEGORI</th><th>REKOMENDASI</th></tr></thead><tbody>';
+  subUrutan.forEach(function(subK) {
+    const sub = hitung.sub[subK];
+    if (!sub) return;
+    html += '<tr><td class="fw-bold text-center">' + subK + '</td><td class="text-right">' + sub.skor + ' / ' + sub.maks + '</td><td class="text-center fw-bold">' + sub.persen + '</td><td class="text-center"><span style="display:inline-block; white-space:nowrap; background:' + sub.kategori.warna + '; color:#fff; padding:2px 8px; border-radius:10px; font-size:7.5pt;">' + sub.kategori.nama + '</span></td><td style="font-size:7.5pt;">' + sub.kategori.rekomendasi + '</td></tr>';
+  });
+  html += '</tbody></table>';
+
+  html += '</div>'; // END OF PAGE 1 & 2 MERGED
+
+  // --- HALAMAN 3-7: RINCIAN BUTIR ---
+  html += '<div class="page-break">';
+  html += '<h3 class="ins-title">Rincian Nilai per Butir (112 Kegiatan)</h3>';
+  Object.keys(IAP_STRUKTUR).forEach(function(insK) {
+    const insInfo = IAP_STRUKTUR[insK];
+    const insHitung = hitung.ins[insK];
+
+    html += '<div class="ins-title" style="font-size:10.5pt; margin-top:12px;">' + insK + '. ' + insInfo.nama + ' <span style="font-size:8.5pt; font-weight:normal; color:#6c757d;">(' + insHitung.skor + ' / ' + insHitung.maks + ' · ' + insHitung.persen + '%)</span></div>';
+
+    Object.keys(insInfo.sub).forEach(function(subK) {
+      const subInfo = insInfo.sub[subK];
+      const subHitung = hitung.sub[subK];
+      const butirList = IAP_BUTIR.filter(b => b.sub === subK);
+
+      html += '<div class="sub-title">' + subK + ' · ' + subInfo.nama + ' – ' + subHitung.skor + ' / ' + subHitung.maks + ' · ' + subHitung.persen + '%</div>';
+      html += '<table><thead><tr><th style="width:40px;" class="text-center">NO</th><th>BUTIR PENILAIAN</th><th style="width:50px;" class="text-center">NILAI</th></tr></thead><tbody>';
+
+      butirList.forEach(function(b, idx) {
+        const nilai = parseInt(jawaban[b.kode]) || 0;
+        html += '<tr><td class="text-center">' + (idx + 1) + '</td><td>' + b.teks + '</td><td class="text-center fw-bold" style="font-size:9pt;">' + nilai + '</td></tr>';
+      });
+      html += '</tbody></table>';
+    });
+  });
+  html += '</div>';
+
+  // --- HALAMAN 8: PETUNJUK & TTD ---
+  html += '<div class="page-break">';
+  html += '<h3 class="ins-title">Petunjuk Hasil Asesmen</h3>';
+  html += '<table><thead><tr><th style="width:100px;">RENTANG</th><th style="width:150px;">KATEGORI</th><th>REKOMENDASI</th></tr></thead><tbody>';
+  IAP_KATEGORI.forEach(function(k) {
+    html += '<tr><td class="fw-bold text-center">' + k.min + '–' + k.max + '</td><td class="text-center"><span style="display:inline-block; white-space:nowrap; background:' + k.warna + '; color:#fff; padding:2px 8px; border-radius:10px; font-size:7.5pt;">' + k.nama + '</span></td><td>' + k.rekomendasi + '</td></tr>';
+  });
+  html += '</tbody></table>';
+
+  html += '<h3 class="ins-title mt-3">Ketentuan Kondisi (Skala per Butir)</h3>';
+  html += '<table><thead><tr><th style="width:50px;" class="text-center">NILAI</th><th>KONDISI</th><th>KETENTUAN KONDISI</th></tr></thead><tbody>';
+  html += '<tr><td class="text-center fw-bold">1</td><td>Siswa belum mampu</td><td>Anak belum bisa melakukan kegiatan meski dibantu penuh.</td></tr>';
+  html += '<tr><td class="text-center fw-bold">2</td><td>Siswa mampu dengan banyak bantuan</td><td>Anak bisa melakukannya bila hampir seluruh gerakan dibantu.</td></tr>';
+  html += '<tr><td class="text-center fw-bold">3</td><td>Siswa mampu dengan sedikit bantuan</td><td>Anak bisa setelah diberi contoh atau diarahkan sekali dua kali.</td></tr>';
+  html += '<tr><td class="text-center fw-bold">4</td><td>Siswa mampu tanpa bantuan</td><td>Anak melakukan sendiri tanpa arahan maupun bantuan fisik.</td></tr>';
+  html += '</tbody></table>';
+
+  html += '<div class="ttd-container">';
+  html += '<div class="ttd-box">';
+  html += '<div class="ttd-role">Mengetahui,<br>Kepala Sekolah</div>';
+  html += '<div class="ttd-name">' + (profil.namaKepalaSekolah || '_______________________') + '</div>';
+  html += '<div>NIP. ' + (profil.nipKepalaSekolah || '_______________________') + '</div>';
+  html += '</div>';
+  html += '<div class="ttd-box">';
+  html += '<div class="ttd-role">' + (profil.tempatTTD || '_______________') + ', ' + (profil.tanggalTTD || '___________ 20____') + '<br>Guru Pengisi</div>';
+  html += '<div class="ttd-name">' + (data.asesor || '_______________________') + '</div>';
+  html += '<div>NIP. ' + (profil.nipGuru || '_______________________') + '</div>';
+  html += '</div>';
+  html += '</div>';
+
+  html += '</div>';
+
+  html += '<script>window.onload=function(){setTimeout(function(){window.print();},500);}<\/script>';
+  html += '</body></html>';
+
+  return html;
+}
+// === TUTUP LAPORAN ===
+function iapTutupLaporan() {
+  const modal = document.getElementById('modalLaporanIAP');
+  if (modal) modal.style.display = 'none';
+}
+
+// === TUTUP MODAL SAAT KLIK DI LUAR ===
+document.addEventListener('click', function(e) {
+  const modal = document.getElementById('modalLaporanIAP');
+  if (modal && e.target === modal) {
+    iapTutupLaporan();
+  }
+});
+
+// === TUTUP MODAL DENGAN TOMBOL ESC ===
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    iapTutupLaporan();
+  }
+});
+
+// === SPINNER ANIMATION ===
+const style = document.createElement('style');
+style.textContent = '@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }';
+document.head.appendChild(style);
+function iapRenderLaporan(data, hitung, profil) {
+  const namaSekolah = profil.namaSekolah || '-';
+  const namaGuru = profil.namaGuru || data.asesor || '-';
+  const kelasDisplay = data.kelas || data.rombel || '-';
+  const jawaban = data.detail || {};
+  let html = '';
+
+  // === HALAMAN 1 ===
+  html += '<div class="iap-lap-page">';
+  if (data.isDraft) {
+    html += '<div style="position:absolute;top:20px;right:20px;background:#F59E0B;color:white;padding:4px 12px;border-radius:16px;font-size:10pt;font-weight:700;z-index:10;"><i class="fas fa-file-pdf me-1"></i> DRAFT</div>';
+  }
+  html += '<div class="iap-lap-header"><h1>LAPORAN HASIL ASESMEN</h1><h2>IAP – Instrumen Asesmen Perkembangan</h2></div>';
+
+  html += '<div class="iap-lap-identitas">';
+  html += '<div class="row-item"><span class="label">Nama Anak</span><span class="value">: ' + (data.namaMurid || '-') + '</span></div>';
+  html += '<div class="row-item"><span class="label">Sekolah / Kelas</span><span class="value">: ' + namaSekolah + ' – ' + kelasDisplay + '</span></div>';
+  html += '<div class="row-item"><span class="label">Pelayanan Khusus</span><span class="value">: ' + (data.pelayananKhusus || (data.detail && (data.detail._pelayananKhusus_ || data.detail.__pelayananKhusus__)) || 'TIDAK ADA') + '</span></div>';
+  html += '<div class="row-item"><span class="label">Tanggal Asesmen</span><span class="value">: ' + (data.tanggal || '-') + '</span></div>';
+  html += '<div class="row-item"><span class="label">Total Butir</span><span class="value">: 112 butir (Maks. 448)</span></div>';
+  html += '<div class="row-item"><span class="label">Guru Pengisi</span><span class="value">: ' + namaGuru + '</span></div>';
+  html += '</div>';
+
+  html += '<div class="iap-lap-total-box">';
+  html += '<div class="iap-lap-score-card total"><div class="card-label">Total Skor Keseluruhan</div><div class="card-value">' + hitung.total + ' / 448</div><div class="card-sub">Persentase nilai: ' + hitung.persen + '%</div></div>';
+  html += '<div class="iap-lap-score-card kategori"><div class="card-label" style="color:#495057">Kategori</div><div class="kategori-badge" style="background:' + hitung.kategori.warna + ';color:#fff">' + hitung.kategori.emoji + ' ' + hitung.kategori.nama + '</div><div class="rekomendasi"><strong>Rekomendasi:</strong> ' + hitung.kategori.rekomendasi + '</div></div>';
+  html += '</div>';
+
+  html += '<div class="iap-lap-section-title">Bagan Persentase Nilai per Sub-Instrumen</div>';
+  html += '<div class="iap-lap-chart">';
+  const subUrutan = ['A1','A2','B1','B2','B3','B4','B5','C1','D1','D2','D3','D4','E1','F1'];
+  subUrutan.forEach(function(subK) {
+    const sub = hitung.sub[subK];
+    if (!sub) return;
+    
+    html += '<div class="iap-lap-chart-row">';
+    html += '<div class="iap-lap-chart-label">' + subK + '</div>';
+    html += '<div class="iap-lap-chart-bar-wrap">';
+    // Hapus teks dari dalam bar, biarkan bar murni
+    html += '<div class="iap-lap-chart-bar-fill" style="width:' + sub.persen + '%;background:' + sub.kategori.warna + '"></div>';
+    html += '</div>';
+    // Tambahkan teks persentase di luar bar (sebelah kanan)
+    html += '<div class="iap-lap-chart-percent">' + sub.persen + '%</div>';
+    html += '</div>';
+  });
+  html += '</div>';
+
+  html += '<div class="iap-lap-chart-legend">';
+  IAP_KATEGORI.forEach(function(k) {
+    html += '<div class="iap-lap-chart-legend-item"><div class="iap-lap-chart-legend-color" style="background:' + k.warna + '"></div><span>' + k.min + '–' + k.max + ' ' + k.nama + '</span></div>';
+  });
+  html += '</div>';
+  html += '<div style="font-size:9pt;color:#6c757d;margin-top:10px;"><strong>Kode sub-instrumen:</strong> A1 · A2 · B1 · B2 · B3 · B4 · B5 · C1 · D1 · D2 · D3 · D4 · E1 · F1</div>';
+
+  html += '<div class="iap-lap-section-title" style="margin-top:30px;">Ringkasan per Instrumen (A–F)</div>';
+  html += '<table class="iap-lap-table"><thead><tr><th>KODE</th><th>INSTRUMEN</th><th class="text-center">BUTIR</th><th class="text-right">SKOR</th><th class="text-center">PERSENTASE</th><th class="text-center">KATEGORI</th></tr></thead><tbody>';
+  Object.keys(IAP_STRUKTUR).forEach(function(insK) {
+    const ins = hitung.ins[insK];
+    html += '<tr><td class="fw-bold">' + insK + '</td><td>' + ins.nama + '</td><td class="text-center">' + IAP_STRUKTUR[insK].totalButir + '</td><td class="text-right">' + ins.skor + ' / ' + ins.maks + '</td><td class="text-center fw-bold">' + ins.persen + '</td><td class="text-center"><span class="kategori-cell" style="background:' + ins.kategori.warna + '">' + ins.kategori.nama + '</span></td></tr>';
+  });
+  html += '<tr style="background:#e9ecef;font-weight:700;"><td colspan="2">TOTAL</td><td class="text-center">112</td><td class="text-right">' + hitung.total + ' / 448</td><td class="text-center">' + hitung.persen + '</td><td class="text-center"><span class="kategori-cell" style="background:' + hitung.kategori.warna + '">' + hitung.kategori.nama + '</span></td></tr>';
+  html += '</tbody></table>';
+
+  html += '<div class="iap-lap-footer"><span>' + (data.namaMurid || '-') + ' · ' + kelasDisplay + '</span><span>Tanggal Asesmen: ' + (data.tanggal || '-') + '</span></div>';
+  html += '</div>';
+
+  // === HALAMAN 2 ===
+  html += '<div class="iap-lap-page">';
+  html += '<div class="iap-lap-section-title">Ringkasan per Sub-Instrumen (14)</div>';
+  html += '<table class="iap-lap-table"><thead><tr><th>SUB</th><th class="text-right">SKOR</th><th class="text-center">PERSENTASE</th><th class="text-center">KATEGORI</th><th>REKOMENDASI</th></tr></thead><tbody>';
+  subUrutan.forEach(function(subK) {
+    const sub = hitung.sub[subK];
+    if (!sub) return;
+    html += '<tr><td class="fw-bold">' + subK + '</td><td class="text-right">' + sub.skor + ' / ' + sub.maks + '</td><td class="text-center fw-bold">' + sub.persen + '</td><td class="text-center"><span class="kategori-cell" style="background:' + sub.kategori.warna + '">' + sub.kategori.nama + '</span></td><td style="font-size:9.5pt;">' + sub.kategori.rekomendasi + '</td></tr>';
+  });
+  html += '</tbody></table>';
+  html += '<div class="iap-lap-footer"><span>' + (data.namaMurid || '-') + ' · ' + kelasDisplay + '</span><span>Tanggal Asesmen: ' + (data.tanggal || '-') + '</span></div>';
+  html += '</div>';
+
+  // === HALAMAN 3-7: RINCIAN BUTIR ===
+  html += '<div class="iap-lap-page">';
+  html += '<div class="iap-lap-section-title">Rincian Nilai per Butir (112 Kegiatan)</div>';
+  Object.keys(IAP_STRUKTUR).forEach(function(insK) {
+    const insInfo = IAP_STRUKTUR[insK];
+    const insHitung = hitung.ins[insK];
+    html += '<div class="iap-lap-instrumen-block">';
+    html += '<div class="iap-lap-instrumen-title">' + insK + '. ' + insInfo.nama + '</div>';
+    Object.keys(insInfo.sub).forEach(function(subK) {
+      const subInfo = insInfo.sub[subK];
+      const subHitung = hitung.sub[subK];
+      const butirList = IAP_BUTIR.filter(b => b.sub === subK);
+
+      // Pembungkus agar judul + tabel tidak terpotong halaman
+      html += '<div class="print-keep-together">';
+
+      html += '<div class="iap-lap-sub-title">' + subK + ' · ' + subInfo.nama + ' – ' + subHitung.skor + ' / ' + subHitung.maks + ' · ' + subHitung.persen + '%</div>';
+      html += '<table class="iap-lap-table"><thead><tr><th class="text-center">NO</th><th>BUTIR PENILAIAN</th><th class="text-center">NILAI</th></tr></thead><tbody>';
+
+      butirList.forEach(function(b, idx) {
+        const nilai = parseInt(jawaban[b.kode]) || 0;
+        html += '<tr><td class="text-center">' + (idx + 1) + '</td><td>' + b.teks + '</td><td class="text-center fw-bold" style="font-size:11pt;">' + nilai + '</td></tr>';
+      });
+
+      html += '</tbody></table>';
+      html += '</div>';
+    });
+    html += '<div class="iap-lap-jumlah-row">Jumlah ' + insK + ': ' + insHitung.skor + ' / ' + insHitung.maks + ' (' + insHitung.persen + '%)</div>';
+    html += '</div>';
+  });
+  html += '<div class="iap-lap-footer"><span>' + (data.namaMurid || '-') + ' · ' + kelasDisplay + '</span><span>Tanggal Asesmen: ' + (data.tanggal || '-') + '</span></div>';
+  html += '</div>';
+
+  // === HALAMAN 8: PETUNJUK ===
+  html += '<div class="iap-lap-page">';
+  html += '<div class="iap-lap-section-title">Petunjuk Hasil Asesmen</div>';
+  html += '<table class="iap-lap-table"><thead><tr><th style="width:100px">RENTANG</th><th style="width:180px">KATEGORI</th><th>REKOMENDASI</th></tr></thead><tbody>';
+  IAP_KATEGORI.forEach(function(k) {
+    html += '<tr><td class="fw-bold">' + k.min + '–' + k.max + '</td><td><span class="kategori-cell" style="background:' + k.warna + '">' + k.emoji + ' ' + k.nama + '</span></td><td>' + k.rekomendasi + '</td></tr>';
+  });
+  html += '</tbody></table>';
+
+  html += '<div class="iap-lap-section-title" style="margin-top:30px;">Ketentuan Kondisi (Skala per Butir)</div>';
+  html += '<table class="iap-lap-table"><thead><tr><th style="width:60px" class="text-center">NILAI</th><th>KONDISI</th><th>KETENTUAN KONDISI</th></tr></thead><tbody>';
+  html += '<tr><td class="text-center fw-bold">1</td><td>Siswa belum mampu</td><td>Anak belum bisa melakukan kegiatan meski dibantu penuh.</td></tr>';
+  html += '<tr><td class="text-center fw-bold">2</td><td>Siswa mampu dengan banyak bantuan</td><td>Anak bisa melakukannya bila hampir seluruh gerakan dibantu.</td></tr>';
+  html += '<tr><td class="text-center fw-bold">3</td><td>Siswa mampu dengan sedikit bantuan</td><td>Anak bisa setelah diberi contoh atau diarahkan sekali dua kali.</td></tr>';
+  html += '<tr><td class="text-center fw-bold">4</td><td>Siswa mampu tanpa bantuan</td><td>Anak melakukan sendiri tanpa arahan maupun bantuan fisik.</td></tr>';
+  html += '</tbody></table>';
+
+  // === BLOK TANDA TANGAN ===
+  html += '<div class="iap-lap-ttd">';
+  html += '<div class="iap-lap-ttd-box">';
+  html += '<div class="role">Mengetahui,<br>Kepala Sekolah</div>';
+  html += '<div class="name">' + (profil.namaKepalaSekolah || '_______________________') + '</div>';
+  html += '<div>NIP. ' + (profil.nipKepalaSekolah || '_______________________') + '</div>';
+  html += '</div>';
+  html += '<div class="iap-lap-ttd-box">';
+  html += '<div class="role">' + (profil.tempatTTD || '_______________') + ', ' + (profil.tanggalTTD || '___________ 20____') + '<br>Guru Pengisi</div>';
+  html += '<div class="name">' + (data.asesor || '_______________________') + '</div>';
+  html += '<div>NIP. ' + (profil.nipGuru || '_______________________') + '</div>';
+  html += '</div>';
+  html += '</div>';
+  // ✅✅✅ END TTD ✅✅✅
+
+  html += '<div class="iap-lap-footer"><span>' + (data.namaMurid || '-') + ' · ' + kelasDisplay + '</span><span>Tanggal Asesmen: ' + (data.tanggal || '-') + '</span></div>';
+  html += '</div>';
+
+  return html;
+}
+
+// === HAPUS RIWAYAT ===
+async function iapHapusRiwayat(idAsesmen) {
+  if (!await appKonfirmasi('Yakin ingin menghapus asesmen ini?\nTindakan ini tidak bisa dibatalkan.')) return;
+
+  google.script.run.withSuccessHandler(function(res) {
+    if (res.success) {
+      alert(res.message);
+      iapLoadRiwayat();
+    } else {
+      alert('Gagal menghapus: ' + res.error);
+    }
+  }).hapusPerkembanganV2(idAsesmen);
+}
+
+// === SETUP SHEET ===
+async function iapSetupSheet() {
+  if (!await appKonfirmasi('Ini akan membuat sheet Asesmen_Perkembangan jika belum ada.\nLanjutkan?')) return;
+  google.script.run.withSuccessHandler(function(res) {
+    alert(res.message);
+  }).setupSheetPerkembanganOnly();
+}
+
+// === EVENT LISTENER: Otomatis load riwayat saat murid dipilih (via onchange di HTML) ===
+
+
+// ==========================================
+// ====== ASESMEN GAYA BELAJAR (V2) =========
+// ==========================================
+
+const GB_STRUKTUR = {
+  V: { nama: 'Visual', butir: 12, maks: 48 },
+  A: { nama: 'Auditori', butir: 9, maks: 36 },
+  K: { nama: 'Kinestetik', butir: 13, maks: 52 }
+};
+
+const GB_BUTIR = [
+  { kode:'V1', ins:'V', teks:'Anak mampu meletakkan benda secara rapi.' },
+  { kode:'V2', ins:'V', teks:'Anak mampu menyusun benda sesuai dengan jenisnya dengan tepat.' },
+  { kode:'V3', ins:'V', teks:'Anak mampu meletakkan benda secara teratur.' },
+  { kode:'V4', ins:'V', teks:'Anak mampu berbicara dengan cepat.' },
+  { kode:'V5', ins:'V', teks:'Anak mampu menjawab dengan singkat saat guru bertanya.' },
+  { kode:'V6', ins:'V', teks:'Anak mampu mengeja dalam menyebutkan kata-kata dengan baik.' },
+  { kode:'V7', ins:'V', teks:'Anak mampu mengeja kata-kata dengan tepat.' },
+  { kode:'V8', ins:'V', teks:'Konsentrasi anak tidak terganggu ketika di tengah keributan.' },
+  { kode:'V9', ins:'V', teks:'Anak lebih suka dibacakan sendiri daripada dibacakan guru.' },
+  { kode:'V10', ins:'V', teks:'Anak terlihat suka membaca yang diarahkan guru.' },
+  { kode:'V11', ins:'V', teks:'Anak lebih suka 3 dimensi daripada musik.' },
+  { kode:'V12', ins:'V', teks:'Anak terlihat menyukai seni.' },
+  { kode:'A1', ins:'A', teks:'Anak terlihat kurang fokus ketika mendengar suara baru didengar.' },
+  { kode:'A2', ins:'A', teks:'Anak mampu mengulang kembali lagu yang didengar.' },
+  { kode:'A3', ins:'A', teks:'Anak mampu menirukan lagu yang sudah didengar.' },
+  { kode:'A4', ins:'A', teks:'Anak terlihat senang ketika mendengar lagu.' },
+  { kode:'A5', ins:'A', teks:'Anak lebih suka mengeja nama sendiri daripada menuliskannya.' },
+  { kode:'A6', ins:'A', teks:'Anak terlihat semangat dalam mengeja.' },
+  { kode:'A7', ins:'A', teks:'Anak mampu menyebutkan kata-kata sendiri dengan suara yang nyaring.' },
+  { kode:'A8', ins:'A', teks:'Anak lebih suka bercerita daripada buku cerita.' },
+  { kode:'A9', ins:'A', teks:'Anak terlihat suka berkata-kata sambil tertawa.' },
+  { kode:'K1', ins:'K', teks:'Anak mampu berbicara dengan efektif ketika guru mengajak bercerita.' },
+  { kode:'K2', ins:'K', teks:'Anak mampu berbicara dengan mudah dimengerti oleh guru.' },
+  { kode:'K3', ins:'K', teks:'Anak terlihat memegang tangan guru untuk mendapatkan perhatian.' },
+  { kode:'K4', ins:'K', teks:'Anak menunjukkan gaya belajar kinestetik dengan terlihat senang.' },
+  { kode:'K5', ins:'K', teks:'Anak mampu melakukan kegiatan melibatkan banyak gerakan fisik.' },
+  { kode:'K6', ins:'K', teks:'Anak terlihat menyukai banyak melakukan gerakan.' },
+  { kode:'K7', ins:'K', teks:'Anak mampu mengingat sesuatu kegiatan dengan berjalan.' },
+  { kode:'K8', ins:'K', teks:'Anak terlihat tidak senang melakukan kegiatan dengan berjalan.' },
+  { kode:'K9', ins:'K', teks:'Anak mampu mengingat dengan melihat sambil berjalan.' },
+  { kode:'K10', ins:'K', teks:'Anak terlihat menikmati kegiatan dengan menggerakkan jarinya.' },
+  { kode:'K11', ins:'K', teks:'Anak mampu membaca dengan terlihat senang.' },
+  { kode:'K12', ins:'K', teks:'Anak mampu menggunakan banyak bahasa tubuh.' },
+  { kode:'K13', ins:'K', teks:'Anak terlihat banyak melakukan kegiatan.' }
+];
+
+let gbState = {
+  rombel: '', namaMurid: '', kelas: '', ttl: '', jenisKelamin: '',
+  tanggal: '', asesor: '', jawaban: {}, activeTab: 'V', isEditMode: false
+};
+
+function gbGetLocalDateStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function gbInit() {
+  gbLoadRombel();
+  gbState.jawaban = {};
+  gbState.activeTab = 'V';
+  var form = document.getElementById('gb-form-container');
+  var riw = document.getElementById('gb-riwayat-card');
+  if (form) form.style.display = 'none';
+  if (riw) riw.style.display = 'none';
+  var muridSel = document.getElementById('gb-murid');
+  if (muridSel && !muridSel._gbBound) {
+    muridSel.addEventListener('change', gbLoadRiwayat);
+    muridSel._gbBound = true;
+  }
+}
+
+function gbLoadRombel() {
+  google.script.run.withSuccessHandler(function(list) {
+    const sel = document.getElementById('gb-rombel');
+    if (!sel) return;
+    sel.innerHTML = '<option value="">-- Pilih Rombel --</option>';
+    (list || []).forEach(function(r) {
+      const opt = document.createElement('option');
+      opt.value = r.namaRombel;
+      opt.textContent = r.namaRombel + ' (Fase ' + r.fase + ')';
+      sel.appendChild(opt);
+    });
+  }).getRombelData();
+}
+
+function gbLoadMurid() {
+  const rombel = document.getElementById('gb-rombel').value;
+  const sel = document.getElementById('gb-murid');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">-- Pilih Murid --</option>';
+  const riwayatCard = document.getElementById('gb-riwayat-card');
+  if (riwayatCard) riwayatCard.style.display = 'none';
+  const titleNama = document.getElementById('gb-riwayat-nama-murid');
+  if (titleNama) titleNama.textContent = '-';
+  if (!rombel) return;
+  google.script.run.withSuccessHandler(function(list) {
+    (list || []).forEach(function(m) {
+      const opt = document.createElement('option');
+      opt.value = m.nama;
+      opt.textContent = m.nama;
+      opt.dataset.ttl = m.ttl || '';
+      opt.dataset.lp = m.lp || '';
+      opt.dataset.kebutuhan = m.kebutuhanKhusus || 'TIDAK ADA';
+      opt.dataset.foto = m.fotoUrl || '';
+      opt.dataset.alamat = m.alamat || '';
+      sel.appendChild(opt);
+    });
+  }).getMuridData(rombel);
+}
+
+function gbMulaiAsesmen() {
+  const rombel = document.getElementById('gb-rombel').value;
+  const muridSel = document.getElementById('gb-murid');
+  const namaMurid = muridSel ? muridSel.value : '';
+  if (!rombel || !namaMurid) { alert('Pilih Rombel dan Murid terlebih dahulu!'); return; }
+  const opt = muridSel.options[muridSel.selectedIndex];
+  gbState.rombel = rombel;
+  gbState.namaMurid = namaMurid;
+  gbState.kelas = rombel;
+  gbState.ttl = opt.dataset.ttl || '';
+  gbState.jenisKelamin = opt.dataset.lp || '';
+  gbState.jawaban = {};
+  gbState.tanggal = gbGetLocalDateStr();
+  gbState.asesor = '';
+  gbState.isEditMode = false;
+  gbState.activeTab = 'V';
+  document.getElementById('gb-tanggal').value = gbState.tanggal;
+  document.getElementById('gb-tanggal').readOnly = false;
+  document.getElementById('gb-tanggal').style.background = '';
+  document.getElementById('gb-rombel').disabled = true;
+  document.getElementById('gb-murid').disabled = true;
+  document.getElementById('gb-btn-simpan').innerHTML = '<i class="fas fa-save me-1"></i> Simpan Asesmen';
+  google.script.run.withSuccessHandler(function(profil) {
+    if (profil && profil.namaGuru) {
+      document.getElementById('gb-asesor').value = profil.namaGuru;
+      gbState.asesor = profil.namaGuru;
+    }
+  }).getProfilData();
+  document.getElementById('gb-form-container').style.display = 'block';
+  gbPopulateIdentitasCard({
+    nama: namaMurid, ttl: opt.dataset.ttl, lp: opt.dataset.lp, alamat: opt.dataset.alamat,
+    foto: opt.dataset.foto, kelas: rombel, kebutuhan: opt.dataset.kebutuhan
+  });
+  gbSwitchTab('V');
+  gbUpdateAllProgress();
+  document.getElementById('gb-form-container').scrollIntoView({ behavior: 'smooth' });
+}
+
+function gbPopulateIdentitasCard(data) {
+  var set = function(id, v) { var el = document.getElementById(id); if (el) el.textContent = v || '-'; };
+  set('gb-info-nama', data.nama);
+  set('gb-info-ttl', data.ttl);
+  set('gb-info-jk', data.lp === 'L' ? 'Laki-Laki' : (data.lp === 'P' ? 'Perempuan' : '-'));
+  set('gb-info-alamat', data.alamat);
+  set('gb-info-kelas', data.kelas);
+  set('gb-info-pelayanan', data.kebutuhan || 'TIDAK ADA');
+  var img = document.getElementById('gb-foto-murid');
+  if (img) img.src = data.foto || 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2090%20120%22%3E%3Crect%20width%3D%2290%22%20height%3D%22120%22%20fill%3D%22%23E2E8F0%22%2F%3E%3Ctext%20x%3D%2245%22%20y%3D%2264%22%20font-family%3D%22Arial%22%20font-size%3D%2214%22%20fill%3D%22%2394A3B8%22%20text-anchor%3D%22middle%22%3EFoto%3C%2Ftext%3E%3C%2Fsvg%3E';
+}
+
+function gbSwitchTab(ins) {
+  gbState.activeTab = ins;
+  document.querySelectorAll('#gb-tab-nav .nav-link').forEach(function(btn) {
+    btn.classList.toggle('active', btn.dataset.ins === ins);
+  });
+  gbRenderTabContent(ins);
+}
+
+function gbRenderTabContent(ins) {
+  const container = document.getElementById('gb-tab-content');
+  const struktur = GB_STRUKTUR[ins];
+  if (!container || !struktur) return;
+  let html = '<div class="iap-instrumen-header mb-3">';
+  html += '<h5 class="mb-1">' + ins + '. ' + struktur.nama + '</h5>';
+  html += '<p class="text-muted small mb-0">' + struktur.butir + ' butir · maks ' + struktur.maks + ' poin</p>';
+  html += '</div>';
+  const butirList = GB_BUTIR.filter(function(b) { return b.ins === ins; });
+  html += '<div class="iap-sub-block"><div class="table-responsive"><table class="table table-sm iap-butir-table">';
+  html += '<thead class="table-light"><tr><th style="width:40px">NO</th><th>BUTIR PERNYATAAN</th><th class="text-center">NILAI</th></tr></thead><tbody>';
+  const labels = { 1: 'Tidak Pernah', 2: 'Kadang-kadang', 3: 'Sering', 4: 'Selalu' };
+  butirList.forEach(function(b, idx) {
+    const nilaiSekarang = parseInt(gbState.jawaban[b.kode]) || 0;
+    html += '<tr data-kode="' + b.kode + '"><td class="text-center">' + (idx + 1) + '</td><td class="iap-butir-teks">' + b.teks + '</td><td class="text-center"><div class="d-flex justify-content-center">';
+    [1, 2, 3, 4].forEach(function(n) {
+      const checked = nilaiSekarang === n ? 'checked' : '';
+      const activeClass = nilaiSekarang === n ? 'active' : '';
+      html += '<label class="gb-radio-label radio-' + n + ' ' + activeClass + '">';
+      html += '<input type="radio" name="gb_' + b.kode + '" value="' + n + '" ' + checked + ' onchange="gbSetNilai(\'' + b.kode + '\', ' + n + ')">';
+      html += '<span>' + labels[n] + '</span></label>';
+    });
+    html += '</div></td></tr>';
+  });
+  html += '</tbody></table></div></div>';
+  container.innerHTML = html;
+}
+
+function gbSetNilai(kode, nilai) {
+  gbState.jawaban[kode] = nilai;
+  const row = document.querySelector('tr[data-kode="' + kode + '"]');
+  if (row) {
+    row.querySelectorAll('.gb-radio-label').forEach(function(label) {
+      const input = label.querySelector('input');
+      label.classList.toggle('active', parseInt(input.value) === nilai);
+    });
+  }
+  gbUpdateAllProgress();
+}
+
+function gbUpdateAllProgress() {
+  let totalTerisi = 0;
+  const totalButir = 34;
+  Object.keys(GB_STRUKTUR).forEach(function(insK) {
+    let terisi = 0;
+    const butirList = GB_BUTIR.filter(function(b) { return b.ins === insK; });
+    butirList.forEach(function(b) {
+      const v = parseInt(gbState.jawaban[b.kode]);
+      if (!isNaN(v) && v >= 1 && v <= 4) terisi++;
+    });
+    totalTerisi += terisi;
+    const elText = document.getElementById('gb-tab-count-' + insK);
+    if (elText) elText.textContent = terisi + '/' + butirList.length + ' butir';
+    const elBar = document.getElementById('gb-bar-' + insK);
+    if (elBar) elBar.style.width = Math.round((terisi / butirList.length) * 100) + '%';
+  });
+  var pt = document.getElementById('gb-progress-text');
+  var pb = document.getElementById('gb-progress-bar');
+  if (pt) pt.textContent = totalTerisi + '/' + totalButir;
+  if (pb) pb.style.width = Math.round((totalTerisi / totalButir) * 100) + '%';
+}
+
+function gbHitungSkor() {
+  let skorV = 0, skorA = 0, skorK = 0;
+  GB_BUTIR.forEach(function(b) {
+    const val = parseInt(gbState.jawaban[b.kode]) || 0;
+    if (b.ins === 'V') skorV += val;
+    if (b.ins === 'A') skorA += val;
+    if (b.ins === 'K') skorK += val;
+  });
+  const total = skorV + skorA + skorK;
+  const pctV = total > 0 ? Math.round((skorV / total) * 100) : 0;
+  const pctA = total > 0 ? Math.round((skorA / total) * 100) : 0;
+  const pctK = total > 0 ? Math.round((skorK / total) * 100) : 0;
+  let hasil = '-';
+  if (total > 0) {
+    if (pctV >= pctA && pctV >= pctK) hasil = 'Visual (' + pctV + '%)';
+    else if (pctA >= pctV && pctA >= pctK) hasil = 'Auditori (' + pctA + '%)';
+    else hasil = 'Kinestetik (' + pctK + '%)';
+  }
+  return { skorV: skorV, skorA: skorA, skorK: skorK, total: total, pctV: pctV, pctA: pctA, pctK: pctK, hasil: hasil };
+}
+
+async function gbSimpan() {
+  const terisi = Object.keys(gbState.jawaban).length;
+  if (terisi === 0) { alert('Belum ada butir yang diisi.'); return; }
+  if (terisi < 34) {
+    if (!await appKonfirmasi('Masih ada ' + (34 - terisi) + ' butir belum diisi. Simpan sebagai draft?')) return;
+  }
+  const tanggal = document.getElementById('gb-tanggal').value;
+  const asesor = document.getElementById('gb-asesor').value.trim();
+  if (!tanggal || !asesor) { alert('Tanggal dan Asesor wajib diisi!'); return; }
+  const hitung = gbHitungSkor();
+  const data = {
+    rombel: gbState.rombel, namaMurid: gbState.namaMurid, tanggal: tanggal,
+    asesor: asesor, kelas: gbState.kelas, ttl: gbState.ttl, jenisKelamin: gbState.jenisKelamin,
+    skorV: hitung.skorV, skorA: hitung.skorA, skorK: hitung.skorK,
+    hasilAkhir: hitung.hasil, detail: gbState.jawaban
+  };
+  const btn = document.getElementById('gb-btn-simpan');
+  // Simpan label asli di dataset agar tidak pernah "tersangkut" di status Menyimpan...
+  if (!btn.dataset.label) btn.dataset.label = btn.innerHTML;
+  const orig = btn.dataset.label;
+  btn.disabled = true; btn.innerHTML = '⏳ Menyimpan...';
+  google.script.run.withSuccessHandler(function(res) {
+    btn.disabled = false; btn.innerHTML = orig;
+    if (res && res.success) { alert(res.message); gbResetForm(); gbLoadRiwayat(); }
+    else { alert('Gagal menyimpan: ' + ((res && res.error) || 'Server tidak merespons.')); }
+  }).withFailureHandler(function(err) {
+    btn.disabled = false; btn.innerHTML = orig;
+    const errMsg = (err && err.message) ? err.message : 'Koneksi ke server terputus atau batas waktu habis (Timeout). Silakan coba lagi.';
+    alert('Error: ' + errMsg);
+  }).simpanGayaBelajarV2(data);
+}
+
+function gbResetForm() {
+  gbState.jawaban = {};
+  gbState.isEditMode = false;
+  var form = document.getElementById('gb-form-container');
+  if (form) form.style.display = 'none';
+  document.getElementById('gb-tanggal').readOnly = false;
+  document.getElementById('gb-tanggal').style.background = '';
+  var gbBtnSimpanReset = document.getElementById('gb-btn-simpan');
+  gbBtnSimpanReset.dataset.label = '<i class="fas fa-save me-1"></i> Simpan Asesmen';
+  gbBtnSimpanReset.innerHTML = gbBtnSimpanReset.dataset.label;
+  document.getElementById('gb-rombel').disabled = false;
+  document.getElementById('gb-murid').disabled = false;
+
+  // Muat ulang daftar murid agar tidak hilang setelah simpan/batal
+  if (document.getElementById('gb-rombel').value) {
+    gbLoadMurid();
+  }
+}
+
+async function gbBatal() {
+  if (Object.keys(gbState.jawaban).length > 0) {
+    if (!await appKonfirmasi('Tutup form sekarang? Semua isian yang belum disimpan akan hilang.')) return;
+  }
+  gbResetForm();
+}
+
+function gbLoadRiwayat() {
+  const rombel = document.getElementById('gb-rombel').value;
+  const namaMurid = document.getElementById('gb-murid').value;
+  const titleNama = document.getElementById('gb-riwayat-nama-murid');
+  if (titleNama) titleNama.textContent = namaMurid || '-';
+  const card = document.getElementById('gb-riwayat-card');
+  if (!rombel || !namaMurid) { if (card) card.style.display = 'none'; return; }
+  google.script.run.withSuccessHandler(function(res) {
+    const tbody = document.getElementById('gb-riwayat-tbody');
+    if (!res.success || !res.data || res.data.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted">Belum ada riwayat asesmen.</td></tr>';
+      if (card) card.style.display = 'block';
+      return;
+    }
+    let html = '';
+    res.data.forEach(function(r) {
+      html += '<tr>';
+      html += '<td>' + formatTanggalIndo(r.tanggal) + '</td>';
+      html += '<td>' + (r.asesor || '-') + '</td>';
+      html += '<td><span class="badge" style="background:#0d47a1; color:white; font-size:12px; padding:6px 10px;">' + (r.hasilAkhir || '-') + '</span></td>';
+      html += '<td><div class="btn-action-group">';
+      html += '<button class="btn-table-action btn-edit-tbl" onclick="gbEditAsesmen(\'' + r.id + '\')" title="Edit"><i class="fas fa-pen"></i></button>';
+      html += '<button class="btn-table-action btn-pdf-tbl" onclick="gbLihatLaporan(\'' + r.id + '\')" title="Lihat Laporan"><i class="fas fa-file-pdf"></i></button>';
+      html += '<button class="btn-table-action btn-del-tbl" onclick="gbHapusRiwayat(\'' + r.id + '\')" title="Hapus"><i class="fas fa-trash"></i></button>';
+      html += '</div></td></tr>';
+    });
+    tbody.innerHTML = html;
+    if (card) card.style.display = 'block';
+  }).getRiwayatGayaBelajarV2(rombel, namaMurid);
+}
+
+async function gbEditAsesmen(idAsesmen) {
+  if (!await appKonfirmasi('Edit asesmen ini?')) return;
+  google.script.run.withSuccessHandler(function(res) {
+    if (!res || !res.success) { alert('Gagal: ' + (res ? res.error : '')); return; }
+    const data = res.data;
+    gbState.rombel = data.rombel; gbState.namaMurid = data.namaMurid; gbState.kelas = data.kelas || data.rombel;
+    gbState.ttl = data.ttl || ''; gbState.jenisKelamin = data.jenisKelamin || '';
+    gbState.tanggal = data.tanggal; gbState.asesor = data.asesor || '';
+    gbState.jawaban = data.detail || {}; gbState.isEditMode = true;
+    document.getElementById('gb-tanggal').value = data.tanggal;
+    document.getElementById('gb-tanggal').readOnly = true;
+    document.getElementById('gb-tanggal').style.background = '#F1F5F9';
+    document.getElementById('gb-asesor').value = data.asesor || '';
+    document.getElementById('gb-form-container').style.display = 'block';
+    document.getElementById('gb-btn-simpan').dataset.label = '<i class="fas fa-save me-1"></i> Simpan Perubahan';
+    document.getElementById('gb-btn-simpan').innerHTML = '<i class="fas fa-save me-1"></i> Simpan Perubahan';
+    google.script.run.withSuccessHandler(function(list) {
+      const m = (list || []).find(function(x) { return x.nama === data.namaMurid; }) || {};
+      gbPopulateIdentitasCard({
+        nama: data.namaMurid, ttl: data.ttl || m.ttl, lp: data.jenisKelamin || m.lp,
+        alamat: m.alamat || '-', foto: m.fotoUrl || '', kelas: data.kelas || data.rombel,
+        kebutuhan: m.kebutuhanKhusus || 'TIDAK ADA'
+      });
+      const muridSel = document.getElementById('gb-murid');
+
+      // JANGAN timpa innerHTML; pastikan opsi murid tersedia lalu pilih
+      var optAda = false;
+      for (let i = 0; i < muridSel.options.length; i++) {
+        if (muridSel.options[i].value === data.namaMurid) { optAda = true; break; }
+      }
+
+      if (!optAda) {
+        muridSel.innerHTML = '<option value="">-- Pilih Murid --</option>';
+        (list || []).forEach(function(m) {
+          const opt = document.createElement('option');
+          opt.value = m.nama;
+          opt.textContent = m.nama;
+          opt.dataset.ttl = m.ttl || '';
+          opt.dataset.lp = m.lp || '';
+          opt.dataset.kebutuhan = m.kebutuhanKhusus || 'TIDAK ADA';
+          opt.dataset.foto = m.fotoUrl || '';
+          opt.dataset.alamat = m.alamat || '';
+          muridSel.appendChild(opt);
+        });
+      }
+
+      for (let j = 0; j < muridSel.options.length; j++) {
+        if (muridSel.options[j].value === data.namaMurid) { muridSel.selectedIndex = j; break; }
+      }
+
+      muridSel.disabled = true;
+      document.getElementById('gb-rombel').disabled = true;
+      gbSwitchTab('V'); gbUpdateAllProgress();
+      document.getElementById('gb-form-container').scrollIntoView({ behavior: 'smooth' });
+    }).getMuridData(data.rombel);
+  }).getLaporanGayaBelajar(idAsesmen);
+}
+
+async function gbHapusRiwayat(idAsesmen) {
+  if (!await appKonfirmasi('Yakin hapus asesmen ini?')) return;
+  google.script.run.withSuccessHandler(function(res) {
+    if (res.success) { alert(res.message); gbLoadRiwayat(); }
+    else alert('Gagal: ' + res.error);
+  }).hapusGayaBelajarV2(idAsesmen);
+}
+
+async function gbSetupSheet() {
+  if (!await appKonfirmasi('Buat Sheet Asesmen_Gaya_Belajar?')) return;
+  google.script.run.withSuccessHandler(function(res) { alert(res.message); }).setupSheetGayaBelajarOnly();
+}
+
+function gbLihatLaporan(idAsesmen) {
+  // 1. BUKA TAB BARU LANGSUNG (Agar tidak diblokir Popup Blocker)
+  const w = window.open('', '_blank');
+  if (!w) {
+      alert('Popup diblokir. Silakan izinkan popup di browser Anda untuk mencetak PDF.');
+      return;
+  }
+
+  // 2. Tampilkan Loading Sederhana di Tab Baru
+  w.document.write('<div style="text-align:center;padding:100px;font-family:sans-serif;"><div style="display:inline-block;width:40px;height:40px;border:4px solid #e9ecef;border-top:4px solid #0d47a1;border-radius:50%;animation:spin 1s linear infinite;"></div><h3 style="margin-top:20px;color:#0d47a1;">Menyiapkan Laporan...</h3><p>Mohon tunggu sebentar.</p></div>');
+  w.document.close();
+
+  // 3. Ambil Data dari Server
+  google.script.run.withSuccessHandler(function(res) {
+    if (!res.success) {
+        w.close();
+        alert('Gagal memuat laporan: ' + res.error);
+        return;
+    }
+    const data = res.data;
+    const profil = res.profil || {};
+
+    google.script.run.withSuccessHandler(function(muridList) {
+      const murid = (muridList || []).find(function(x) { return x.nama === data.namaMurid; }) || {};
+      const hitung = gbHitungSkorDariDetail(data.detail || {});
+
+      // Generate Radar Chart
+      var chartImage = '';
+      if (typeof Chart !== 'undefined' && hitung.total > 0) {
+          var hiddenCanvas = document.createElement('canvas');
+          hiddenCanvas.width = 300;
+          hiddenCanvas.height = 300;
+
+          var tempChart = new Chart(hiddenCanvas.getContext('2d'), {
+              type: 'radar',
+              data: {
+                  labels: ['Visual', 'Auditori', 'Kinestetik'],
+                  datasets: [{
+                      data: [hitung.pctV, hitung.pctA, hitung.pctK],
+                      backgroundColor: 'rgba(37, 99, 235, 0.2)',
+                      borderColor: 'rgba(37, 99, 235, 1)',
+                      borderWidth: 2,
+                      pointBackgroundColor: 'rgba(37, 99, 235, 1)',
+                      pointRadius: 4
+                  }]
+              },
+              options: {
+                  responsive: false, animation: false,
+                  scales: {
+                      r: {
+                          beginAtZero: true,
+                          suggestedMax: 100,
+                          pointLabels: { font: { size: 12, weight: 'bold' } },
+                          ticks: { display: false }
+                      }
+                  },
+                  plugins: { legend: { display: false } }
+              }
+          });
+          chartImage = tempChart.toBase64Image();
+          tempChart.destroy();
+      }
+
+      // Tulis HTML Laporan ke Tab Baru
+      w.document.open();
+      w.document.write(gbRenderLaporanPrint(data, hitung, profil, murid, chartImage));
+      w.document.close();
+
+    }).withFailureHandler(function(err) {
+        w.close();
+        alert('Gagal memuat data murid: ' + err);
+    }).getMuridData(data.rombel);
+
+  }).withFailureHandler(function(err) {
+      w.close();
+      alert('Error: ' + err.message);
+  }).getLaporanGayaBelajar(idAsesmen);
+}
+function gbHitungSkorDariDetail(jawaban) {
+  let skorV = 0, skorA = 0, skorK = 0;
+  GB_BUTIR.forEach(function(b) {
+    const val = parseInt(jawaban[b.kode]) || 0;
+    if (b.ins === 'V') skorV += val;
+    if (b.ins === 'A') skorA += val;
+    if (b.ins === 'K') skorK += val;
+  });
+  const total = skorV + skorA + skorK;
+  const pctV = total > 0 ? Math.round((skorV / total) * 100) : 0;
+  const pctA = total > 0 ? Math.round((skorA / total) * 100) : 0;
+  const pctK = total > 0 ? Math.round((skorK / total) * 100) : 0;
+  let hasil = '-';
+  if (total > 0) {
+    if (pctV >= pctA && pctV >= pctK) hasil = 'Visual (' + pctV + '%)';
+    else if (pctA >= pctV && pctA >= pctK) hasil = 'Auditori (' + pctA + '%)';
+    else hasil = 'Kinestetik (' + pctK + '%)';
+  }
+  return { skorV: skorV, skorA: skorA, skorK: skorK, total: total, pctV: pctV, pctA: pctA, pctK: pctK, hasil: hasil };
+}
+
+function gbRenderLaporanPrint(data, hitung, profil, murid, chartImage) {
+  const namaSekolah = profil.namaSekolah || '-';
+  const namaGuru = profil.namaGuru || data.asesor || '-';
+  const kelasDisplay = data.kelas || data.rombel || '-';
+  const jawaban = data.detail || {};
+  const urlFoto = murid.fotoUrl || '';
+  const imgHtml = urlFoto ? '<img src="' + urlFoto + '" style="width:100%; height:100%; object-fit:cover;">' : '<div style="width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:#f1f5f9; color:#94a3b8; font-size:7pt;">FOTO</div>';
+  const ttl = murid.ttl || data.ttl || '-';
+  const jk = (murid.lp === 'L' || data.jenisKelamin === 'L') ? 'Laki-Laki' : ((murid.lp === 'P' || data.jenisKelamin === 'P') ? 'Perempuan' : '-');
+
+  let html = '';
+  html += '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Laporan Gaya Belajar - ' + (data.namaMurid || '') + '</title>';
+  html += '<style>';
+
+  // PENGATURAN MARGIN KERTAS (Dibuat tipis agar muat banyak)
+  html += '@page { size: A4 portrait; margin: 10mm 12mm; }';
+  html += 'body { font-family: "Segoe UI", Arial, sans-serif; font-size: 8.5pt; color: #000; line-height: 1.3; margin: 0; padding: 0; background: #fff; }';
+  html += '* { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }';
+
+  // KUNCI PEMISAH HALAMAN
+  html += '.page-break { page-break-after: always; }';
+  html += '.page-break:last-child { page-break-after: auto; }';
+
+  html += '.text-center { text-align: center; } .fw-bold { font-weight: 700; }';
+
+  // HEADER
+  html += '.iap-header { text-align: center; border-bottom: 2px solid #0d47a1; padding-bottom: 5px; margin-bottom: 12px; }';
+  html += '.iap-header h1 { margin: 0 0 2px 0; color: #0d47a1; font-size: 15pt; }';
+  html += '.iap-header h2 { margin: 0; color: #0d47a1; font-size: 13pt; }';
+
+  // KOP IDENTITAS (DIPERBESAR SESUAI REQUEST)
+  html += '.identitas-box { display: flex; border: 1.5px solid #0d47a1; border-radius: 6px; padding: 12px 18px; margin-bottom: 12px; align-items: center; background: #fff; gap: 20px; }';
+  html += '.identitas-foto { width: 75px; height: 95px; border: 1px solid #ccc; border-radius: 4px; overflow: hidden; flex-shrink: 0; }';
+  html += '.identitas-grid { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; }';
+  html += '.identitas-row { display: grid; grid-template-columns: 120px 10px 1fr; font-size: 9pt; line-height: 1.4; align-items: start; }';
+  html += '.identitas-label { font-weight: 700; color: #000; } .identitas-sep { font-weight: bold; } .identitas-value { font-weight: 500; word-break: break-word; }';
+
+  // KARTU SKOR & CHART (DIPERBESAR SESUAI REQUEST)
+  html += '.score-card-combined { display: flex; border: 1.5px solid #0d47a1; border-radius: 8px; margin-bottom: 12px; overflow: hidden; page-break-inside: avoid; align-items: stretch; min-height: 150px; }';
+  html += '.score-left { background: #0d47a1; color: white; padding: 10px; width: 30%; display: flex; flex-direction: column; justify-content: center; text-align: center; }';
+  html += '.score-left .label { font-size: 8.5pt; opacity: 0.9; text-transform: uppercase; }';
+  html += '.score-left .value { font-size: 18pt; font-weight: bold; line-height: 1.1; margin: 5px 0; }';
+  html += '.score-mid { padding: 10px 15px; width: 35%; display: flex; flex-direction: column; justify-content: center; background: #fff; border-right: 1.5px solid #0d47a1; }';
+  html += '.score-mid .label { font-size: 8.5pt; color: #6c757d; text-transform: uppercase; margin-bottom: 6px; font-weight: bold; }';
+  html += '.score-mid div { font-size: 9.5pt; margin-bottom: 4px; }';
+  html += '.score-right { padding: 5px; width: 35%; display: flex; flex-direction: column; justify-content: center; align-items: center; background: #fff; }';
+  html += '.score-right img { max-height: 130px; max-width: 100%; object-fit: contain; }';
+
+  // TABEL (PADDING DIKUNCI AGAR RINGKAS & TIDAK MELUBER)
+  html += 'table { width: 100%; border-collapse: collapse; font-size: 8pt; margin-bottom: 10px; page-break-inside: auto; table-layout: fixed; }';
+  html += 'th, td { border: 1px solid #dee2e6; padding: 3px 5px; vertical-align: middle; word-wrap: break-word; line-height: 1.2; }';
+  html += 'th { background: #0d47a1; color: #fff; font-weight: bold; text-align: left; }';
+  html += 'tbody tr:nth-child(even) { background: #f8f9fa; } tr { page-break-inside: avoid; } thead { display: table-header-group; }';
+  html += '.sub-title { margin-top: 10px; margin-bottom: 5px; font-weight: bold; font-size: 9.5pt; background: #e9ecef; padding: 4px 8px; border-left: 3px solid #0d47a1; }';
+
+  // TANDA TANGAN
+  html += '.ttd-container { margin-top: 30px; display: flex; justify-content: space-between; padding: 0 20px; page-break-inside: avoid; }';
+  html += '.ttd-box { text-align: center; width: 40%; font-size: 10pt; } .ttd-role { margin-bottom: 60px; } .ttd-name { font-weight: bold; text-decoration: underline; }';
+  html += '</style></head><body>';
+
+  // ================= HALAMAN 1 =================
+  html += '<div class="page-break">';
+  html += '<div class="iap-header"><h1>LAPORAN HASIL ASESMEN GAYA BELAJAR</h1></div>';
+
+  // Identitas
+  html += '<div class="identitas-box"><div class="identitas-foto">' + imgHtml + '</div><div class="identitas-grid">';
+  html += '<div class="identitas-row"><div class="identitas-label">Nama Murid</div><div class="identitas-sep">:</div><div class="identitas-value fw-bold">' + (data.namaMurid || '-') + '</div></div>';
+  html += '<div class="identitas-row"><div class="identitas-label">Tempat, Tgl Lahir</div><div class="identitas-sep">:</div><div class="identitas-value">' + ttl + '</div></div>';
+  html += '<div class="identitas-row"><div class="identitas-label">Jenis Kelamin</div><div class="identitas-sep">:</div><div class="identitas-value">' + jk + '</div></div>';
+  html += '<div class="identitas-row"><div class="identitas-label">Sekolah</div><div class="identitas-sep">:</div><div class="identitas-value">' + namaSekolah + '</div></div>';
+  html += '<div class="identitas-row"><div class="identitas-label">Kelas</div><div class="identitas-sep">:</div><div class="identitas-value">' + kelasDisplay + '</div></div>';
+  html += '<div class="identitas-row"><div class="identitas-label">Nama Asesor</div><div class="identitas-sep">:</div><div class="identitas-value">' + namaGuru + '</div></div>';
+  html += '<div class="identitas-row"><div class="identitas-label">Tanggal Asesmen</div><div class="identitas-sep">:</div><div class="identitas-value">' + formatTanggalIndo(data.tanggal) + '</div></div>';
+  html += '</div></div>';
+
+  // Kartu Skor (3 Kolom)
+  html += '<div class="score-card-combined">';
+  html += '<div class="score-left"><div class="label">HASIL AKHIR</div><div class="value">' + hitung.hasil + '</div></div>';
+
+  html += '<div class="score-mid"><div class="label">REKAPITULASI SKOR</div>';
+  html += '<div>Visual: <b>' + hitung.skorV + '</b> (' + hitung.pctV + '%)</div>';
+  html += '<div>Auditori: <b>' + hitung.skorA + '</b> (' + hitung.pctA + '%)</div>';
+  html += '<div>Kinestetik: <b>' + hitung.skorK + '</b> (' + hitung.pctK + '%)</div></div>';
+
+  html += '<div class="score-right">';
+  if (chartImage) { html += '<img src="' + chartImage + '" alt="Radar Chart">'; }
+  else { html += '<div style="color:#94a3b8; font-size:8pt;">(Grafik Kosong)</div>'; }
+  html += '</div></div>';
+
+  // Tabel V dan A
+  ['V', 'A'].forEach(function(insK) {
+    const insInfo = GB_STRUKTUR[insK];
+    const butirList = GB_BUTIR.filter(function(b) { return b.ins === insK; });
+    const totalKategori = insK === 'V' ? hitung.skorV : hitung.skorA;
+    const pctKategori = insK === 'V' ? hitung.pctV : hitung.pctA;
+
+    html += '<div class="sub-title">' + insK + ' · Gaya Belajar ' + insInfo.nama + ' (Skor: ' + totalKategori + ' | ' + pctKategori + '%)</div>';
+    html += '<table><thead><tr><th style="width:40px;" class="text-center">NO</th><th>PERNYATAAN</th><th style="width:70px;" class="text-center">NILAI</th></tr></thead><tbody>';
+    butirList.forEach(function(b, idx) {
+      const nilai = parseInt(jawaban[b.kode]) || 0;
+      html += '<tr><td class="text-center">' + (idx + 1) + '</td><td>' + b.teks + '</td><td class="text-center fw-bold">' + nilai + '</td></tr>';
+    });
+    html += '</tbody></table>';
+  });
+  html += '</div>'; // <-- TUTUP HALAMAN 1
+
+  // ================= HALAMAN 2 =================
+  html += '<div class="page-break">';
+  html += '<div class="iap-header"><h2>RINCIAN NILAI PER BUTIR (LANJUTAN)</h2></div>';
+
+  // Tabel K
+  var insK = 'K';
+  var insInfo = GB_STRUKTUR[insK];
+  var butirList = GB_BUTIR.filter(function(b) { return b.ins === insK; });
+  var totalKategori = hitung.skorK;
+  var pctKategori = hitung.pctK;
+
+  html += '<div class="sub-title">' + insK + ' · Gaya Belajar ' + insInfo.nama + ' (Skor: ' + totalKategori + ' | ' + pctKategori + '%)</div>';
+  html += '<table><thead><tr><th style="width:40px;" class="text-center">NO</th><th>PERNYATAAN</th><th style="width:70px;" class="text-center">NILAI</th></tr></thead><tbody>';
+  butirList.forEach(function(b, idx) {
+    const nilai = parseInt(jawaban[b.kode]) || 0;
+    html += '<tr><td class="text-center">' + (idx + 1) + '</td><td>' + b.teks + '</td><td class="text-center fw-bold">' + nilai + '</td></tr>';
+  });
+  html += '</tbody></table>';
+
+  // Tanda Tangan
+  html += '<div class="ttd-container">';
+  html += '<div class="ttd-box"><div class="ttd-role">Mengetahui,<br>Kepala Sekolah</div><div class="ttd-name">' + (profil.namaKepalaSekolah || '_______________________') + '</div><div>NIP. ' + (profil.nipKepalaSekolah || '_______________________') + '</div></div>';
+  html += '<div class="ttd-box"><div class="ttd-role">' + (profil.tempatTTD || '_______________') + ', ' + (profil.tanggalTTD || '___________ 20____') + '<br>Guru Pengisi / Asesor</div><div class="ttd-name">' + (data.asesor || '_______________________') + '</div><div>NIP. ' + (profil.nipGuru || '_______________________') + '</div></div>';
+  html += '</div>';
+  html += '</div>'; // <-- TUTUP HALAMAN 2
+
+  html += '<script>window.onload=function(){setTimeout(function(){window.print();},800);}<\/script>';
+  html += '</body></html>';
+  return html;
+}
+
+
+// ==========================================
+// ===== REKAP ASESMEN SLB ==================
+// ==========================================
+var rekapAsesmenDataGlobal = null;
+
+function loadHalamanRekapAsesmen() {
+  google.script.run.withSuccessHandler(function (rl) {
+    var sel = document.getElementById('rekap-rombel');
+    if (!sel) return;
+    sel.innerHTML = '<option value="">-- Pilih Rombel --</option>';
+    (rl || []).forEach(function (r) {
+      if (r.namaRombel) {
+        var opt = document.createElement('option');
+        opt.value = r.namaRombel;
+        opt.textContent = r.namaRombel + ' (Fase ' + r.fase + ')';
+        sel.appendChild(opt);
+      }
+    });
+  }).getRombelData();
+}
+
+function prosesRekapAsesmen() {
+  var rombel = document.getElementById('rekap-rombel').value;
+  if (!rombel) { alert('Pilih rombel terlebih dahulu!'); return; }
+
+  var container = document.getElementById('rekapAsesmenContainer');
+  var tbody = document.getElementById('rekapAsesmenTbody');
+  container.style.display = 'block';
+  tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:30px;"><i class="fas fa-spinner fa-spin"></i> Memuat data...</td></tr>';
+
+  google.script.run
+    .withSuccessHandler(function (res) {
+      if (!res || !res.success) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#dc3545;padding:20px;">' +
+          escapeHtml((res && res.error) || 'Gagal memuat data') + '</td></tr>';
+        return;
+      }
+      rekapAsesmenDataGlobal = res;
+      renderRekapAsesmen(res);
+    })
+    .withFailureHandler(function (err) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#dc3545;padding:20px;">Error: ' +
+        escapeHtml(String(err)) + '</td></tr>';
+    })
+    .getRekapAsesmenData(rombel);
+}
+
+function renderRekapAsesmen(res) {
+  var data = res.data || [];
+  var total = data.length;
+  var countId = data.filter(function (d) { return d.identifikasi; }).length;
+  var countPerk = data.filter(function (d) { return d.perkembangan; }).length;
+  var countGb = data.filter(function (d) { return d.gayaBelajar; }).length;
+
+  document.getElementById('rekapStatIdentifikasi').textContent = countId + '/' + total;
+  document.getElementById('rekapStatPerkembangan').textContent = countPerk + '/' + total;
+  document.getElementById('rekapStatGayaBelajar').textContent = countGb + '/' + total;
+
+  var tbody = document.getElementById('rekapAsesmenTbody');
+  var html = '';

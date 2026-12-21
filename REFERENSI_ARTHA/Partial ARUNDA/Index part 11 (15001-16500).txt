@@ -1,0 +1,1500 @@
+        document.getElementById('kktpGuruNama').textContent = (res.profil && res.profil.namaGuru) ? res.profil.namaGuru : '_______________________';
+        document.getElementById('kktpGuruNIP').textContent = (res.profil && res.profil.nipGuru) ? res.profil.nipGuru : '_______________________';
+
+        kktpDataGlobal = res;
+        loadedMapelKKTP = mapel; loadedFaseKKTP = fase;
+
+        // === ISI DATA KOTAK INFO KKTP ===
+        var totalTP = res.tpList ? res.tpList.length : 0;
+        var elemenUnik = {};
+        if (res.tpList) {
+            res.tpList.forEach(function(item) {
+                if (item.elemen) elemenUnik[item.elemen] = true;
+            });
+        }
+        var totalElemen = Object.keys(elemenUnik).length;
+
+        document.getElementById('kktpStatElemen').textContent = totalElemen;
+        document.getElementById('kktpStatTP').textContent = totalTP;
+
+        // Tampilkan ringkasan skala (misal: 1-70 | 71-74 | 75-85 | 86-100)
+        var skalaText = (typeof kktpScale !== 'undefined' && kktpScale && kktpScale.map) ? kktpScale.map(function(s) {
+            return s.min + '-' + s.max;
+        }).join(' | ') : '-';
+        document.getElementById('kktpStatSkala').textContent = skalaText;
+
+        renderTabelKKTP(res);
+    }).getATPDokumenData(mapel, fase);
+}
+
+function renderTabelKKTP(res) {
+    var tbody = document.getElementById('tbodyKKTP');
+    tbody.innerHTML = '';
+    
+    if (!res.tpList || res.tpList.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center">Tidak ada TP untuk mapel ini.</td></tr>';
+        return;
+    }
+
+    var elemenGroups = {};
+    var elemenOrder = [];
+    res.tpList.forEach(function(item) {
+        if (!elemenGroups[item.elemen]) {
+            elemenGroups[item.elemen] = {cp: item.cp, items: []};
+            elemenOrder.push(item.elemen);
+        }
+        elemenGroups[item.elemen].items.push(item);
+    });
+
+    var globalNo = 1;
+    elemenOrder.forEach(function(elName) {
+        var el = elemenGroups[elName];
+        var tpCount = el.items.length;
+        
+        el.items.forEach(function(tp, idx) {
+            var tr = document.createElement('tr');
+            var html = '';
+            
+            if (idx === 0) {
+                html += '<td rowspan="'+tpCount+'" style="text-align:center;">'+globalNo+'</td>';
+                html += '<td rowspan="'+tpCount+'" style="font-weight:bold;">'+escapeHtml(elName)+'</td>';
+                html += '<td rowspan="'+tpCount+'">'+escapeHtml(el.cp)+'</td>';
+            }
+            
+            html += '<td>'+escapeHtml(tp.tp)+'</td>';
+            
+            kktpScale.forEach(function(s) {
+                html += '<td class="'+s.class+'"></td>';
+            });
+            
+            html += '<td></td>'; 
+            
+            tr.innerHTML = html;
+            tbody.appendChild(tr);
+        });
+        globalNo++;
+    });
+}
+
+function autoFillMin(nextIndex, maxValue) {
+    var nextInput = document.getElementById('skalaMin' + nextIndex);
+    if (nextInput && maxValue !== '') {
+        var val = parseInt(maxValue);
+        if (!isNaN(val)) {
+            nextInput.value = val + 1;
+        }
+    }
+}
+
+function bukaModalSkala() {
+    document.getElementById('skalaMin1').value = kktpScale[0].min;
+    document.getElementById('skalaMax1').value = kktpScale[0].max;
+    document.getElementById('skalaMin2').value = kktpScale[1].min;
+    document.getElementById('skalaMax2').value = kktpScale[1].max;
+    document.getElementById('skalaMin3').value = kktpScale[2].min;
+    document.getElementById('skalaMax3').value = kktpScale[2].max;
+    document.getElementById('skalaMin4').value = kktpScale[3].min;
+    document.getElementById('skalaMax4').value = kktpScale[3].max;
+    document.getElementById('modalSkalaKKTP').classList.add('active');
+}
+
+function tutupModalSkala() {
+    document.getElementById('modalSkalaKKTP').classList.remove('active');
+}
+
+function simpanSkalaKKTP() {
+    // Bangun skala baru dengan mempertahankan name/class/desc dari skala lama
+    var newScale = [
+        { name: kktpScale[0].name, class: kktpScale[0].class, desc: kktpScale[0].desc,
+          min: parseInt(document.getElementById('skalaMin1').value, 10),
+          max: parseInt(document.getElementById('skalaMax1').value, 10) },
+        { name: kktpScale[1].name, class: kktpScale[1].class, desc: kktpScale[1].desc,
+          min: parseInt(document.getElementById('skalaMin2').value, 10),
+          max: parseInt(document.getElementById('skalaMax2').value, 10) },
+        { name: kktpScale[2].name, class: kktpScale[2].class, desc: kktpScale[2].desc,
+          min: parseInt(document.getElementById('skalaMin3').value, 10),
+          max: parseInt(document.getElementById('skalaMax3').value, 10) },
+        { name: kktpScale[3].name, class: kktpScale[3].class, desc: kktpScale[3].desc,
+          min: parseInt(document.getElementById('skalaMin4').value, 10),
+          max: parseInt(document.getElementById('skalaMax4').value, 10) }
+    ];
+
+    // Validasi lokal
+    for (var i = 0; i < newScale.length; i++) {
+        if (isNaN(newScale[i].min) || isNaN(newScale[i].max)) {
+            alert('❌ Kategori ' + (i + 1) + ': Min/Max harus diisi angka');
+            return;
+        }
+        if (newScale[i].min > newScale[i].max) {
+            alert('❌ Kategori ' + (i + 1) + ': Min tidak boleh lebih besar dari Max');
+            return;
+        }
+    }
+    for (var j = 0; j < newScale.length - 1; j++) {
+        if (newScale[j].max >= newScale[j + 1].min) {
+            alert('❌ Rentang kategori ' + (j + 1) + ' & ' + (j + 2) + ' tumpang tindih');
+            return;
+        }
+    }
+
+    google.script.run
+        .withSuccessHandler(function(res) {
+            if (res && res.success) {
+                kktpScale = newScale;
+                renderHeaderTabelKKTP();
+                tutupModalSkala();
+                if (document.getElementById('selectMapelKKTP').value) {
+                    prosesKKTP(); // re-render dengan skala baru
+                }
+                showAlert('alertKKTP', '✅ Skala KKTP berhasil disimpan!', 'success');
+            } else {
+                alert('❌ Gagal: ' + (res ? res.error : 'Unknown'));
+            }
+        })
+        .withFailureHandler(function(err) {
+            alert('❌ Error: ' + err);
+        })
+        .saveKKTPScale(newScale);
+}
+
+function cetakKKTP() {
+    if (!kktpDataGlobal) {
+        alert('Silakan klik Proses terlebih dahulu!');
+        return;
+    }
+    var sel = document.getElementById('selectMapelKKTP');
+    var val = sel ? sel.value : '';
+    if (val) {
+        var parts = val.split('|');
+        if (parts[0] !== loadedMapelKKTP || parts[1] !== loadedFaseKKTP) {
+            alert('Silakan klik tombol [Proses] dulu sebelum mencetak.');
+            return;
+        }
+    }
+
+    var res = kktpDataGlobal;
+    var mapel = res.mapel;
+    var fase = res.fase;
+    
+    // Gunakan snapshot profil dari saat [Proses] dijalankan (bukan dari DOM)
+    var profSnapshot = kktpDataGlobal.profil || {};
+    var sekolah = profSnapshot.namaSekolah || '-';
+    var guru    = profSnapshot.namaGuru || '-';
+    var nip     = profSnapshot.nipGuru || '-';
+    var ta      = profSnapshot.tahunAjaran || '-';
+    var tempatTTD = (profSnapshot.tempatTTD || '_______________') + ', ' +
+                    (profSnapshot.tanggalTTD || '___________ 20____');
+    var kepsekNama = profSnapshot.namaKepalaSekolah || '_______________________';
+    var kepsekNIP  = profSnapshot.nipKepalaSekolah || '_______________________';
+
+    var tableHtml = '<table style="width:100%; border-collapse:collapse; table-layout:fixed; font-size:9px; margin-top:15px;">';
+    
+    tableHtml += '<thead>';
+    tableHtml += '<tr>';
+    tableHtml += '<th rowspan="2" style="width:4%; border:1px solid #000; background-color:#1E3A8A; color:#fff; padding:6px; text-align:center; vertical-align:middle;">NO</th>';
+    tableHtml += '<th rowspan="2" style="width:12%; border:1px solid #000; background-color:#1E3A8A; color:#fff; padding:6px; text-align:center; vertical-align:middle;">ELEMEN</th>';
+    tableHtml += '<th rowspan="2" style="width:22%; border:1px solid #000; background-color:#1E3A8A; color:#fff; padding:6px; text-align:center; vertical-align:middle;">CP (Capaian Pembelajaran)</th>';
+    tableHtml += '<th rowspan="2" style="width:22%; border:1px solid #000; background-color:#1E3A8A; color:#fff; padding:6px; text-align:center; vertical-align:middle;">TP (Tujuan Pembelajaran)</th>';
+    tableHtml += '<th colspan="4" style="border:1px solid #000; background-color:#1E3A8A; color:#fff; padding:6px; text-align:center; vertical-align:middle;">Skala atau Interval Nilai</th>';
+    tableHtml += '<th rowspan="2" style="width:6%; border:1px solid #000; background-color:#1E3A8A; color:#fff; padding:6px; text-align:center; vertical-align:middle;">KET</th>';
+    tableHtml += '</tr><tr>';
+    
+    kktpScale.forEach(function(s) {
+        var bg = '#fff';
+        if (s.class === 'bg-yellow') bg = '#fef08a';
+        else if (s.class === 'bg-orange') bg = '#fed7aa';
+        else if (s.class === 'bg-lightgreen') bg = '#bbf7d0';
+        else if (s.class === 'bg-darkgreen') bg = '#86efac';
+        
+        tableHtml += '<th style="width:8.5%; border:1px solid #000; background-color:'+bg+'; color:#000; padding:4px; text-align:center; vertical-align:middle;">';
+        tableHtml += '<div style="font-size:9px; font-weight:bold; margin-bottom:3px;">'+s.min+' - '+s.max+'%</div>';
+        tableHtml += '<div style="font-size:7px; line-height:1.2; font-weight:normal;">'+s.desc+'</div>';
+        tableHtml += '</th>';
+    });
+    tableHtml += '</tr></thead><tbody>';
+
+    var grouped = {};
+    var order = [];
+    res.tpList.forEach(function(item) {
+        if (!grouped[item.elemen]) {
+            grouped[item.elemen] = { elemen: item.elemen, cp: item.cp, tps: [] };
+            order.push(item.elemen);
+        }
+        grouped[item.elemen].tps.push(item.tp);
+    });
+
+    var globalNo = 1;
+    order.forEach(function(elKey) {
+        var el = grouped[elKey];
+        var rowspan = el.tps.length;
+        
+        el.tps.forEach(function(tpText, idx) {
+            tableHtml += '<tr>';
+            if (idx === 0) {
+                tableHtml += '<td rowspan="'+rowspan+'" style="border:1px solid #000; padding:6px; text-align:center; vertical-align:middle;">'+globalNo+'</td>';
+                tableHtml += '<td rowspan="'+rowspan+'" style="border:1px solid #000; padding:6px; text-align:left; vertical-align:middle; font-weight:bold;">'+el.elemen+'</td>';
+                tableHtml += '<td rowspan="'+rowspan+'" style="border:1px solid #000; padding:6px; text-align:left; vertical-align:middle;">'+el.cp+'</td>';
+            }
+            
+            tableHtml += '<td style="border:1px solid #000; padding:6px; text-align:left; vertical-align:middle;">'+tpText+'</td>';
+            
+            kktpScale.forEach(function(s) {
+                var bg = '#fff';
+                if (s.class === 'bg-yellow') bg = '#fef08a';
+                else if (s.class === 'bg-orange') bg = '#fed7aa';
+                else if (s.class === 'bg-lightgreen') bg = '#bbf7d0';
+                else if (s.class === 'bg-darkgreen') bg = '#86efac';
+                tableHtml += '<td style="border:1px solid #000; padding:6px; background-color:'+bg+';"></td>';
+            });
+            
+            tableHtml += '<td style="border:1px solid #000; padding:6px;"></td>';
+            tableHtml += '</tr>';
+        });
+        globalNo++;
+    });
+
+    tableHtml += '</tbody></table>';
+
+    var html = '<!DOCTYPE html><html><head><title>KKTP - '+mapel+'</title>';
+    html += '<style>';
+    html += '@page { size: A4 landscape; margin: 10mm; }';
+    html += 'body { font-family: Arial, sans-serif; font-size: 10px; color: #000; margin: 0; padding: 0; }';
+    html += '* { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }';
+    html += 'h2 { text-align: center; font-size: 14px; margin-bottom: 20px; text-transform: uppercase; }';
+    html += '.kktp-metadata { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 40px; margin-bottom: 15px; font-size: 11px; }';
+    html += '.kktp-metadata div { display: grid; grid-template-columns: 140px 1fr; }';
+    html += '.kktp-metadata strong { font-weight: bold; }';
+    html += '.kktp-signature { margin-top: 30px; display: flex; justify-content: space-between; padding: 0 20px; page-break-inside: avoid; }';
+    html += '.kktp-signature-box { text-align: center; width: 45%; font-size: 11px; }';
+    html += '.kktp-signature-box .role { margin-bottom: 60px; }';
+    html += '.kktp-signature-box .name { font-weight: bold; text-decoration: underline; }';
+    html += 'tr { page-break-inside: avoid !important; }';
+    html += '</style></head><body>';
+
+    html += '<h2>KRITERIA KETERCAPAIAN TUJUAN PEMBELAJARAN (KKTP)</h2>';
+    
+    html += '<div class="kktp-metadata">';
+    html += '<div><strong>Satuan Pendidikan</strong>: <span>'+sekolah+'</span></div>';
+    html += '<div><strong>Mata Pelajaran</strong>: <span>'+mapel+' - FASE '+fase+'</span></div>';
+    html += '<div><strong>Nama Guru</strong>: <span>'+guru+'</span></div>';
+    html += '<div><strong>Fase</strong>: <span>'+fase+'</span></div>';
+    html += '<div><strong>NIP</strong>: <span>'+nip+'</span></div>';
+    html += '<div><strong>Tahun Ajaran</strong>: <span>'+ta+'</span></div>';
+    html += '</div>';
+
+    html += tableHtml;
+
+    html += '<div class="kktp-signature">';
+    html += '<div class="kktp-signature-box">';
+    html += '<div class="role">Mengetahui,<br>Kepala Sekolah</div>';
+    html += '<div class="name">'+kepsekNama+'</div>';
+    html += '<div>NIP. '+kepsekNIP+'</div>';
+    html += '</div>';
+    html += '<div class="kktp-signature-box">';
+    html += '<div class="role">'+tempatTTD+'<br>Guru Mata Pelajaran</div>';
+    html += '<div class="name">'+guru+'</div>';
+    html += '<div>NIP. '+nip+'</div>';
+    html += '</div>';
+    html += '</div>';
+
+    html += '<script>window.onload=function(){setTimeout(function(){window.print();},500);}<\/script>';
+    html += '</body></html>';
+
+    var w = window.open('', '_blank');
+    w.document.write(html);
+    w.document.close();
+}
+
+// ====== FUNGSI HALAMAN RPM ======
+var rpmCurrentData = null;
+var rpmCurrentParams = null;
+
+// ====== LAMPIRAN: HELPER BERSAMA (dipakai LKPD & Soal) ======
+var LAMP_ROMAWI = {'I':1,'II':2,'III':3,'IV':4,'V':5,'VI':6,'VII':7,'VIII':8,'IX':9,'X':10,'XI':11,'XII':12};
+
+// Tingkat romawi → angka biasa ("V" → "5")
+function lampKelas(tingkat) {
+    var t = String(tingkat || '').trim().toUpperCase();
+    return LAMP_ROMAWI[t] ? String(LAMP_ROMAWI[t]) : String(tingkat || '').trim();
+}
+
+function lampJenjang(tingkat, profil) {
+    var n = parseInt(lampKelas(tingkat), 10);
+    if (isNaN(n)) return '';
+    var slb = !!(profil && profil.jenisSekolah === 'Sekolah Luar Biasa');
+    if (n <= 6) return slb ? 'SDLB' : 'SD';
+    if (n <= 9) return slb ? 'SMPLB' : 'SMP';
+    return slb ? 'SMALB' : 'SMA';
+}
+
+function lampNorm(s) { return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+
+// Cari lingkup materi sebuah TP dari hasil getAnalisisData (utamakan tingkat yang sama)
+function lampCariLingkup(analisis, tpText, tingkat) {
+    var cocok = [];
+    (analisis || []).forEach(function(el) {
+        (el.tpList || []).forEach(function(tp) {
+            if (lampNorm(tp.tp) === lampNorm(tpText)) cocok.push(tp);
+        });
+    });
+    if (!cocok.length) return '';
+    var sama = cocok.filter(function(tp) { return String(tp.tingkat) === String(tingkat) && tp.lingkupMateri; });
+    var adaLM = cocok.filter(function(tp) { return tp.lingkupMateri; });
+    var pakai = sama.length ? sama[0] : (adaLM.length ? adaLM[0] : cocok[0]);
+    return String(pakai.lingkupMateri || '').trim();
+}
+
+// ====== LKPD: DATA TEMPLATE ======
+var LKPD_GAYA = [
+    'Ilustrasi kartun ramah anak',
+    'Flat vector minimalis',
+    '3D clay (tanah liat)',
+    'Cat air (watercolor) lembut',
+    'Doodle gambar tangan',
+    'Semi-realistis edukatif'
+];
+
+// jumlah: 'dokumen' = angka dipakai di Prompt Dokumen + Gambar, 'gambar' = hanya Prompt Gambar, 'tetap' = komposisi tetap
+var LKPD_JENIS = [
+    { id: 1, nama: 'LKPD Dasar Lengkap', jumlah: 'dokumen',
+      info: 'Identitas, tujuan, petunjuk, soal isian singkat & uraian, serta refleksi siswa.',
+      dokumen: function(p) { return `Buatkan LKPD untuk mapel ${p.mapel}, ${p.kelasLabel}, materi ${p.topik}. Sertakan: identitas siswa, tujuan pembelajaran, petunjuk pengerjaan, ${p.n} soal (kombinasi isian singkat dan uraian), serta kolom refleksi siswa. Bahasa disesuaikan usia anak ${p.kelasLabel}.`; },
+      aktivitas: function(n) { var a = Math.ceil(n / 2), b = n - a; return b > 0 ? (a + ' soal isian singkat dan ' + b + ' soal uraian') : (a + ' soal isian singkat'); } },
+
+    { id: 2, nama: 'LKPD Berbasis Masalah (HOTS)', jumlah: 'dokumen',
+      info: 'Problem Based Learning: 1 studi kasus kontekstual + pertanyaan pemandu berpikir kritis.',
+      dokumen: function(p) { return `Buatkan LKPD ${p.mapel} ${p.kelasLabel} materi ${p.topik} dengan pendekatan Problem Based Learning. Sertakan 1 studi kasus/masalah kontekstual sehari-hari, lalu ${p.n} pertanyaan pemandu berpikir kritis (HOTS) yang mengarah ke pemecahan masalah tersebut.`; },
+      aktivitas: function(n) { return '1 kotak studi kasus/masalah kontekstual dan ' + n + ' pertanyaan pemandu berpikir kritis dengan kotak jawaban yang luas'; } },
+
+    { id: 3, nama: 'LKPD Praktikum/Eksperimen', jumlah: 'gambar',
+      info: 'Tujuan percobaan, alat & bahan, langkah kerja, tabel pengamatan, pertanyaan analisis.',
+      dokumen: function(p) { return `Buatkan LKPD praktikum ${p.mapel} ${p.kelasLabel} materi ${p.topik}. Sertakan: tujuan percobaan, alat & bahan, langkah kerja bernomor, tabel hasil pengamatan, dan pertanyaan analisis hasil.`; },
+      aktivitas: function(n) { return 'kotak alat & bahan, ' + n + ' langkah kerja bernomor, 1 tabel hasil pengamatan, dan kotak pertanyaan analisis'; } },
+
+    { id: 4, nama: 'LKPD Diskusi Kelompok', jumlah: 'gambar',
+      info: 'Untuk 4–5 siswa per kelompok: pembagian peran, poin diskusi, lembar kesimpulan.',
+      dokumen: function(p) { return `Buatkan LKPD diskusi kelompok mapel ${p.mapel} ${p.kelasLabel} materi ${p.topik} untuk 4-5 siswa per kelompok. Sertakan pembagian peran, poin diskusi, dan lembar kesimpulan kelompok yang dipresentasikan.`; },
+      aktivitas: function(n) { return 'tabel pembagian peran kelompok, ' + n + ' poin diskusi, dan lembar kesimpulan kelompok'; } },
+
+    { id: 5, nama: 'LKPD Bergambar/Visual (SD)', jumlah: 'gambar',
+      info: 'Gaya visual, banyak ruang menggambar/mewarnai, cocok untuk anak yang belum lancar membaca.',
+      dokumen: function(p) { return `Buatkan LKPD ${p.mapel} ${p.kelasLabel} materi ${p.topik} dengan gaya visual, banyak ruang untuk menggambar/mewarnai, soal sederhana bergambar, cocok untuk anak usia dini yang belum lancar membaca panjang.`; },
+      aktivitas: function(n) { return n + ' aktivitas bergambar (menggambar, mewarnai, atau mencocokkan gambar) dengan ruang gambar yang luas dan tulisan seminimal mungkin'; } },
+
+    { id: 6, nama: 'LKPD Proyek Mini', jumlah: 'gambar',
+      info: 'Proyek 1 minggu: tahapan proyek, rubrik sederhana, lembar laporan hasil proyek.',
+      dokumen: function(p) { return `Buatkan LKPD proyek mini mapel ${p.mapel} ${p.kelasLabel} materi ${p.topik}, durasi pengerjaan 1 minggu. Sertakan tahapan proyek, rubrik penilaian sederhana, dan lembar laporan hasil proyek siswa.`; },
+      aktivitas: function(n) { return n + ' tahapan proyek bernomor, kotak rubrik penilaian sederhana, dan lembar laporan hasil proyek'; } },
+
+    { id: 7, nama: 'LKPD Diferensiasi (Kurikulum Merdeka)', jumlah: 'gambar',
+      info: '3 level soal (mudah, sedang, sulit) untuk pembelajaran berdiferensiasi.',
+      dokumen: function(p) { return `Buatkan LKPD ${p.mapel} ${p.kelasLabel} materi ${p.topik} dengan 3 level soal berbeda (mudah, sedang, sulit) untuk mengakomodasi kebutuhan belajar siswa yang beragam sesuai prinsip pembelajaran berdiferensiasi.`; },
+      aktivitas: function(n) { return '3 level soal (mudah, sedang, sulit) dengan ' + n + ' soal pada tiap level, dibedakan dengan ikon atau warna'; } },
+
+    { id: 8, nama: 'LKPD Numerasi/Literasi Terintegrasi', jumlah: 'gambar',
+      info: 'Teks bacaan pendek (literasi) dan soal hitung sederhana (numerasi) dalam satu lembar.',
+      dokumen: function(p) { return `Buatkan LKPD ${p.mapel} ${p.kelasLabel} materi ${p.topik} yang mengintegrasikan kemampuan literasi (membaca teks pendek) dan numerasi (soal hitung sederhana) dalam satu lembar kerja.`; },
+      aktivitas: function(n) { return '1 teks bacaan pendek, serta ' + n + ' soal literasi dan numerasi'; } },
+
+    { id: 9, nama: 'LKPD Evaluasi Akhir Bab', jumlah: 'tetap',
+      info: '10 soal pilihan ganda, 5 isian, 2 uraian, lengkap dengan kunci jawaban.',
+      dokumen: function(p) { return `Buatkan LKPD evaluasi akhir bab mapel ${p.mapel} ${p.kelasLabel} materi ${p.topik}. Sertakan 10 soal pilihan ganda, 5 soal isian, dan 2 soal uraian, lengkap dengan kunci jawaban.`; },
+      aktivitas: function(n) { return 'ringkasan lembar evaluasi dengan beberapa soal pilihan ganda, isian singkat, dan uraian dalam tata letak ringkas'; } },
+
+    { id: 10, nama: 'LKPD Kontekstual Lokal', jumlah: 'gambar',
+      info: 'Contoh dan ilustrasi soal dari kehidupan sehari-hari/lingkungan lokal Indonesia.',
+      dokumen: function(p) { return `Buatkan LKPD ${p.mapel} ${p.kelasLabel} materi ${p.topik} dengan contoh dan ilustrasi soal yang diambil dari kehidupan sehari-hari/lingkungan lokal Indonesia, agar siswa lebih mudah relate dengan materi.`; },
+      aktivitas: function(n) { return n + ' soal bergambar dengan konteks kehidupan sehari-hari di lingkungan lokal Indonesia'; } }
+];
+
+function lkpdBuatPromptGambar(p, jenis, gaya, jenjang) {
+    var jenjangKelas = (jenjang ? jenjang + ' ' : '') + 'Kelas ' + p.kelas;
+    return `Buatkan gambar Lembar Kerja Peserta Didik (LKPD) siap cetak dalam format kertas A4 portrait (rasio aspek 3:4, bersih tanpa bingkai foto/mockup meja/tangan) untuk ${jenjangKelas}, mata pelajaran ${p.mapel}, topik ${p.topikGambar}.
+Tujuan Pembelajaran yang menjadi acuan: ${p.tp}
+
+Struktur tata letak yang rapi, seimbang, dan tidak penuh sesak:
+- Bagian atas: judul LKPD, kolom isian Nama, Kelas, dan Tanggal, serta 1 kalimat Tujuan Pembelajaran singkat.
+- Bagian petunjuk: 2–3 poin Petunjuk Pengerjaan singkat dan jelas.
+- Bagian utama: ${jenis.aktivitas(p.n)}, dengan kotak atau garis jawaban yang cukup luas dan nyaman ditulis tangan.
+- Bagian bawah: kotak kecil Refleksi Siswa (misal: ikon bintang/ekspresi).
+Gaya visual: ${gaya}, warna dominan pastel cerah dengan latar putih bersih, tipografi tebal dan mudah dibaca, margin jelas di semua sisi, serta seluruh teks menggunakan bahasa Indonesia yang baku, wajar, dan bebas typo.`;
+}
+
+// ====== LKPD: LOGIKA HALAMAN ======
+var lkpdProtaList = [];
+var lkpdRombelList = null;
+var lkpdSiap = false;
+
+function loadHalamanLKPD() {
+    // Isi dropdown statis (sekali saja)
+    if (!lkpdSiap) {
+        var selJ = document.getElementById('selectJenisLKPD');
+        selJ.innerHTML = '<option value="">-- Pilih Jenis LKPD --</option>';
+        LKPD_JENIS.forEach(function(j, i) {
+            var o = document.createElement('option');
+            o.value = i;
+            o.textContent = j.id + '. ' + j.nama;
+            selJ.appendChild(o);
+        });
+        var selG = document.getElementById('selectGayaLKPD');
+        selG.innerHTML = '';
+        LKPD_GAYA.forEach(function(g) {
+            var o = document.createElement('option');
+            o.value = g;
+            o.textContent = g;
+            selG.appendChild(o);
+        });
+        onJenisLKPDChange();
+        lkpdSiap = true;
+    }
+
+    // Mapel (pilihan sebelumnya dipertahankan jika masih ada)
+    google.script.run.withSuccessHandler(function(ml) {
+        var sel = document.getElementById('selectMapelLKPD');
+        var cur = sel.value;
+        sel.innerHTML = '<option value="">-- Pilih Mata Pelajaran --</option>';
+        (ml || []).forEach(function(m) {
+            if (m.mapel && m.fase) {
+                var opt = document.createElement('option');
+                opt.value = m.mapel + '|' + m.fase;
+                opt.textContent = m.mapel + ' - Fase ' + m.fase;
+                sel.appendChild(opt);
+            }
+        });
+        if (cur) sel.value = cur;
+    }).getDaftarMapelSudahDiinput();
+
+    // Rombel disimpan di cache, difilter saat TP dipilih
+    google.script.run.withSuccessHandler(function(rl) {
+        lkpdRombelList = rl || [];
+    }).getRombelData();
+}
+
+function loadTPLKPD() {
+    var mapelVal = document.getElementById('selectMapelLKPD').value;
+    var selTP = document.getElementById('selectTPLKPD');
+
+    document.getElementById('lkpdTingkat').value = '';
+    document.getElementById('lkpdSemester').value = '';
+    document.getElementById('selectRombelLKPD').innerHTML = '<option value="">-- Pilih TP Dulu --</option>';
+    lkpdProtaList = [];
+
+    if (!mapelVal) {
+        selTP.innerHTML = '<option value="">-- Pilih Mapel Terlebih Dahulu --</option>';
+        return;
+    }
+    selTP.innerHTML = '<option value="">-- Memuat TP... --</option>';
+
+    var parts = mapelVal.split('|');
+    google.script.run
+        .withSuccessHandler(function(protaData) {
+            // Abaikan hasil lama jika mapel sudah diganti
+            if (document.getElementById('selectMapelLKPD').value !== mapelVal) return;
+            lkpdProtaList = protaData || [];
+            selTP.innerHTML = '<option value="">-- Pilih TP --</option>';
+            var tpUnik = {}, count = 0;
+            lkpdProtaList.forEach(function(p) {
+                if (p.atpText && !tpUnik[p.atpText]) {
+                    tpUnik[p.atpText] = true;
+                    count++;
+                    var opt = document.createElement('option');
+                    opt.value = p.atpText;
+                    var info = '';
+                    if (p.tingkat) info += ' [Kls ' + p.tingkat + ']';
+                    if (p.semester) info += ' [' + p.semester + ']';
+                    opt.textContent = (p.atpNo ? p.atpNo + '. ' : '') + p.atpText + info;
+                    selTP.appendChild(opt);
+                }
+            });
+            if (count === 0) {
+                selTP.innerHTML = '<option value="">-- Belum ada TP di Prota (Isi & Simpan Prota dulu) --</option>';
+            }
+        })
+        .withFailureHandler(function(err) {
+            console.error('[LKPD] Gagal load TP:', err);
+            selTP.innerHTML = '<option value="">-- Gagal memuat data --</option>';
+        })
+        .getProtaData(parts[0], parts[1]);
+}
+
+function onTPLKPDChange() {
+    var tpVal = document.getElementById('selectTPLKPD').value;
+    var inTingkat = document.getElementById('lkpdTingkat');
+    var inSemester = document.getElementById('lkpdSemester');
+    var selRombel = document.getElementById('selectRombelLKPD');
+
+    inTingkat.value = '';
+    inSemester.value = '';
+    if (!tpVal) {
+        selRombel.innerHTML = '<option value="">-- Pilih TP Dulu --</option>';
+        return;
+    }
+    var p = lkpdProtaList.find(function(x) { return x.atpText === tpVal; });
+    if (!p) return;
+    inTingkat.value = p.tingkat || '';
+    inSemester.value = p.semester || '';
+    lkpdIsiRombel(p.tingkat);
+}
+
+function lkpdIsiRombel(tingkat) {
+    var selRombel = document.getElementById('selectRombelLKPD');
+    function isi(list) {
+        selRombel.innerHTML = '<option value="">-- Pilih Rombel --</option>';
+        var ada = false;
+        (list || []).forEach(function(r) {
+            if (r.namaRombel && r.tingkat === tingkat) {
+                ada = true;
+                var opt = document.createElement('option');
+                opt.value = r.namaRombel;
+                opt.textContent = r.namaRombel + ' (' + r.tingkat + ')';
+                selRombel.appendChild(opt);
+            }
+        });
+        if (!ada) selRombel.innerHTML = '<option value="">-- Rombel Tkt ' + tingkat + ' Tidak Ditemukan --</option>';
+    }
+    if (lkpdRombelList) {
+        isi(lkpdRombelList);
+    } else {
+        selRombel.innerHTML = '<option value="">-- Memuat Rombel... --</option>';
+        google.script.run.withSuccessHandler(function(rl) {
+            lkpdRombelList = rl || [];
+            isi(lkpdRombelList);
+        }).getRombelData();
+    }
+}
+
+function onJenisLKPDChange() {
+    var idx = parseInt(document.getElementById('selectJenisLKPD').value, 10);
+    var hint = document.getElementById('lkpdJenisHint');
+    var inN = document.getElementById('lkpdJumlahAktivitas');
+    var hintN = document.getElementById('lkpdAktivitasHint');
+    var j = LKPD_JENIS[idx];
+    if (!j) {
+        hint.textContent = '';
+        inN.disabled = false;
+        hintN.textContent = '';
+        return;
+    }
+    hint.textContent = j.info;
+    inN.disabled = (j.jumlah === 'tetap');
+    if (j.jumlah === 'dokumen') hintN.textContent = 'Dipakai di Prompt Dokumen dan Prompt Gambar.';
+    else if (j.jumlah === 'tetap') hintN.textContent = 'Tidak berlaku: komposisi soal jenis ini tetap (10 PG, 5 isian, 2 uraian).';
+    else hintN.textContent = 'Dipakai di Prompt Gambar saja.';
+}
+
+function generateLKPDPrompts() {
+    var mapelVal = document.getElementById('selectMapelLKPD').value;
+    var tpVal = document.getElementById('selectTPLKPD').value;
+    var rombel = document.getElementById('selectRombelLKPD').value;
+    var tingkat = document.getElementById('lkpdTingkat').value;
+    var jenisIdx = parseInt(document.getElementById('selectJenisLKPD').value, 10);
+    var gaya = document.getElementById('selectGayaLKPD').value;
+    var n = parseInt(document.getElementById('lkpdJumlahAktivitas').value, 10);
+
+    if (!mapelVal || !tpVal || !rombel || !tingkat || isNaN(jenisIdx)) {
+        alert('Harap lengkapi Mapel, TP, Rombel, dan Jenis LKPD terlebih dahulu!');
+        return;
+    }
+    if (isNaN(n) || n < 1 || n > 15) {
+        alert('Jumlah Aktivitas harus antara 1 sampai 15.');
+        return;
+    }
+
+    var jenis = LKPD_JENIS[jenisIdx];
+    var parts = mapelVal.split('|');
+    var mapel = parts[0], fase = parts[1];
+
+    document.getElementById('lkpdContainer').style.display = 'grid';
+    document.getElementById('promptLKPDDokumen').value = 'Memuat data...';
+    document.getElementById('promptLKPDGambar').value = 'Memuat data...';
+
+    google.script.run
+        .withSuccessHandler(function(analisis) {
+            var lm = lampCariLingkup(analisis, tpVal, tingkat);
+            getProfilDataCached(function(profil) {
+                var kelas = lampKelas(tingkat);
+                var jenjang = lampJenjang(tingkat, profil);
+                var p = {
+                    mapel: mapel,
+                    kelas: kelas,
+                    kelasLabel: 'kelas ' + kelas + (jenjang ? ' ' + jenjang : ''),
+                    n: n,
+                    tp: tpVal,
+                    topik: lm ? (lm + ' (Tujuan Pembelajaran: ' + tpVal + ')') : tpVal,
+                    topikGambar: lm || tpVal
+                };
+                document.getElementById('promptLKPDDokumen').value = jenis.dokumen(p);
+                document.getElementById('promptLKPDGambar').value =
+                    lkpdBuatPromptGambar(p, jenis, gaya, jenjang);
+
+                // Kotak info topik + peringatan
+                var warn = [];
+                if (!lm) warn.push('Lingkup materi untuk TP ini belum diisi di menu Analisis CP TP ATP, jadi prompt hanya memakai teks TP.');
+                if (jenis.id === 5 && parseInt(kelas, 10) > 6) warn.push('Jenis ini dirancang untuk SD; hasil untuk kelas ' + kelas + ' mungkin kurang cocok.');
+                var html = '<b>Topik: ' + escapeHtml(lm || tpVal) + '</b><br>' +
+                    '<span style="font-size:12.5px; color:#475569;">' +
+                    (warn.length
+                        ? warn.map(function(w) { return escapeHtml(w); }).join('<br>')
+                        : 'TP dan lingkup materi sudah disertakan di dalam prompt.') +
+                    '</span>';
+                document.getElementById('lkpdInfoContent').innerHTML = html;
+                document.getElementById('lkpdInfoBox').style.display = 'block';
+            });
+        })
+        .withFailureHandler(function(err) {
+            document.getElementById('lkpdContainer').style.display = 'none';
+            document.getElementById('lkpdInfoBox').style.display = 'none';
+            alert('Gagal mengambil data: ' + err);
+        })
+        .getAnalisisData(mapel, fase);
+}
+
+// ====== SOAL: DATA & HELPER ======
+var SOAL_PERUNTUKAN = [
+    { nama: 'Asesmen Formatif', perPertemuan: true },
+    { nama: 'Asesmen Sumatif', perPertemuan: false },
+    { nama: 'Asesmen Tengah Semester', perPertemuan: false },
+    { nama: 'Asesmen Akhir Semester', perPertemuan: false }
+];
+
+// Fase A & B: a–c | Fase C & D: a–d | Fase E & F: a–e
+function soalOpsiTerakhir(fase) {
+    var f = String(fase || '').toUpperCase();
+    if (f === 'A' || f === 'B') return 'c';
+    if (f === 'C' || f === 'D') return 'd';
+    if (f === 'E' || f === 'F') return 'e';
+    return 'd';
+}
+
+var soalProtaList = [];
+var soalRombelList = null;
+var soalSiap = false;
+var soalTingkatAktif = '';
+
+function loadHalamanSoal() {
+    if (!soalSiap) {
+        var selP = document.getElementById('selectPeruntukanSoal');
+        selP.innerHTML = '<option value="">-- Pilih Peruntukan --</option>';
+        SOAL_PERUNTUKAN.forEach(function(p, i) {
+            var o = document.createElement('option');
+            o.value = i;
+            o.textContent = p.nama;
+            selP.appendChild(o);
+        });
+        soalOnPeruntukanChange();
+        soalSiap = true;
+    }
+
+    google.script.run.withSuccessHandler(function(ml) {
+        var sel = document.getElementById('selectMapelSoal');
+        var cur = sel.value;
+        sel.innerHTML = '<option value="">-- Pilih Mata Pelajaran --</option>';
+        (ml || []).forEach(function(m) {
+            if (m.mapel && m.fase) {
+                var opt = document.createElement('option');
+                opt.value = m.mapel + '|' + m.fase;
+                opt.textContent = m.mapel + ' - Fase ' + m.fase;
+                sel.appendChild(opt);
+            }
+        });
+        if (cur) sel.value = cur;
+        soalUpdatePGHint();
+    }).getDaftarMapelSudahDiinput();
+
+    google.script.run.withSuccessHandler(function(rl) {
+        soalRombelList = rl || [];
+    }).getRombelData();
+}
+
+function soalUpdatePGHint() {
+    var el = document.getElementById('soalPGHint');
+    var mapelVal = document.getElementById('selectMapelSoal').value;
+    if (!mapelVal) { el.textContent = ''; return; }
+    var fase = mapelVal.split('|')[1];
+    el.textContent = 'Pilihan Ganda memakai opsi a – ' + soalOpsiTerakhir(fase) + ' (Fase ' + fase + ').';
+}
+
+function soalOnPeruntukanChange() {
+    var idx = parseInt(document.getElementById('selectPeruntukanSoal').value, 10);
+    var ph = document.getElementById('soalPeruntukanHint');
+    var jh = document.getElementById('soalJumlahHint');
+    var p = SOAL_PERUNTUKAN[idx];
+    if (!p) {
+        ph.textContent = '';
+        jh.textContent = 'Jumlah soal mengikuti peruntukan yang dipilih.';
+    } else if (p.perPertemuan) {
+        ph.textContent = 'Dibuat per pertemuan (jumlah pertemuan dihitung dari Prota).';
+        jh.textContent = 'Jumlah soal untuk setiap pertemuan.';
+    } else {
+        ph.textContent = 'Dibuat sebagai satu paket soal.';
+        jh.textContent = 'Jumlah soal dalam satu paket.';
+    }
+}
+
+// ====== SOAL: DAFTAR TP (MULTI PILIH) ======
+function soalResetTingkat() {
+    document.getElementById('soalTingkat').value = '';
+    document.getElementById('soalSemester').value = '';
+    document.getElementById('selectRombelSoal').innerHTML = '<option value="">-- Pilih TP Dulu --</option>';
+    soalTingkatAktif = '';
+}
+
+function soalUpdateTPCount() {
+    var n = document.querySelectorAll('#soalTPBox input[type="checkbox"]:checked').length;
+    document.getElementById('soalTPCount').textContent = n ? (n + ' TP dipilih') : 'Belum ada TP dipilih';
+}
+
+function soalTPTerpilih() {
+    var res = [];
+    document.querySelectorAll('#soalTPBox input[type="checkbox"]:checked').forEach(function(cb) {
+        res.push(parseInt(cb.value, 10));
+    });
+    return res;
+}
+
+function loadTPSoal() {
+    var mapelVal = document.getElementById('selectMapelSoal').value;
+    var box = document.getElementById('soalTPBox');
+    soalProtaList = [];
+    soalResetTingkat();
+    soalUpdatePGHint();
+
+    if (!mapelVal) {
+        box.innerHTML = '<div class="lamp-hint" style="padding:8px;">Pilih mata pelajaran terlebih dahulu.</div>';
+        soalUpdateTPCount();
+        return;
+    }
+    box.innerHTML = '<div class="lamp-hint" style="padding:8px;">Memuat TP...</div>';
+    soalUpdateTPCount();
+
+    var parts = mapelVal.split('|');
+    google.script.run
+        .withSuccessHandler(function(protaData) {
+            if (document.getElementById('selectMapelSoal').value !== mapelVal) return; // abaikan hasil lama
+            soalProtaList = protaData || [];
+            soalRenderTP();
+        })
+        .withFailureHandler(function(err) {
+            console.error('[SOAL] Gagal load TP:', err);
+            box.innerHTML = '<div class="lamp-hint" style="padding:8px;">Gagal memuat data TP.</div>';
+        })
+        .getProtaData(parts[0], parts[1]);
+}
+
+function soalRenderTP() {
+    var box = document.getElementById('soalTPBox');
+    box.innerHTML = '';
+    var seen = {}, count = 0;
+
+    soalProtaList.forEach(function(p, idx) {
+        if (!p.atpText) return;
+        var key = p.atpText + '|' + p.tingkat + '|' + p.semester;
+        if (seen[key]) return;
+        seen[key] = true;
+        count++;
+
+        var lab = document.createElement('label');
+        lab.className = 'lamp-check soal-tp-item';
+        lab.dataset.tingkat = String(p.tingkat || '');
+        lab.dataset.semester = String(p.semester || '');
+
+        var cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.value = idx; // posisi di soalProtaList
+        cb.onchange = soalOnTPChange;
+
+        var span = document.createElement('span');
+        var info = '';
+        if (p.tingkat) info += ' [Kls ' + p.tingkat + ']';
+        if (p.semester) info += ' [' + p.semester + ']';
+        span.textContent = (p.atpNo ? p.atpNo + '. ' : '') + p.atpText + info;
+
+        lab.appendChild(cb);
+        lab.appendChild(span);
+        box.appendChild(lab);
+    });
+
+    if (count === 0) {
+        box.innerHTML = '<div class="lamp-hint" style="padding:8px;">Belum ada TP di Prota (Isi & Simpan Prota dulu).</div>';
+    }
+    soalUpdateTPCount();
+}
+
+function soalOnTPChange() {
+    var box = document.getElementById('soalTPBox');
+    var checked = box.querySelectorAll('input[type="checkbox"]:checked');
+    var items = box.querySelectorAll('label.soal-tp-item');
+
+    // Tidak ada yang dipilih → buka semua, reset tingkat/semester
+    if (!checked.length) {
+        items.forEach(function(l) {
+            l.classList.remove('disabled');
+            l.querySelector('input').disabled = false;
+        });
+        soalResetTingkat();
+        soalUpdateTPCount();
+        return;
+    }
+
+    // Kunci pada tingkat + semester dari TP pertama yang dipilih
+    var base = soalProtaList[parseInt(checked[0].value, 10)];
+    var tk = String(base.tingkat || ''), sm = String(base.semester || '');
+    items.forEach(function(l) {
+        var cb = l.querySelector('input');
+        var cocok = (l.dataset.tingkat === tk && l.dataset.semester === sm);
+        var kunci = !cocok && !cb.checked;
+        l.classList.toggle('disabled', kunci);
+        cb.disabled = kunci;
+    });
+    document.getElementById('soalTingkat').value = tk;
+    document.getElementById('soalSemester').value = sm;
+    if (soalTingkatAktif !== tk) {
+        soalTingkatAktif = tk;
+        soalIsiRombel(tk);
+    }
+    soalUpdateTPCount();
+}
+
+function soalPilihSemuaTP() {
+    var box = document.getElementById('soalTPBox');
+    var items = box.querySelectorAll('label.soal-tp-item');
+    if (!items.length) return;
+
+    var tk, sm;
+    var checked = box.querySelectorAll('input[type="checkbox"]:checked');
+    if (checked.length) {
+        var b = soalProtaList[parseInt(checked[0].value, 10)];
+        tk = String(b.tingkat || ''); sm = String(b.semester || '');
+    } else { // belum ada pilihan → pakai kelompok TP pertama di daftar
+        tk = items[0].dataset.tingkat; sm = items[0].dataset.semester;
+    }
+    items.forEach(function(l) {
+        if (l.dataset.tingkat === tk && l.dataset.semester === sm) {
+            var cb = l.querySelector('input');
+            cb.disabled = false;
+            cb.checked = true;
+        }
+    });
+    soalOnTPChange();
+}
+
+function soalKosongkanTP() {
+    document.querySelectorAll('#soalTPBox input[type="checkbox"]').forEach(function(cb) { cb.checked = false; });
+    soalOnTPChange();
+}
+
+function soalIsiRombel(tingkat) {
+    var selRombel = document.getElementById('selectRombelSoal');
+    function isi(list) {
+        selRombel.innerHTML = '<option value="">-- Pilih Rombel --</option>';
+        var ada = false;
+        (list || []).forEach(function(r) {
+            if (r.namaRombel && r.tingkat === tingkat) {
+                ada = true;
+                var opt = document.createElement('option');
+                opt.value = r.namaRombel;
+                opt.textContent = r.namaRombel + ' (' + r.tingkat + ')';
+                selRombel.appendChild(opt);
+            }
+        });
+        if (!ada) selRombel.innerHTML = '<option value="">-- Rombel Tkt ' + tingkat + ' Tidak Ditemukan --</option>';
+    }
+    if (soalRombelList) {
+        isi(soalRombelList);
+    } else {
+        selRombel.innerHTML = '<option value="">-- Memuat Rombel... --</option>';
+        google.script.run.withSuccessHandler(function(rl) {
+            soalRombelList = rl || [];
+            isi(soalRombelList);
+        }).getRombelData();
+    }
+}
+
+// ====== SOAL: PEMBUAT PROMPT ======
+function soalBuatPrompt(c) {
+    var last = soalOpsiTerakhir(c.fase);
+    function has(k) { return c.bentuk.indexOf(k) > -1; }
+
+    // Daftar bentuk soal (hanya yang dipilih), nomor berlanjut
+    var no = 1, obj = [], non = [];
+    if (has('pg'))    obj.push('  ' + (no++) + '. **Pilihan Ganda** (gunakan opsi **a – ' + last + '** sesuai Fase ' + c.fase + ').');
+    if (has('pgk'))   obj.push('  ' + (no++) + '. **Pilihan Ganda Kompleks** (sertakan instruksi jelas jumlah/jenis pernyataan benar yang harus dipilih siswa).');
+    if (has('jodoh')) obj.push('  ' + (no++) + '. **Menjodohkan** (sajikan dua lajur/kolom yang jelas dan sepadan, misal lajur kiri bernomor dan lajur kanan berhuruf).');
+    if (has('isian')) obj.push('  ' + (no++) + '. **Isian Singkat** (gunakan garis/titik-titik yang rapi untuk tempat jawaban).');
+    if (has('uraian')) non.push('  ' + (no++) + '. **Uraian** (menuntut penjelasan, langkah penyelesaian, analisis, atau argumen sesuai jenjang fase).');
+
+    var detail = [];
+    if (has('jodoh'))  detail.push('pasangan tepat untuk menjodohkan');
+    if (has('pgk'))    detail.push('pilihan benar untuk PG kompleks');
+    if (has('uraian')) detail.push('poin jawaban/alternatif penyelesaian untuk uraian');
+    var detailTxt = detail.length ? ' (termasuk ' + detail.join(', ') + ')' : '';
+
+    var L = [];
+    L.push('Buatkan paket soal asesmen yang rapi, terstruktur, dan siap cetak untuk:');
+    L.push('- Jenis Asesmen: ' + c.jenisAsesmen);
+    L.push('- Mata Pelajaran: ' + c.mapel);
+    L.push('- Fase / Kelas: ' + c.faseKelas);
+    L.push('- Topik / Materi Pokok:');
+    L.push(c.topikLines);
+    if (c.perPertemuan) L.push('- Jumlah Pertemuan: ' + c.jmlPertemuan + ' pertemuan');
+    L.push('');
+    L.push('Ikuti aturan dan struktur berikut secara ketat:');
+    L.push('');
+    L.push('### 1. IDENTITAS SOAL & ASESMEN');
+    L.push('Sajikan bagian identitas di awal ' + (c.perPertemuan ? 'untuk setiap pertemuan' : 'paket soal') + ', memuat:');
+    L.push('- Jenis Asesmen');
+    L.push('- Mata Pelajaran');
+    L.push('- Fase / Kelas');
+    L.push(c.perPertemuan ? '- Pertemuan ke- / Lingkup Materi' : '- Lingkup Materi');
+    L.push('- Jumlah Soal & Estimasi Waktu Pengerjaan');
+    L.push('- Petunjuk Umum Pengerjaan');
+    L.push('');
+    L.push('### 2. LEMBAR SOAL (TANPA KUNCI JAWABAN & TANPA INDIKATOR)');
+    L.push('Buatkan ' + c.n + ' soal ' + (c.perPertemuan ? 'untuk setiap pertemuan' : 'dalam satu paket') +
+           (c.bentuk.length > 1 ? ' dengan komposisi yang seimbang antara bentuk soal berikut:' : ' dengan bentuk soal berikut:'));
+    if (obj.length) { L.push('- **Soal Objektif**:'); obj.forEach(function(x) { L.push(x); }); }
+    if (non.length) { L.push('- **Soal Non-Objektif**:'); non.forEach(function(x) { L.push(x); }); }
+    L.push('');
+    L.push('Pastikan:');
+    L.push('- Setiap butir soal diberi nomor urut yang jelas dan dikelompokkan rapi per bentuk soal.');
+    L.push('- Bahasa, tingkat kesulitan, dan konteks soal disesuaikan dengan Fase ' + c.fase + ' serta jenis asesmen yang dipilih.');
+    L.push('- Seluruh soal selaras dengan tujuan pembelajaran dan lingkup materi pada Topik / Materi Pokok.');
+    if (c.jumlahTP > 1) {
+        L.push(c.perPertemuan
+            ? '- Distribusikan tujuan pembelajaran dan lingkup materi secara berurutan ke setiap pertemuan, dan pastikan seluruhnya terwakili.'
+            : '- Pastikan seluruh tujuan pembelajaran pada Topik / Materi Pokok terwakili secara proporsional.');
+    }
+    L.push('- **Jangan mencantumkan kunci jawaban, pembahasan, maupun indikator penilaian di dalam bagian Lembar Soal.**');
+    L.push('');
+
+    // Ruang jawaban sesuai bentuk soal yang dipilih
+    var bl = [];
+    if (has('pg'))     bl.push('  - **Pilihan Ganda**: tabel/kotak pilihan bernomor dengan huruf opsi **a – ' + last + '** pada setiap nomor, agar siswa cukup menyilang atau melingkari satu opsi.');
+    if (has('pgk'))    bl.push('  - **Pilihan Ganda Kompleks**: kotak centang (☐) untuk setiap pernyataan/opsi pada tiap nomor, agar siswa dapat menandai lebih dari satu jawaban.');
+    if (has('jodoh'))  bl.push('  - **Menjodohkan**: tabel dua lajur (nomor pernyataan dan kolom kosong untuk huruf pasangannya).');
+    if (has('isian'))  bl.push('  - **Isian Singkat**: garis/titik-titik jawaban bernomor yang cukup panjang.');
+    if (has('uraian')) bl.push('  - **Uraian**: kotak atau garis jawaban yang luas untuk setiap nomor, cukup untuk menuliskan langkah penyelesaian atau penjelasan.');
+
+    L.push('### 3. BLANGKO LEMBAR JAWABAN (KOSONG, SIAP CETAK)');
+    L.push('Setelah seluruh Lembar Soal selesai ditampilkan, buatkan blangko lembar jawaban siswa ' + (c.perPertemuan ? 'untuk setiap pertemuan' : 'untuk paket soal ini') + ' yang memuat:');
+    L.push('- Kolom identitas siswa: Nama, Kelas, No. Absen, dan Tanggal.');
+    L.push('- Ruang jawaban untuk setiap nomor soal sesuai bentuknya, dengan nomor dan pengelompokan yang sama persis dengan Lembar Soal:');
+    bl.forEach(function(x) { L.push(x); });
+    L.push('- Kolom kecil "Skor" untuk guru pada setiap bentuk soal, serta kotak "Nilai Akhir" di bagian bawah.');
+    L.push('- Tata letak yang rapi, seimbang, dan muat dicetak pada kertas A4.');
+    L.push('- **Blangko harus kosong: jangan mengisi jawaban apa pun dan jangan mencantumkan kunci jawaban.**');
+    L.push('');
+    L.push('### 4. KUNCI JAWABAN, INDIKATOR PENILAIAN & PEDOMAN PENSKORAN (TERPISAH)');
+    L.push('Setelah Lembar Soal dan Blangko Lembar Jawaban selesai ditampilkan, buatkan bagian terpisah yang memuat:');
+    L.push('- **Kunci Jawaban Lengkap** untuk setiap nomor soal ' + (c.perPertemuan ? 'di tiap pertemuan' : 'di paket soal') + detailTxt + '.');
+    L.push('- **Indikator Penilaian** untuk setiap butir soal (jelaskan secara spesifik kemampuan, konsep, atau aspek ketepatan yang dinilai dari jawaban siswa).');
+    L.push('- **Pedoman Penskoran Singkat** (bobot skor per bentuk soal dan cara menghitung nilai akhir).');
+    return L.join('\n');
+}
+
+function generateSoalPrompt() {
+    var mapelVal = document.getElementById('selectMapelSoal').value;
+    var rombel = document.getElementById('selectRombelSoal').value;
+    var tingkat = document.getElementById('soalTingkat').value;
+    var semester = document.getElementById('soalSemester').value;
+    var perIdx = parseInt(document.getElementById('selectPeruntukanSoal').value, 10);
+    var n = parseInt(document.getElementById('soalJumlahSoal').value, 10);
+    var tpIdx = soalTPTerpilih();
+    var bentuk = [];
+    document.querySelectorAll('#page-soal .soal-bentuk:checked').forEach(function(cb) { bentuk.push(cb.value); });
+
+    if (!mapelVal || !tpIdx.length || !rombel || !tingkat || isNaN(perIdx)) {
+        alert('Harap lengkapi Mapel, minimal 1 TP, Rombel, dan Peruntukan terlebih dahulu!');
+        return;
+    }
+    if (!bentuk.length) { alert('Pilih minimal satu Bentuk Soal.'); return; }
+    if (isNaN(n) || n < 1 || n > 60) { alert('Jumlah Soal harus antara 1 sampai 60.'); return; }
+    if (n < bentuk.length) {
+        alert('Jumlah Soal minimal sama dengan jumlah bentuk soal yang dipilih (' + bentuk.length + ').');
+        return;
+    }
+
+    var parts = mapelVal.split('|');
+    var mapel = parts[0], fase = parts[1];
+    var per = SOAL_PERUNTUKAN[perIdx];
+    var tps = tpIdx.map(function(i) { return soalProtaList[i]; });
+
+    document.getElementById('soalContainer').style.display = 'grid';
+    document.getElementById('promptSoal').value = 'Memuat data...';
+
+    google.script.run
+        .withSuccessHandler(function(analisis) {
+            getProfilDataCached(function(profil) {
+                var kosongLM = 0;
+                var lines = tps.map(function(p, i) {
+                    var lm = lampCariLingkup(analisis, p.atpText, p.tingkat);
+                    if (!lm) kosongLM++;
+                    return (i + 1) + '. ' + p.atpText + (lm ? ' (Lingkup materi: ' + lm + ')' : '');
+                });
+
+                var jmlPertemuan = 0;
+                tps.forEach(function(p) { jmlPertemuan += (parseInt(p.jumlahMinggu, 10) || 0); });
+                var warn = [];
+                if (per.perPertemuan && jmlPertemuan < 1) {
+                    jmlPertemuan = 1;
+                    warn.push('Jumlah minggu TP belum diisi di Prota, jumlah pertemuan diatur menjadi 1.');
+                }
+                if (kosongLM > 0) {
+                    warn.push(kosongLM + ' dari ' + tps.length + ' TP belum punya lingkup materi (isi di menu Analisis CP TP ATP); prompt memakai teks TP saja.');
+                }
+
+                var kelas = lampKelas(tingkat);
+                var jenjang = lampJenjang(tingkat, profil);
+                var semLabel = semester ? (semester.charAt(0).toUpperCase() + semester.slice(1).toLowerCase()) : '';
+
+                var prompt = soalBuatPrompt({
+                    fase: fase,
+                    mapel: mapel,
+                    jenisAsesmen: per.nama + (semLabel ? ' (Semester ' + semLabel + ')' : ''),
+                    faseKelas: 'Fase ' + fase + ' - Kelas ' + kelas + (jenjang ? ' ' + jenjang : ''),
+                    topikLines: lines.join('\n'),
+                    perPertemuan: per.perPertemuan,
+                    jmlPertemuan: jmlPertemuan,
+                    n: n,
+                    bentuk: bentuk,
+                    jumlahTP: tps.length
+                });
+                document.getElementById('promptSoal').value = prompt;
+
+                var html = '<b>' + escapeHtml(per.nama) + ' &middot; ' + tps.length + ' TP' +
+                    (per.perPertemuan ? ' &middot; ' + jmlPertemuan + ' pertemuan' : ' &middot; 1 paket soal') + '</b><br>' +
+                    '<span style="font-size:12.5px; color:#475569;">' +
+                    (warn.length
+                        ? warn.map(function(w) { return escapeHtml(w); }).join('<br>')
+                        : 'TP dan lingkup materi sudah disertakan di dalam prompt.') +
+                    '</span>';
+                document.getElementById('soalInfoContent').innerHTML = html;
+                document.getElementById('soalInfoBox').style.display = 'block';
+            });
+        })
+        .withFailureHandler(function(err) {
+            document.getElementById('soalContainer').style.display = 'none';
+            document.getElementById('soalInfoBox').style.display = 'none';
+            alert('Gagal mengambil data: ' + err);
+        })
+        .getAnalisisData(mapel, fase);
+}
+
+function loadHalamanRPM() {
+    // 1. Load Dropdown Mapel
+    google.script.run.withSuccessHandler(function(ml) {
+        var sel = document.getElementById('selectMapelRPM');
+        sel.innerHTML = '<option value="">-- Pilih --</option>';
+        (ml||[]).forEach(function(m) {
+            if (m.mapel && m.fase) {
+                var opt = document.createElement('option');
+                opt.value = m.mapel+'|'+m.fase;
+                opt.textContent = m.mapel+' - Fase '+m.fase;
+                sel.appendChild(opt);
+            }
+        });
+    }).getDaftarMapelSudahDiinput();
+
+    // 2. Load Dropdown Rombel
+    google.script.run.withSuccessHandler(function(rl) {
+        var sel = document.getElementById('selectRombelRPM');
+        sel.innerHTML = '<option value="">-- Pilih Rombel --</option>';
+        (rl||[]).forEach(function(r) {
+            if (r.namaRombel) {
+                var opt = document.createElement('option');
+                opt.value = r.namaRombel;
+                opt.textContent = r.namaRombel + ' (' + r.tingkat + ')';
+                sel.appendChild(opt);
+            }
+        });
+    }).getRombelData();
+}
+
+
+function generateRPMPrompts() {
+    var mapelVal = document.getElementById('selectMapelRPM').value;
+    var tpVal = document.getElementById('selectTPRPM').value;
+    var rombelVal = document.getElementById('selectRombelRPM').value;
+    var tingkat = document.getElementById('rpmTingkat').value;
+    var semester = document.getElementById('rpmSemester').value;
+
+    if (!mapelVal || !tpVal || !rombelVal || !tingkat) {
+        alert('Harap lengkapi Mapel, TP, Tingkat, dan Rombel terlebih dahulu!');
+        document.getElementById('rpmContainer').style.display = 'none';
+        document.getElementById('rpmInfoBox').style.display = 'none';
+        return;
+    }
+
+    document.getElementById('rpmContainer').style.display = 'grid';
+    document.getElementById('rpmInfoBox').style.display = 'block';
+    document.getElementById('promptPerPertemuan').value = 'Memuat data...';
+    document.getElementById('promptSemuaPertemuan').value = 'Memuat data...';
+
+    var parts = mapelVal.split('|');
+    var mapel = parts[0]; var fase = parts[1];
+
+    google.script.run.withSuccessHandler(function(res) {
+        if (!res.success) {
+            alert('Gagal mengambil data: ' + res.error);
+            return;
+        }
+
+        // Simpan data ke global agar bisa diakses oleh regenPerPertemuan
+        rpmCurrentData = res;
+
+        // CARI DATA PROTA UNTUK MENDAPATKAN NOMOR TP
+        var selectedProta = (rpmDataList||[]).find(function(p) { return p.atpText === tpVal; });
+        var tpNo = (selectedProta && selectedProta.atpNo) ? selectedProta.atpNo + '. ' : '';
+
+        // MASUKKAN tpNo KE DALAM PARAMETER
+        rpmCurrentParams = { mapel: mapel, fase: fase, tpVal: tpVal, tpNo: tpNo, tingkat: tingkat, semester: semester, rombelVal: rombelVal };
+
+        document.getElementById('rpmJmlPertemuan').textContent = res.jumlahMinggu;
+
+        // Buat opsi dropdown pertemuan
+        var selPertemuan = document.getElementById('selectPertemuanRPM');
+        selPertemuan.innerHTML = '';
+        for (var i = 1; i <= res.jumlahMinggu; i++) {
+            var opt = document.createElement('option');
+            opt.value = i;
+            opt.textContent = 'Pertemuan Ke-' + (i < 10 ? '0' + i : i);
+            selPertemuan.appendChild(opt);
+        }
+
+        // Panggil fungsi render
+        buildAndFillPrompts();
+
+    }).getRPMData(mapel, fase, tpVal, tingkat, semester, rombelVal);
+}
+
+function regenPerPertemuan() {
+    if (!rpmCurrentData || !rpmCurrentParams) return;
+    buildAndFillPrompts();
+}
+
+// ====== HELPER: PROMPT BODY RPM (SHARED) ======
+function buildRPMPromptBody(params, res, profil, asesmenBlock) {
+    var p = profil || {};
+    var namaMuridStr = res.namaMurid ? res.namaMurid : "________________";
+    asesmenBlock = asesmenBlock || '';
+    var muridLabel = '[NAMA-NAMA MURID] = ' + namaMuridStr;
+
+    return `"Kamu adalah seorang guru profesional dan ahli dalam mata pelajaran ${params.mapel} - FASE ${params.fase} kelas ${params.tingkat} dengan topik: ${params.tpNo}${params.tpVal} dan lingkup materi ${res.lingkupMateri} yang akan dilaksanakan dalam ${res.jumlahMinggu} Pertemuan dimana 1 pertemuan (dalam 1 minggu) terdiri dari ${res.jpMinggu} JP (Jam Pelajaran) dengan durasi 1 JP = ${res.menitJp} menit, jadi 1 pertemuan itu adalah ${res.totalMenit} menit.
+Tugas kamu adalah: 
+Buatkan 1 DOKUMEN/FILE Perangkat Pembelajaran yang terdiri dari 4 Bagian
+
+${muridLabel}
+
+BAGIAN  1. Buatkan Rencana Pembelajaran Mendalam (RPM) dengan sistematika sebagai berikut:
+RPM
+-------------------------------------
+A. IDENTIFIKASI
+-------------------------------------
+ 1. IDENTITAS RPM [meliputi tabel untuk diisi deskripsi singkat]
+ 
+         Satuan Pendidikan: ${p.namaSekolah || '__________________'}               
+         Nama Guru : ${p.namaGuru || '______________________'}                
+         NIP          : ${p.nipGuru || '______________________'}          
+         Mata Pelajaran: ${params.mapel} - FASE ${params.fase}                
+         Elemen: ${res.elemen}
+         Tujuan Pembelajaran (TP): ${params.tpNo}${params.tpVal}                 
+         Tingkat: ${params.tingkat}               
+         Kelas: ${params.rombelVal || params.tingkat}                
+         Fase: ${params.fase}                
+         Semester: ${params.semester}                
+         Jumlah Pertemuan  : ${res.jumlahMinggu}        
+-----------------------------------------
+${asesmenBlock}
+-----------------------------------------
+
+-------------------------------------
+B. DESAIN PEMBELAJARAN
+-------------------------------------
+[BERUPA TABEL 2 kolom untuk diisi deskripsi] 
+
+Col 1: Desain Pembelajaran | Col 2: Deskripsi
+Row 1 Col 1: Capaian Pembelajaran | Row 1 Col 2: ${res.cp || 'Isikan Capaian Pembelajaran yang relevan dengan mata pelajaran ini.'}
+Row 2 Col 1: Lintas Disiplin Ilmu | Row 2 Col 2: Isikan yang sesuai, [beri keterangan secara detail: Tuliskan disiplin ilmu dan/atau mata pelajaran yang relevan] sesuai Fase ${params.fase} Kelas ${params.tingkat}
+Row 3 Col 1: Tujuan Pembelajaran | Row 3 Col 2: Setelah mengikuti Proses Pembelajaran ini Murid diharapkan mampu ${params.tpNo}${params.tpVal}
+Row 4 Col 1: Topik Pembelajaran | Row 4 Col 2: Isikan dan Uraikan Topik Pembelajaran berdasarkan Tujuan Pembelajaran ${params.tpNo}${params.tpVal}
+Row 5 Col 1: Praktik Pedagogis | Row 5 Col 2: Isikan yang sesuai, beri keterangan secara detail: 
+1.        Pendekatan Pembelajaran Mendalam sesuai kebutuhan dan materi bagi [NAMA-NAMA MURID]
+2.        Model Pembelajaran : ( Pilih yang sesuai dengan kondisi murid) dengan sintak (uraikan sintaknya)
+3.        Metode yang digunakan sesuai kebutuhan dan materi bagi [NAMA-NAMA MURID]
+4.        Strategi pembelajaran sesuai kebutuhan dan materi bagi [NAMA-NAMA MURID]
+
+Row 6 Col 1: Kemitraan Pembelajaran | Row 6 Col 2: Isikan yang sesuai, [beri keterangan secara detail: Mitra kerjasama untuk berkolaborasi dan berperan dalam pembelajaran (lingkungan sekolah, lingkungan luar sekolah, masyarakat).
+Misalnya guru bidang studi lain, peserta didik lain, orang tua, komunitas, tokoh masyarakat, dunia usaha dan dunia industri kerja, institusi, atau mitra profesional]
+
+Row 7 Col 1: Lingkungan Pembelajaran | Row 7 Col 2: Isikan dan Uraikan lingkungan pembelajaran sesuai dengan materi Seperti:
+1.        Ruang fisik sesuai kebutuhan dan materi bagi [NAMA-NAMA MURID]
+2.        Budaya belajar sesuai kebutuhan dan materi bagi [NAMA-NAMA MURID]
+3.        Ruang virtual (sesuaikan dan Beri penjelasan yang sesuai) sesuai kebutuhan dan materi bagi [NAMA-NAMA MURID]
+
+Row 8 Col 1: Pemanfaatan Digital | Row 8 Col 2: Isikan dan Uraikan pemanfaatan teknologi digital yang menciptakan pembelajaran yang lebih interaktif, kolaboratif, dan kontekstual serta menyesuaikan dengan kebutuhan alat bantu individu secara berdiferensiasi masing-masing [NAMA-NAMA MURID]
+
+--------------------------------------------------------------
+
+-------------------------------------
+C. PENGALAMAN BELAJAR
+-------------------------------------
+[Merupakan Langkah-Langkah Pembelajaran SETIAP PERTEMUAN gunakan format BERUPA TABEL dengan 2 kolom untuk diisi deskripsi] 
+
+Col 1: Pengalaman Belajar | Col 2: deskripsi
+
+Row 1 Col 1: Kegiatan Awal | 
+Row 1 Col 2: Isikan dan beri keterangan secara detail langkah kegiatan awal berdasarkan tujuan pembelajaran. (Sesuaikan dengan sintak Model Pembelajaran yang dipilih)
+Susunlah kegiatan awal yang menerapkan prinsip pembelajaran berkesadaran, bermakna, dan menggembirakan secara berdiferensiasi bagi [NAMA-NAMA MURID]. (Prinsip tidak harus ketiganya), Aktivitas pembelajarannya terdiri dari : Isikan secara detail, bukan keterangan singkat; Guru menarik perhatian siswa dan mengaitkan materi dengan kehidupan sehari-hari:
+Aktivitas pembukaan: Awali dengan mengucap salam kemudian kegiatan berdoa dan mengecek kehadiran. Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas apersepsi: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas motivasi: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas pengkondisian yang membangun semangat serta keterhubungan dengan pengalaman siswa: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas memberikan pertanyaan pemantik: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas menyampaikan tujuan pembelajaran: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas menyusun kesepakatan kelas bagi murid di kelas: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas Proses belajar yang merupakan penerapan  misi utama satuan pendidikan adalah  membangun keterampilan hidup dan karakter murid menjadi pribadi yang bermanfaat  bagi diri sendiri dan lingkungannya: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas Proses belajar yang memberikan penguatan dan pembiasaan untuk merawat keimanan dan ketakwaan pada Tuhan Yang Maha Esa sesuai ajaran agama/kepercayaan yang dianut demi terwujudnya akhlak yang mulia: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas pembelajaran dengan Iklim lingkungan belajar yang memfasilitasi hak sipil anak  berkebutuhan khusus untuk beribadah, bermartabat sesuai latar belakang budayanya: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+
+Row 2 Col 1: Kegiatan Inti| 
+Row 2 Col 2: Isikan yang sesuai, beri keterangan secara detail (Tidak singkat) Langkah-langkah kegiatan inti berdasarkan tujuan pembelajaran diatas Prinsip pembelajaran yang digunakan tetap mindful (berkesadaran), meaningful (bermakna), dan joyful (menggembirakan) agar murid aktif menggali makna dari materi. Identifikasi prinsip pembelajaran yang digunakan misal berkesadaran, bermakna, menggembirakan. Buatkan aktivitas pembelajaran pada pembelajaran mendalam dengan tahapan sebagai berikut:
+
+Row 3 Col 1: Memahami | 
+Row 3 Col 2:Isikan secara detail, bukan keterangan singkat (Sesuaikan dengan sintak Model Pembelajaran yang dipilih) isikan dengan  materi: Isikan yang sesuai, beri keterangan secara detail; Membangun Pemahaman Awal (Berkesadaran: Kenyamanan peserta didik dalam belajar, Fokus, konsentrasi, dan perhatian, Kesadaran terhadap proses berpikir, Kesempatan peserta didik untuk menentukan pilihan dan memiliki alasan atas pilihannya, Keterlibatan murid dalam mengembangkan strategi belajarnya, Keterbukaan terhadap perspektif baru, Keingintahuan terhadap pengetahuan dan pengalaman baru) secara berdiferensiasi massing masing bagi murid: [NAMA-NAMA MURID].
+ Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” untuk setiap aktivitas pembelajaran
+
+Row 4 Col 1: Mengaplikasikan | 
+Row 4 Col 2:Isikan secara detail, bukan keterangan singkat (Sesuaikan dengan sintak Model Pembelajaran yang dipilih) isikan dengan  materi: Isikan yang sesuai, beri keterangan secara detail; Mengaplikasi: Berkesadaran, Bermakna, Menggembirakan: Berikan contoh Studi Kasus sederhana (Berkesadaran dan Menggembirakan) dengan melibatkan Pemanfaatan digital, Lingkungan pembelajaran secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID]: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” Untuk setiap aktivitas pembelajaran
+
+Row 5 Col 1: Merefleksi |
+Row 5 Col 2: Isikan secara detail, bukan keterangan singkat (Sesuaikan dengan sintak Model Pembelajaran yang dipilih) Sesuai dengan materi: Isikan yang sesuai, beri keterangan secara detail; Refleksi diri (Berkesadaran): secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” untuk setiap aktivitas pembelajaran
+(Memotivasi diri sendiri untuk terus belajar bagaimana cara belajar, Refleksi terhadap pencapaian tujuan pembelajaran (evaluasi diri), Menerapkan strategi berpikir, Memiliki kemampuan metakognisi (meregulasi diri dalam pembelajaran), Meregulasi emosi dalam pembelajaran. Contoh: Menyampaikan motivasi belajar sesuai pengalaman yang diperoleh, Penilaian diri sendiri terhadap pencapaian tujuan pembelajaran, Murid dapat membuat ringkasan materi yang dipahami untuk menguji pemahaman mereka sendiri, dll.): Isikan yang sesuai, beri keterangan secara detail; Refleksi diri (Berkesadaran): secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” untuk setiap aktivitas pembelajaran
+Aktifitas pembelajaran yang memuat memahami, mengaplikasikan, merefleksi memiliki kaitan dengan sintaks pembelajaran lengkap (sesuai model pembelajaran pada praktik pedagogis) dan juga memuat metode pembelajaran sesuai pada praktik pedagogis. Sintaks pembelajaran diintegrasikan dengan pengalaman belajar dan dituliskan setelah pengalaman belajar dan diberi batas dengan tanda kurung (misal Memahami (Orientasi pada masalah)) secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID]: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Kegiatan pembelajaran inti untuk menggali Dimensi Profil Lulusan (DPL) sesuai dengan yang ada diatas. DPL dituliskan diakhir kalimat pada aktivitas dengan diberi tanda kurung. Topik pembelajaran sesuai dengan diatas secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Aktivitas pembelajaran dengan AHA moment sesuai tujuan pembelajaran secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Aktivitas pembelajaran dengan  Proses belajar memfasilitasi murid dengan pengalaman belajar dan pembiasaan agar mampu berkegiatan sehari-hari dan memahami perannya sesuai tujuan pembelajaran secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Aktivitas pembelajaran dengan Iklim lingkungan belajar membangun kesadaran, sikap, dan perilaku  positif terhadap keberagaman (termasuk kesetaraan gender) sesuai tujuan pembelajaran secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Aktivitas pembelajaran dengan muatan pembelajaran karakter, mampu hidup mandiri atau memiliki kecakapan hidup sesuai potensi  masing-masing murid sesuai tujuan pembelajaran secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Aktivitas pembelajaran yang meningkatkan Kompetensi Sosial Emosional (KSE) yang diintegrasikan dalam  pengetahuan dan keterampilan murid dengan kemampuan mengelola diri, berelasi, dan membuat keputusan secara bertanggung jawab sesuai tujuan pembelajaran secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Aktivitas pembelajaran dengan  Proses belajar memfasilitasi murid dengan pengalaman belajar dan pembiasaan agar mampu berkegiatan sehari-hari dan memahami perannya sesuai tujuan pembelajaran secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Aktivitas pembelajaran dengan  teknik STOP untuk mengelola emosi sesuai dengan tujuan pembelajaran secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+
+
+Row 6 Col 1: Kegiatan Penutup  |
+Row 6 Col 2: Isikan dan uraikan langkah kegiatan penutup berdasarkan tujuan pembelajaran diatas. Identifikasi prinsip pembelajaran yang digunakan misal berkesadaran, bermakna, menggembirakan. Penutup pembelajaran dilakukan dengan : Isikan secara detail, bukan keterangan singkat:
+Menyimpulkan materi:  secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].:  Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Memberikan umpan balik secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].:  Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Merencanakan kegiatan selanjutnya secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].:  Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Kemitraan dengan orang tua di rumah secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].:  Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Doa kemudian diakhiri salam. Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+
+
+-------------------------------------
+D. ASESMEN PEMBELAJARAN
+-------------------------------------
+
+Asesmen sebagai lampiran berupa kolom untuk diisi deskripsi: 
+
+Asesmen pada Awal Pembelajaran
+Tabel 1: Asesmen pada Awal Pembelajaran: Buatkan rubrik observasi awal yang sesuai dengan materi secara berdiferensiasi masing-masing bagi murid . Buatkan dalam bentuk tabel ceklis. (blangko kosong)
+
+2. Asesmen pada Proses Pembelajaran
+Tabel 2; Asesmen pada Proses Pembelajaran: Buatkan rubrik unjuk kerja yang sesuai dengan materi secara berdiferensiasi masing-masing bagi murid . Buatkan dalam bentuk tabel ceklis. (blangko kosong)
+
+3. Asesmen pada Akhir Pembelajaran: 
+a. Buatkan 20 soal (yaitu objektif dan nonobjektif. Soal objektif meliputi pilihan ganda (Fase A dan B: a – c; Fase C dan D: a – d; Fase E dan F: a - e ), pilihan ganda kompleks, menjodohkan, dan isian singkat. Sementara soal nonobjektif berbentuk uraian) untuk setiap pertemuan (soal saja tanpa kunci jawaban, buat dengan rapi)
+b. Buatkan secara terpisah kunci jawaban lengkap untuk setiap soal. Tuliskan juga indikator penilaian untuk masing-masing soal (apa yang dinilai dari jawaban siswa).         
+c. Buatkan blangko kosong Rubrik Penilaian Unjuk Kerja Dimensi Profil Lulusan. Buatkan dalam bentuk tabel ceklis.
+d. Buatkan blangko kosong tabel Catatan Formatif murid (Penilaian berbasis kemajuan individual) sesuai dengan tujuan pembelajaran, buatkan dalam bentuk tabel isian/ ceklist 
+e. Buatkan blangko kosong tabel penilaian emosi murid di kelas. Buatkan dalam bentuk tabel ceklis.
+f. Buatkan blangko kosong tabel Lembar refleksi guru terhadap materi, kebutuhan dan perkembangan murid, tindak lanjut. Buatkan dalam bentuk tabel isian/ceklist
+g. Buatkan blangko kosong tabel penilaian diri untuk murid Buatkan dalam bentuk tabel isian/ceklist
+h. Buatkan blangko kosong tabel penilaian rekan murid dengan format checklist sederhana. Buatkan dalam bentuk tabel isian/ceklist
+
+---------------------------------------------------
+
+-----------------------------------------------------
+Pengesahan, berupa tabel 2 Kolom tanda tangan 
+Col 1 Row 1: Mengetahui
+Col 1 Row 2: Kepala Satuan Pendidikan ${p.namaSekolah || '__________________'}
+Col 1 Row 3-5: Blank
+Col 1 Row 6: ${p.namaKepalaSekolah || '______________________'}
+Col 1 Row 6: NIP. ${p.nipKepalaSekolah || '______________________'}
+
+Col 2 Row 1: ${p.tempatTTD || '_______________'}
+Col 2 Row 2: Guru Mata Pelajaran ${params.mapel} - FASE ${params.fase}
+Col 2 Row 3-5: Blank
+Col 2 Row 6: ${p.namaGuru || '______________________'}
+Col 2 Row 6: NIP. ${p.nipGuru || '______________________'}
+------------------------------------------------------
+
+
+BAGIAN 2. Buatkan materi ajar rinci dan lengkap untuk setiap pertemuannya, dengan format menarik dan mudah dipahami siswa. Gunakan bahasa yang sederhana, komunikatif, dan ramah untuk peserta didik.  Sertakan contoh konkret yang relevan dengan kehidupan sehari-hari siswa. Tambahkan ilustrasi, analogi, atau perumpamaan sederhana untuk membantu pemahami (bila perlu). Materi disusun secara sistematis (misalnya: pendahuluan, inti, rangkuman/poin penting).
+
+BAGIAN 3. Buatkan media pembelajaran sederhana untuk setiap pertemuannya.
+
+BAGIAN 4. Buatkan LKPD (Lembar Kerja Peserta Didik) untuk setiap pertemuan, yang: Memuat petunjuk kerja yang jelas. Berisi aktivitas yang menuntun siswa untuk mengeksplorasi, berpikir kritis, atau memecahkan masalah terkait materi.  Dapat dikerjakan secara individu maupun kelompok.
+      
+        
+Catatan tambahan:
+ Buat agar bisa langsung digunakan guru di kelas.
+ Buat dalam 1 DOKUMEN/FILE yang terdiri dari BAGIAN 1. RPM, BAGIAN 2. Materi Ajar, BAGIAN 3. Media Pembelajaran, BAGIAN4. LKPD (Lembar Kerja Peserta Didik/Murid), 
+
+
+LANGSUNG JAWAB TANPA ADA KOMENTAR ATAU PERTANYAAN TAMBAHAN."`;
+}
+
+function buildAndFillPrompts() {
+    var res = rpmCurrentData;
+    var params = rpmCurrentParams;
+    var p = res.profil || {};
+
+    var buildSemuaPrompt = function() {
+        return buildRPMPromptBody(params, res, p, '');
+    };
+
+    var buildPerPrompt = function(pertemuanKe) {
+        var promptSemua = buildSemuaPrompt();
+        promptSemua = promptSemua.replace(`dilaksanakan dalam ${res.jumlahMinggu} Pertemuan`, `dilaksanakan dalam 1 Pertemuan (Pertemuan Ke-${pertemuanKe})`);
+        promptSemua = promptSemua.replace(`Jumlah Pertemuan  : ${res.jumlahMinggu}`, `Jumlah Pertemuan  : 1 (Fokus pada Pertemuan Ke-${pertemuanKe})`);
+        return promptSemua;
+    };
+
+    var currentPertemuan = parseInt(document.getElementById('selectPertemuanRPM').value) || 1;
+    document.getElementById('promptPerPertemuan').value = buildPerPrompt(currentPertemuan);
+    document.getElementById('promptSemuaPertemuan').value = buildSemuaPrompt();
+}
+
+function copyTextarea(id) {
+    var el = document.getElementById(id);
+    if (!el || !el.value) { alert('Tidak ada teks untuk disalin!'); return; }
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(el.value).then(function(){
+            alert('✅ Berhasil disalin ke clipboard!');
+        }).catch(function(){
+            el.select();
+            document.execCommand('copy');
+            alert('✅ Berhasil disalin!');
+        });
+    } else {
+        el.select();
+        document.execCommand('copy');
+        alert('✅ Berhasil disalin!');
+    }
+}
+
+function loadTPRPM() {
+    var mapelVal = document.getElementById('selectMapelRPM').value;
+    var selTP = document.getElementById('selectTPRPM');
+    var selTingkat = document.getElementById('rpmTingkat');
+    var selSemester = document.getElementById('rpmSemester');
+    var selRombel = document.getElementById('selectRombelRPM');
+
+    selTP.innerHTML = '<option value="">-- Memuat TP... --</option>';
+    selTingkat.value = '';
+    selSemester.value = '';
+    selRombel.innerHTML = '<option value="">-- Pilih TP Dulu --</option>';
+
+    if (!mapelVal) {
+        selTP.innerHTML = '<option value="">-- Pilih Mapel Dulu --</option>';
+        return;
+    }
+
+    var parts = mapelVal.split('|');
+    var mapel = parts[0];
+    var fase = parts[1];
+
+    google.script.run
+        .withSuccessHandler(function(protaData) {
+            rpmDataList = protaData || [];
+            selTP.innerHTML = '<option value="">-- Pilih TP --</option>';
+
+            var tpUnik = {};
+            var count = 0;
+
+            rpmDataList.forEach(function(p) {
+                if (p.atpText && !tpUnik[p.atpText]) {
+                    tpUnik[p.atpText] = true;
+                    count++;
+
+                    var opt = document.createElement('option');
+                    opt.value = p.atpText;
+
+                    var info = '';
+                    if (p.tingkat) info += ' [Kls ' + p.tingkat + ']';
+                    if (p.semester) info += ' [' + p.semester + ']';
+
+                    // TAMBAHKAN BARIS INI UNTUK NOMOR TP
+                    var tpNumber = p.atpNo ? p.atpNo + '. ' : '';
+
+                    opt.textContent = tpNumber + p.atpText + info;
+                    selTP.appendChild(opt);
+                }
+            });
+
+            if (count === 0) {
+                selTP.innerHTML = '<option value="">-- Belum ada TP di Prota (Isi & Simpan Prota dulu) --</option>';
+            }
+        })
+        .withFailureHandler(function(err) {
+            console.error('[RPM] Gagal load TP:', err);
+            selTP.innerHTML = '<option value="">-- Gagal memuat data --</option>';
+        })
+        .getProtaData(mapel, fase);
+}
+
+function onTPRPMChange() {
+    var tpVal = document.getElementById('selectTPRPM').value;
+    var selTingkat = document.getElementById('rpmTingkat');
+    var selSemester = document.getElementById('rpmSemester');
+    var selRombel = document.getElementById('selectRombelRPM');
+
+    selTingkat.value = '';
+    selSemester.value = '';
+    selRombel.innerHTML = '<option value="">-- Memuat Rombel...</option>';
+
+    if (!tpVal) {
+        selRombel.innerHTML = '<option value="">-- Pilih TP Dulu --</option>';
+        return;
+    }
+
+    var selectedProta = (rpmDataList||[]).find(function(p) { return p.atpText === tpVal; });
+
+    if (selectedProta) {
+        selTingkat.value = selectedProta.tingkat || '';
+        selSemester.value = selectedProta.semester || '';
+
+        google.script.run.withSuccessHandler(function(rl) {
+            selRombel.innerHTML = '<option value="">-- Pilih Rombel --</option>';
+            var adaRombel = false;
+            (rl||[]).forEach(function(r) {
+                if (r.namaRombel && r.tingkat === selectedProta.tingkat) {
+                    adaRombel = true;
+                    var opt = document.createElement('option');
+                    opt.value = r.namaRombel;
+                    opt.textContent = r.namaRombel + ' (' + r.tingkat + ')';
+                    selRombel.appendChild(opt);
+                }
+            });
+            if (!adaRombel) {
+                selRombel.innerHTML = '<option value="">-- Rombel Tkt '+selectedProta.tingkat+' Tidak Ditemukan --</option>';
+            }
+        }).getRombelData();
+    }
+}
+
+// ==========================================
+// ====== FUNGSI PRESENSI MURID =============
+// ==========================================
+var currentPresensiData = null;
+var currentRombelPresensi = '';
+
+function loadHalamanPresensi() {
+    // Load Dropdown Rombel
+    google.script.run.withSuccessHandler(function(rl) {
+        var sel = document.getElementById('selectRombelPresensi');
+        sel.innerHTML = '<option value="">-- Pilih Rombel --</option>';
+        (rl||[]).forEach(function(r) {
+            if (r.namaRombel) {
+                var opt = document.createElement('option');
+                opt.value = r.namaRombel;

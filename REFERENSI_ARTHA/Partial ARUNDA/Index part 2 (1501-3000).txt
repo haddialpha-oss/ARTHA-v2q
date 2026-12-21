@@ -1,0 +1,1500 @@
+#page-analisis_cp .selector select { width: auto !important; flex: 1 !important; max-width: 400px !important; margin-bottom: 0 !important; }
+#page-analisis_cp .selector .btn { margin-top: 0 !important; height: 42px !important; white-space: nowrap !important; }
+#page-analisis_cp .selector span#analisisInfo { margin-left: 0 !important; font-weight: 600 !important; color: var(--text-muted) !important; }
+#page-analisis_cp .btn-tambah-tp { background: #EFF6FF !important; color: var(--accent) !important; border: 1px dashed var(--accent) !important; padding: 8px 16px !important; border-radius: 8px !important; font-weight: 600 !important; cursor: pointer !important; transition: all 0.2s ease !important; display: inline-flex !important; align-items: center !important; gap: 6px !important; }
+/* ========================================= */
+/* === FIX TUMPANG TINDIH KOLOM NO URUT & TINGKAT === */
+/* ========================================= */
+
+/* 1. Perlebar kolom No Urut TP dan Tingkat */
+#page-analisis_cp .analisis-table th:nth-child(7) { 
+    width: 85px !important; /* Diperlebar dari 70px */
+    text-align: center !important; 
+}
+#page-analisis_cp .analisis-table th:nth-child(8) { 
+    width: 95px !important; /* Diperlebar dari 80px */
+    text-align: center !important; 
+}
+
+/* 2. Perbaiki Kotak Input Agar Tidak Meluber */
+#page-analisis_cp .analisis-table td .urut-input,
+#page-analisis_cp .analisis-table td .tingkat-input {
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important; /* Wajib agar padding tidak menambah lebar */
+    padding: 6px 4px !important; /* Padding kiri-kanan dikurangi */
+    margin: 0 auto !important;
+    text-align: center !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    height: 38px !important;
+    border: 1.5px solid #CBD5E1 !important;
+    border-radius: 6px !important;
+}
+
+/* 3. Hilangkan tombol panah (spinner) di input Number agar lebih bersih */
+#page-analisis_cp .analisis-table td input[type="number"]::-webkit-inner-spin-button,
+#page-analisis_cp .analisis-table td input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none !important;
+    margin: 0 !important;
+}
+#page-analisis_cp .analisis-table td input[type="number"] {
+    -moz-appearance: textfield !important;
+}
+
+/* 4. Perbaiki Tombol Aksi (X) agar pas di tengah */
+/* ========================================= */
+/* === PERBAIKAN TEKS INFO (MENGALIR NORMAL) === */
+/* ========================================= */
+
+#page-analisis_cp .analisis-info {
+    font-size: 12px !important; 
+    color: #475569 !important; 
+    line-height: 1.6 !important; /* Jarak baris lega */
+    padding: 12px 16px 12px 38px !important; /* Padding kiri dilebarkan untuk ikon */
+    background-color: #F8FAFC !important; 
+    border-left: 4px solid var(--accent) !important; 
+    border-radius: 6px !important;
+    margin-bottom: 16px !important;
+    
+    /* Ganti flex menjadi block agar teks mengalir normal */
+    display: block !important; 
+    position: relative !important; /* Patokan untuk posisi ikon */
+    text-align: left !important;
+}
+
+#page-analisis_cp .analisis-info i {
+    font-size: 14px !important; 
+    color: var(--accent) !important;
+    position: absolute !important;
+    left: 14px !important; /* Ikon diposisikan tetap di kiri */
+    top: 14px !important;
+}
+
+#page-analisis_cp .analisis-info b {
+    color: #1E293B !important; 
+}
+
+/* ========================================= */
+/* === LAYOUT INDIKATOR TP (MIRIP ANALISIS) == */
+/* ========================================= */
+#page-slb_indikator_tp .indikator-table-wrapper {
+    width: 100% !important;
+    overflow-x: auto !important;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: #FFFFFF !important;
+}
+#page-slb_indikator_tp .indikator-table {
+    width: 100% !important;
+    min-width: 1300px !important;
+    table-layout: fixed !important; 
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+}
+#page-slb_indikator_tp .indikator-table th:nth-child(1) { width: 40px !important; text-align: center; }
+#page-slb_indikator_tp .indikator-table th:nth-child(2) { width: 120px !important; }
+#page-slb_indikator_tp .indikator-table th:nth-child(3) { width: 150px !important; }
+#page-slb_indikator_tp .indikator-table th:nth-child(4) { width: 220px !important; }
+#page-slb_indikator_tp .indikator-table th:nth-child(5) { width: 220px !important; }
+#page-slb_indikator_tp .indikator-table th:nth-child(6) { width: auto !important; min-width: 250px; }
+#page-slb_indikator_tp .indikator-table th:nth-child(7) { width: 150px !important; text-align: center; }
+#page-slb_indikator_tp .indikator-table th:nth-child(8) { width: 60px !important; text-align: center; }
+#page-slb_indikator_tp .indikator-table th {
+    background: var(--primary) !important;
+    color: #FFFFFF !important;
+    padding: 12px 8px !important;
+    font-size: 11px !important;
+    text-transform: uppercase !important;
+    vertical-align: middle !important;
+    border: none !important;
+    white-space: normal !important;
+}
+#page-slb_indikator_tp .indikator-table td {
+    padding: 10px 8px !important;
+    vertical-align: middle !important;
+    border-bottom: 1px solid var(--border-color) !important;
+    font-size: 12px !important; 
+    color: var(--text-main) !important;
+    white-space: normal !important;
+    word-wrap: break-word !important;
+    line-height: 1.5 !important;
+    background: #FFFFFF !important;
+}
+#page-slb_indikator_tp .indikator-table td[rowspan] {
+    border-bottom: 1px solid var(--border-color) !important;
+}
+#page-slb_indikator_tp .indikator-table td .ind-input {
+    width: 100% !important;
+    min-height: 60px !important;
+    height: 100% !important;
+    padding: 10px !important;
+    font-size: 12px !important;
+    border-radius: 6px !important;
+    border: 1px solid #CBD5E1 !important;
+    background: #F8FAFC !important;
+    resize: vertical !important; 
+    box-sizing: border-box !important;
+    line-height: 1.5 !important;
+    color: #334155 !important;
+    font-family: inherit !important;
+}
+#page-slb_indikator_tp .indikator-table td .level-input {
+    width: 100% !important;
+    height: 36px !important;
+    padding: 6px !important;
+    font-size: 12px !important;
+    border-radius: 6px !important;
+    border: 1px solid #CBD5E1 !important;
+    background: #F8FAFC !important;
+    font-weight: 600 !important;
+}
+#page-slb_indikator_tp .indikator-table td .ind-input:focus,
+#page-slb_indikator_tp .indikator-table td .level-input:focus {
+    background: #FFFFFF !important;
+    border-color: var(--accent) !important;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1) !important;
+    outline: none !important;
+}
+
+/* === WARNA KUSTOM UNTUK LEVEL SOLO (INDIKATOR TP) === */
+#page-slb_indikator_tp .indikator-table td select.level-input {
+    font-weight: 700 !important;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+/* 1. Prestructural - Merah */
+#page-slb_indikator_tp .indikator-table td select.level-input.solo-prestructural {
+    background-color: #FEE2E2 !important;
+    color: #991B1B !important;
+    border-color: #FCA5A5 !important;
+}
+
+/* 2. Unistructural - Oranye */
+#page-slb_indikator_tp .indikator-table td select.level-input.solo-unistructural {
+    background-color: #FFEDD5 !important;
+    color: #9A3412 !important;
+    border-color: #FDBA74 !important;
+}
+
+/* 3. Multistructural - Kuning */
+#page-slb_indikator_tp .indikator-table td select.level-input.solo-multistructural {
+    background-color: #FEF9C3 !important;
+    color: #854D0E !important;
+    border-color: #FDE047 !important;
+}
+
+/* 4. Relational - Biru */
+#page-slb_indikator_tp .indikator-table td select.level-input.solo-relational {
+    background-color: #DBEAFE !important;
+    color: #1E40AF !important;
+    border-color: #93C5FD !important;
+}
+
+/* 5. Extended Abstract - Hijau */
+#page-slb_indikator_tp .indikator-table td select.level-input.solo-extended-abstract {
+    background-color: #D1FAE5 !important;
+    color: #065F46 !important;
+    border-color: #6EE7B7 !important;
+}
+
+/* ========================================= */
+/* === PERBAIKAN TOTAL TABEL KESIAPAN FASE == */
+/* ========================================= */
+#page-slb_kesiapan_fase .kesiapan-table-wrapper {
+    width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: auto !important;
+    max-height: 65vh;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 8px;
+    background: #FFF;
+}
+
+#page-slb_kesiapan_fase .kesiapan-table {
+    width: 100% !important;
+    min-width: 1450px !important; /* Lebar ditambah agar lega */
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+    table-layout: fixed !important; 
+}
+
+/* Sticky Header */
+#page-slb_kesiapan_fase .kesiapan-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--primary) !important;
+    color: #FFFFFF !important;
+    padding: 12px 8px !important;
+    font-size: 11px !important;
+    text-transform: uppercase;
+    text-align: center !important;
+    border: 1px solid #172554 !important;
+    vertical-align: middle !important;
+    white-space: normal !important;
+    line-height: 1.3 !important;
+}
+
+#page-slb_kesiapan_fase .kesiapan-table td {
+    padding: 8px 6px !important;
+    font-size: 11.5px !important;
+    vertical-align: middle !important; /* Ubah ke middle agar sejajar tengah */
+    border: 1px solid #CBD5E1 !important;
+    color: var(--text-main) !important;
+    background: #FFF;
+    word-wrap: break-word !important;
+    white-space: normal !important;
+    line-height: 1.4 !important;
+}
+
+/* PENGATURAN LEBAR KOLOM */
+#page-slb_kesiapan_fase .kesiapan-table th:nth-child(1),
+#page-slb_kesiapan_fase .kesiapan-table td:nth-child(1) { width: 40px !important; text-align: center; } /* NO */
+#page-slb_kesiapan_fase .kesiapan-table th:nth-child(2),
+#page-slb_kesiapan_fase .kesiapan-table td:nth-child(2) { width: 120px !important; } /* MAPEL */
+#page-slb_kesiapan_fase .kesiapan-table th:nth-child(3),
+#page-slb_kesiapan_fase .kesiapan-table td:nth-child(3) { width: 110px !important; } /* ELEMEN */
+#page-slb_kesiapan_fase .kesiapan-table th:nth-child(4),
+#page-slb_kesiapan_fase .kesiapan-table td:nth-child(4) { width: 160px !important; } /* CP (-20%) */
+#page-slb_kesiapan_fase .kesiapan-table th:nth-child(5),
+#page-slb_kesiapan_fase .kesiapan-table td:nth-child(5) { width: 145px !important; } /* TP (-20%) */
+#page-slb_kesiapan_fase .kesiapan-table th:nth-child(6),
+#page-slb_kesiapan_fase .kesiapan-table td:nth-child(6) { width: 130px !important; } /* MATERI */
+#page-slb_kesiapan_fase .kesiapan-table th:nth-child(7),
+#page-slb_kesiapan_fase .kesiapan-table td:nth-child(7) { width: 160px !important; } /* INDIKATOR */
+
+/* Radio Buttons (BP, BB, SB, SM) - Diberi lebar 60px */
+#page-slb_kesiapan_fase .kesiapan-table th:nth-child(8),
+#page-slb_kesiapan_fase .kesiapan-table td:nth-child(8),
+#page-slb_kesiapan_fase .kesiapan-table th:nth-child(9),
+#page-slb_kesiapan_fase .kesiapan-table td:nth-child(9),
+#page-slb_kesiapan_fase .kesiapan-table th:nth-child(10),
+#page-slb_kesiapan_fase .kesiapan-table td:nth-child(10),
+#page-slb_kesiapan_fase .kesiapan-table th:nth-child(11),
+#page-slb_kesiapan_fase .kesiapan-table td:nth-child(11) { width: 60px !important; text-align: center !important; }
+
+#page-slb_kesiapan_fase .kesiapan-table th:nth-child(12),
+#page-slb_kesiapan_fase .kesiapan-table td:nth-child(12) { width: 300px !important; } /* KETERANGAN (Sisa ruang) */
+
+/* === FIX RADIO BUTTON (ANTI-LONJONG) === */
+#page-slb_kesiapan_fase .radio-kotak {
+    display: inline-block !important; /* Ganti ke inline-block agar tinggi tidak ikut melar */
+    width: 26px !important;
+    height: 26px !important;
+    min-width: 26px !important;
+    min-height: 26px !important;
+    margin: 0 auto !important;
+    border: 2px solid #94A3B8 !important;
+    border-radius: 6px !important;
+    cursor: pointer;
+    background: #FFF;
+    position: relative;
+    vertical-align: middle !important;
+    box-sizing: border-box !important;
+}
+
+#page-slb_kesiapan_fase input[type="radio"] { display: none !important; }
+
+#page-slb_kesiapan_fase input[type="radio"]:checked + .radio-kotak {
+    background: var(--accent) !important;
+    border-color: var(--accent) !important;
+}
+
+#page-slb_kesiapan_fase input[type="radio"]:checked + .radio-kotak::after {
+    content: '\f00c';
+    font-family: 'Font Awesome 6 Free';
+    font-weight: 900;
+    color: #FFF;
+    font-size: 14px;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    line-height: 1;
+}
+
+/* Perbaikan Foto Identitas */
+#page-slb_kesiapan_fase .iap-id-photo {
+    width: 90px !important;
+    height: 120px !important;
+    border-radius: 8px !important;
+    overflow: hidden !important;
+    border: 2px solid #CBD5E1 !important;
+    background: #F8FAFC !important;
+}
+#page-slb_kesiapan_fase .iap-id-photo img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+    object-position: top center !important;
+    max-width: 100% !important;
+}
+
+/* ========================================= */
+/* === TOMBOL HAPUS ELEMEN (PROPOSIONAL) === */
+/* ========================================= */
+
+.btn-hapus-elemen {
+    background: #FEF2F2 !important; /* Merah sangat muda */
+    color: #DC2626 !important; /* Teks merah */
+    border: 1px solid #FCA5A5 !important;
+    padding: 0 16px !important;
+    height: 36px !important; /* Tinggi disamakan dengan tombol Tambah TP */
+    border-radius: 8px !important;
+    font-weight: 600 !important;
+    font-size: 12px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 8px !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+    white-space: nowrap !important; /* Mencegah teks turun ke bawah */
+}
+
+/* ========================================= */
+/* === PERBAIKAN ALIGNMENT METADATA & TTD === */
+/* ========================================= */
+
+/* 1. Metadata Grid (Sejajar Rapi seperti Tabel) */
+#page-atp_tabel .atp-metadata-grid div {
+    display: grid !important;
+    grid-template-columns: 170px 1fr !important; /* Kunci lebar label di 170px */
+    align-items: start !important;
+}
+#page-atp_tabel .atp-metadata-grid strong {
+    min-width: auto !important;
+    color: var(--text-muted) !important;
+}
+#page-atp_tabel .atp-metadata-grid span {
+    color: var(--primary) !important;
+    font-weight: 700 !important;
+}
+
+/* 2. Tanda Tangan (Teks Tanggal ke Tengah) */
+#page-atp_tabel .atp-signature-box {
+    text-align: center !important; /* Paksa semua isi kotak ke tengah */
+}
+#page-atp_tabel .atp-signature-box .place {
+    margin-bottom: 10px !important;
+    font-size: 13px !important;
+    color: var(--text-main) !important;
+}
+#page-atp_tabel .atp-signature-box .role {
+    margin-bottom: 60px !important; /* Jarak untuk tanda tangan */
+}
+
+/* 3. Footer (Kecil, Tengah, Proporsional) */
+#page-atp_tabel .atp-footer-info {
+    text-align: center !important;
+    font-size: 10px !important;
+    font-style: italic !important;
+    color: #64748B !important;
+    margin-top: 30px !important;
+    padding-top: 15px !important;
+    border-top: 1px dashed #E2E8F0 !important;
+    width: 100% !important;
+}
+
+/* ========================================= */
+/* === PERBAIKAN TOTAL LAYOUT ATP (INFO TABEL) === */
+/* ========================================= */
+
+/* 1. Desain Kotak Dokumen (Seperti Kertas A4) */
+#page-atp_tabel .atp-dokumen {
+    background: #FFFFFF !important;
+    padding: 40px !important;
+    border-radius: 12px !important;
+    border: 1px solid var(--border-color) !important;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05) !important;
+    margin-top: 24px !important;
+}
+
+/* 2. Judul Dokumen */
+#page-atp_tabel .atp-dokumen-header h2 {
+    text-align: center !important;
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    color: var(--text-main) !important;
+    line-height: 1.5 !important;
+    margin-bottom: 24px !important;
+    text-transform: uppercase !important;
+}
+
+/* 3. Metadata Grid (Kiri Kanan) */
+#page-atp_tabel .atp-metadata-grid {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important; /* 2 Kolom */
+    gap: 8px 30px !important;
+    font-size: 13px !important;
+    color: var(--text-main) !important;
+    margin-bottom: 24px !important;
+    background: #F8FAFC !important;
+    padding: 16px 20px !important;
+    border-radius: 8px !important;
+    border: 1px solid #E2E8F0 !important;
+}
+
+/* 4. Kotak Statistik (Elemen, TP, Tingkat) */
+#page-atp_tabel .atp-stats {
+    display: flex !important;
+    gap: 16px !important;
+    margin-bottom: 24px !important;
+}
+#page-atp_tabel .atp-stat-box {
+    flex: 1 !important;
+    background: #EFF6FF !important;
+    border: 1px solid #BFDBFE !important;
+    border-radius: 10px !important;
+    padding: 16px !important;
+    text-align: center !important;
+}
+#page-atp_tabel .atp-stat-box .stat-value {
+    font-size: 24px !important;
+    font-weight: 800 !important;
+    color: var(--accent) !important;
+    margin-bottom: 4px !important;
+}
+#page-atp_tabel .atp-stat-box .stat-label {
+    font-size: 12px !important;
+    color: #64748B !important;
+    text-transform: uppercase !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.5px !important;
+}
+
+/* 5. Pembungkus Tabel (Anti-Meluber) */
+#page-atp_tabel .table-wrapper {
+    width: 100% !important;
+    overflow-x: auto !important;
+    border-radius: 8px !important;
+    border: 1px solid var(--border-color) !important;
+    margin-bottom: 24px !important;
+}
+
+/* 6. Tabel Final ATP */
+#page-atp_tabel .atp-table-final {
+    width: 100% !important;
+    min-width: 1000px !important; /* Lebar aman untuk cetak */
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+}
+#page-atp_tabel .atp-table-final th {
+    background: var(--primary) !important;
+    color: #FFFFFF !important;
+    padding: 12px 10px !important;
+    font-size: 12px !important;
+    text-transform: uppercase !important;
+    text-align: center !important;
+    border: 1px solid #172554 !important;
+}
+#page-atp_tabel .atp-table-final td {
+    padding: 12px 10px !important;
+    font-size: 12.5px !important;
+    vertical-align: top !important;
+    border: 1px solid var(--border-color) !important;
+    color: var(--text-main) !important;
+    line-height: 1.5 !important;
+    white-space: normal !important; /* Teks boleh turun ke bawah */
+    word-wrap: break-word !important;
+}
+
+/* Lebar Kolom Tabel */
+#page-atp_tabel .atp-table-final th:nth-child(1) { width: 40px !important; }
+#page-atp_tabel .atp-table-final th:nth-child(2) { width: 15% !important; }
+#page-atp_tabel .atp-table-final th:nth-child(3) { width: 25% !important; }
+#page-atp_tabel .atp-table-final th:nth-child(4) { width: 25% !important; }
+#page-atp_tabel .atp-table-final th:nth-child(5) { width: 25% !important; }
+#page-atp_tabel .atp-table-final th:nth-child(6) { width: 50px !important; }
+
+/* Warna latar untuk baris yang memiliki Rowspan */
+#page-atp_tabel .atp-no, 
+#page-atp_tabel .atp-elemen, 
+#page-atp_tabel .atp-cp { 
+    background-color: #F8FAFC !important; 
+    font-weight: 600 !important;
+}
+
+/* ========================================= */
+/* === PERBAIKAN LETAK TANDA TANGAN (SEJAJAR) === */
+/* ========================================= */
+
+#page-atp_tabel .atp-signature {
+    display: flex !important;
+    flex-direction: row !important;
+    justify-content: space-between !important; /* Mendorong kotak ke kiri dan kanan */
+    align-items: flex-start !important;
+    width: 100% !important;
+    padding: 0 40px !important;
+    margin-top: 40px !important;
+    box-sizing: border-box !important;
+}
+
+#page-atp_tabel .atp-signature-box {
+    width: 45% !important; /* Lebar kotak agar tidak bertabrakan */
+    text-align: center !important;
+}
+
+/* Jarak ruang untuk tanda tangan */
+#page-atp_tabel .atp-signature-box .role {
+    margin-bottom: 60px !important; 
+}
+
+#page-atp_tabel .atp-signature-box .place {
+    margin-bottom: 10px !important;
+    font-weight: 600 !important;
+}
+
+/* ========================================= */
+/* === PERBAIKAN NAMA TTD (BOLD & UNDERLINE) === */
+/* ========================================= */
+
+#page-atp_tabel .atp-signature-box .name {
+    font-weight: 800 !important; /* Membuat teks menjadi sangat tebal */
+    text-decoration: underline !important; /* Memberikan garis bawah */
+    color: var(--text-main) !important;
+    margin-bottom: 4px !important; /* Jarak ke NIP */
+}
+
+/* ========================================= */
+/* === SEJAJARKAN DROPDOWN & TOMBOL ATP === */
+/* ========================================= */
+
+#page-atp_tabel .selector {
+    display: flex !important;
+    align-items: center !important;
+    gap: 16px !important;
+    flex-wrap: wrap !important;
+}
+
+#page-atp_tabel .selector label {
+    margin-bottom: 0 !important;
+    white-space: nowrap !important;
+}
+
+#page-atp_tabel .selector select {
+    width: auto !important;
+    flex: 1 !important;
+    max-width: 350px !important; /* Membatasi lebar dropdown */
+    margin-bottom: 0 !important;
+}
+
+#page-atp_tabel .selector .btn {
+    margin-top: 0 !important;
+    height: 42px !important;
+    white-space: nowrap !important;
+}
+
+#page-atp_tabel .selector span#atpTabelInfo {
+    margin-left: 0 !important;
+    font-weight: 600 !important;
+    color: var(--text-muted) !important;
+}
+
+/* ========================================= */
+/* === PERBAIKAN TOTAL LAYOUT ATP (INFO GRAFIS) === */
+/* ========================================= */
+
+/* 1. Sejajarkan Dropdown & Tombol Atas */
+#page-atp_grafis .selector { display: flex !important; align-items: center !important; gap: 16px !important; flex-wrap: wrap !important; }
+#page-atp_grafis .selector label { margin-bottom: 0 !important; white-space: nowrap !important; }
+#page-atp_grafis .selector select { width: auto !important; flex: 1 !important; max-width: 350px !important; margin-bottom: 0 !important; }
+#page-atp_grafis .selector .btn { margin-top: 0 !important; height: 42px !important; white-space: nowrap !important; }
+#page-atp_grafis .selector span#atpGrafisInfo { margin-left: 0 !important; font-weight: 600 !important; color: var(--text-muted) !important; }
+
+/* 2. Desain Kotak Dokumen Utama */
+#page-atp_grafis .atp-grafis-container {
+    background: #FFFFFF !important;
+    padding: 40px !important;
+    border-radius: 12px !important;
+    border: 1px solid var(--border-color) !important;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05) !important;
+    margin-top: 24px !important;
+}
+
+/* 3. Judul Dokumen */
+#page-atp_grafis .atp-grafis-header h2 {
+    text-align: center !important;
+    font-size: 16px !important;
+    font-weight: 800 !important;
+    color: var(--text-main) !important;
+    line-height: 1.5 !important;
+    margin-bottom: 24px !important;
+    text-transform: uppercase !important;
+}
+
+/* 4. Metadata (Kiri Kanan) */
+#page-atp_grafis .atp-metadata-grid {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px 30px !important;
+    font-size: 13px !important;
+    color: var(--text-main) !important;
+    margin-bottom: 24px !important;
+    background: #F8FAFC !important;
+    padding: 16px 20px !important;
+    border-radius: 8px !important;
+    border: 1px solid #E2E8F0 !important;
+}
+#page-atp_grafis .atp-metadata-grid div { display: grid !important; grid-template-columns: 150px 1fr !important; align-items: start !important; }
+#page-atp_grafis .atp-metadata-grid strong { color: var(--text-muted) !important; }
+#page-atp_grafis .atp-metadata-grid span { color: var(--primary) !important; font-weight: 700 !important; }
+
+/* 5. Legenda Warna */
+#page-atp_grafis .atp-grafis-legend {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 15px !important;
+    justify-content: center !important;
+    margin-bottom: 30px !important;
+    padding: 12px 0 !important;
+    border-top: 1px solid #E2E8F0 !important;
+    border-bottom: 1px solid #E2E8F0 !important;
+}
+#page-atp_grafis .atp-grafis-legend-item { display: flex !important; align-items: center !important; gap: 8px !important; font-size: 12px !important; font-weight: 600 !important; }
+#page-atp_grafis .atp-grafis-legend-color { width: 14px !important; height: 14px !important; border-radius: 4px !important; }
+
+/* 6. Timeline Base */
+#page-atp_grafis .timeline { position: relative !important; padding: 10px 0 !important; margin-left: 20px !important; }
+#page-atp_grafis .timeline::before {
+    content: '' !important;
+    position: absolute !important;
+    left: 17px !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    width: 2px !important;
+    background: #E2E8F0 !important;
+}
+#page-atp_grafis .timeline-item { position: relative !important; display: flex !important; align-items: flex-start !important; margin-bottom: 24px !important; }
+
+/* 7. Bulatan Timeline */
+#page-atp_grafis .timeline-marker {
+    width: 36px !important;
+    min-width: 36px !important;
+    display: flex !important;
+    justify-content: center !important;
+    position: relative !important;
+    z-index: 2 !important;
+    padding-top: 4px !important;
+}
+#page-atp_grafis .timeline-number {
+    width: 32px !important;
+    height: 32px !important;
+    border-radius: 50% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    color: #FFFFFF !important;
+    font-weight: 800 !important;
+    font-size: 14px !important;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15) !important;
+    border: 2px solid #FFFFFF !important;
+}
+
+/* 8. Kotak Isi Timeline */
+#page-atp_grafis .timeline-content {
+    flex: 1 !important;
+    margin-left: 16px !important;
+    background: #F8FAFC !important;
+    border: 1px solid #E2E8F0 !important;
+    border-left-width: 4px !important;
+    border-left-style: solid !important;
+    padding: 16px !important;
+    border-radius: 8px !important;
+    box-shadow: 0 2px 8px rgba(15,23,42,0.02) !important;
+}
+#page-atp_grafis .timeline-content-header { display: flex !important; justify-content: space-between !important; align-items: center !important; margin-bottom: 10px !important; flex-wrap: wrap !important; gap: 10px !important; }
+#page-atp_grafis .timeline-tp-badge { font-size: 12px !important; font-weight: 700 !important; color: #FFFFFF !important; padding: 4px 10px !important; border-radius: 4px !important; }
+#page-atp_grafis .timeline-tingkat-badge { font-size: 11px !important; font-weight: 600 !important; background: #FFFFFF !important; border: 1px solid #CBD5E1 !important; padding: 3px 8px !important; border-radius: 4px !important; color: var(--text-muted) !important; }
+#page-atp_grafis .timeline-tp-text { font-size: 13px !important; font-weight: 500 !important; color: var(--text-main) !important; line-height: 1.5 !important; margin-bottom: 10px !important; }
+#page-atp_grafis .timeline-elemen-tag { display: inline-block !important; font-size: 11px !important; font-weight: 600 !important; padding: 4px 8px !important; border-radius: 4px !important; color: #FFFFFF !important; }
+
+/* 9. Tanda Tangan & Footer */
+#page-atp_grafis .atp-grafis-signature { display: flex !important; justify-content: space-between !important; padding: 0 40px !important; margin-top: 40px !important; }
+#page-atp_grafis .atp-signature-box { text-align: center !important; width: 45% !important; }
+#page-atp_grafis .atp-signature-box .role { margin-bottom: 60px !important; font-size: 13px !important; }
+#page-atp_grafis .atp-signature-box .place { margin-bottom: 10px !important; font-weight: 600 !important; font-size: 13px !important; }
+#page-atp_grafis .atp-signature-box .name { font-weight: 800 !important; text-decoration: underline !important; font-size: 13px !important; margin-bottom: 4px !important; }
+#page-atp_grafis .atp-signature-box .nip { font-size: 12px !important; color: var(--text-muted) !important; }
+  #page-atp_grafis .atp-grafis-footer { text-align: center !important; font-size: 10px !important; font-style: italic !important; color: #64748B !important; margin-top: 30px !important; padding-top: 15px !important; border-top: 1px dashed #E2E8F0 !important; }
+
+  /* ========================================= */
+  /* === PERBAIKAN TOTAL LAYOUT PROGRAM TAHUNAN === */
+  /* ========================================= */
+
+  /* 1. Sejajarkan Filter (Dropdown & Tombol) */
+  #page-prota .selector {
+      display: flex !important;
+      align-items: center !important;
+      gap: 16px !important;
+      flex-wrap: wrap !important;
+      background: #FFFFFF !important;
+      padding: 16px 24px !important;
+      border-radius: 14px !important;
+      border: 1px solid var(--border-color) !important;
+      box-shadow: 0 4px 15px rgba(15, 23, 42, 0.03) !important;
+      margin-bottom: 24px !important;
+  }
+  #page-prota .selector label {
+      margin-bottom: 0 !important;
+      white-space: nowrap !important;
+  }
+  #page-prota .selector select {
+      width: auto !important;
+      flex: 1 !important;
+      max-width: 250px !important;
+      margin-bottom: 0 !important;
+      height: 42px !important;
+  }
+  #page-prota .selector .btn {
+      margin-top: 0 !important;
+      height: 42px !important;
+      white-space: nowrap !important;
+  }
+  #page-prota .selector span#protaInfo {
+      margin-left: 0 !important;
+      font-weight: 600 !important;
+      color: var(--text-muted) !important;
+  }
+
+  /* 2. Desain Kotak Dokumen Utama */
+  #page-prota .prota-dokumen {
+      background: #FFFFFF !important;
+      padding: 40px !important;
+      border-radius: 12px !important;
+      border: 1px solid var(--border-color) !important;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05) !important;
+      margin-top: 24px !important;
+  }
+
+  /* 3. Judul Dokumen */
+  #page-prota .prota-header h2 {
+      text-align: center !important;
+      font-size: 18px !important;
+      font-weight: 800 !important;
+      color: var(--text-main) !important;
+      margin-bottom: 24px !important;
+      text-transform: uppercase !important;
+  }
+
+  /* 4. Metadata (Kiri Kanan) */
+  #page-prota .prota-metadata,
+  #page-presensi .prota-metadata,
+  #page-kktp .prota-metadata,
+  #page-penilaian .prota-metadata,
+  #page-nilai_rapor .prota-metadata,
+  .presensi-metadata {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr !important;
+      gap: 8px 30px !important;
+      font-size: 13px !important;
+      color: var(--text-main) !important;
+      margin-bottom: 24px !important;
+      background: #F8FAFC !important;
+      padding: 16px 20px !important;
+      border-radius: 8px !important;
+      border: 1px solid #E2E8F0 !important;
+  }
+  #page-prota .prota-metadata div,
+  #page-presensi .prota-metadata div,
+  #page-kktp .prota-metadata div,
+  #page-penilaian .prota-metadata div,
+  #page-nilai_rapor .prota-metadata div,
+  .presensi-metadata div {
+      display: grid !important;
+      grid-template-columns: 140px 1fr !important;
+      align-items: start !important;
+  }
+  #page-prota .prota-metadata strong,
+  #page-presensi .prota-metadata strong,
+  #page-kktp .prota-metadata strong,
+  #page-penilaian .prota-metadata strong,
+  #page-nilai_rapor .prota-metadata strong,
+  .presensi-metadata strong { color: var(--text-muted) !important; }
+  #page-prota .prota-metadata span,
+  #page-presensi .prota-metadata span,
+  #page-kktp .prota-metadata span,
+  #page-penilaian .prota-metadata span,
+  #page-nilai_rapor .prota-metadata span,
+  .presensi-metadata span { color: var(--primary) !important; font-weight: 700 !important; }
+
+  /* 5. Kotak Info Alokasi Minggu */
+  #page-prota .prota-alokasi-info,
+  #page-presensi .prota-alokasi-info,
+  #page-kktp .prota-alokasi-info,
+  .presensi-info-box {
+      background: #EFF6FF !important;
+      border-left: 4px solid var(--accent) !important;
+      padding: 16px 20px !important;
+      border-radius: 8px !important;
+      font-size: 13px !important;
+      color: #1E293B !important;
+      margin-bottom: 24px !important;
+      line-height: 1.6 !important;
+  }
+
+  /* 6. Tabel Prota */
+  #page-prota .table-wrapper {
+      width: 100% !important;
+      overflow-x: auto !important;
+      border-radius: 8px !important;
+      border: 1px solid var(--border-color) !important;
+  }
+  #page-prota .prota-table {
+      width: 100% !important;
+      min-width: 1100px !important;
+      table-layout: fixed !important;
+      border-collapse: collapse !important;
+  }
+  #page-prota .prota-table th {
+      background: var(--primary) !important;
+      color: #FFFFFF !important;
+      padding: 12px 10px !important;
+      font-size: 12px !important;
+      text-transform: uppercase !important;
+      text-align: center !important;
+      border: 1px solid #172554 !important;
+  }
+  #page-prota .prota-table td {
+      padding: 10px !important;
+      font-size: 12.5px !important;
+      vertical-align: middle !important;
+      border: 1px solid var(--border-color) !important;
+      color: var(--text-main) !important;
+      white-space: normal !important;
+      word-wrap: break-word !important;
+  }
+
+  /* Lebar Kolom */
+  #page-prota .prota-table th:nth-child(1) { width: 40px !important; }
+  #page-prota .prota-table th:nth-child(2) { width: 15% !important; }
+  #page-prota .prota-table th:nth-child(3) { width: auto !important; }
+  #page-prota .prota-table th:nth-child(4) { width: 80px !important; }
+  #page-prota .prota-table th:nth-child(5) { width: 110px !important; }
+  #page-prota .prota-table th:nth-child(6) { width: 100px !important; }
+  #page-prota .prota-table th:nth-child(7) { width: 120px !important; }
+
+  /* Input di dalam Tabel */
+  #page-prota .prota-table input, #page-prota .prota-table select {
+      width: 100% !important;
+      height: 36px !important;
+      padding: 6px 10px !important;
+      font-size: 12.5px !important;
+      border-radius: 6px !important;
+      border: 1px solid #CBD5E1 !important;
+      background: #F8FAFC !important;
+      text-align: center !important;
+  }
+  #page-prota .prota-table input:focus, #page-prota .prota-table select:focus {
+      background: #FFFFFF !important;
+      border-color: var(--accent) !important;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1) !important;
+      outline: none !important;
+  }
+
+  /* 7. Tanda Tangan & Footer */
+  #page-prota .prota-signature {
+      display: flex !important;
+      justify-content: space-between !important;
+      padding: 0 40px !important;
+      margin-top: 40px !important;
+  }
+  #page-prota .prota-signature-box {
+      text-align: center !important;
+      width: 45% !important;
+  }
+  #page-prota .prota-signature-box .role { margin-bottom: 60px !important; font-size: 13px !important; }
+  #page-prota .prota-signature-box .place { margin-bottom: 10px !important; font-weight: 600 !important; font-size: 13px !important; }
+  #page-prota .prota-signature-box .name { font-weight: 800 !important; text-decoration: underline !important; font-size: 13px !important; margin-bottom: 4px !important; }
+  #page-prota .prota-signature-box .nip { font-size: 12px !important; color: var(--text-muted) !important; }
+
+  #page-prota .prota-footer-info {
+      text-align: center !important;
+      font-size: 10px !important;
+      font-style: italic !important;
+      color: #64748B !important;
+      margin-top: 30px !important;
+      padding-top: 15px !important;
+      border-top: 1px dashed #E2E8F0 !important;
+  }
+
+  /* ========================================= */
+  /* === FIX TUMPANG TINDIH KOLOM PROTA === */
+  /* ========================================= */
+
+  /* 1. Kunci pembagian lebar kolom khusus tabel Prota */
+  #page-prota .prota-table {
+      table-layout: fixed !important;
+  }
+  #page-prota .prota-table th:nth-child(5) { width: 110px !important; } /* SEMESTER */
+  #page-prota .prota-table th:nth-child(6) { width: 100px !important; } /* JUMLAH MINGGU */
+  #page-prota .prota-table th:nth-child(7) { width: 130px !important; } /* KETERANGAN */
+
+  /* 2. Netralkan aturan global (min-width: 100px) agar input muat di dalam sel */
+  #page-prota .prota-table td input,
+  #page-prota .prota-table td select {
+      min-width: 0 !important; /* <--- KUNCI UTAMA: Hapus paksaan min-width */
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important; /* Wajib agar padding tidak menambah lebar */
+      padding: 6px 4px !important; /* Kurangi padding kiri-kanan agar teks muat */
+      margin: 0 !important;
+      font-size: 13px !important;
+  }
+
+  /* 3. Rapikan tampilan huruf di dalam kotak */
+  #page-prota .prota-table td input {
+      text-align: center !important;
+  }
+  #page-prota .prota-table td input[type="text"] {
+      text-align: left !important; /* Keterangan rata kiri agar mudah dibaca */
+  }
+
+  /* ========================================= */
+  /* === PERBAIKAN LEBAR KOLOM & WARNA SEMESTER === */
+  /* ========================================= */
+
+  /* 1. Perlebar kolom agar header tidak tumpang tindih */
+  #page-prota .prota-table th:nth-child(4) { width: 90px !important; } /* KELAS/TINGKAT */
+  #page-prota .prota-table th:nth-child(5) { width: 110px !important; } /* SEMESTER */
+  #page-prota .prota-table th:nth-child(6) { width: 90px !important; }  /* JUMLAH MINGGU */
+  #page-prota .prota-table th:nth-child(7) { width: 130px !important; } /* KET */
+
+  #page-prota .prota-table th {
+      white-space: normal !important; /* Biarkan teks turun ke bawah jika kurang muat */
+      line-height: 1.3 !important;
+      vertical-align: middle !important;
+  }
+
+  /* 2. Beri jarak pada input agar tidak mentok garis */
+  #page-prota .prota-table td {
+      padding: 8px 6px !important;
+  }
+  #page-prota .prota-table td input,
+  #page-prota .prota-table td select {
+      padding: 6px 4px !important;
+  }
+
+  /* ========================================= */
+  /* === WARNA OTOMATIS UNTUK SEMESTER === */
+  /* ========================================= */
+
+  /* Warna Hijau untuk GANJIL */
+  #page-prota .prota-table select.ganjil {
+      background-color: #D1FAE5 !important; /* Hijau Muda */
+      color: #065F46 !important; /* Teks Hijau Gelap */
+      font-weight: 700 !important;
+      border-color: #34D399 !important;
+  }
+
+/* Warna Biru untuk GENAP */
+  #page-prota .prota-table select.genap {
+      background-color: #DBEAFE !important; /* Biru Muda */
+      color: #1E40AF !important; /* Teks Biru Gelap */
+      font-weight: 700 !important;
+      border-color: #60A5FA !important;
+  }
+
+  /* ========================================= */
+  /* === STYLING PROGRAM SEMESTER (PROMES) === */
+  /* ========================================= */
+  #page-promes .promes-dokumen { 
+      background: #FFFFFF !important; 
+      padding: 20px !important; 
+      border-radius: 12px !important; 
+      border: 1px solid var(--border-color) !important; 
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05) !important; 
+      margin-top: 24px !important; 
+      overflow: hidden; 
+      width: 100% !important; 
+      max-width: 100% !important; 
+      box-sizing: border-box !important;
+  }
+  #page-promes .promes-header h2 { text-align: center !important; font-size: 18px !important; font-weight: 800 !important; margin-bottom: 24px !important; text-transform: uppercase !important; }
+  #page-promes .promes-metadata {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr !important;
+      gap: 8px 30px !important;
+      font-size: 13px !important;
+      margin-bottom: 24px !important;
+      background: #F8FAFC !important; /* Tambahan Background */
+      padding: 16px 20px !important;   /* Tambahan Padding */
+      border-radius: 8px !important;   /* Sudut Melengkung */
+      border: 1px solid #E2E8F0 !important; /* Garis Kotak */
+  }
+  #page-promes .promes-metadata div { display: grid !important; grid-template-columns: 140px 1fr !important; }
+  #page-promes .promes-metadata strong { color: var(--text-muted) !important; }
+  #page-promes .promes-metadata span { color: var(--text-main) !important; font-weight: 700 !important; }
+  #page-promes .table-wrapper { width: 100% !important; overflow-x: auto !important; border-radius: 8px !important; border: 1px solid var(--border-color) !important; }
+
+  #page-promes .promes-table {
+      width: 100% !important;
+      min-width: 2200px !important; 
+      table-layout: auto !important; 
+      border-collapse: collapse !important;
+  }
+
+  #page-promes .promes-table th {
+      background: var(--primary) !important;
+      color: #FFFFFF !important;
+      padding: 10px 4px !important;
+      font-size: 11px !important;
+      text-align: center !important;
+      border: 1px solid #172554 !important;
+      vertical-align: middle !important;
+      line-height: 1.4 !important;
+      white-space: normal !important; 
+      word-wrap: break-word !important;
+  }
+
+  #page-promes .promes-table th.header-bulan {
+      background: #FFEDD5 !important;
+      color: #9A3412 !important;
+      padding: 10px 4px !important;
+      font-weight: 800 !important;
+      font-size: 12px !important;
+      white-space: nowrap !important;
+  }
+
+  #page-promes .promes-table th.week-header {
+      width: 34px !important;
+      min-width: 34px !important;
+      max-width: 34px !important;
+      padding: 4px 0 !important; 
+      font-size: 10px !important;
+      background: #F1F5F9 !important;
+      color: #475569 !important;
+      border: 1px solid #CBD5E1 !important;
+      text-align: center !important;
+      box-sizing: border-box !important; 
+  }
+
+  #page-promes .promes-table td {
+      padding: 8px 4px !important;
+      font-size: 11.5px !important;
+      vertical-align: middle !important;
+      border: 1px solid #E2E8F0 !important;
+      text-align: center !important;
+      white-space: normal !important;
+      word-wrap: break-word !important;
+      line-height: 1.4 !important;
+  }
+
+  #page-promes .promes-table td.col-left {
+      text-align: left !important;
+  }
+
+  #page-promes .promes-table td.week-cell {
+      width: 34px !important;
+      min-width: 34px !important;
+      max-width: 34px !important;
+      padding: 4px 0 !important; 
+      text-align: center !important;
+      border: 1px solid #E2E8F0 !important;
+      box-sizing: border-box !important;
+  }
+
+  #page-promes .promes-table input[type="checkbox"] {
+      width: 18px !important;
+      height: 18px !important;
+      cursor: pointer !important;
+      accent-color: var(--accent) !important;
+      margin: 0 auto !important;
+      display: block !important;
+  }
+
+  #page-promes .promes-table th.col-no, #page-promes .promes-table td.col-no { width: 40px !important; min-width: 40px !important; }
+  #page-promes .promes-table th.col-elemen, #page-promes .promes-table td.col-elemen { width: 150px !important; min-width: 150px !important; }
+  #page-promes .promes-table th.col-atp, #page-promes .promes-table td.col-atp { width: 240px !important; min-width: 240px !important; }
+  #page-promes .promes-table th.col-kelas, #page-promes .promes-table td.col-kelas { width: 63px !important; min-width: 63px !important; }
+  #page-promes .promes-table th.col-semester, #page-promes .promes-table td.col-semester { width: 81px !important; min-width: 81px !important; }
+  #page-promes .promes-table th.col-jumlah, #page-promes .promes-table td.col-jumlah { width: 81px !important; min-width: 81px !important; }
+  #page-promes .promes-table th.col-alokasi, #page-promes .promes-table td.col-alokasi { width: 81px !important; min-width: 81px !important; }
+  #page-promes .promes-table th.col-ket, #page-promes .promes-table td.col-ket { width: 100px !important; min-width: 100px !important; }
+
+  /* Warna untuk Semester GANJIL (Hijau) */
+  #page-promes .promes-table td.week-cell.checked-ganjil { 
+      background-color: #D1FAE5 !important; 
+      border-color: #34D399 !important; 
+  }
+  /* Warna untuk Semester GENAP (Biru) */
+  #page-promes .promes-table td.week-cell.checked-genap { 
+      background-color: #DBEAFE !important; 
+      border-color: #60A5FA !important; 
+  }
+  
+  #page-promes .promes-signature { 
+      display: flex !important; 
+      justify-content: space-between !important; 
+      padding: 0 40px !important; 
+      margin-top: 40px !important; 
+      width: 100% !important;
+      box-sizing: border-box !important;
+  }
+  #page-promes .promes-signature-box { text-align: center !important; width: 45% !important; }
+  #page-promes .promes-signature-box .role { margin-bottom: 60px !important; font-size: 13px !important; }
+  #page-promes .promes-signature-box .place { margin-bottom: 10px !important; font-weight: 600 !important; font-size: 13px !important; }
+  #page-promes .promes-signature-box .name { font-weight: 800 !important; text-decoration: underline !important; font-size: 13px !important; }
+  #page-promes .promes-signature-box .nip { font-size: 12px !important; }
+
+  #page-promes .selector {
+      display: flex !important;
+      align-items: center !important;
+      gap: 16px !important;
+      flex-wrap: wrap !important;
+      background: #FFFFFF !important;
+      padding: 16px 24px !important;
+      border-radius: 14px !important;
+      border: 1px solid var(--border-color) !important;
+      box-shadow: 0 4px 15px rgba(15, 23, 42, 0.03) !important;
+      margin-bottom: 24px !important;
+  }
+  #page-promes .selector label { margin-bottom: 0 !important; white-space: nowrap !important; }
+  #page-promes .selector select { width: auto !important; flex: 1 !important; max-width: 250px !important; margin-bottom: 0 !important; height: 42px !important; }
+  #page-promes .selector .btn { margin-top: 0 !important; height: 42px !important; white-space: nowrap !important; }
+  /* ========================================= */
+  /* === STYLING KHUSUS KKTP === */
+  /* ========================================= */
+  #page-kktp .kktp-dokumen {
+      background: #FFFFFF !important;
+      padding: 30px !important;
+      border-radius: 12px !important;
+      border: 1px solid var(--border-color) !important;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05) !important;
+      margin-top: 24px !important;
+      position: relative;
+  }
+  #page-kktp .kktp-header h2 {
+      text-align: center !important;
+      font-size: 16px !important;
+      font-weight: 800 !important;
+      margin-bottom: 24px !important;
+      text-transform: uppercase !important;
+  }
+  #page-kktp .kktp-metadata {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr !important;
+      gap: 8px 30px !important;
+      font-size: 13px !important;
+      margin-bottom: 24px !important;
+  }
+  #page-kktp .kktp-metadata div { display: grid !important; grid-template-columns: 140px 1fr !important; }
+  #page-kktp .kktp-metadata strong { color: var(--text-muted) !important; }
+  #page-kktp .kktp-metadata span { font-weight: 700 !important; color: var(--text-main) !important; }
+
+  /* Tabel KKTP - Perbaikan Layout */
+  #page-kktp .table-wrapper {
+      width: 100% !important;
+      overflow-x: auto !important;
+      border: 1px solid #94a3b8 !important;
+      border-radius: 8px !important;
+  }
+  #page-kktp .kktp-table {
+      width: 100% !important;
+      min-width: 1200px !important;
+      table-layout: auto !important;
+      border-collapse: collapse !important;
+      background: #fff !important;
+  }
+  #page-kktp .kktp-table th,
+  #page-kktp .kktp-table td {
+      border: 1px solid #94a3b8 !important;
+      padding: 8px 10px !important;
+      font-size: 12px !important;
+      vertical-align: middle !important;
+      white-space: normal !important;
+      word-wrap: break-word !important;
+      line-height: 1.5 !important;
+  }
+  
+  /* Header Tabel Utama */
+  #page-kktp .kktp-table th {
+      background-color: #1e3a8a !important;
+      color: #ffffff !important;
+      font-weight: 700 !important;
+      text-align: center !important;
+      vertical-align: middle !important;
+  }
+
+  /* Warna Header Interval */
+  #page-kktp .kktp-table th.bg-yellow { background-color: #fef08a !important; color: #000 !important; }
+  #page-kktp .kktp-table th.bg-orange { background-color: #fed7aa !important; color: #000 !important; }
+  #page-kktp .kktp-table th.bg-lightgreen { background-color: #bbf7d0 !important; color: #000 !important; }
+  #page-kktp .kktp-table th.bg-darkgreen { background-color: #86efac !important; color: #000 !important; }
+
+  /* Pengaturan Lebar Kolom */
+  #page-kktp .kktp-table th:nth-child(1) { width: 40px !important; min-width: 40px !important; }
+  #page-kktp .kktp-table th:nth-child(2) { width: 15% !important; min-width: 120px !important; }
+  #page-kktp .kktp-table th:nth-child(3) { width: 25% !important; min-width: 200px !important; }
+  #page-kktp .kktp-table th:nth-child(4) { width: 25% !important; min-width: 200px !important; }
+  
+  #page-kktp .kktp-table th.th-interval {
+      width: 90px !important;
+      min-width: 90px !important;
+      font-size: 10px !important;
+      padding: 6px 4px !important;
+  }
+  #page-kktp .kktp-table th:nth-last-child(1) { width: 80px !important; min-width: 80px !important; }
+
+  /* Perataan Teks di Dalam Sel */
+  #page-kktp .kktp-table td:nth-child(1) { text-align: center !important; }
+  #page-kktp .kktp-table td:nth-child(2) { text-align: left !important; font-weight: 600 !important; }
+  #page-kktp .kktp-table td:nth-child(3) { text-align: left !important; }
+  #page-kktp .kktp-table td:nth-child(4) { text-align: left !important; }
+  #page-kktp .kktp-table td:nth-child(n+5) { text-align: center !important; }
+
+  /* Tanda Tangan */
+  #page-kktp .kktp-signature { display: flex !important; justify-content: space-between !important; padding: 0 40px !important; margin-top: 40px !important; page-break-inside: avoid; }
+  #page-kktp .kktp-signature-box { text-align: center !important; width: 45% !important; font-size: 13px; }
+  #page-kktp .kktp-signature-box .role { margin-bottom: 60px !important; }
+  #page-kktp .kktp-signature-box .place { margin-bottom: 10px !important; font-weight: 600 !important; }
+  #page-kktp .kktp-signature-box .name { font-weight: 800 !important; text-decoration: underline !important; margin-bottom: 4px !important; }
+
+  /* === STYLING MODAL SKALA INTERVAL KKTP === */
+  .skala-modal-container { display: flex; flex-direction: column; gap: 12px; }
+  .skala-row { display: flex; justify-content: space-between; align-items: center; background: #F8FAFC; padding: 10px 16px; border-radius: 8px; border: 1px solid var(--border-color); }
+  .skala-row label { margin-bottom: 0 !important; font-size: 13px !important; font-weight: 600 !important; color: var(--text-main) !important; text-transform: none !important; letter-spacing: 0 !important; }
+  .skala-inputs { display: flex; align-items: center; gap: 8px; }
+  .skala-inputs input { width: 65px !important; height: 36px !important; text-align: center !important; padding: 4px !important; font-size: 14px !important; font-weight: 700 !important; color: var(--primary) !important; background: #FFFFFF !important; border: 1.5px solid #CBD5E1 !important; border-radius: 6px !important; }
+  .skala-inputs input:focus { border-color: var(--accent) !important; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15) !important; outline: none !important; }
+  .skala-inputs input::-webkit-outer-spin-button, .skala-inputs input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .skala-separator { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+
+/* Desain khusus untuk Input Readonly (Tingkat & Semester) */
+
+#page-rpm .btn-primary {
+    background: var(--primary) !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    border-radius: 10px !important;
+    padding: 12px 28px !important;
+    font-size: 14px !important;
+    font-weight: 700 !important;
+    box-shadow: 0 4px 12px rgba(30, 58, 138, 0.25) !important;
+    transition: all 0.3s ease !important;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+#page-rpm .btn-primary:hover {
+    background: var(--accent) !important;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35) !important;
+}
+
+/* Kotak Info Jumlah Pertemuan */
+#page-rpm .rpm-alert-info {
+    background: #FFFBEB;
+    border: 1px solid #FDE68A;
+    border-left: 5px solid #F59E0B;
+    padding: 16px 20px;
+    border-radius: 12px;
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    color: #92400E;
+}
+
+#page-rpm .rpm-alert-info i {
+    font-size: 20px;
+    color: #D97706;
+    margin-top: 2px;
+}
+
+#page-rpm .rpm-alert-info b {
+    font-size: 14px;
+    color: #B45309;
+}
+
+/* Textarea Prompt Elegan */
+#page-rpm .section textarea {
+    background: #FAFAFA !important;
+    border: 1.5px solid #E2E8F0 !important;
+    border-radius: 12px !important;
+    padding: 16px !important;
+    font-family: 'Courier New', Courier, monospace !important;
+    font-size: 13px !important;
+    line-height: 1.6 !important;
+    color: #334155 !important;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.02) !important;
+    transition: all 0.2s ease !important;
+}
+
+#page-rpm .section textarea:focus {
+    background: #FFFFFF !important;
+    border-color: var(--accent) !important;
+    outline: none !important;
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1) !important;
+}
+
+/* ========================================= */
+/* === LAYOUT 3 KOLOM UNTUK PROMPT RPM ===== */
+/* ========================================= */
+
+#page-rpm .rpm-prompt-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin-top: 24px;
+}
+
+/* Penyesuaian khusus untuk kotak di dalam grid agar sejajar sempurna */
+#page-rpm .rpm-prompt-grid .section {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    margin-bottom: 0 !important;
+    padding: 20px !important;
+}
+
+/* Supaya textarea memenuhi tinggi kotak */
+#page-rpm .rpm-prompt-grid .section textarea {
+    flex-grow: 1;
+    height: 500px !important; /* Tinggi seragam untuk ketiga kotak */
+    min-height: 500px !important;
+    resize: vertical;
+    margin-top: 12px;
+}
+
+/* Menyesuaikan header di dalam kotak agar tidak berdesakan */
+#page-rpm .rpm-prompt-grid .table-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 0 !important;
+}
+
+#page-rpm .rpm-prompt-grid .table-header h3 {
+    font-size: 13px !important;
+    color: var(--primary) !important;
+}
+
+#page-rpm .rpm-prompt-grid .table-header select {
+    height: 34px !important;
+    padding: 4px 8px !important;
+    font-size: 12px !important;
+}
+
+#page-rpm .rpm-prompt-grid .table-header .btn {
+    padding: 6px 12px !important;
+    font-size: 12px !important;
+}
+
+/* Agar jika layar kecil (tablet/HP) otomatis turun ke bawah (1 kolom) */
+@media (max-width: 1200px) {
+    #page-rpm .rpm-prompt-grid {
+        grid-template-columns: 1fr;
+    }
+    #page-rpm .rpm-prompt-grid .section textarea {
+        height: 300px !important;
+        min-height: 300px !important;
+    }
+}
+
+/* === STYLING PERINGATAN DUPLIKAT NO URUT TP === */
+#page-analisis_cp .analisis-table td .urut-input.is-invalid {
+    border: 2px solid #EF4444 !important;
+    background-color: #FEE2E2 !important;
+    color: #DC2626 !important;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2) !important;
+    font-weight: 800 !important;
+    animation: shake 0.3s ease-in-out;
+}
+
+/* Menambahkan efek getar (opsional, agar lebih dramatis) */
+@keyframes shake {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  50% { transform: translateX(3px); }
+  75% { transform: translateX(-3px); }
+  100% { transform: translateX(0); }
+}
+
+/* === STYLING SPLIT PANE PRESENSI (FIX FINAL) === */
+.presensi-table-wrapper {
+    max-height: 65vh !important;
+    height: 65vh !important; /* Paksa tinggi tetap */
+    box-shadow: 0 4px 15px rgba(15, 23, 42, 0.03);
+    display: flex;
+    overflow: hidden;
+    border-radius: 10px;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+}
+
+.presensi-pane-left {
+    width: 500px !important;
+    min-width: 500px !important;
+    max-width: 500px !important;
+    flex-shrink: 0;
+    height: 65vh !important;
+    border-bottom: 17px solid #FFFFFF !important;
+    box-sizing: border-box !important;
+
+    /* UBAH: overflow-y auto (bukan hidden) agar sticky bekerja + sync scrollTop */
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+
+    background: #FFFFFF;
+    box-shadow: 4px 0 15px rgba(15, 23, 42, 0.08);
+    z-index: 10;
+
+    /* Sembunyikan scrollbar vertikal kotak kiri */
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+}
+.presensi-pane-left::-webkit-scrollbar {
+    display: none !important;
+}
+
+.presensi-pane-right {
+    flex-grow: 1;
+    overflow-y: auto !important; /* Vertikal tetap bisa discroll */
+    overflow-x: auto !important; /* Horizontal tetap bisa discroll */
+    background: #F8FAFC;
+    max-height: 65vh;
+}
+
+/* Desain Scrollbar Kanan agar rapi dan ukurannya pas */
+.presensi-pane-right::-webkit-scrollbar {
+    height: 17px !important; /* Kunci tinggi scrollbar = 17px */
+    width: 0px !important;   /* Vertikal tersembunyi */
+}
+.presensi-pane-right::-webkit-scrollbar-track {
+    background: #F1F5F9 !important;
+}
+.presensi-pane-right::-webkit-scrollbar-thumb {
+    background: #CBD5E1 !important;
+    border-radius: 4px !important;
+}
+.presensi-pane-right::-webkit-scrollbar-thumb:hover {
+    background: #94A3B8 !important;
+}
+
+/* Sembunyikan visual scrollbar vertikal, TAPI biarkan horizontal */
+.presensi-pane-right::-webkit-scrollbar {
+    width: 0px !important; /* Lebar 0 = scrollbar vertikal hilang */
+    height: 12px !important; /* Tinggi tetap ada untuk scrollbar horizontal */
+}
+.presensi-pane-right::-webkit-scrollbar-track {
+    background: #F1F5F9 !important;
+}
+.presensi-pane-right::-webkit-scrollbar-thumb {
+    background: #CBD5E1 !important;
+    border-radius: 4px !important;
+}
+
+.presensi-table-left {
+    border-collapse: separate;
+    border-spacing: 0;
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed !important;
+}
+
+/* ======================================================== */

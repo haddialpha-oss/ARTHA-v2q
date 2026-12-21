@@ -1,0 +1,1500 @@
+function renderATPFinal(res) {
+  var tbody = document.getElementById('tbodyATPFinal');
+  tbody.innerHTML = '';
+  if (!res || !res.tpList || res.tpList.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:30px">Tidak ada data.</td></tr>';
+    return;
+  }
+  var elemenGroups = {};
+  var elemenOrder = [];
+  res.tpList.forEach(function(item) {
+    if (!elemenGroups[item.elemen]) {
+      elemenGroups[item.elemen] = {cp: item.cp, items: []};
+      elemenOrder.push(item.elemen);
+    }
+    elemenGroups[item.elemen].items.push(item);
+  });
+  var globalNo = 1;
+  var maxRows = Math.max(res.tpList.length, res.atpList.length);
+  var rows = [];
+  for (var i = 0; i < maxRows; i++) {
+    rows.push({
+      no: globalNo++,
+      elemen: null,
+      cp: null,
+      rowspan: 0,
+      tp: res.tpList[i] || null,
+      atp: res.atpList[i] || null
+    });
+  }
+  var currentEl = null;
+  var startIdx = 0;
+  var noCounter = 1;
+  for (var i = 0; i < rows.length; i++) {
+    if (rows[i].tp && rows[i].tp.elemen !== currentEl) {
+      if (currentEl !== null) {
+        for (var j = startIdx; j < i; j++) {
+          if (j === startIdx) {
+            rows[j].no = noCounter;
+            rows[j].elemen = currentEl;
+            rows[j].cp = elemenGroups[currentEl].cp;
+            rows[j].rowspan = i - startIdx;
+          } else {
+            rows[j].no = null;
+            rows[j].elemen = null;
+            rows[j].cp = null;
+            rows[j].rowspan = 0;
+          }
+        }
+        noCounter++;
+      }
+      currentEl = rows[i].tp.elemen;
+      startIdx = i;
+    }
+  }
+  if (currentEl !== null) {
+    for (var j = startIdx; j < rows.length; j++) {
+      if (j === startIdx) {
+        rows[j].no = noCounter;
+        rows[j].elemen = currentEl;
+        rows[j].cp = elemenGroups[currentEl].cp;
+        rows[j].rowspan = rows.length - startIdx;
+      } else {
+        rows[j].no = null;
+        rows[j].elemen = null;
+        rows[j].cp = null;
+        rows[j].rowspan = 0;
+      }
+    }
+  }
+  rows.forEach(function(row) {
+    var tr = document.createElement('tr');
+    var html = '';
+    if (row.no !== null) {
+      html += '<td class="atp-no" rowspan="'+row.rowspan+'">'+row.no+'</td>';
+    }
+    if (row.elemen) {
+      html += '<td class="atp-elemen" rowspan="'+row.rowspan+'">'+escapeHtml(row.elemen)+'</td>';
+      html += '<td class="atp-cp" rowspan="'+row.rowspan+'">'+escapeHtml(row.cp)+'</td>';
+    }
+    if (row.tp) {
+      html += '<td class="atp-tp">'+row.tp.tpNo+'. '+escapeHtml(row.tp.tp||'-')+'</td>';
+    } else {
+      html += '<td class="atp-tp"></td>';
+    }
+    if (row.atp) {
+      html += '<td class="atp-atp">'+row.atp.atpNo+'. '+escapeHtml(row.atp.tp||'-')+'</td>';
+    } else {
+      html += '<td class="atp-atp"></td>';
+    }
+    html += '<td class="atp-ket"></td>';
+    tr.innerHTML = html;
+    tbody.appendChild(tr);
+  });
+}
+
+function cetakATPDokumen() {
+  if (!atpData || !atpData.success) {
+    alert('Tidak ada data untuk dicetak!');
+    return;
+  }
+  var sel = document.getElementById('selectMapelATPTabel');
+  var val = sel ? sel.value : '';
+  if (val) {
+    var parts = val.split('|');
+    if (parts[0] !== loadedMapelATP || parts[1] !== loadedFaseATP) {
+      alert('Silakan klik tombol [Proses] dulu sebelum mencetak.');
+      return;
+    }
+  }
+  var w = window.open('', '_blank');
+  if (!w) { alert('Popup diblokir. Silakan izinkan popup untuk situs ini.'); return; }
+  var p = atpData.profil || {};
+  var html = '<!DOCTYPE html><html><head><title>ATP - '+atpData.mapel+' Fase '+atpData.fase+'</title>';
+  html += '<style>';
+  html += '@page { size: A4 landscape; margin: 10mm; }';
+  html += 'body { font-family: Arial, sans-serif; padding: 10mm; color: #000; font-size: 11px; }';
+  html += 'h1 { text-align: center; font-size: 14px; margin-bottom: 5px; line-height: 1.4; }';
+  
+  // CSS Metadata & Stats (Samakan dengan Web)
+  html += '.metadata { border: 2px solid #0d47a1; padding: 15px; margin-bottom: 15px; border-radius: 5px; }';
+  html += '.metadata-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 30px; font-size: 11px; }';
+  html += '.metadata-grid div { display: grid; grid-template-columns: 160px 1fr; }';
+  html += '.metadata-grid strong { color: #0d47a1; }';
+  html += '.metadata-grid span { font-weight: bold; color: #000; }';
+  
+  html += '.stats { display: flex; gap: 15px; margin-top: 15px; padding-top: 15px; border-top: 1px solid #ddd; }';
+  html += '.stat-box { flex: 1; background: #e3f2fd; padding: 10px; border-radius: 5px; text-align: center; border: 1px solid #90caf9; }';
+  html += '.stat-value { font-size: 18px; font-weight: bold; color: #0d47a1; }';
+  html += '.stat-label { font-size: 10px; color: #444; margin-top: 3px; text-transform: uppercase; font-weight: bold; }';
+  
+  // CSS Tabel
+  html += 'table { width: 100%; border-collapse: collapse; font-size: 9px; margin-top: 15px; }';
+  html += 'thead { background: #0d47a1; color: #fff; }';
+  html += 'th { padding: 6px 4px; text-align: center; font-weight: bold; border: 1px solid #000; font-size: 9px; }';
+  html += 'td { padding: 5px 4px; border: 1px solid #000; vertical-align: top; font-size: 9px; line-height: 1.3; }';
+  html += '.no { width: 25px; text-align: center; font-weight: bold; background: #f0f7ff; }';
+  html += '.elemen { background: #e3f2fd; font-weight: 600; min-width: 100px; }';
+  html += '.cp { background: #f0f7ff; min-width: 180px; font-size: 8px; }';
+  html += '.tp { min-width: 160px; }';
+  html += '.atp { min-width: 160px; }';
+  html += '.ket { width: 50px; text-align: center; }';
+  
+  // CSS Tanda Tangan
+  html += '.signature { margin-top: 40px; display: flex; justify-content: space-between; padding: 0 40px; page-break-inside: avoid; }';
+  html += '.signature-box { text-align: center; width: 45%; }';
+  html += '.signature-box .role { margin-bottom: 60px; font-size: 11px; }';
+  html += '.signature-box .place { margin-bottom: 10px; font-size: 11px; font-weight: bold; }';
+  html += '.signature-box .name { font-weight: bold; text-decoration: underline; font-size: 11px; margin-bottom: 2px; }';
+  html += '.signature-box .nip { font-size: 10px; }';
+  
+  html += '.footer { margin-top: 30px; text-align: center; font-size: 9px; color: #666; border-top: 1px solid #ccc; padding-top: 10px; font-style: italic; }';
+  html += '@media print { body { padding: 0; } }';
+  html += '</style></head><body>';
+
+  html += '<h1>ANALISIS CAPAIAN PEMBELAJARAN (CP) DAN PENJABARANNYA<br>KEDALAM TUJUAN PEMBELAJARAN (TP) DAN ALUR TUJUAN PEMBELAJARAN</h1>';
+  
+  // Metadata & Stats
+  html += '<div class="metadata">';
+  html += '<div class="metadata-grid">';
+  html += '<div><strong>Satuan Pendidikan:</strong><span>'+(p.namaSekolah||'__________________')+'</span></div>';
+  html += '<div><strong>Mata Pelajaran:</strong><span>'+escapeHtml(atpData.mapel)+' - FASE '+atpData.fase+'</span></div>';
+  html += '<div><strong>Nama Guru:</strong><span>'+(p.namaGuru||'______________________')+'</span></div>';
+  html += '<div><strong>Fase:</strong><span>'+atpData.fase+'</span></div>';
+  html += '<div><strong>NIP:</strong><span>'+(p.nipGuru||'______________________')+'</span></div>';
+  html += '<div><strong>Tahun Ajaran:</strong><span>'+(p.tahunAjaran||'20____/20____')+'</span></div>';
+  html += '</div>';
+  
+  html += '<div class="stats">';
+  html += '<div class="stat-box"><div class="stat-value">'+atpData.totalElemen+'</div><div class="stat-label">Total Elemen</div></div>';
+  html += '<div class="stat-box"><div class="stat-value">'+atpData.totalTP+'</div><div class="stat-label">Total TP</div></div>';
+  html += '<div class="stat-box"><div class="stat-value">'+(atpData.tingkatList && atpData.tingkatList.length > 0 ? atpData.tingkatList.join(', ') : '-')+'</div><div class="stat-label">Tingkat Kelas</div></div>';
+  html += '</div>';
+  html += '</div>';
+
+  // Tabel
+  html += '<table><thead><tr>';
+  html += '<th style="width:25px">NO</th>';
+  html += '<th style="min-width:100px">ELEMEN</th>';
+  html += '<th style="min-width:180px">CP (Capaian Pembelajaran)</th>';
+  html += '<th style="min-width:160px">TP (TUJUAN PEMBELAJARAN)</th>';
+  html += '<th style="min-width:160px">ATP (Alur Tujuan Pembelajaran)</th>';
+  html += '<th style="width:50px">KET</th>';
+  html += '</tr></thead><tbody>';
+  
+  var elemenGroups = {};
+  atpData.tpList.forEach(function(item) {
+    if (!elemenGroups[item.elemen]) { elemenGroups[item.elemen] = {cp: item.cp, items: []}; }
+    elemenGroups[item.elemen].items.push(item);
+  });
+  var rows = [];
+  var maxRows = Math.max(atpData.tpList.length, atpData.atpList.length);
+  for (var i = 0; i < maxRows; i++) {
+    rows.push({ tp: atpData.tpList[i] || null, atp: atpData.atpList[i] || null });
+  }
+  var currentEl = null; var startIdx = 0; var noCounter = 1;
+  for (var i = 0; i < rows.length; i++) {
+    if (rows[i].tp && rows[i].tp.elemen !== currentEl) {
+      if (currentEl !== null) {
+        for (var j = startIdx; j < i; j++) {
+          if (j === startIdx) {
+            rows[j].no = noCounter; rows[j].elemen = currentEl; rows[j].cp = elemenGroups[currentEl].cp; rows[j].rowspan = i - startIdx;
+          } else { rows[j].no = null; rows[j].elemen = null; rows[j].cp = null; rows[j].rowspan = 0; }
+        }
+        noCounter++;
+      }
+      currentEl = rows[i].tp.elemen; startIdx = i;
+    }
+  }
+  if (currentEl !== null) {
+    for (var j = startIdx; j < rows.length; j++) {
+      if (j === startIdx) {
+        rows[j].no = noCounter; rows[j].elemen = currentEl; rows[j].cp = elemenGroups[currentEl].cp; rows[j].rowspan = rows.length - startIdx;
+      } else { rows[j].no = null; rows[j].elemen = null; rows[j].cp = null; rows[j].rowspan = 0; }
+    }
+  }
+  rows.forEach(function(row) {
+    html += '<tr>';
+    if (row.no !== null) { html += '<td class="no" rowspan="'+row.rowspan+'">'+row.no+'</td>'; }
+    if (row.elemen) {
+      html += '<td class="elemen" rowspan="'+row.rowspan+'">'+escapeHtml(row.elemen)+'</td>';
+      html += '<td class="cp" rowspan="'+row.rowspan+'">'+escapeHtml(row.cp)+'</td>';
+    }
+    if (row.tp) { html += '<td class="tp">'+row.tp.tpNo+'. '+escapeHtml(row.tp.tp||'-')+'</td>'; } else { html += '<td class="tp"></td>'; }
+    if (row.atp) { html += '<td class="atp">'+row.atp.atpNo+'. '+escapeHtml(row.atp.tp||'-')+'</td>'; } else { html += '<td class="atp"></td>'; }
+    html += '<td class="ket"></td>';
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+
+  // Tanda Tangan
+  var tempatTTD = p.tempatTTD || '_______________';
+  var tanggalTTD = p.tanggalTTD || '___________ 20____';
+  
+  html += '<div class="signature">';
+  html += '<div class="signature-box">';
+  html += '<div class="role">Mengetahui,<br>Kepala Sekolah</div>';
+  html += '<div class="place">&nbsp;</div>';
+  html += '<div class="name">'+escapeHtml(p.namaKepalaSekolah||'_______________________')+'</div>';
+  html += '<div class="nip">NIP. '+escapeHtml(p.nipKepalaSekolah||'_______________________')+'</div>';
+  html += '</div>';
+  html += '<div class="signature-box">';
+  html += '<div class="place">'+escapeHtml(tempatTTD)+', '+escapeHtml(tanggalTTD)+'</div>';
+  html += '<div class="role">Guru Mata Pelajaran<br>'+escapeHtml(atpData.mapel)+' - FASE '+atpData.fase+'</div>';
+  html += '<div class="name">'+escapeHtml(p.namaGuru||'_______________________')+'</div>';
+  html += '<div class="nip">NIP. '+escapeHtml(p.nipGuru||'_______________________')+'</div>';
+  html += '</div>';
+  html += '</div>';
+
+  html += '<div class="footer"><i>Dokumen ini digenerate otomatis oleh ARUNDA pada ' + new Date().toLocaleString('id-ID') + '</i></div>';
+  html += '<script>window.onload=function(){setTimeout(function(){window.print();},500);}<\/script>';
+  html += '</body></html>';
+  
+  w.document.write(html);
+  w.document.close();
+}
+
+// ====== FUNGSI ATP INFO GRAFIS ======
+function loadHalamanATPGrafis() {
+  google.script.run
+    .withSuccessHandler(function(ml) {
+      var sel = document.getElementById('selectMapelATPGrafis');
+      sel.innerHTML = '<option value="">-- Pilih Mapel --</option>';
+      (ml||[]).forEach(function(m) {
+        if (m.mapel && m.fase) {
+          var opt = document.createElement('option');
+          opt.value = m.mapel+'|'+m.fase;
+          opt.textContent = m.mapel+' - Fase '+m.fase;
+          sel.appendChild(opt);
+        }
+      });
+    })
+    .withFailureHandler(function(err) { console.error('[ATP GRAFIS] Gagal load:', err); })
+    .getDaftarMapelSudahDiinput();
+}
+
+function prosesATPGrafis() {
+  var sel = document.getElementById('selectMapelATPGrafis');
+  var val = sel.value;
+  if (!val) { alert('Pilih mata pelajaran!'); return; }
+  var parts = val.split('|');
+  var mapel = parts[0];
+  var fase = parts[1];
+  var reqId = ++currentProtaRequestId;
+  loadedMapelATPGrafis = ''; loadedFaseATPGrafis = '';
+  atpGrafisData = null;
+  document.getElementById('atpGrafisInfo').textContent = 'Fase ' + fase;
+  document.getElementById('btnCetakGrafis').style.display = 'inline-block';
+  var container = document.getElementById('atpGrafisContainer');
+  container.style.display = 'block';
+  var timeline = document.getElementById('grafisTimeline');
+  timeline.innerHTML = '<div style="text-align:center;padding:30px"><i class="fas fa-spinner fa-spin"></i> Memuat data ATP...</div>';
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (!res || !res.success) {
+        timeline.innerHTML = '<div style="text-align:center;padding:30px;color:#dc3545"><i class="fas fa-exclamation-triangle"></i> ' + (res ? res.error : 'Data tidak tersedia') + '</div>';
+        return;
+      }
+      atpGrafisData = res;
+      loadedMapelATPGrafis = mapel; loadedFaseATPGrafis = fase;
+      document.getElementById('grafisSekolah').textContent = (res.profil && res.profil.namaSekolah) ? res.profil.namaSekolah : '__________________';
+      document.getElementById('grafisMapel').textContent = res.mapel + ' - FASE ' + res.fase;
+      document.getElementById('grafisFase').textContent = res.fase;
+      document.getElementById('grafisGuru').textContent = (res.profil && res.profil.namaGuru) ? res.profil.namaGuru : '______________________';
+      document.getElementById('grafisNIP').textContent = (res.profil && res.profil.nipGuru) ? res.profil.nipGuru : '______________________';
+      document.getElementById('grafisTA').textContent = (res.profil && res.profil.tahunAjaran) ? res.profil.tahunAjaran : '20____/20____';
+      if (res.profil) {
+        var tempatTTD = res.profil.tempatTTD || '_______________';
+        var tanggalTTD = res.profil.tanggalTTD || '___________ 20____';
+        document.getElementById('grafisTempatTTD').textContent = tempatTTD + ', ' + tanggalTTD;
+        document.getElementById('grafisKepsekNama').textContent = (res.profil.namaKepalaSekolah || '_______________________');
+        document.getElementById('grafisKepsekNIP').textContent = (res.profil.nipKepalaSekolah || '_______________________');
+        document.getElementById('grafisGuruMapel').textContent = res.mapel + ' - FASE ' + res.fase;
+        document.getElementById('grafisGuruNama').textContent = (res.profil.namaGuru || '_______________________');
+        document.getElementById('grafisGuruNIP').textContent = (res.profil.nipGuru || '_______________________');
+      }
+      var now = new Date();
+      var tanggalStr = now.getDate() + '/' + (now.getMonth()+1) + '/' + now.getFullYear() + ' ' + now.getHours() + ':' + String(now.getMinutes()).padStart(2,'0');
+      document.getElementById('grafisTanggalCetak').textContent = tanggalStr;
+      renderLegendGrafis(res.elemenDenganWarna);
+      renderTimelineGrafis(res.atpList, res.elemenDenganWarna);
+    })
+    .withFailureHandler(function(err) {
+      timeline.innerHTML = '<div style="text-align:center;padding:30px;color:#dc3545">Error: ' + err + '</div>';
+    })
+    .getATPGrafisData(mapel, fase);
+}
+
+function renderLegendGrafis(elemenDenganWarna) {
+  var legend = document.getElementById('grafisLegend');
+  legend.innerHTML = '';
+  if (!elemenDenganWarna || elemenDenganWarna.length === 0) return;
+  elemenDenganWarna.forEach(function(el) {
+    var item = document.createElement('div');
+    item.className = 'atp-grafis-legend-item';
+    item.innerHTML = '<div class="atp-grafis-legend-color" style="background:'+el.warna+'"></div><span><b>'+el.noEl+'.</b> '+escapeHtml(el.elemen)+'</span>';
+    legend.appendChild(item);
+  });
+}
+
+function renderTimelineGrafis(atpList, elemenDenganWarna) {
+  var timeline = document.getElementById('grafisTimeline');
+  timeline.innerHTML = '';
+  if (!atpList || atpList.length === 0) {
+    timeline.innerHTML = '<div style="text-align:center;padding:30px">Tidak ada data.</div>';
+    return;
+  }
+  var warnaMap = {};
+  elemenDenganWarna.forEach(function(el) { warnaMap[el.elemen] = el.warna; });
+  atpList.forEach(function(item, idx) {
+    var warna = warnaMap[item.elemen] || '#1a73e8';
+    var isLast = (idx === atpList.length - 1);
+    var timelineItem = document.createElement('div');
+    timelineItem.className = 'timeline-item';
+    var markerHtml = '<div class="timeline-marker">';
+    markerHtml += '<div class="timeline-number" style="background:'+warna+'">'+item.noUrutTP+'</div>';
+    if (!isLast) markerHtml += '<div class="timeline-connector"></div>';
+    markerHtml += '</div>';
+    var contentHtml = '<div class="timeline-content" style="border-left-color:'+warna+'">';
+    contentHtml += '<div class="timeline-content-header">';
+    contentHtml += '<span class="timeline-tp-badge" style="background:'+warna+'">'+item.atpNo+'</span>';
+    if (item.tingkat) contentHtml += '<span class="timeline-tingkat-badge">Tingkat '+item.tingkat+'</span>';
+    contentHtml += '</div>';
+    contentHtml += '<div class="timeline-tp-text">'+escapeHtml(item.tp||'-')+'</div>';
+    contentHtml += '<span class="timeline-elemen-tag" style="background:'+warna+'">'+escapeHtml(item.elemen)+'</span>';
+    contentHtml += '</div>';
+    timelineItem.innerHTML = markerHtml + contentHtml;
+    timeline.appendChild(timelineItem);
+  });
+}
+function cetakATPGrafis() {
+  if (!atpGrafisData || !atpGrafisData.success) {
+    alert('Tidak ada data untuk dicetak!');
+    return;
+  }
+  var sel = document.getElementById('selectMapelATPGrafis');
+  var val = sel ? sel.value : '';
+  if (val) {
+    var parts = val.split('|');
+    if (parts[0] !== loadedMapelATPGrafis || parts[1] !== loadedFaseATPGrafis) {
+      alert('Silakan klik tombol [Proses] dulu sebelum mencetak.');
+      return;
+    }
+  }
+  var w = window.open('', '_blank');
+  if (!w) { alert('Popup diblokir. Silakan izinkan popup untuk situs ini.'); return; }
+  var p = atpGrafisData.profil || {};
+  var html = '<!DOCTYPE html><html><head><title>ATP Grafis - '+atpGrafisData.mapel+' Fase '+atpGrafisData.fase+'</title>';
+  html += '<style>';
+  html += '@page { size: A4 portrait; margin: 15mm; }';
+  html += 'body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #000; line-height: 1.4; }';
+  html += '* { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }';
+  html += 'h1 { text-align: center; font-size: 14px; font-weight: bold; margin-bottom: 4px; text-transform: uppercase; }';
+  html += '.metadata { border: 1px solid #000; padding: 10px 15px; margin-bottom: 20px; border-radius: 4px; }';
+  html += '.metadata-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; }';
+  html += '.metadata-grid div { display: grid; grid-template-columns: 140px 1fr; }';
+  html += '.metadata-grid strong { font-weight: bold; }';
+  html += '.metadata-grid span { font-weight: bold; }';
+  html += '.legend { display: flex; flex-wrap: wrap; gap: 15px; justify-content: center; margin-bottom: 20px; padding: 8px 0; border-bottom: 1px solid #000; border-top: 1px solid #000; }';
+  html += '.legend-item { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: bold; }';
+  html += '.legend-color { width: 10px; height: 10px; border: 1px solid #000; }';
+  html += '.timeline { position: relative; padding: 10px 0; margin-left: 15px; }';
+  html += '.timeline::before { content: ""; position: absolute; left: 15px; top: 10px; bottom: 10px; width: 2px; background: #ccc; }';
+  html += '.timeline-item { position: relative; margin-bottom: 20px; display: flex; align-items: flex-start; page-break-inside: avoid; }';
+  html += '.timeline-marker { position: relative; z-index: 2; width: 32px; min-width: 32px; display: flex; justify-content: center; padding-top: 5px; }';
+  html += '.timeline-number { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 12px; color: #fff !important; border: 2px solid #fff; }';
+  html += '.timeline-content { flex: 1; background: #F8FAFC; border: 1px solid #ddd; border-left-width: 4px; border-left-style: solid; padding: 10px 12px; margin-left: 15px; border-radius: 4px; word-wrap: break-word; }';
+  html += '.timeline-content-header { display: flex; justify-content: space-between; margin-bottom: 6px; align-items: center; }';
+  html += '.timeline-tp-badge { font-weight: bold; font-size: 11px; padding: 3px 8px; border-radius: 4px; color: #fff !important; }';
+  html += '.timeline-tingkat-badge { font-size: 10px; border: 1px solid #ccc; padding: 2px 8px; border-radius: 4px; background: #fff; }';
+  html += '.timeline-tp-text { font-size: 11px; margin-bottom: 8px; }';
+  html += '.timeline-elemen-tag { display: inline-block; font-size: 10px; font-style: italic; padding: 2px 6px; border-radius: 4px; color: #fff !important; }';
+  html += '.signature { margin-top: 40px; display: flex; justify-content: space-between; padding: 0 20px; page-break-inside: avoid; }';
+  html += '.signature-box { text-align: center; width: 45%; }';
+  html += '.signature-box .role { margin-bottom: 60px; font-size: 11px; }';
+  html += '.signature-box .place { margin-bottom: 10px; font-size: 11px; font-weight: bold; }';
+  html += '.signature-box .name { font-weight: bold; text-decoration: underline; font-size: 11px; }';
+  html += '.signature-box .nip { font-size: 10px; }';
+  html += '.footer { margin-top: 30px; text-align: center; font-size: 9px; font-style: italic; color: #555; border-top: 1px solid #ccc; padding-top: 10px; }';
+  html += '</style></head><body>';
+
+  html += '<h1>INFO GRAFIS ALUR TUJUAN PEMBELAJARAN (ATP)</h1>';
+
+  html += '<div class="metadata">';
+  html += '<div class="metadata-grid">';
+  html += '<div><strong>Satuan Pendidikan:</strong><span>'+(p.namaSekolah||'__________________')+'</span></div>';
+  html += '<div><strong>Mata Pelajaran:</strong><span>'+escapeHtml(atpGrafisData.mapel)+' - FASE '+atpGrafisData.fase+'</span></div>';
+  html += '<div><strong>Nama Guru:</strong><span>'+(p.namaGuru||'______________________')+'</span></div>';
+  html += '<div><strong>Fase:</strong><span>'+atpGrafisData.fase+'</span></div>';
+  html += '<div><strong>NIP:</strong><span>'+(p.nipGuru||'______________________')+'</span></div>';
+  html += '<div><strong>Tahun Ajaran:</strong><span>'+(p.tahunAjaran||'20____/20____')+'</span></div>';
+  html += '</div></div>';
+
+  html += '<div class="legend">';
+  atpGrafisData.elemenDenganWarna.forEach(function(el) {
+    html += '<div class="legend-item"><div class="legend-color" style="background:'+el.warna+'"></div><span><b>'+el.noEl+'.</b> '+escapeHtml(el.elemen)+'</span></div>';
+  });
+  html += '</div>';
+
+  html += '<div class="timeline">';
+  atpGrafisData.atpList.forEach(function(item, idx) {
+    var warna = '#1a73e8';
+    atpGrafisData.elemenDenganWarna.forEach(function(el) {
+      if (el.elemen === item.elemen) warna = el.warna;
+    });
+    html += '<div class="timeline-item">';
+    html += '<div class="timeline-marker"><div class="timeline-number" style="background:'+warna+'">'+item.noUrutTP+'</div></div>';
+    html += '<div class="timeline-content" style="border-left-color:'+warna+'">';
+    html += '<div class="timeline-content-header">';
+    html += '<span class="timeline-tp-badge" style="background:'+warna+'">'+item.atpNo+'</span>';
+    if (item.tingkat) html += '<span class="timeline-tingkat-badge">Tingkat '+item.tingkat+'</span>';
+    html += '</div>';
+    html += '<div class="timeline-tp-text">'+escapeHtml(item.tp||'-')+'</div>';
+    html += '<span class="timeline-elemen-tag" style="background:'+warna+'">'+escapeHtml(item.elemen)+'</span>';
+    html += '</div></div>';
+  });
+  html += '</div>';
+
+  var tempatTTD = p.tempatTTD || '_______________';
+  var tanggalTTD = p.tanggalTTD || '___________ 20____';
+  html += '<div class="signature">';
+  html += '<div class="signature-box">';
+  html += '<div class="role">Mengetahui,<br>Kepala Sekolah</div>';
+  html += '<div class="place">&nbsp;</div>';
+  html += '<div class="name">'+escapeHtml(p.namaKepalaSekolah||'_______________________')+'</div>';
+  html += '<div class="nip">NIP. '+escapeHtml(p.nipKepalaSekolah||'_______________________')+'</div>';
+  html += '</div>';
+  html += '<div class="signature-box">';
+  html += '<div class="place">'+escapeHtml(tempatTTD)+', '+escapeHtml(tanggalTTD)+'</div>';
+  html += '<div class="role">Guru Mata Pelajaran<br>'+escapeHtml(atpGrafisData.mapel)+' - FASE '+atpGrafisData.fase+'</div>';
+  html += '<div class="name">'+escapeHtml(p.namaGuru||'_______________________')+'</div>';
+  html += '<div class="nip">NIP. '+escapeHtml(p.nipGuru||'_______________________')+'</div>';
+  html += '</div>';
+  html += '</div>';
+
+  html += '<div class="footer">Dokumen ini digenerate otomatis oleh ARUNDA pada ' + new Date().toLocaleString('id-ID') + '</div>';
+  html += '<script>window.onload=function(){setTimeout(function(){window.print();},500);}<\/script>';
+  html += '</body></html>';
+
+  w.document.write(html);
+  w.document.close();
+}
+
+// ====== FUNGSI PROGRAM TAHUNAN (PROTA) ======
+function loadHalamanProta() {
+  google.script.run
+    .withSuccessHandler(function(ml) {
+      var sel = document.getElementById('selectMapelProta');
+      sel.innerHTML = '<option value="">-- Pilih Mapel --</option>';
+      (ml||[]).forEach(function(m) {
+        if (m.mapel && m.fase) {
+          var opt = document.createElement('option');
+          opt.value = m.mapel+'|'+m.fase;
+          opt.textContent = m.mapel+' - Fase '+m.fase;
+          sel.appendChild(opt);
+        }
+      });
+    })
+    .withFailureHandler(function(err) { console.error('[PROTA] Gagal load:', err); })
+    .getDaftarMapelSudahDiinput();
+}
+
+function prosesProta() {
+  var sel = document.getElementById('selectMapelProta');
+  var val = sel.value;
+  if (!val) { alert('Pilih mata pelajaran!'); return; }
+  var parts = val.split('|');
+  var mapel = parts[0];
+  var fase = parts[1];
+  var reqId = ++currentProtaRequestId;
+  loadedMapelProta = ''; loadedFaseProta = '';
+  protaData = [];
+  
+  document.getElementById('protaInfo').textContent = 'Fase ' + fase;
+  document.getElementById('btnCetakProtaTingkat').style.display = 'inline-block';
+  document.getElementById('btnCetakProtaSemua').style.display = 'inline-block';
+  
+  var container = document.getElementById('protaContainer');
+  container.style.display = 'block';
+  
+  var tbody = document.getElementById('tbodyProta');
+  tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px"><i class="fas fa-spinner fa-spin"></i> Memuat data Prota...</td></tr>';
+  
+  updateTingkatDropdown(fase);
+  
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (reqId !== currentProtaRequestId) return;
+
+      if (!res || !res.success) {
+        var errMsg = res ? (res.error || JSON.stringify(res)) : 'Res is null/undefined (Cek Console Server)';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:#dc3545"><i class="fas fa-exclamation-triangle"></i> ' + errMsg + '</td></tr>';
+        return;
+      }
+
+      var savedList = res.protaSaved || [];
+      
+      var norm = function(v){ return (v===null||v===undefined?'':v).toString().trim().replace(/\s+/g,' '); };
+      var mergedData = (res.atpList || []).map(function(atpItem) {
+        var saved = savedList.find(function(s) {
+          return norm(s.mapel) === norm(mapel)
+              && norm(s.fase) === norm(fase)
+              && norm(s.atpNo) === norm(atpItem.atpNo)
+              && norm(s.tingkat) === norm(atpItem.tingkat);
+        });
+        return {
+          noEl: atpItem.noEl,
+          elemen: atpItem.elemen,
+          cp: atpItem.cp,
+          atpNo: atpItem.atpNo,
+          atpText: atpItem.tp,
+          tingkat: atpItem.tingkat,
+          semester: saved ? saved.semester : '',
+          jumlahMinggu: saved ? saved.jumlahMinggu : '',
+          keterangan: saved ? saved.keterangan : ''
+        };
+      });
+      
+      protaData = mergedData;
+      loadedMapelProta = mapel; loadedFaseProta = fase;
+      
+      document.getElementById('protaSekolah').textContent = (res.profil && res.profil.namaSekolah) ? res.profil.namaSekolah : '__________________';
+      document.getElementById('protaMapel').textContent = res.mapel + ' - FASE ' + res.fase;
+      document.getElementById('protaFase').textContent = res.fase;
+      document.getElementById('protaGuru').textContent = (res.profil && res.profil.namaGuru) ? res.profil.namaGuru : '______________________';
+      document.getElementById('protaNIP').textContent = (res.profil && res.profil.nipGuru) ? res.profil.nipGuru : '______________________';
+      document.getElementById('protaTA').textContent = (res.profil && res.profil.tahunAjaran) ? res.profil.tahunAjaran : '20____/20____';
+      
+      if (res.profil) {
+        var tempatTTD = res.profil.tempatTTD || '_______________';
+        var tanggalTTD = res.profil.tanggalTTD || '___________ 20____';
+        document.getElementById('protaTempatTTD').textContent = tempatTTD + ', ' + tanggalTTD;
+        document.getElementById('protaKepsekNama').textContent = (res.profil.namaKepalaSekolah || '_______________________');
+        document.getElementById('protaKepsekNIP').textContent = (res.profil.nipKepalaSekolah || '_______________________');
+        document.getElementById('protaGuruMapel').textContent = res.mapel + ' - FASE ' + res.fase;
+        document.getElementById('protaGuruNama').textContent = (res.profil.namaGuru || '_______________________');
+        document.getElementById('protaGuruNIP').textContent = (res.profil.nipGuru || '_______________________');
+      }
+      
+      var now = new Date();
+      var tanggalStr = now.getDate() + '/' + (now.getMonth()+1) + '/' + now.getFullYear() + ' ' + now.getHours() + ':' + String(now.getMinutes()).padStart(2,'0');
+      document.getElementById('protaTanggalCetak').textContent = tanggalStr;
+      
+      renderTabelProta(mergedData, res.profil ? res.profil.jenisSekolah : 'Sekolah Reguler');
+      
+      google.script.run
+        .withSuccessHandler(function(alokasiRes) {
+          if (alokasiRes && alokasiRes.success) {
+            renderAlokasiInfo(alokasiRes);
+          }
+        })
+        .getProtaAlokasi(mapel, fase);
+        
+    })
+    .withFailureHandler(function(err) {
+      if (reqId !== currentProtaRequestId) return;
+      console.error('[PROTA] Gagal load:', err);
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:#dc3545">Error Koneksi: ' + err + '</td></tr>';
+    })
+    .getProtaPageData(mapel, fase);
+}
+
+function updateTingkatDropdown(fase) {
+  var sel = document.getElementById('selectTingkatProta');
+  var currentFilter = sel.value;
+  sel.innerHTML = '<option value="SEMUA">SEMUA</option>';
+  var tingkatList = faseTingkatMap[fase] || [];
+  tingkatList.forEach(function(t) {
+    var opt = document.createElement('option');
+    opt.value = t;
+    opt.textContent = t;
+    sel.appendChild(opt);
+  });
+  if (currentFilter && currentFilter !== 'SEMUA' && tingkatList.indexOf(currentFilter) !== -1) {
+    sel.value = currentFilter;
+  }
+  sel.onchange = function() {
+    if (protaData && protaData.length > 0) {
+      var selMapel = document.getElementById('selectMapelProta');
+      var val = selMapel.value;
+      var jenisSekolah = 'Sekolah Reguler';
+      if (val) {
+        var parts = val.split('|');
+          getProfilDataCached(function(profil) {
+            if (profil && profil.jenisSekolah) jenisSekolah = profil.jenisSekolah;
+            renderTabelProta(protaData, jenisSekolah);
+          });
+      } else {
+        renderTabelProta(protaData, jenisSekolah);
+      }
+    }
+  };
+}
+
+function renderAlokasiInfo(alokasiRes) {
+  var infoDiv = document.getElementById('protaAlokasiInfo');
+  if (!alokasiRes || !alokasiRes.success) {
+    infoDiv.innerHTML = '<div class="prota-alokasi-info warning"><i class="fas fa-exclamation-triangle"></i> ' + (alokasiRes ? alokasiRes.error : 'Data tidak tersedia') + '</div>';
+    return;
+  }
+  var jenisSekolah = alokasiRes.jenisSekolah;
+  var tingkatMap = alokasiRes.tingkatMap;
+  var tingkatKeys = Object.keys(tingkatMap);
+  if (tingkatKeys.length === 0) {
+    infoDiv.innerHTML = '<div class="prota-alokasi-info"><i class="fas fa-info-circle"></i> Tidak ada data tingkat.</div>';
+    return;
+  }
+  var html = '<div class="prota-alokasi-info">';
+  html += '<i class="fas fa-info-circle"></i> <b>Alokasi Minggu Efektif (' + jenisSekolah + '):</b><br>';
+  tingkatKeys.forEach(function(tingkat) {
+    var info = tingkatMap[tingkat];
+    var statusClass = '';
+    var statusText = '';
+    if (info.alokasi > info.tersedia) {
+      statusClass = ' warning';
+      statusText = ' ⚠️ Melebihi alokasi!';
+    } else if (info.alokasi > 0) {
+      statusClass = ' success';
+      statusText = ' ✅';
+    }
+    html += '<div style="margin-top:5px">';
+    html += '<b>Tingkat ' + tingkat + ':</b> Dialokasikan ' + info.alokasi + ' minggu dari ' + info.tersedia + ' minggu tersedia';
+    html += ' (Ganjil: ' + info.ganjilTersedia + ', Genap: ' + info.genapTersedia + ')' + statusText;
+    html += '</div>';
+  });
+  html += '</div>';
+  infoDiv.innerHTML = html;
+}
+
+function renderTabelProta(data, jenisSekolah) {
+  var tbody = document.getElementById('tbodyProta');
+  tbody.innerHTML = '';
+  if (!data || !data.length || data.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px">Tidak ada data.</td></tr>';
+    return;
+  }
+  var filterTingkat = document.getElementById('selectTingkatProta').value;
+  var filteredData = filterTingkat === 'SEMUA' ? data : data.filter(function(d) { return d.tingkat === filterTingkat; });
+  if (filteredData.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px">Tidak ada data untuk tingkat ' + filterTingkat + '.</td></tr>';
+    return;
+  }
+  var globalNo = 1;
+  filteredData.forEach(function(item, idx) {
+    var realIdx = data.indexOf(item);
+    var tr = document.createElement('tr');
+    var semValue = item.semester || '';
+    var ganjilSelected = (semValue === 'GANJIL') ? 'selected' : '';
+    var genapSelected = (semValue === 'GENAP') ? 'selected' : '';
+    var semClass = semValue === 'GANJIL' ? 'ganjil' : (semValue === 'GENAP' ? 'genap' : '');
+    var html = '<td class="prota-no">'+globalNo+'</td>';
+    html += '<td class="prota-elemen">'+escapeHtml(item.elemen||'-')+'</td>';
+    html += '<td class="prota-atp">'+item.atpNo+'. '+escapeHtml(item.atpText||'-')+'</td>';
+    html += '<td class="prota-tingkat">'+escapeHtml(item.tingkat||'-')+'</td>';
+    html += '<td class="prota-semester"><select class="'+semClass+'" onchange="onProtaFieldChange('+realIdx+', \'semester\', this.value); updateSemesterStyle(this)" data-idx="'+realIdx+'"><option value="">--</option><option value="GANJIL" '+ganjilSelected+'>GANJIL</option><option value="GENAP" '+genapSelected+'>GENAP</option></select></td>';
+    html += '<td class="prota-minggu"><input type="number" min="0" value="'+escapeHtml(item.jumlahMinggu||'')+'" onchange="onProtaFieldChange('+realIdx+', \'jumlahMinggu\', this.value)" data-idx="'+realIdx+'"></td>';
+    html += '<td class="prota-ket"><input type="text" value="'+escapeHtml(item.keterangan||'')+'" onchange="onProtaFieldChange('+realIdx+', \'keterangan\', this.value)" data-idx="'+realIdx+'"></td>';
+    tr.innerHTML = html;
+    tbody.appendChild(tr);
+    globalNo++;
+  });
+  var totalMinggu = 0;
+  var totalGanjil = 0;
+  var totalGenap = 0;
+  filteredData.forEach(function(item) {
+    var minggu = parseInt(item.jumlahMinggu) || 0;
+    totalMinggu += minggu;
+    if (item.semester === 'GANJIL') totalGanjil += minggu;
+    else if (item.semester === 'GENAP') totalGenap += minggu;
+  });
+  var alokasiTersedia = 0;
+  var alokasiGanjil = 0;
+  var alokasiGenap = 0;
+  if (filterTingkat === 'SEMUA') {
+    var tingkatUnik = {};
+    filteredData.forEach(function(item) {
+      if (item.tingkat && !tingkatUnik[item.tingkat]) {
+        tingkatUnik[item.tingkat] = true;
+        var alokasi = getAlokasiInfo(jenisSekolah, item.tingkat);
+        alokasiTersedia += alokasi.total;
+        alokasiGanjil += alokasi.ganjil;
+        alokasiGenap += alokasi.genap;
+      }
+    });
+  } else {
+    var alokasi = getAlokasiInfo(jenisSekolah, filterTingkat);
+    alokasiTersedia = alokasi.total;
+    alokasiGanjil = alokasi.ganjil;
+    alokasiGenap = alokasi.genap;
+  }
+  var sisaMinggu = alokasiTersedia - totalMinggu;
+  var statusColor = sisaMinggu < 0 ? '#dc3545' : (sisaMinggu === 0 ? '#28a745' : '#fd7e14');
+  var statusIcon = sisaMinggu < 0 ? ' ⚠️' : (sisaMinggu === 0 ? ' ✅' : '');
+  var totalRow = document.createElement('tr');
+  totalRow.style.background = '#EEF2FF';
+  totalRow.innerHTML =
+    '<td colspan="4" style="text-align:right;font-weight:800;padding:12px;border-top:2px solid var(--primary);border-bottom:1px solid var(--border-color);font-size:13px;color:var(--primary);">JUMLAH MINGGU</td>' +
+    '<td style="text-align:center;font-weight:bold;border-top:2px solid var(--primary);border-bottom:1px solid var(--border-color);padding:10px;line-height:1.5;">' +
+    '<div style="font-size:11px;color:var(--text-muted)">Ganjil: <b style="color:var(--text-main)">' + totalGanjil + '</b><br>Genap: <b style="color:var(--text-main)">' + totalGenap + '</b></div>' +
+    '</td>' +
+    '<td style="text-align:center;font-weight:800;font-size:16px;border-top:2px solid var(--primary);border-bottom:1px solid var(--border-color);padding:10px;color:' + statusColor + ';">' +
+    totalMinggu + statusIcon +
+    '</td>' +
+    '<td style="text-align:center;font-size:11px;border-top:2px solid var(--primary);border-bottom:1px solid var(--border-color);padding:10px;line-height:1.5;">' +
+    '<div><b>Tersedia: ' + alokasiTersedia + ' mgg</b></div>' +
+    '<div style="color:var(--text-muted);margin:2px 0">Ganjil: ' + alokasiGanjil + '<br>Genap: ' + alokasiGenap + '</div>' +
+    '<div style="margin-top:4px;color:' + statusColor + ';font-weight:800">Sisa: ' + sisaMinggu + ' mgg</div>' +
+    '</td>';
+  tbody.appendChild(totalRow);
+}
+
+function onProtaFieldChange(realIdx, field, value) {
+  if (protaData && protaData[realIdx]) {
+    protaData[realIdx][field] = value;
+    var selSem = document.querySelector('select.prota-semester[data-idx="' + realIdx + '"]');
+    if (selSem) updateSemesterStyle(selSem);
+  }
+}
+
+function updateSemesterStyle(select) {
+  select.className = '';
+  if (select.value === 'GANJIL') select.className = 'ganjil';
+  else if (select.value === 'GENAP') select.className = 'genap';
+}
+
+function simpanDataProta() {
+  var sel = document.getElementById('selectMapelProta');
+  var val = sel.value;
+  if (!val) { alert('Pilih mata pelajaran!'); return; }
+  var parts = val.split('|');
+  var mapel = parts[0];
+  var fase = parts[1];
+  if (mapel !== loadedMapelProta || fase !== loadedFaseProta) {
+    alert('Silakan klik tombol [Proses] dulu sebelum menyimpan.');
+    return;
+  }
+  var reqId = ++currentProtaRequestId;
+  if (!protaData || protaData.length === 0) {
+    alert('Tidak ada data untuk disimpan! Silakan klik tombol [Proses] terlebih dahulu.');
+    return;
+  }
+  var protaList = protaData.map(function(item) {
+    return {
+      elemen: item.elemen || '',
+      atpNo: item.atpNo || '',
+      atpText: item.atpText || '',
+      tingkat: item.tingkat || '',
+      semester: item.semester || '',
+      jumlahMinggu: (item.jumlahMinggu === null || item.jumlahMinggu === undefined) ? '' : item.jumlahMinggu,
+      keterangan: item.keterangan || ''
+    };
+  });
+  var btn = document.getElementById('btnSimpanProta');
+  if (btn && btn.disabled) { return; }
+  var orig = btn ? btn.innerHTML : null;
+  if (btn) {
+    btn.disabled = true; btn.innerHTML = '⏳ Menyimpan...';
+  }
+  google.script.run
+    .withSuccessHandler(function(res) {
+      if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+      if (res && res.success) {
+        showAlert('alertProta', res.message, 'success');
+        alert('✅ Data Program Tahunan berhasil disimpan! (' + res.count + ' baris)');
+      } else {
+        showAlert('alertProta', '❌ Gagal: ' + (res ? res.error : 'Unknown error'), 'error');
+      }
+    })
+    .withFailureHandler(function(err) {
+      if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+      showAlert('alertProta', '❌ Error: '+err, 'error');
+      console.error('[PROTA] Save error:', err);
+    })
+    .saveProtaData(mapel, fase, protaList);
+}
+
+function cetakProtaPerTingkat() {
+  if (!protaData || protaData.length === 0) {
+    alert('Tidak ada data untuk dicetak!');
+    return;
+  }
+  var filterTingkat = document.getElementById('selectTingkatProta').value;
+  if (filterTingkat === 'SEMUA') {
+    alert('Silakan pilih tingkat tertentu (VII, VIII, atau IX) untuk mencetak per tingkat!');
+    return;
+  }
+  cetakProta(filterTingkat);
+}
+
+function cetakProtaSemua() {
+  if (!protaData || protaData.length === 0) {
+    alert('Tidak ada data untuk dicetak!');
+    return;
+  }
+  cetakProta('SEMUA');
+}
+
+function cetakProta(filterTingkat) {
+  var sel = document.getElementById('selectMapelProta');
+  var val = sel.value;
+  if (!val) { alert('Pilih mata pelajaran!'); return; }
+  var parts = val.split('|');
+  var mapel = parts[0];
+  var fase = parts[1];
+  var reqId = ++currentProtaRequestId;
+  var w = window.open('', '_blank');
+  if (!w) { alert('Popup diblokir. Silakan izinkan popup untuk situs ini.'); return; }
+  var sekolah = document.getElementById('protaSekolah').textContent;
+  var guru = document.getElementById('protaGuru').textContent;
+  var nip = document.getElementById('protaNIP').textContent;
+  var ta = document.getElementById('protaTA').textContent;
+  var tempatTTD = document.getElementById('protaTempatTTD').textContent;
+  var kepsekNama = document.getElementById('protaKepsekNama').textContent;
+  var kepsekNIP = document.getElementById('protaKepsekNIP').textContent;
+  var filteredData = filterTingkat === 'SEMUA' ? protaData : protaData.filter(function(d) { return d.tingkat === filterTingkat; });
+  if (filteredData.length === 0) {
+    alert('Tidak ada data untuk dicetak!');
+    w.close();
+    return;
+  }
+  var html = '<!DOCTYPE html><html><head><title>Program Tahunan - '+mapel+' Fase '+fase+'</title>';
+  html += '<style>';
+  html += '@page { size: A4 landscape; margin: 10mm; }';
+  html += 'body { font-family: Arial, sans-serif; padding: 10mm; color: #000; font-size: 11px; }';
+  html += '* { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }';
+  html += 'h1 { text-align: center; font-size: 16px; margin-bottom: 15px; text-transform: uppercase; }';
+  html += '.metadata { margin-bottom: 20px; font-size: 11px; border: 1px solid #000; padding: 15px; border-radius: 4px; }';
+  html += '.metadata-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; }';
+  html += '.metadata-grid div { display: grid; grid-template-columns: 140px 1fr; }';
+  html += '.metadata-grid strong { font-weight: bold; }';
+  html += '.metadata-grid span { font-weight: bold; }';
+  html += 'table { width: 100%; border-collapse: collapse; font-size: 10px; margin-top: 15px; }';
+  html += 'thead { background: #fd7e14; color: #fff; }';
+  html += 'th { padding: 8px 6px; text-align: center; font-weight: bold; border: 1px solid #000; font-size: 10px; }';
+  html += 'td { padding: 6px; border: 1px solid #000; vertical-align: top; font-size: 10px; line-height: 1.3; }';
+  html += '.no { width: 30px; text-align: center; font-weight: bold; background: #f0f7ff; }';
+  html += '.elemen { background: #ffe8cc; font-weight: 600; min-width: 120px; }';
+  html += '.atp { min-width: 200px; }';
+  html += '.tingkat { width: 60px; text-align: center; font-weight: bold; }';
+  html += '.semester { width: 80px; text-align: center; }';
+  html += '.minggu { width: 70px; text-align: center; }';
+  html += '.ket { min-width: 100px; }';
+  html += '.signature { margin-top: 40px; display: flex; justify-content: space-between; padding: 0 20px; page-break-inside: avoid; }';
+  html += '.signature-box { text-align: center; width: 45%; }';
+  html += '.signature-box .role { margin-bottom: 60px; font-size: 11px; }';
+  html += '.signature-box .place { margin-bottom: 10px; font-size: 11px; font-weight: bold; }';
+  html += '.signature-box .name { font-weight: bold; text-decoration: underline; font-size: 11px; }';
+  html += '.signature-box .nip { font-size: 10px; }';
+  html += '.footer { margin-top: 20px; text-align: center; font-size: 9px; font-style: italic; color: #555; border-top: 1px solid #ccc; padding-top: 10px; }';
+  html += '</style></head><body>';
+
+  html += '<h1>PROGRAM TAHUNAN</h1>';
+  html += '<div class="metadata">';
+  html += '<div class="metadata-grid">';
+  html += '<div><strong>Satuan Pendidikan:</strong><span>'+escapeHtml(sekolah)+'</span></div>';
+  html += '<div><strong>Mata Pelajaran:</strong><span>'+escapeHtml(mapel)+' - FASE '+fase+'</span></div>';
+  html += '<div><strong>Nama Guru:</strong><span>'+escapeHtml(guru)+'</span></div>';
+  html += '<div><strong>Fase:</strong><span>'+fase+'</span></div>';
+  html += '<div><strong>NIP:</strong><span>'+escapeHtml(nip)+'</span></div>';
+  html += '<div><strong>Tahun Ajaran:</strong><span>'+escapeHtml(ta)+'</span></div>';
+  html += '</div></div>';
+
+  html += '<table><thead><tr>';
+  html += '<th style="width:30px">NO</th>';
+  html += '<th style="min-width:120px">ELEMEN</th>';
+  html += '<th style="min-width:250px">ATP (ALUR TUJUAN PEMBELAJARAN)</th>';
+  html += '<th style="width:70px">KELAS/TINGKAT</th>';
+  html += '<th style="width:80px">SEMESTER</th>';
+  html += '<th style="width:70px">JUMLAH MINGGU</th>';
+  html += '<th style="min-width:100px">KET</th>';
+  html += '</tr></thead><tbody>';
+
+  var globalNo = 1;
+  var totalMinggu = 0;
+  var totalGanjil = 0;
+  var totalGenap = 0;
+
+  filteredData.forEach(function(item) {
+    html += '<tr>';
+    html += '<td class="no">'+globalNo+'</td>';
+    html += '<td class="elemen">'+escapeHtml(item.elemen)+'</td>';
+    html += '<td class="atp">'+escapeHtml(item.atpNo+'. '+item.atpText)+'</td>';
+    html += '<td class="tingkat">'+escapeHtml(item.tingkat)+'</td>';
+    html += '<td class="semester">'+escapeHtml(item.semester)+'</td>';
+    html += '<td class="minggu">'+escapeHtml(item.jumlahMinggu)+'</td>';
+    html += '<td class="ket">'+escapeHtml(item.keterangan)+'</td>';
+    html += '</tr>';
+
+    var minggu = parseInt(item.jumlahMinggu) || 0;
+    totalMinggu += minggu;
+    if (item.semester === 'GANJIL') totalGanjil += minggu;
+    else if (item.semester === 'GENAP') totalGenap += minggu;
+
+    globalNo++;
+  });
+
+  html += '<tr style="background-color: #f0f0f0; font-weight: bold;">';
+  html += '<td colspan="4" style="text-align: right; padding-right: 15px; border: 1px solid #000; font-size: 11px;">JUMLAH MINGGU</td>';
+  html += '<td style="text-align: center; border: 1px solid #000; font-size: 10px;">Ganjil: ' + totalGanjil + '<br>Genap: ' + totalGenap + '</td>';
+  html += '<td style="text-align: center; border: 1px solid #000; font-size: 14px;">' + totalMinggu + '</td>';
+  html += '<td style="border: 1px solid #000;"></td>';
+  html += '</tr>';
+
+  html += '</tbody></table>';
+
+  html += '<div class="signature">';
+  html += '<div class="signature-box">';
+  html += '<div class="role">Mengetahui,<br>Kepala Sekolah</div>';
+  html += '<div class="place">&nbsp;</div>';
+  html += '<div class="name">'+escapeHtml(kepsekNama)+'</div>';
+  html += '<div class="nip">NIP. '+escapeHtml(kepsekNIP)+'</div>';
+  html += '</div>';
+  html += '<div class="signature-box">';
+  html += '<div class="place">'+escapeHtml(tempatTTD)+'</div>';
+  html += '<div class="role">Guru Mata Pelajaran<br>'+escapeHtml(mapel)+' - FASE '+fase+'</div>';
+  html += '<div class="name">'+escapeHtml(guru)+'</div>';
+  html += '<div class="nip">NIP. '+escapeHtml(nip)+'</div>';
+  html += '</div>';
+  html += '</div>';
+
+  html += '<div class="footer">Dokumen ini digenerate otomatis oleh ARUNDA pada ' + new Date().toLocaleString('id-ID') + '</div>';
+  html += '<script>window.onload=function(){setTimeout(function(){window.print();},500);}<\/script>';
+  html += '</body></html>';
+  w.document.write(html);
+  w.document.close();
+}
+
+// ====== INISIALISASI ======
+var isAppInitialized = false;
+
+window.onload = function() {
+  if (!IS_SETUP) {
+    showPage('welcome');
+    return;
+  }
+
+  showPage('checking');
+
+  // Jika server tidak membalas dalam 15 detik, tetap buka aplikasi
+  var checkTimer = setTimeout(function() { initApp(); }, 15000);
+
+  google.script.run
+    .withSuccessHandler(function(res) {
+      clearTimeout(checkTimer);
+      if (res && res.ok) {
+        initApp();
+      } else {
+        handleBrokenWorkspace();
+      }
+    })
+    .withFailureHandler(function(err) {
+      clearTimeout(checkTimer);
+      initApp();
+    })
+    .verifyUserWorkspace();
+};
+
+function initApp() {
+  if (isAppInitialized) return; // Cegah load ganda
+  isAppInitialized = true;
+
+  // Tentukan halaman yang akan dibuka
+  var hash = window.location.hash;
+  var lastPage = 'dashboard';
+  
+  // === PERBAIKAN: BUNGKUS LOCALSTORAGE DENGAN TRY-CATCH ===
+  try {
+    var stored = localStorage.getItem('arunda_last_page');
+    if (stored) lastPage = stored;
+  } catch(e) {
+    console.warn('Akses localStorage diblokir oleh browser', e);
+  }
+  // =========================================================
+
+  var targetPage = 'dashboard';
+  var hashPage = (hash && hash.length > 1) ? hash.substring(1) : '';
+  var blocked = ['checking', 'welcome'];
+
+  if (hashPage && blocked.indexOf(hashPage) === -1) {
+    targetPage = hashPage;
+  } else if (lastPage && blocked.indexOf(lastPage) === -1) {
+    targetPage = lastPage;
+  }
+
+  if (!document.getElementById('page-' + targetPage)) {
+    targetPage = 'dashboard';
+  }
+
+  // Tampilkan halaman
+  showPage(targetPage);
+
+  // Muat data di latar belakang
+  try { loadDaftarMapel(); } catch(e) {}
+  try { loadProfilData(); } catch(e) {}
+  try { loadDashboardData(); } catch(e) {}
+
+  google.script.run
+    .withSuccessHandler(function(k) {
+      if (k && k.reguler) {
+        ALOKASI_MINGGU_REGULER = k.reguler;
+        ALOKASI_MINGGU_SLB = k.slb;
+      }
+    })
+    .getKonstantaAlokasi();
+}
+
+function handleBrokenWorkspace() {
+  google.script.run
+    .withSuccessHandler(function() {
+      IS_SETUP = false;
+      isAppInitialized = false;
+      try { localStorage.removeItem('arunda_last_page'); } catch(e) {}
+      showPage('welcome');
+      
+      setTimeout(function() {
+        alert('⚠️ PERHATIAN!\n\nDatabase atau folder Anda tidak ditemukan di Google Drive.\nKemungkinan file terhapus tanpa sengaja.\n\nSilakan klik tombol "Aktifkan Ruang Kerja Saya" di bawah untuk membuat ruang kerja baru.');
+      }, 300);
+    })
+    .resetUserWorkspace();
+};
+function loadHalamanPromes() {
+    google.script.run.withSuccessHandler(function(ml) {
+        var sel = document.getElementById('selectMapelPromes');
+        if (!sel) return;
+        sel.innerHTML = '<option value="">-- Pilih --</option>';
+        (ml||[]).forEach(function(m) {
+            if (m.mapel && m.fase) {
+                var opt = document.createElement('option');
+                opt.value = m.mapel+'|'+m.fase;
+                opt.textContent = m.mapel+' - Fase '+m.fase;
+                sel.appendChild(opt);
+            }
+        });
+    }).getDaftarMapelSudahDiinput();
+    
+    var selTingkat = document.getElementById('selectTingkatPromes');
+    if (selTingkat) selTingkat.innerHTML = '<option value="">-- Pilih --</option>';
+}
+
+function updateTingkatPromes() {
+    var mapelVal = document.getElementById('selectMapelPromes').value;
+    var selTingkat = document.getElementById('selectTingkatPromes');
+    if (!selTingkat) return;
+    selTingkat.innerHTML = '<option value="">-- Pilih --</option>';
+    
+    if (!mapelVal) return;
+    
+    var fase = mapelVal.split('|')[1];
+    
+    var faseTingkatMap = {
+        'A': ['I', 'II'],
+        'B': ['III', 'IV'],
+        'C': ['V', 'VI'],
+        'D': ['VII', 'VIII', 'IX'],
+        'E': ['X'],
+        'F': ['XI', 'XII']
+    };
+    
+    var listTingkat = faseTingkatMap[fase] || [];
+    listTingkat.forEach(function(t) {
+        var opt = document.createElement('option');
+        opt.value = t; opt.textContent = t;
+        selTingkat.appendChild(opt);
+    });
+}
+
+function prosesPromes() {
+    var mapelVal = document.getElementById('selectMapelPromes').value;
+    var tingkat = document.getElementById('selectTingkatPromes').value;
+    var semester = document.getElementById('selectSemesterPromes').value;
+    if (!mapelVal || !tingkat) { alert('Pilih Mapel dan Tingkat!'); return; }
+    var parts = mapelVal.split('|');
+    var mapel = parts[0]; var fase = parts[1];
+    
+    document.getElementById('promesContainer').style.display = 'block';
+    document.getElementById('btnCetakPromes').style.display = 'inline-block';
+    document.getElementById('tbodyPromes').innerHTML = '<tr><td colspan="38" style="text-align:center;padding:30px">Memuat...</td></tr>';
+    
+    var bulanGanjil = ['JULI','AGUSTUS','SEPTEMBER','OKTOBER','NOVEMBER','DESEMBER'];
+    var bulanGenap = ['JANUARI','FEBRUARI','MARET','APRIL','MEI','JUNI'];
+    var bulanList = semester === 'GANJIL' ? bulanGanjil : bulanGenap;
+    
+    var headBulan = document.getElementById('promesHeadBulan');
+    var headMinggu = document.getElementById('promesHeadMinggu');
+    
+    // Header Baris 1 (Tambahkan class agar CSS bisa mengatur lebar dengan presisi)
+    var htmlBulan = '<th rowspan="2" class="col-no">NO</th>' +
+                    '<th rowspan="2" class="col-elemen">ELEMEN</th>' +
+                    '<th rowspan="2" class="col-atp">ATP</th>' +
+                    '<th rowspan="2" class="col-kelas">KELAS</th>' +
+                    '<th rowspan="2" class="col-semester">SEMESTER</th>' +
+                    '<th rowspan="2" class="col-jumlah">JUMLAH MINGGU</th>' +
+                    '<th rowspan="2" class="col-alokasi">ALOKASI MINGGU</th>';
+    
+    bulanList.forEach(function(bulan){ 
+        htmlBulan += '<th colspan="5" class="header-bulan">'+bulan+'</th>'; 
+    });
+    htmlBulan += '<th rowspan="2" class="col-ket">KET</th>';
+    headBulan.innerHTML = htmlBulan;
+
+    // Header Baris 2 (Angka Minggu 1-5)
+    var htmlMinggu = '';
+    for (var i = 0; i < 30; i++) {
+        htmlMinggu += '<th class="week-header">' + ((i % 5) + 1) + '</th>';
+    }
+    headMinggu.innerHTML = htmlMinggu;
+
+    // Ambil Data & Render
+    google.script.run.withSuccessHandler(function(res){
+        if(!res.success){ 
+            document.getElementById('tbodyPromes').innerHTML='<tr><td colspan="38" style="color:red;text-align:center">'+res.error+'</td></tr>'; 
+            return; 
+        }
+        var data=res.data;
+        promesDataGlobal = data;
+        loadedMapelPromes = mapel; loadedFasePromes = fase; loadedTingkatPromes = String(tingkat); loadedSemesterPromes = String(semester).toUpperCase();
+        document.getElementById('promesSekolah').textContent=(res.profil&&res.profil.namaSekolah)?res.profil.namaSekolah:'-';
+        document.getElementById('promesMapel').textContent=mapel+' - FASE '+fase;
+        document.getElementById('promesFase').textContent=fase;
+        document.getElementById('promesKelas').textContent=tingkat;
+        document.getElementById('promesSemesterLabel').textContent=semester;
+        document.getElementById('promesGuru').textContent=(res.profil&&res.profil.namaGuru)?res.profil.namaGuru:'-';
+        document.getElementById('promesNIP').textContent=(res.profil&&res.profil.nipGuru)?res.profil.nipGuru:'-';
+        document.getElementById('promesTA').textContent=(res.profil&&res.profil.tahunAjaran)?res.profil.tahunAjaran:'-';
+        document.getElementById('promesKepsekNama').textContent=(res.profil&&res.profil.namaKepalaSekolah)?res.profil.namaKepalaSekolah:'-';
+        document.getElementById('promesKepsekNIP').textContent=(res.profil&&res.profil.nipKepalaSekolah)?res.profil.nipKepalaSekolah:'-';
+        document.getElementById('promesGuruNama').textContent=(res.profil&&res.profil.namaGuru)?res.profil.namaGuru:'-';
+        document.getElementById('promesGuruNIP').textContent=(res.profil&&res.profil.nipGuru)?res.profil.nipGuru:'-';
+        var tempatTTD=(res.profil&&res.profil.tempatTTD)?res.profil.tempatTTD:'_______________';
+        var tanggalTTD=(res.profil&&res.profil.tanggalTTD)?res.profil.tanggalTTD:'___________ 20____';
+        document.getElementById('promesTempatTTD').textContent=tempatTTD+', '+ tanggalTTD;
+        document.getElementById('promesGuruMapel').textContent=mapel+' - FASE '+fase;
+        
+        renderTabelPromes(data,mapel,fase,tingkat,semester);
+    }).getPromesData(mapel,fase,tingkat,semester);
+}
+
+function renderTabelPromes(data,mapel,fase,tingkat,semester){
+    var tbody=document.getElementById('tbodyPromes'); tbody.innerHTML='';
+    if(data.length===0){ tbody.innerHTML='<tr><td colspan="38" style="text-align:center;padding:30px">Tidak ada data.</td></tr>'; return; }
+    
+    data.forEach(function(item,idx){
+        var tr=document.createElement('tr');
+        var html='<td class="col-no">'+(idx+1)+'</td>';
+        html+='<td class="col-elemen">'+escapeHtml(item.elemen)+'</td>';
+        html+='<td class="col-atp col-left">'+escapeHtml(item.atpNo+'. '+item.atpText)+'</td>';
+        html+='<td class="col-kelas">'+escapeHtml(item.tingkat)+'</td>';
+        html+='<td class="col-semester">'+escapeHtml(item.semester)+'</td>';
+        html+='<td class="col-jumlah" id="protaMinggu_'+idx+'">'+item.jumlahMingguProta+'</td>';
+        
+        // Hitung jumlah centang saat dimuat
+        var cnt = item.checks ? item.checks.filter(function(c){ return c === true || c === 1 || c === '1'; }).length : 0;
+        html+='<td class="col-alokasi" id="alokasiMinggu_'+idx+'">'+cnt+'</td>';
+        
+        var checkClass = semester === 'GANJIL' ? 'checked-ganjil' : 'checked-genap';
+        for(var w=0;w<30;w++){
+            var isChecked=item.checks[w]?'checked':'';
+            var bgClass=item.checks[w]?checkClass:'';
+            html+='<td class="week-cell '+bgClass+'"><input type="checkbox" '+isChecked+' onchange="togglePromesCheck(this, '+w+', '+idx+')"></td>';
+        }
+        
+        // Tentukan status KET
+        var pm = item.jumlahMingguProta;
+        var ketHtml = '';
+        if(cnt===pm && pm>0) ketHtml = '<span style="color:green;font-weight:bold">Sesuai</span>';
+        else if(cnt<pm) ketHtml = '<span style="color:orange;font-weight:bold">Kurang '+(pm-cnt)+'</span>';
+        else ketHtml = '<span style="color:red;font-weight:bold">Lebih '+(cnt-pm)+'</span>';
+        
+        html+='<td class="col-ket" id="ketPromes_'+idx+'">'+ketHtml+'</td>';
+        
+        tr.innerHTML=html; 
+        tbody.appendChild(tr); 
+    });
+}
+
+function togglePromesCheck(checkbox, weekIndex, rowIndex) {
+    // 1. Ambil data dari variabel global
+    var item = promesDataGlobal[rowIndex];
+    if (!item) return;
+
+    var mapelVal = document.getElementById('selectMapelPromes').value;
+    var parts = mapelVal.split('|');
+    var mapel = parts[0];
+    var fase = parts[1];
+    var tingkat = document.getElementById('selectTingkatPromes').value;
+    var semester = document.getElementById('selectSemesterPromes').value;
+
+    // 2. Ubah warna background segera saat diklik
+    var td = checkbox.parentElement;
+    var checkClass = semester === 'GANJIL' ? 'checked-ganjil' : 'checked-genap';
+    
+    if(checkbox.checked) {
+        td.classList.add(checkClass);
+    } else {
+        td.classList.remove(checkClass);
+    }
+    
+    // 3. Hitung ulang jumlah centang
+    var row = checkbox.closest('tr');
+    var cbs = row.querySelectorAll('input[type="checkbox"]');
+    var cnt = 0;
+    for (var i = 0; i < cbs.length; i++) {
+        if (cbs[i].checked) cnt++;
+    }
+    
+    // 4. Update kolom Alokasi Minggu dan Keterangan
+    var pm = parseInt(document.getElementById('protaMinggu_'+rowIndex).textContent) || 0;
+    document.getElementById('alokasiMinggu_'+rowIndex).textContent = cnt;
+    
+    var kt = document.getElementById('ketPromes_'+rowIndex);
+    if (cnt === pm && pm > 0) kt.innerHTML = '<span style="color:green;font-weight:bold">Sesuai</span>';
+    else if (cnt < pm) kt.innerHTML = '<span style="color:orange;font-weight:bold">Kurang ' + (pm - cnt) + '</span>';
+    else kt.innerHTML = '<span style="color:red;font-weight:bold">Lebih ' + (cnt - pm) + '</span>';
+    
+    // 5. Simpan ke server secara otomatis (Auto-save)
+    google.script.run.withSuccessHandler(function(res) {
+        if (!res || !res.success) {
+            alert('Gagal menyimpan centang: ' + ((res && res.error) || 'tidak ada respon'));
+        }
+    }).withFailureHandler(function(err) {
+        alert('Gagal menyimpan centang: ' + err);
+    }).savePromesCheckbox(mapel, fase, tingkat, semester, item.atpNo, item.atpText, weekIndex, checkbox.checked);
+}
+
+function cetakPromes() {
+    if (!promesDataGlobal || promesDataGlobal.length === 0) {
+        alert('Tidak ada data untuk dicetak! Silakan klik Proses terlebih dahulu.');
+        return;
+    }
+
+    var mapelVal = document.getElementById('selectMapelPromes').value;
+    var parts = mapelVal.split('|');
+    var mapel = parts[0];
+    var fase = parts[1];
+    var tingkat = document.getElementById('selectTingkatPromes').value;
+    var semester = document.getElementById('selectSemesterPromes').value;
+    if (mapel !== loadedMapelPromes || fase !== loadedFasePromes || String(tingkat) !== loadedTingkatPromes || String(semester).toUpperCase() !== loadedSemesterPromes) {
+        alert('Silakan klik tombol [Proses] dulu sebelum mencetak.');
+        return;
+    }
+
+    var sekolah = document.getElementById('promesSekolah').textContent;
+    var guru = document.getElementById('promesGuru').textContent;
+    var nip = document.getElementById('promesNIP').textContent;
+    var ta = document.getElementById('promesTA').textContent;
+    var kepsekNama = (document.getElementById('promesKepsekNama') ? document.getElementById('promesKepsekNama').textContent : '-');
+    var kepsekNIP = (document.getElementById('promesKepsekNIP') ? document.getElementById('promesKepsekNIP').textContent : '-');
+    var tempatTTD = (document.getElementById('promesTempatTTD') ? document.getElementById('promesTempatTTD').textContent : '-');
+
+    var w = window.open('', '_blank');
+    if (!w) { alert('Popup diblokir. Silakan izinkan popup untuk situs ini.'); return; }
+
+    var bulanGanjil = ['JULI','AGUSTUS','SEPTEMBER','OKTOBER','NOVEMBER','DESEMBER'];
+    var bulanGenap = ['JANUARI','FEBRUARI','MARET','APRIL','MEI','JUNI'];
+    var bulanList = semester === 'GANJIL' ? bulanGanjil : bulanGenap;
+
+    var html = '<!DOCTYPE html><html><head><title>Program Semester - '+mapel+'</title>';
+    html += '<style>';
+    html += '@page { size: A4 landscape; margin: 8mm; }';
+    html += 'body { font-family: Arial, sans-serif; font-size: 10px; color: #000; margin: 0; padding: 0; }';
+    html += '* { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }';
+    html += 'h2 { text-align: center; font-size: 14px; margin-bottom: 15px; text-transform: uppercase; }';
+    html += '.metadata { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 20px; margin-bottom: 15px; font-size: 10px; }';
+    html += '.metadata div { display: grid; grid-template-columns: 140px 1fr; }';
+    html += '.metadata strong { font-weight: bold; }';
+    html += 'table { width: 100%; border-collapse: collapse; font-size: 8px; table-layout: fixed; }';
+    html += 'th, td { border: 1px solid #000; padding: 3px; text-align: center; vertical-align: middle; word-wrap: break-word; }';
+    html += 'th { background-color: #1E3A8A; color: #fff; font-weight: bold; }';
+    html += 'th.header-bulan { background-color: #FFEDD5; color: #9A3412; }';
+    html += 'th.week-header { background-color: #F1F5F9; color: #475569; font-size: 7px; }';
+    html += 'td.col-left { text-align: left; }';
+    html += 'td.checked-ganjil { background-color: #D1FAE5 !important; color: #065F46 !important; font-weight: bold; font-size: 10px; }';
+    html += 'td.checked-genap { background-color: #DBEAFE !important; color: #1E40AF !important; font-weight: bold; font-size: 10px; }';
+    html += '.col-no { width: 25px; }';
+    html += '.col-elemen { width: 100px; }';
+    html += '.col-atp { width: 180px; }';
+    html += '.col-kelas { width: 35px; }';
+    html += '.col-semester { width: 45px; }';
+    html += '.col-jumlah { width: 40px; }';
+    html += '.col-alokasi { width: 40px; }';
+    html += '.col-ket { width: 50px; }';
+    html += '.week-cell { width: 15px; padding: 1px; font-size: 8px; }';
+    html += '.signature { margin-top: 30px; display: flex; justify-content: space-between; padding: 0 20px; page-break-inside: avoid; }';
+    html += '.signature-box { text-align: center; width: 40%; font-size: 10px; }';
+    html += '.signature-box .role { margin-bottom: 50px; }';
+    html += '.signature-box .name { font-weight: bold; text-decoration: underline; }';
+    html += '</style></head><body>';
+
+    html += '<h2>PROGRAM SEMESTER</h2>';
+    html += '<div class="metadata">';
+    html += '<div><strong>Satuan Pendidikan</strong>: '+sekolah+'</div>';
+    html += '<div><strong>Mata Pelajaran</strong>: '+mapel+' - FASE '+fase+'</div>';
+    html += '<div><strong>Nama Guru</strong>: '+guru+'</div>';
+    html += '<div><strong>Fase</strong>: '+fase+'</div>';
+    html += '<div><strong>NIP</strong>: '+nip+'</div>';
+    html += '<div><strong>Kelas/Tingkat</strong>: '+tingkat+'</div>';
+    html += '<div><strong>Tahun Ajaran</strong>: '+ta+'</div>';
+    html += '<div><strong>Semester</strong>: '+semester+'</div>';
+    html += '</div>';
+
+    html += '<table><thead>';
+    html += '<tr>';
+    html += '<th rowspan="2" class="col-no">NO</th>';
+    html += '<th rowspan="2" class="col-elemen">ELEMEN</th>';
+    html += '<th rowspan="2" class="col-atp">ATP</th>';
+    html += '<th rowspan="2" class="col-kelas">KELAS</th>';
+    html += '<th rowspan="2" class="col-semester">SEMESTER</th>';
+    html += '<th rowspan="2" class="col-jumlah">JUMLAH<br>MINGGU</th>';
+    html += '<th rowspan="2" class="col-alokasi">ALOKASI<br>MINGGU</th>';
+    bulanList.forEach(function(bulan){ html += '<th colspan="5" class="header-bulan">'+bulan+'</th>'; });
+    html += '<th rowspan="2" class="col-ket">KET</th>';
+    html += '</tr>';
+    html += '<tr>';
+    for(var i=0; i<30; i++){ html += '<th class="week-header week-cell">'+((i % 5) + 1)+'</th>'; }
+    html += '</tr></thead><tbody>';
+
+    promesDataGlobal.forEach(function(item, idx) {
+        html += '<tr>';
+        html += '<td class="col-no">'+(idx+1)+'</td>';
+        html += '<td class="col-elemen">'+item.elemen+'</td>';
+        html += '<td class="col-atp col-left">'+item.atpNo+'. '+item.atpText+'</td>';
+        html += '<td class="col-kelas">'+item.tingkat+'</td>';
+        html += '<td class="col-semester">'+item.semester+'</td>';
+        html += '<td class="col-jumlah">'+item.jumlahMingguProta+'</td>';
+        var cnt = item.checks ? item.checks.filter(function(c){ return c === true || c === 1 || c === '1'; }).length : 0;
+        html += '<td class="col-alokasi">'+cnt+'</td>';
+        var checkClass = semester === 'GANJIL' ? 'checked-ganjil' : 'checked-genap';
+        for(var w=0; w<30; w++){
+            var isChecked = (item.checks[w] === true || item.checks[w] === 1 || item.checks[w] === '1');
+            if(isChecked) html += '<td class="week-cell '+checkClass+'">&#10003;</td>';
+            else html += '<td class="week-cell"></td>';
+        }
+        var pm = item.jumlahMingguProta;
+        var ket = '';
+        if(cnt===pm && pm>0) ket = 'Sesuai';
+        else if(cnt<pm) ket = 'Kurang '+(pm-cnt);
+        else ket = 'Lebih '+(cnt-pm);
+        html += '<td class="col-ket">'+ket+'</td>';
+        html += '</tr>';
+    });
+
+    html += '</tbody></table>';
+    html += '<div class="signature">';
+    html += '<div class="signature-box"><div class="role">Mengetahui,<br>Kepala Sekolah</div><div class="name">'+kepsekNama+'</div><div>NIP. '+kepsekNIP+'</div></div>';
+        html += '<div class="signature-box"><div class="role">'+tempatTTD+'<br>Guru Mata Pelajaran</div><div class="name">'+guru+'</div><div>NIP. '+nip+'</div></div>';
+    html += '</div>';
+    html += '<script>window.onload=function(){setTimeout(function(){window.print();},500);}<\/script>';
+    html += '</body></html>';
+
+    w.document.write(html);
+    w.document.close();
+}
+// ====== FUNGSI KKTP ======
+var kktpDataGlobal = null;
+var loadedMapelKKTP = '', loadedFaseKKTP = '';
+var rpmDataList = [];
+var kktpScale = [
+    { name: 'Belum Tuntas', min: 1, max: 70, class: 'bg-yellow', desc: 'Belum mencapai, remedial di seluruh bagian' },
+    { name: 'Remedial', min: 71, max: 74, class: 'bg-orange', desc: 'Belum mencapai ketuntasan, remedial di bagian yang diperlukan' },
+    { name: 'Tuntas', min: 75, max: 85, class: 'bg-lightgreen', desc: 'Sudah mencapai ketuntasan, tidak perlu remedial' },
+    { name: 'Pengayaan', min: 86, max: 100, class: 'bg-darkgreen', desc: 'Sudah mencapai ketuntasan, perlu pengayaan' }
+];
+
+function loadHalamanKKTP() {
+    // 1) Muat skala dari server dulu
+    google.script.run
+        .withSuccessHandler(function(res) {
+            if (res && res.success && res.scale && res.scale.length === 4) {
+                kktpScale = res.scale;
+            }
+            finishLoadKKTP();
+        })
+        .withFailureHandler(function(err) {
+            console.warn('[KKTP] Gagal load skala, pakai default:', err);
+            finishLoadKKTP();
+        })
+        .getKKTPScale();
+}
+
+function finishLoadKKTP() {
+    renderHeaderTabelKKTP();
+    loadMapelKKTP();
+}
+
+// Fungsi bantu baru – dipisah agar bisa dipanggil ulang
+function loadMapelKKTP() {
+    google.script.run
+        .withSuccessHandler(function(ml) {
+            var sel = document.getElementById('selectMapelKKTP');
+            if (!sel) return;
+            sel.innerHTML = '<option value="">-- Pilih Mapel --</option>';
+            (ml || []).forEach(function(m) {
+                if (m.mapel && m.fase) {
+                    var opt = document.createElement('option');
+                    opt.value = m.mapel + '|' + m.fase;
+                    opt.textContent = m.mapel + ' - Fase ' + m.fase;
+                    sel.appendChild(opt);
+                }
+            });
+        })
+        .withFailureHandler(function(err) {
+            console.error('[KKTP] Gagal load mapel:', err);
+        })
+        .getDaftarMapelSudahDiinput();
+}
+
+function renderHeaderTabelKKTP() {
+    var thead = document.getElementById('theadKKTP');
+    if(!thead) return;
+    var html = '<tr>' +
+        '<th rowspan="2">NO</th>' +
+        '<th rowspan="2">ELEMEN</th>' +
+        '<th rowspan="2">CP (Capaian Pembelajaran)</th>' +
+        '<th rowspan="2">TP (Tujuan Pembelajaran)</th>' +
+        '<th colspan="4">Skala atau Interval Nilai</th>' +
+        '<th rowspan="2">KET</th>' +
+        '</tr><tr>';
+        
+    kktpScale.forEach(function(s) {
+        html += '<th class="th-interval '+s.class+'">'+s.min+' - '+s.max+'%<br><small>'+s.desc+'</small></th>';
+    });
+    html += '</tr>';
+    thead.innerHTML = html;
+}
+
+function prosesKKTP() {
+    var sel = document.getElementById('selectMapelKKTP');
+    var val = sel.value;
+    if (!val) { alert('Pilih mata pelajaran!'); return; }
+    
+    var parts = val.split('|');
+    var mapel = parts[0]; var fase = parts[1];
+    
+    document.getElementById('kktpContainer').style.display = 'block';
+    var btnCetakKKTP = document.getElementById('btnCetakKKTP');
+    if (btnCetakKKTP) btnCetakKKTP.style.display = 'inline-flex';
+    var kktpInfo = document.getElementById('kktpInfo');
+    if (kktpInfo) { kktpInfo.textContent = 'Fase ' + fase; kktpInfo.style.display = 'inline-flex'; }
+    document.getElementById('tbodyKKTP').innerHTML = '<tr><td colspan="9" style="text-align:center;padding:30px"><i class="fas fa-spinner fa-spin"></i> Memuat data...</td></tr>';
+    
+    renderHeaderTabelKKTP();
+
+    google.script.run.withSuccessHandler(function(res) {
+        if (!res || !res.success) {
+            document.getElementById('tbodyKKTP').innerHTML = '<tr><td colspan="9" style="text-align:center;color:red">'+ (res ? res.error : 'Data tidak ditemukan') +'</td></tr>';
+            return;
+        }
+
+        document.getElementById('kktpSekolah').textContent = (res.profil && res.profil.namaSekolah) ? res.profil.namaSekolah : '-';
+        document.getElementById('kktpMapel').textContent = res.mapel + ' - FASE ' + res.fase;
+        document.getElementById('kktpFase').textContent = res.fase;
+        document.getElementById('kktpGuru').textContent = (res.profil && res.profil.namaGuru) ? res.profil.namaGuru : '-';
+        document.getElementById('kktpNIP').textContent = (res.profil && res.profil.nipGuru) ? res.profil.nipGuru : '-';
+        document.getElementById('kktpTA').textContent = (res.profil && res.profil.tahunAjaran) ? res.profil.tahunAjaran : '-';
+        
+        var ttdTempat = (res.profil && res.profil.tempatTTD) ? res.profil.tempatTTD : '_______________';
+        var ttdTanggal = (res.profil && res.profil.tanggalTTD) ? res.profil.tanggalTTD : '___________ 20____';
+        document.getElementById('kktpTempatTTD').textContent = ttdTempat + ', ' + ttdTanggal;
+        document.getElementById('kktpKepsekNama').textContent = (res.profil && res.profil.namaKepalaSekolah) ? res.profil.namaKepalaSekolah : '_______________________';
+        document.getElementById('kktpKepsekNIP').textContent = (res.profil && res.profil.nipKepalaSekolah) ? res.profil.nipKepalaSekolah : '_______________________';
+        document.getElementById('kktpGuruMapel').textContent = res.mapel + ' - FASE ' + res.fase;

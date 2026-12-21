@@ -58,7 +58,7 @@ function izinBuang_(adaDirty, aksi, batal){
 /* ---------- persist pilihan rombel per halaman ---------- */
 function simpanKelasLokal_(page, id){ try{ localStorage.setItem('ARTHA_KLS_'+page, id||''); }catch(e){} }
 function bacaKelasLokal_(page){ try{ return localStorage.getItem('ARTHA_KLS_'+page)||''; }catch(e){ return ''; } }
-/** Prioritas: state saat ini â†’ localStorage â†’ KelasAktif â†’ rombel pertama pool. */
+/** Prioritas: state saat ini → localStorage → KelasAktif → rombel pertama pool. */
 function pilihKelasPrioritas_(curId, pool, page, kelasAktif){
   if (curId && pool.some(r => r.id === curId)) return curId;
   const s = bacaKelasLokal_(page);

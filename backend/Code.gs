@@ -2,12 +2,12 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.1.2 21-12-2026: konvensi partial self-contained <script> disahkan; fix SyntaxError renderOrgEkskul (08).
- * v5.1.1 21-12-2026: hapus </script> nyasar di partial — audit repo bersih.
- * v5.1.0 21-12-2026: R1 fix — PAIBP ikut, koku penambal footer 48, migrasi mapel idempoten.
+ * v5.1.3 21-12-2026: fix encoding UTF-8 (mojibake •/–/✓) + CSS print Pengorganisasian (kop, TTD, matriks penuh).
+ * v5.1.2 21-12-2026: konvensi partial self-contained + fix SyntaxError renderOrgEkskul.
+ * v5.1.1 21-12-2026: hapus </script> nyasar di partial.
  * ════════════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v5.1.2 · 21-12-2026';
+const STAMP_CODE = 'CODE v5.1.3 · 21-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

@@ -407,3 +407,23 @@ textarea.form-input{resize:vertical}
 .jad-slot-kode{font-size:10px;color:var(--brand-dark);font-family:ui-monospace,monospace}
 .jad-slot-kosong{color:#c4bdd6;font-size:16px;font-weight:700}
 .jad-slot-lock{position:absolute;top:3px;right:6px;font-size:10px}
+
+/* ====== PRINT: Pengorganisasian — kop, TTD, matriks penuh 40 minggu ====== */
+@media print{
+  @page{size:A4 landscape;margin:8mm}
+  #page-pengorganisasian .print-only-header{display:block!important;margin-bottom:10px}
+  #page-pengorganisasian .print-only-signatures{display:flex!important;justify-content:space-between;gap:40px;margin-top:18px;font-size:11px;page-break-inside:avoid}
+  #page-pengorganisasian .print-only-signatures > div{text-align:center;width:44%}
+  #page-pengorganisasian .table-wrap{overflow:visible!important;max-height:none!important;border:none!important}
+  #page-pengorganisasian > .card{overflow:visible!important}
+  #page-pengorganisasian .kpi-grid{display:none!important}
+  #page-pengorganisasian #orgEkskulCard{display:none!important}
+  #orgMatrixTable{min-width:0!important;width:100%!important;font-size:8.5px!important;table-layout:fixed}
+  #orgMatrixTable th,#orgMatrixTable td{padding:2px 1px!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis}
+  #orgMatrixTable .sticky-col{position:static!important;text-align:left!important}
+  #orgMatrixTable input{border:none!important;background:transparent!important;width:100%!important;min-width:0;padding:0!important;text-align:center;font-size:8.5px;font-weight:700;color:#000;-webkit-appearance:none;appearance:none}
+  #orgMatrixTable input[type=number]{-moz-appearance:textfield!important}
+  #orgMatrixTable input[type=number]::-webkit-outer-spin-button,
+  #orgMatrixTable input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none!important;margin:0}
+  #orgMatrixTable thead th{position:static!important}
+}

@@ -1,44 +1,61 @@
-# fix-encoding.ps1 - pulihkan karakter UTF-8 yang ter-double-encode, lalu tulis ulang UTF-8 (no BOM)
-$utf8 = New-Object System.Text.UTF8Encoding($false)
+# fix-encoding.ps1 - pulihkan UTF-8 yang ter-double-encode (CP1252), tulis ulang tanpa BOM
+$cp1252 = [System.Text.Encoding]::GetEncoding(1252)
+$utf8   = New-Object System.Text.UTF8Encoding($false)
 
-# helper: gabungkan char code jadi string
-function moje($a,$b,$c) { [string][char]$a + [string][char]$b + [string][char]$c }
+function mojeBytes([int[]]$bytes) { $cp1252.GetString([byte[]]$bytes) }
+function mojeCp([int[]]$cps) { -join ($cps | ForEach-Object { [string][char]$_ }) }
+function emoji($cp) { [char]::ConvertFromUtf32($cp) }
 
 # pasangan: [mojibake] => [karakter asli]
-$pairs = @()
-$pairs += ,@((moje 0xE2 0x20AC 0xA2), [string][char]0x2022)   # •
-$pairs += ,@((moje 0xE2 0x20AC 0x93), [string][char]0x2013)   # –
-$pairs += ,@((moje 0xE2 0x20AC 0x94), [string][char]0x2014)   # —
-$pairs += ,@((moje 0xE2 0x20AC 0x9C), [string][char]0x201C)   # "
-$pairs += ,@((moje 0xE2 0x20AC 0x9D), [string][char]0x201D)   # "
-$pairs += ,@((moje 0xE2 0x20AC 0x99), [string][char]0x2019)   # '
-$pairs += ,@((moje 0xE2 0x20AC 0xA6), [string][char]0x2026)   # …
-$pairs += ,@((moje 0xE2 0x9C 0x93),  [string][char]0x2713)    # ✓
-$pairs += ,@((moje 0xE2 0x9C 0xA2),  [string][char]0x2715)    # ✕
+# byte di bawah adalah UTF-8 original; mojeBytes menerjemahkannya ke karakter mojibake CP1252.
+$pairs = @(
+  @{ From = (mojeBytes @(0xE2,0x80,0xA2)); To = [string][char]0x2022 },   # •
+  @{ From = (mojeBytes @(0xE2,0x80,0x93)); To = [string][char]0x2013 },   # –
+  @{ From = (mojeBytes @(0xE2,0x80,0x94)); To = [string][char]0x2014 },   # —
+  @{ From = (mojeBytes @(0xE2,0x80,0x9C)); To = [string][char]0x201C },   # “
+  @{ From = (mojeBytes @(0xE2,0x80,0x9D)); To = [string][char]0x201D },   # ”
+  @{ From = (mojeBytes @(0xE2,0x80,0x99)); To = [string][char]0x2019 },   # '
+  @{ From = (mojeBytes @(0xE2,0x80,0xA6)); To = [string][char]0x2026 },   # …
+  @{ From = (mojeBytes @(0xE2,0x9C,0x93)); To = [string][char]0x2713 },     # ✓
+  @{ From = (mojeBytes @(0xE2,0x9C,0xA2)); To = [string][char]0x2715 },     # ✕
+  @{ From = (mojeBytes @(0xE2,0x86,0x92)); To = [string][char]0x2192 },     # →
+  @{ From = (mojeBytes @(0xE2,0x86,0x90)); To = [string][char]0x2190 },     # ←
+  @{ From = (mojeBytes @(0xC3,0x97));       To = [string][char]0x00D7 },    # ×
+  @{ From = (mojeCp @(0xC2,0xB7));           To = [string][char]0x00B7 },    # ·
+  @{ From = (mojeCp @(0xE2,0x9D,0x152));     To = [string][char]0x274C },    # ❌ (varian rusak)
+  @{ From = (mojeBytes @(0xE2,0x88,0x92));  To = [string][char]0x2212 },    # −
+  @{ From = (mojeBytes @(0xE2,0x9A,0xA0));  To = [string][char]0x26A0 },    # ⚠
+  @{ From = (mojeBytes @(0xE2,0x9C,0x94));  To = [string][char]0x2714 },    # ✔
+  @{ From = (mojeBytes @(0xE2,0x9D,0xA8));  To = [string][char]0x274C },    # ❌
+  @{ From = (mojeBytes @(0xF0,0x9F,0x8E,0xA8)); To = (emoji 0x1F3A8) },    # 🎨
+  @{ From = (mojeBytes @(0xF0,0x9F,0x94,0x92)); To = (emoji 0x1F512) },    # 🔒
+  @{ From = (mojeBytes @(0xEF,0x8F,0x8F));   To = [string]::Empty }         # sisa jejak encoding
+)
 
-Get-ChildItem *.html,*.gs | ForEach-Object {
-  $bytes = [System.IO.File]::ReadAllBytes($_.FullName)
+$files = Get-ChildItem -Path . -Recurse -File -Include *.html,*.gs
+foreach ($f in $files) {
+  $bytes = [System.IO.File]::ReadAllBytes($f.FullName)
   $txt = $utf8.GetString($bytes)
   $orig = $txt
-  foreach ($p in $pairs) { $txt = $txt.Replace($p[0], $p[1]) }
+  foreach ($p in $pairs) {
+    $from = [string]$p['From']
+    $to = [string]$p['To']
+    if ($null -eq $from) { continue }
+    $txt = $txt.Replace($from, $to)
+  }
   if ($txt -ne $orig) {
-    [System.IO.File]::WriteAllText($_.FullName, $txt, $utf8)
-    "DIPULIHKAN: $($_.Name)"
+    [System.IO.File]::WriteAllText($f.FullName, $txt, $utf8)
+    "DIPULIHKAN: $($f.FullName)"
   }
 }
 
 '=== Sisa mojibake (harus kosong) ==='
-$mojeChars = @()
-$mojeChars += moje 0xE2 0x20AC 0xA2
-$mojeChars += moje 0xE2 0x20AC 0x93
-$mojeChars += moje 0xE2 0x20AC 0x94
-$mojeChars += moje 0xE2 0x20AC 0x9C
-$mojeChars += moje 0xE2 0x20AC 0x9D
-$mojeChars += moje 0xE2 0x20AC 0x99
-$mojeChars += moje 0xE2 0x20AC 0xA6
-$mojeChars += moje 0xE2 0x9C 0x93
-$mojeChars += moje 0xE2 0x9C 0xA2
-$mojePattern = '[' + ($mojeChars -join '') + ']'
-Get-ChildItem *.html,*.gs | ForEach-Object {
-  Select-String -Path $_.FullName -Pattern $mojePattern -SimpleMatch:$false
-} | ForEach-Object { '{0} L{1}' -f $_.Filename, $_.LineNumber }
+$parts = @()
+foreach ($p in $pairs) {
+  $from = [string]$p['From']
+  if ($from) { $parts += [regex]::Escape($from) }
+}
+$pattern = $parts -join '|'
+$hits = Get-ChildItem -Path . -Recurse -File -Include *.html,*.gs |
+  Select-String -Pattern $pattern
+if ($hits) { $hits | ForEach-Object { '{0} L{1}' -f $_.Filename, $_.LineNumber } } else { '(kosong)' }

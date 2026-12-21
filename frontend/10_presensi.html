@@ -41,7 +41,7 @@ function fillPresKelas() {
   let pool = ta ? list.filter(r => r.tahunAjaran === ta) : list;
   if (!pool.length) pool = list;
   sel.innerHTML = '<option value="">-- Pilih Rombel --</option>' +
-    pool.map(r => '<option value="'+esc(r.id)+'">'+esc(r.namaKelas)+' ('+esc(r.tahunAjaran||'-')+' â€¢ '+esc(r.semester||'-')+')</option>').join('');
+    pool.map(r => '<option value="'+esc(r.id)+'">'+esc(r.namaKelas)+' ('+esc(r.tahunAjaran||'-')+' • '+esc(r.semester||'-')+')</option>').join('');
   presState.kelasId = pilihKelasPrioritas_(presState.kelasId, pool, 'presensi',
     String(presData.settings.KelasAktif || '').trim());
   sel.value = presState.kelasId;
@@ -91,7 +91,7 @@ function presSesiAktif() {
 function renderPres() {
   const rm = (presData.rombelList || []).find(r => r.id === presState.kelasId);
   const s = presData.settings || {};
-  setText('presInfoPill', 'TA: ' + (presData.settings.TahunAjaranAktif || '-') + ' â€¢ ' + presState.sesiList.length + ' sesi');
+  setText('presInfoPill', 'TA: ' + (presData.settings.TahunAjaranAktif || '-') + ' • ' + presState.sesiList.length + ' sesi');
   const b = el('presDirtyBadge'); if (b) b.style.display = presState.dirty ? 'inline-block' : 'none';
   const inp = el('presTanggal'); if (inp && inp.value !== presState.tanggal) inp.value = presState.tanggal;
   const hari = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
@@ -102,9 +102,9 @@ function renderPres() {
     setDisplay('presStatus',true); setDisplay('presTableWrap',false);
     setHTML('presSesiStrip',''); return;
   }
-  setText('presPrintTitle', 'DAFTAR HADIR â€” ' + rm.namaKelas);
-  setText('presPrintSub', (s.NamaSekolah || '') + ' â€¢ TA ' + (s.TahunAjaranAktif || '-') +
-    ' â€¢ Semester ' + presState.semester + ' â€¢ ' + presState.tanggal + ' â€¢ Wali: ' + (s.NamaGuru || '-'));
+  setText('presPrintTitle', 'DAFTAR HADIR — ' + rm.namaKelas);
+  setText('presPrintSub', (s.NamaSekolah || '') + ' • TA ' + (s.TahunAjaranAktif || '-') +
+    ' • Semester ' + presState.semester + ' • ' + presState.tanggal + ' • Wali: ' + (s.NamaGuru || '-'));
   setText('presPrintKota', (s.TempatTTD || '') + (s.TanggalTTD ? ', ' + s.TanggalTTD : ''));
   setText('presPrintGuru', s.NamaGuru || '-');
   renderPresSesiStrip();
@@ -149,7 +149,7 @@ function renderPresHarian() {
   setHTML('presTbody', murid.map((m,i) => {
     const st = rec[m.id] || '';
     const cells = PRES_STATUS_.map(s =>
-      '<td style="text-align:center"><button class="pres-cell '+(st===s.kode?'pres-cell-'+s.kode:'pres-cell-x')+'" onclick="presSetStatus(\''+esc(m.id)+'\',\''+s.kode+'\')">'+(st===s.kode?s.kode:'Â·')+'</button></td>').join('');
+      '<td style="text-align:center"><button class="pres-cell '+(st===s.kode?'pres-cell-'+s.kode:'pres-cell-x')+'" onclick="presSetStatus(\''+esc(m.id)+'\',\''+s.kode+'\')">'+(st===s.kode?s.kode:'·')+'</button></td>').join('');
     const ct = (cat[m.id] || '').replace(/"/g, '&quot;');
     const rk = presHitungMurid_(m.id);
     return '<tr><td style="text-align:center;color:var(--text-muted)">'+(i+1)+'</td>'+
@@ -200,7 +200,7 @@ function presGantiTanggal(v) {
   }, batal);
 }
 
-/** Bangun modal sesi di DOM saat pertama dibutuhkan â€” tidak perlu tempel HTML manual. */
+/** Bangun modal sesi di DOM saat pertama dibutuhkan — tidak perlu tempel HTML manual. */
 function pastikanModalSesi_() {
   if (el('modal-pres-sesi')) return;
   const div = document.createElement('div');
@@ -268,7 +268,7 @@ function hapusSesiPresensi(id) {
   const sesi = presState.sesiList.find(s => s.id === (id || (presSesiAktif() || {}).id));
   if (!sesi) return;
   confirmDialog('Hapus Sesi Presensi',
-    'Hapus sesi ' + sesi.tanggal + (sesi.label ? ' â€” ' + sesi.label : '') +
+    'Hapus sesi ' + sesi.tanggal + (sesi.label ? ' — ' + sesi.label : '') +
     '? Baru terhapus dari spreadsheet setelah klik Simpan.', 'Hapus').then(ok => {
     if (!ok) return;
     presState.sesiList = presState.sesiList.filter(s => s.id !== sesi.id);
@@ -352,7 +352,7 @@ function isiKopCetak_() {
     _kopChecked_ = true;
     ['ppkGuru','presPrintGuru','presPrintKota','presPrintLabel','presPrintNip'].forEach(id => {
       if (document.querySelectorAll('#' + id).length > 1)
-        console.warn('âš ï¸ ID duplikat: #' + id + ' â€” hapus salinan lama di HTML!');
+        console.warn('⚠ï¸ ID duplikat: #' + id + ' — hapus salinan lama di HTML!');
     });
   }
   const st = (presData && presData.settings) || {};
@@ -368,7 +368,7 @@ function isiKopCetak_() {
   setText('ppkGuru', namaGuru || '-');
   setText('ppkNip', nip || '-');
   setText('ppkTa', get('TahunAjaranAktif') || '-');
-  setText('ppkSmt', presState.semester + (presState.rekapMode === 'bulan' ? ' â€¢ ' + presBulanPanjang_(presState.rekapBulan) : ''));
+  setText('ppkSmt', presState.semester + (presState.rekapMode === 'bulan' ? ' • ' + presBulanPanjang_(presState.rekapBulan) : ''));
   const kota = get('TempatTTD');
   const tgl = get('TanggalTTD') || presToday_();
   setText('presPrintKota', kota ? kota + ', ' + tgl : tgl);
@@ -417,7 +417,7 @@ function setPresTab(tab, btn) {
 }
 
 /* ============================================================
-   JURNAL KELAS (M4.2) â€” pola ANGULA
+   JURNAL KELAS (M4.2) — pola ANGULA
    ============================================================ */
 
 </script>

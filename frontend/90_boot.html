@@ -12,7 +12,7 @@ function bootData(){
   }).catch(()=>{});
 }
 window.addEventListener('load',function(){
-  console.log('%cðŸŽ¨ ARTHA UI ' + window.ARTHA_UI_VERSION, 'color:#6b52a8;font-weight:800');
+  console.log('%c🎨 ARTHA UI ' + window.ARTHA_UI_VERSION, 'color:#6b52a8;font-weight:800');
   hydrateIcons(document);
   rpc('getSetupStatus').then(st=>{
     S.email=(st&&st.email)||''; S.setup=!!(st&&st.isSetup);

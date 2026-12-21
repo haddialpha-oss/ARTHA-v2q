@@ -59,18 +59,17 @@ function fillKKKelas() {
   const cur = kkState.kelasId || sel.value;
   sel.innerHTML = '<option value="">-- Pilih Rombel --</option>' +
     list.map(r => '<option value="' + esc(r.id) + '">' + esc(r.namaKelas) + ' (' + esc(r.jenisSekolah === 'Sekolah Luar Biasa' ? 'SLB' : 'Reguler') + (r.fase ? ' • Fase ' + esc(r.fase) : '') + ')</option>').join('');
-  if (cur && list.some(r => r.id === cur)) { sel.value = cur; return; }
-  // auto-pilih: KelasAktif dari profil, atau satu-satunya rombel TA aktif
   const ta = String(kelengkapanData.settings.TahunAjaranAktif || '').trim();
   let pool = ta ? list.filter(r => r.tahunAjaran === ta) : list;
   if (!pool.length) pool = list;
-  const kelasAktif = String(kelengkapanData.settings.KelasAktif || '').trim();
-  const target = pool.find(r => r.namaKelas === kelasAktif) || (pool.length === 1 ? pool[0] : null);
-  if (target) { sel.value = target.id; kkState.kelasId = target.id; }
+  kkState.kelasId = pilihKelasPrioritas_(kkState.kelasId, pool, 'kk',
+    String(kelengkapanData.settings.KelasAktif || '').trim());
+  sel.value = kkState.kelasId;
 }
 
 function kkKelasChange() {
   kkState.kelasId = String((el('kelengkapanKelas') || {}).value || '');
+  simpanKelasLokal_('kk', kkState.kelasId);
   buildKKDrafts(); renderKK();
 }
 function kkSmtChange() {

@@ -42,11 +42,8 @@ function fillPresKelas() {
   if (!pool.length) pool = list;
   sel.innerHTML = '<option value="">-- Pilih Rombel --</option>' +
     pool.map(r => '<option value="'+esc(r.id)+'">'+esc(r.namaKelas)+' ('+esc(r.tahunAjaran||'-')+' • '+esc(r.semester||'-')+')</option>').join('');
-  if (!presState.kelasId) {
-    const kelasAktif = String(presData.settings.KelasAktif || '').trim();
-    const target = pool.find(r => r.namaKelas === kelasAktif) || (pool.length === 1 ? pool[0] : null);
-    if (target) presState.kelasId = target.id;
-  }
+  presState.kelasId = pilihKelasPrioritas_(presState.kelasId, pool, 'presensi',
+    String(presData.settings.KelasAktif || '').trim());
   sel.value = presState.kelasId;
 }
 
@@ -56,6 +53,7 @@ function presKelasChange() {
   const batal = () => { const a=el('presKelas'); if(a) a.value=presState.kelasId; const b=el('presSmt'); if(b) b.value=presState.semester; };
   izinBuang_(presState.dirty, () => {
     presState.kelasId=kBaru; presState.semester=sBaru; presState.dirty=false;
+    simpanKelasLokal_('presensi', kBaru);
     presBuildSesi(); renderPres();
   }, batal);
 }

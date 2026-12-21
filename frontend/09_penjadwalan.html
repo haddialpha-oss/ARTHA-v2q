@@ -20,16 +20,14 @@ function fillJadwalKelas() {
   const list = jadwalData.rombelList || [];
   sel.innerHTML = '<option value="">-- Pilih --</option>' +
     list.map(r => '<option value="'+esc(r.id)+'">'+esc(r.namaKelas)+'</option>').join('');
-  if (!jadwalState.kelasId) {
-    const ka = String(jadwalData.settings.KelasAktif || '').trim();
-    const t = list.find(r => r.namaKelas === ka) || (list.length === 1 ? list[0] : null);
-    if (t) jadwalState.kelasId = t.id;
-  }
+  jadwalState.kelasId = pilihKelasPrioritas_(jadwalState.kelasId, list, 'jadwal',
+    String(jadwalData.settings.KelasAktif || '').trim());
   sel.value = jadwalState.kelasId;
 }
 
 function jadwalKelasChange() {
   jadwalState.kelasId = String((el('jadKelas')||{}).value || '');
+  simpanKelasLokal_('jadwal', jadwalState.kelasId);
   jadwalState.semester = String((el('jadSmt')||{}).value || 'Ganjil');
   const rec = (jadwalData.jadwalList || []).find(j => j.kelasId === jadwalState.kelasId && j.semester === jadwalState.semester && j.polaJadwal === jadwalState.pola);
   jadwalState.grid = rec ? (rec.grid || {}) : {};

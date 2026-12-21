@@ -35,13 +35,19 @@ function fillJurnalKelas() {
   const list = jurnalData.rombelList || [];
   sel.innerHTML = '<option value="">-- Pilih Rombel --</option>' +
     list.map(r => '<option value="'+esc(r.id)+'">'+esc(r.namaKelas)+'</option>').join('');
-  if (jurnalState.kelasId) sel.value = jurnalState.kelasId;
+  jurnalState.kelasId = pilihKelasPrioritas_(jurnalState.kelasId, list, 'jurnal',
+    String((jurnalData.settings||{}).KelasAktif || '').trim());
+  sel.value = jurnalState.kelasId;
 }
 
 function jurnalKelasChange() {
   const kBaru = String((el('jurnalKelas')||{}).value || '');
   const batal = () => { const s=el('jurnalKelas'); if(s) s.value=jurnalState.kelasId; };
-  izinBuang_(jurnalState.dirty, () => { jurnalState.kelasId=kBaru; jurnalState.dirty=false; loadJurnalTanggal(); }, batal);
+  izinBuang_(jurnalState.dirty, () => {
+    jurnalState.kelasId=kBaru; jurnalState.dirty=false;
+    simpanKelasLokal_('jurnal', kBaru);
+    loadJurnalTanggal();
+  }, batal);
 }
 function jurnalTanggalChange() {
   const tBaru = String((el('jurnalTanggal')||{}).value || '');

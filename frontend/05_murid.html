@@ -30,6 +30,8 @@ function loadMurid(){
   rpc('getMuridData').then(res=>{
     S.murid=(res&&res.muridList)||[]; S.riwayat=(res&&res.riwayatList)||[];
     if(res&&res.rombelList){ S.rombel=res.rombelList; fillKelasSelects(); setText('badgeRombel',S.rombel.length); }
+    const f = el('muridFilterKelas');
+    if (f) { const s = bacaKelasLokal_('muridFilter'); if (s && Array.from(f.options).some(o => o.value === s)) f.value = s; }
     S.selection.clear(); updateBulkBar(); renderMurid();
     setText('badgeMurid',S.murid.filter(m=>m.statusMurid==='Aktif').length);
   }).catch(e=>setHTML('muridStatus','<div class="empty-state"><p style="color:var(--danger)">'+esc(e.message)+'</p></div>'));
@@ -184,4 +186,5 @@ function simpanMutasi(){
   rpc('mutasiMurid',p).then(()=>{ closeModal('modal-mutasi'); toast('Mutasi disimpan','success'); loadMurid(); loadDashboard(); })
     .catch(e=>toast('Error: '+e.message,'error'));
 }
+function muridFilterChange(){ simpanKelasLokal_('muridFilter', (el('muridFilterKelas')||{}).value||''); renderMurid(); }
 </script>

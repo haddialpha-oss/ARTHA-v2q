@@ -32,16 +32,14 @@ function fillOrgKelas() {
   const list = orgData.rombelList || [];
   sel.innerHTML = '<option value="">-- Pilih --</option>' +
     list.map(r => '<option value="' + esc(r.id) + '">' + esc(r.namaKelas) + ' (' + esc(r.jenisSekolah === 'Sekolah Luar Biasa' ? 'SLB' : 'Reguler') + ' • Fase ' + esc(r.fase) + ')</option>').join('');
-  if (!orgState.kelasId) {
-    const ka = String(orgData.settings.KelasAktif || '').trim();
-    const t = list.find(r => r.namaKelas === ka) || (list.length === 1 ? list[0] : null);
-    if (t) orgState.kelasId = t.id;
-  }
+  orgState.kelasId = pilihKelasPrioritas_(orgState.kelasId, list, 'org',
+    String(orgData.settings.KelasAktif || '').trim());
   sel.value = orgState.kelasId;
 }
 
 function orgKelasChange() {
   orgState.kelasId = String((el('orgKelas') || {}).value || '');
+  simpanKelasLokal_('org', orgState.kelasId);
   orgTAChange();
 }
 

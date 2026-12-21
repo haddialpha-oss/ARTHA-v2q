@@ -537,7 +537,7 @@
     <div class="card">
       <div class="toolbar">
         <div class="search-box"><span data-icon="search"></span><input id="muridSearch" placeholder="Cari nama / NISN / NIPD..." oninput="renderMurid()"></div>
-        <select id="muridFilterKelas" onchange="renderMurid()"><option value="">Semua Kelas</option></select>
+        <select id="muridFilterKelas" onchange="muridFilterChange()"><option value="">Semua Kelas</option></select>
         <select id="muridFilterStatus" onchange="renderMurid()"><option value="">Semua Status</option><option>Aktif</option><option>Mutasi Keluar</option><option>Lulus</option><option>Nonaktif</option></select>
         <select id="muridSort" onchange="renderMurid()"><option value="nama">Urut: Nama</option><option value="kelas">Urut: Kelas</option><option value="status">Urut: Status</option></select>
       </div>
@@ -1013,10 +1013,6 @@
   <div id="page-presensi" class="page">
     <div class="header">
       <div><h1>Presensi</h1><p>Catat kehadiran murid per sesi, lihat rekap &amp; predikat</p></div>
-      <div class="header-actions">
-        <button class="btn btn-primary" onclick="tambahSesiPresensi()"><span data-icon="plus"></span> Tambah Sesi</button>
-        <button class="btn btn-slate" onclick="simpanPresensi()"><span data-icon="save"></span> Simpan Presensi</button>
-      </div>
     </div>
 
     <div class="card no-print" style="padding:16px 20px">
@@ -1050,7 +1046,9 @@
           <input type="date" class="form-input" style="width:auto" id="presTanggal" onchange="presGantiTanggal(this.value)">
           <button class="btn btn-white btn-sm" onclick="presShiftTanggal(1)">›</button>
           <button class="btn btn-white btn-sm" onclick="presGantiTanggal(presToday_())">Hari Ini</button>
-          <span style="font-size:12.5px;color:var(--text-muted);margin-left:6px" id="presTanggalLabel">-</span>
+          <span style="font-size:12.5px;color:var(--text-muted)" id="presTanggalLabel">-</span>
+          <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="tambahSesiPresensi()"><span data-icon="plus"></span> Tambah Sesi</button>
+          <button class="btn btn-slate btn-sm" onclick="simpanPresensi()"><span data-icon="save"></span> Simpan Presensi</button>
         </div>
         <div id="presSesiStrip" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px"></div>
         <div id="presStatus"><div class="loading"><span class="spinner"></span>Memuat data...</div></div>
@@ -1058,10 +1056,10 @@
           <table>
             <thead><tr>
               <th style="width:44px">No</th><th>Nama Murid</th>
-              <th style="width:88px;text-align:center">H <button class="kaih-semua no-print" onclick="presFillKolom_('H')">Semua</button></th>
-              <th style="width:88px;text-align:center">S <button class="kaih-semua no-print" onclick="presFillKolom_('S')">Semua</button></th>
-              <th style="width:88px;text-align:center">I <button class="kaih-semua no-print" onclick="presFillKolom_('I')">Semua</button></th>
-              <th style="width:88px;text-align:center">A <button class="kaih-semua no-print" onclick="presFillKolom_('A')">Semua</button></th>
+              <th style="width:92px;text-align:center"><div style="font-weight:800;color:var(--text-heading)">H</div><div style="font-size:10.5px;color:var(--text-muted);font-weight:600;margin:2px 0 4px">Hadir</div><button class="kaih-semua no-print" onclick="presFillKolom_('H')">Semua</button></th>
+              <th style="width:92px;text-align:center"><div style="font-weight:800;color:var(--text-heading)">S</div><div style="font-size:10.5px;color:var(--text-muted);font-weight:600;margin:2px 0 4px">Sakit</div><button class="kaih-semua no-print" onclick="presFillKolom_('S')">Semua</button></th>
+              <th style="width:92px;text-align:center"><div style="font-weight:800;color:var(--text-heading)">I</div><div style="font-size:10.5px;color:var(--text-muted);font-weight:600;margin:2px 0 4px">Izin</div><button class="kaih-semua no-print" onclick="presFillKolom_('I')">Semua</button></th>
+              <th style="width:92px;text-align:center"><div style="font-weight:800;color:var(--text-heading)">A</div><div style="font-size:10.5px;color:var(--text-muted);font-weight:600;margin:2px 0 4px">Alpa</div><button class="kaih-semua no-print" onclick="presFillKolom_('A')">Semua</button></th>
               <th style="min-width:160px">Catatan</th>
               <th style="width:80px;text-align:center">% Hadir</th>
             </tr></thead>

@@ -1,6 +1,6 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '4.3.0 · 21-12-2026'; // LOG: Fase C — izinBuang_ 3 menu, Isi dari Jadwal, Daftar bulanan, Semua fill, req guard
+window.ARTHA_UI_VERSION = '4.3.1 · 21-12-2026'; // LOG: tombol sesi pindah ke card harian, Semua di bawah H/S/I/A, persist rombel per halaman
 function el(id){ return document.getElementById(id); }
 function setText(id,v){ const n=el(id); if(n) n.textContent=(v===undefined||v===null)?'':String(v); }
 function setHTML(id,v){ const n=el(id); if(n) n.innerHTML=v; }
@@ -53,5 +53,17 @@ function izinBuang_(adaDirty, aksi, batal){
     'Buang & lanjut').then(ok => {
       if (ok) aksi(); else if (typeof batal === 'function') batal();
     });
+}
+
+/* ---------- persist pilihan rombel per halaman ---------- */
+function simpanKelasLokal_(page, id){ try{ localStorage.setItem('ARTHA_KLS_'+page, id||''); }catch(e){} }
+function bacaKelasLokal_(page){ try{ return localStorage.getItem('ARTHA_KLS_'+page)||''; }catch(e){ return ''; } }
+/** Prioritas: state saat ini → localStorage → KelasAktif → rombel pertama pool. */
+function pilihKelasPrioritas_(curId, pool, page, kelasAktif){
+  if (curId && pool.some(r => r.id === curId)) return curId;
+  const s = bacaKelasLokal_(page);
+  if (s && pool.some(r => r.id === s)) return s;
+  if (kelasAktif) { const t = pool.find(r => r.namaKelas === kelasAktif); if (t) return t.id; }
+  return pool.length ? pool[0].id : '';
 }
 </script>

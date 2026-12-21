@@ -1,5 +1,29 @@
 <script>
 'use strict';
+/** Port ANGULA: perkecil gambar di browser sebelum upload. PNG tetap PNG, lainnya JPEG. */
+function resizeImageFile(file, maxDim, cb){
+  const isPng = file.type === 'image/png';
+  const reader = new FileReader();
+  reader.onload = e => {
+    const original = String(e.target.result || '');
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const w = Math.max(1, Math.round(img.width * scale));
+      const hh = Math.max(1, Math.round(img.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = hh;
+      const ctx = canvas.getContext('2d');
+      if (!isPng) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, hh); }
+      ctx.drawImage(img, 0, 0, w, hh);
+      const mime = isPng ? 'image/png' : 'image/jpeg';
+      cb(canvas.toDataURL(mime, 0.85), mime);
+    };
+    img.onerror = () => cb(original, file.type);
+    img.src = original;
+  };
+  reader.readAsDataURL(file);
+}
 function loadMurid(){
   setHTML('muridStatus','<div class="loading"><span class="spinner"></span>Memuat data...</div>');
   setDisplay('muridStatus',true); setDisplay('muridTableWrap',false);
@@ -76,10 +100,11 @@ function openModalMurid(id){
 function previewMuridFoto(input){
   const file=input.files&&input.files[0]; if(!file) return;
   if(file.size>5*1024*1024){ toast('Ukuran foto maksimal 5MB','error'); input.value=''; return; }
-  const r=new FileReader();
-  r.onload=e=>{ S.muridFoto={dataBase64:e.target.result,fileName:file.name,mimeType:file.type}; S.muridHapusFoto=false;
-    const pv=el('muridFotoPreview'); if(pv) pv.innerHTML='<img src="'+esc(e.target.result)+'" alt="">'; };
-  r.readAsDataURL(file);
+  resizeImageFile(file, 480, (dataUrl, mime) => {
+    S.muridFoto={dataBase64:dataUrl,fileName:file.name,mimeType:mime}; S.muridHapusFoto=false;
+    const pv=el('muridFotoPreview'); if(pv) pv.innerHTML='<img src="'+esc(dataUrl)+'" alt="">';
+  });
+  input.value='';
 }
 function hapusFotoMurid(){ S.muridFoto=null; S.muridHapusFoto=true; const i=el('muridFotoInput'); if(i) i.value=''; const p=el('muridFotoPreview'); if(p) p.innerHTML='?'; }
 function simpanMurid(){

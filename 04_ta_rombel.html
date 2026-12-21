@@ -42,7 +42,7 @@ function simpanTA(){
 function hapusTA(id){
   confirmDialog('Hapus tahun ajaran','Yakin ingin menghapus tahun ajaran ini?').then(ok=>{
     if(!ok) return;
-    rpc('deleteTahunAjaran',id).then(l=>{ S.ta=l||[]; renderTA(); setText('badgeTa',S.ta.length); toast('Tahun ajaran dihapus','success'); loadDashboard(); })
+    rpc('deleteTahunAjaran',id).then(l=>{ S.ta=l||[]; renderTA(); setText('badgeTa',S.ta.length); toast('Tahun ajaran dihapus','success'); loadDashboard(); loadProfil(); })
       .catch(e=>toast('Error: '+e.message,'error'));
   });
 }
@@ -139,6 +139,11 @@ function openModalRombel(id){
   isiTingkatSelect_(f.tingkat, '', '');
   if(id){ const x=S.rombel.find(t=>t.id===id);
     if(x) { ['id','namaKelas','fase','tingkat','jenjang','jenisSekolah','tahunAjaran','semester','waliKelas','catatan'].forEach(k=>{ if(f[k]) f[k].value=x[k]||''; }); isiTingkatSelect_(f.tingkat, x.fase, x.tingkat); } }
+  else { if(f.jenjang)      f.jenjang.value = S.profil.Jenjang || '';
+    if(f.jenisSekolah) f.jenisSekolah.value = S.profil.JenisSekolah || 'Sekolah Reguler';
+    if(f.waliKelas)    f.waliKelas.value = S.profil.NamaGuru || '';
+    if(f.tahunAjaran)  f.tahunAjaran.value = S.profil.TahunAjaranAktif || '';
+    if(f.semester)     f.semester.value = S.profil.SemesterAktif || 'Ganjil'; }
   openModal('modal-rombel');
 }
 function simpanRombel(){

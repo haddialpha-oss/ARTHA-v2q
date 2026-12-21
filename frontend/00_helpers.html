@@ -1,6 +1,5 @@
-<script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.1.0 · 21-12-2026'; // LOG: R1 fix — filter tingkat-kosong longgar, koku penambal, footer 48 konstan, migrasi mapel idempoten
+window.ARTHA_UI_VERSION = '5.1.1 · 21-12-2026'; // LOG: hapus tag script penutup nyasar di partial 08
 function el(id){ return document.getElementById(id); }
 function setText(id,v){ const n=el(id); if(n) n.textContent=(v===undefined||v===null)?'':String(v); }
 function setHTML(id,v){ const n=el(id); if(n) n.innerHTML=v; }
@@ -66,4 +65,3 @@ function pilihKelasPrioritas_(curId, pool, page, kelasAktif){
   if (kelasAktif) { const t = pool.find(r => r.namaKelas === kelasAktif); if (t) return t.id; }
   return pool.length ? pool[0].id : '';
 }
-</script>

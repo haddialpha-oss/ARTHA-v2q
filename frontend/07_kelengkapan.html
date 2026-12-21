@@ -1,4 +1,3 @@
-<script>
 'use strict';
 function dplJenjangKey_(rm) {
   const raw = String((rm && rm.jenjang) || (S.profil && S.profil.Jenjang) || '').toUpperCase().replace(/\s+/g, '');
@@ -278,4 +277,3 @@ function simpanSemuaEkskul() {
     .then(res => { kelengkapanData.ekskulKompList = res.ekskulKompList || []; buildKKDrafts(); renderKKEkskul(rm); hydrateIcons(document.getElementById('kkEkskulCards')); toast('Kompetensi Ekskul tersimpan', 'success'); })
     .catch(e => toast('Gagal simpan Ekskul: ' + e.message, 'error'));
 }
-</script>

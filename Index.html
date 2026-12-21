@@ -850,114 +850,157 @@
   </div>
 </div>
 
-  <!-- ===== PENGORGANISASIAN (M5.1 — pola ANGULA) ===== -->
-  <div id="page-pengorganisasian" class="page">
-    <div class="header">
-      <div>
-        <h1>Pengorganisasian Pembelajaran</h1>
-        <p>Sebaran JP mingguan S1M1–S2M20 (minimal 2 JP, selaras Sem 1 & Sem 2, siap 2 pola jadwal SLB).</p>
-      </div>
-      <div class="header-actions">
-        <button class="btn btn-white" onclick="window.print()"><span data-icon="printer"></span> Cetak / PDF</button>
-        <button class="btn btn-slate" onclick="simpanPengorganisasian()"><span data-icon="save"></span> Simpan Pengorganisasian</button>
-      </div>
+<!-- ===== PENGORGANISASIAN (M5.1 — port penuh dari ANGULA) ===== -->
+<div id="page-pengorganisasian" class="page">
+  <div class="header">
+    <div>
+      <h1>Pengorganisasian Pembelajaran</h1>
+      <p>Sebaran JP mingguan S1M1–S2M20 (minimal 2 JP, selaras Sem 1 & Sem 2, siap 2 pola jadwal SLB).</p>
     </div>
-
-    <div class="card no-print" style="padding:16px 20px">
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:14px">
-        <div class="form-group" style="margin:0">
-          <label class="form-label">Rombel / Kelas</label>
-          <select class="form-input" id="orgKelas" onchange="orgKelasChange()"><option value="">-- Pilih --</option></select>
-        </div>
-        <div class="form-group" style="margin:0">
-          <label class="form-label">Tahun Ajaran</label>
-          <input class="form-input" id="orgTA" placeholder="2026/2027" onchange="orgTAChange()">
-        </div>
-        <div class="form-group" style="margin:0">
-          <label class="form-label">Minggu Efektif Sem 1</label>
-          <input type="number" class="form-input" id="orgMingguSem1" min="1" max="26" onchange="orgMingguChange()">
-        </div>
-        <div class="form-group" style="margin:0">
-          <label class="form-label">Minggu Efektif Sem 2</label>
-          <input type="number" class="form-input" id="orgMingguSem2" min="1" max="26" onchange="orgMingguChange()">
-        </div>
-        <div class="form-group" style="margin:0">
-          <label class="form-label">Minggu Intra Sem 1 (Jadwal 1)</label>
-          <input type="number" class="form-input" id="orgIntraSem1" min="1" max="26" onchange="orgMingguChange()">
-        </div>
-        <div class="form-group" style="margin:0">
-          <label class="form-label">Minggu Intra Sem 2 (Jadwal 1)</label>
-          <input type="number" class="form-input" id="orgIntraSem2" min="1" max="26" onchange="orgMingguChange()">
-        </div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-        <span class="badge badge-aktif" id="orgInfoPill" style="padding:6px 12px">-</span>
-        <button class="btn btn-white btn-sm" onclick="orgSinkronMapel()"><span data-icon="refresh"></span> Sinkron Mapel Kurikuler</button>
-        <button class="btn btn-white btn-sm" onclick="orgRatakanOtomatis()"><span data-icon="layers"></span> Ratakan Otomatis (Min 2 JP)</button>
-        <button class="btn btn-primary btn-sm" onclick="orgTerapkanPolaSLB()"><span data-icon="check"></span> Terapkan Pola SLB</button>
-      </div>
-    </div>
-
-    <!-- KPI Cards -->
-    <div class="kpi-grid" id="orgKpiGrid" style="display:none">
-      <div class="kpi-card">
-        <div class="kpi-label">Minggu Efektif / Tahun</div>
-        <div class="kpi-value" id="orgKpiMinggu">0</div>
-        <div class="kpi-desc" id="orgKpiMingguDesc">-</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Alokasi Tahunan (Intra + Koku)</div>
-        <div class="kpi-value" id="orgKpiAlokasi">0 JP</div>
-        <div class="kpi-desc" id="orgKpiAlokasiDesc">-</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Jadwal Pola 1 (Fase Intra)</div>
-        <div class="kpi-value" id="orgKpiPola1">0 JP / Mg</div>
-        <div class="kpi-desc" id="orgKpiPola1Desc">-</div>
-      </div>
-      <div class="kpi-card">
-        <div class="kpi-label">Jadwal Pola 2 (Blok Koku)</div>
-        <div class="kpi-value" id="orgKpiPola2">0 JP / Mg</div>
-        <div class="kpi-desc" id="orgKpiPola2Desc">-</div>
-      </div>
-    </div>
-
-    <!-- Matriks -->
-    <div class="card" style="padding:0;overflow:hidden">
-      <div style="padding:16px 20px;border-bottom:1px solid var(--border-light);display:flex;justify-content:space-between;align-items:center">
-        <h2 style="margin:0"><span data-icon="layers"></span> Matriks Sebaran JP Mingguan (S1M1–S1M20 &amp; S2M1–S2M20)</h2>
-        <div style="display:flex;gap:8px">
-          <span class="badge badge-aktif">Semester 1 (S1M1–S1M20)</span>
-          <span class="badge badge-warm">Semester 2 (S2M1–S2M20)</span>
-        </div>
-      </div>
-      <div class="table-wrap" style="max-height:none;overflow-x:auto">
-        <table id="orgMatrixTable" style="min-width:2000px;font-size:11px">
-          <thead id="orgMatrixThead"></thead>
-          <tbody id="orgMatrixTbody"></tbody>
-          <tfoot id="orgMatrixTfoot"></tfoot>
-        </table>
-      </div>
-    </div>
-
-    <!-- Ekstrakurikuler -->
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-        <h2 style="margin:0"><span data-icon="award"></span> Program Ekstrakurikuler Rombel</h2>
-        <button class="btn btn-primary btn-sm" onclick="tambahEkskulOrg()"><span data-icon="plus"></span> Tambah Ekstrakurikuler</button>
-      </div>
-      <div id="orgEkskulStatus"><div class="loading"><span class="spinner"></span>Memuat...</div></div>
-      <div class="table-wrap" id="orgEkskulTableWrap" style="display:none">
-        <table>
-          <thead><tr>
-            <th style="width:44px">No</th><th>Nama Ekstrakurikuler</th><th style="width:120px">Kode</th>
-            <th style="width:150px">Pembina</th><th>Jadwal / Keterangan</th><th style="width:100px">Aksi</th>
-          </tr></thead>
-          <tbody id="orgEkskulTbody"></tbody>
-        </table>
-      </div>
+    <div class="header-actions">
+      <button class="btn btn-white" onclick="window.print()"><span data-icon="printer"></span> Cetak / PDF</button>
+      <button class="btn btn-slate" onclick="savePengorganisasianForm()"><span data-icon="save"></span> Simpan Pengorganisasian</button>
     </div>
   </div>
+
+  <!-- Kop cetak (hanya tampil saat print) -->
+  <div class="print-only-header" style="display:none">
+    <div style="text-align:center;font-weight:800;font-size:15px;margin-bottom:8px">PENGORGANISASIAN PEMBELAJARAN</div>
+    <table style="width:100%;font-size:11px;border:none">
+      <tr>
+        <td style="border:none;padding:2px 4px;width:150px">Satuan Pendidikan</td>
+        <td style="border:none;padding:2px 4px">: <strong id="printSatuan">-</strong></td>
+        <td style="border:none;padding:2px 4px;width:130px">Kelas / Fase</td>
+        <td style="border:none;padding:2px 4px">: <strong id="printKelas">-</strong></td>
+      </tr>
+      <tr>
+        <td style="border:none;padding:2px 4px">Nama Guru / Wali</td>
+        <td style="border:none;padding:2px 4px">: <span id="printGuru">-</span></td>
+        <td style="border:none;padding:2px 4px">Tahun Ajaran</td>
+        <td style="border:none;padding:2px 4px">: <span id="printTA">-</span></td>
+      </tr>
+      <tr>
+        <td style="border:none;padding:2px 4px">NIP</td>
+        <td style="border:none;padding:2px 4px">: <span id="printNIP">-</span></td>
+        <td style="border:none;padding:2px 4px">Minggu Efektif</td>
+        <td style="border:none;padding:2px 4px">: <span id="printMinggu">-</span></td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="card no-print" style="padding:16px 20px">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin-bottom:14px">
+      <div class="form-group" style="margin:0">
+        <label class="form-label">Rombel / Kelas</label>
+        <select class="form-input" id="orgKelas" onchange="onChangeOrgRombel(this.value)"><option value="">-- Pilih --</option></select>
+      </div>
+      <div class="form-group" style="margin:0">
+        <label class="form-label">Tahun Ajaran</label>
+        <input class="form-input" id="orgTA" placeholder="2026/2027" onchange="orgState.tahunAjaran=this.value">
+      </div>
+      <div class="form-group" style="margin:0">
+        <label class="form-label">Minggu Efektif Sem 1</label>
+        <input type="number" class="form-input" id="orgMingguSem1" min="1" max="20" onchange="onUpdateOrgWeeks('mingguSem1',this.value)">
+      </div>
+      <div class="form-group" style="margin:0">
+        <label class="form-label">Minggu Efektif Sem 2</label>
+        <input type="number" class="form-input" id="orgMingguSem2" min="1" max="20" onchange="onUpdateOrgWeeks('mingguSem2',this.value)">
+      </div>
+      <div class="form-group" style="margin:0">
+        <label class="form-label">Minggu Intra Sem 1 (Jadwal 1)</label>
+        <input type="number" class="form-input" id="orgIntraSem1" min="1" max="20" onchange="onUpdateOrgWeeks('intraSem1',this.value)">
+      </div>
+      <div class="form-group" style="margin:0">
+        <label class="form-label">Minggu Intra Sem 2 (Jadwal 1)</label>
+        <input type="number" class="form-input" id="orgIntraSem2" min="1" max="20" onchange="onUpdateOrgWeeks('intraSem2',this.value)">
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <span class="badge badge-aktif" id="orgInfoPill" style="padding:6px 12px">-</span>
+      <button class="btn btn-white btn-sm" onclick="syncMatrixWithKurikuler()"><span data-icon="refresh"></span> Sinkron Mapel Kurikuler</button>
+      <button class="btn btn-white btn-sm" onclick="autoDistributeJP(false)"><span data-icon="layers"></span> Ratakan Otomatis (Min 2 JP)</button>
+      <button class="btn btn-primary btn-sm" onclick="applySLBPattern()"><span data-icon="check"></span> Terapkan Pola SLB</button>
+    </div>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid" id="orgKpiGrid">
+    <div class="kpi-card">
+      <div class="kpi-label">Minggu Efektif / Tahun</div>
+      <div class="kpi-value" id="orgKpiMinggu">0</div>
+      <div class="kpi-desc" id="orgKpiMingguDesc">-</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Alokasi Tahunan (Intra + Koku)</div>
+      <div class="kpi-value" id="orgKpiAlokasi">0 JP</div>
+      <div class="kpi-desc" id="orgKpiAlokasiDesc">-</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Jadwal Pola 1 (Fase Intra)</div>
+      <div class="kpi-value" id="orgKpiPola1">0 JP / Mg</div>
+      <div class="kpi-desc" id="orgKpiPola1Desc">-</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Jadwal Pola 2 (Blok Koku)</div>
+      <div class="kpi-value" id="orgKpiPola2">0 JP / Mg</div>
+      <div class="kpi-desc" id="orgKpiPola2Desc">-</div>
+    </div>
+  </div>
+
+  <!-- Matriks -->
+  <div class="card" style="padding:0;overflow:hidden">
+    <div style="padding:16px 20px;border-bottom:1px solid var(--border-light);display:flex;justify-content:space-between;align-items:center">
+      <h2 style="margin:0"><span data-icon="layers"></span> Matriks Sebaran JP Mingguan (S1M1–S1M20 & S2M1–S2M20)</h2>
+      <div style="display:flex;gap:8px">
+        <span class="badge badge-aktif">Semester 1 (S1M1–S1M20)</span>
+        <span class="badge badge-warm">Semester 2 (S2M1–S2M20)</span>
+      </div>
+    </div>
+    <div class="table-wrap" style="max-height:none;overflow-x:auto">
+      <table id="orgMatrixTable" style="min-width:2000px;font-size:11px">
+        <thead id="orgMatrixThead"></thead>
+        <tbody id="orgMatrixTbody"></tbody>
+        <tfoot id="orgMatrixTfoot"></tfoot>
+      </table>
+    </div>
+  </div>
+
+  <!-- Ekstrakurikuler -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <h2 style="margin:0"><span data-icon="award"></span> Program Ekstrakurikuler Rombel</h2>
+      <button class="btn btn-primary btn-sm" onclick="addOrgEkskulRow()"><span data-icon="plus"></span> Tambah Ekstrakurikuler</button>
+    </div>
+    <div id="orgEkskulStatus"><div class="loading"><span class="spinner"></span>Memuat...</div></div>
+    <div class="table-wrap" id="orgEkskulTableWrap" style="display:none">
+      <table>
+        <thead><tr>
+          <th style="width:44px">No</th><th>Nama Ekstrakurikuler</th><th style="width:120px">Kode</th>
+          <th style="width:150px">Pembina</th><th>Jadwal / Keterangan</th><th style="width:100px">Aksi</th>
+        </tr></thead>
+        <tbody id="orgEkskulTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TTD cetak (hanya tampil saat print) -->
+  <div class="print-only-signatures" style="display:none">
+    <div>
+      <div>Mengetahui,</div>
+      <div>Kepala Sekolah</div>
+      <div style="height:55px"></div>
+      <div><strong><u id="printKepsek">-</u></strong></div>
+      <div>NIP. <span id="printNIPKepsek">-</span></div>
+    </div>
+    <div>
+      <div id="printKota">-, .......................... 20....</div>
+      <div id="printLabel">Guru Kelas,</div>
+      <div style="height:55px"></div>
+      <div><strong><u id="printWali">-</u></strong></div>
+      <div>NIP. <span id="printNIPWali">-</span></div>
+    </div>
+  </div>
+</div>
 
   <!-- ===== PENJADWALAN (M5.2 — pola ANGULA) ===== -->
   <div id="page-penjadwalan" class="page">

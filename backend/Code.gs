@@ -2,15 +2,14 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v4.3.1 21-12-2026: (tanpa perubahan — UI fix di partials).
- * v4.3.0 21-12-2026: Fase C — guard dirty + jadwalList getJurnalData.
- * v4.3.0 21-12-2026: Fase B audit — status murid "Mutasi Keluar", prefill rombel, resize foto.
+ * v4.3.2 21-12-2026: Audit repo — frontend/partials dihapus (root=sumber tunggal); roadmap v1→ANGULA→ARUNDA disusun; persist/auto-pilih terverifikasi via grep.
+ * v4.3.1 21-12-2026: Presensi — tombol sesi ke card harian, Semua di bawah H/S/I/A.
  * v4.2.7 21-12-2026: pasca-split partial — audit struktur + diagnosis call gagal.
  * v4.2.6 21-12-2026: include() ber-cache untuk arsitektur partial.
  * v4.0   21-12-2026: M5.1 Pengorganisasian.
  * ═══════════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v4.3.1 · 21-12-2026';
+const STAMP_CODE = 'CODE v4.3.2 · 21-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

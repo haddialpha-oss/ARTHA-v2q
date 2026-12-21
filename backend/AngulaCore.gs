@@ -2,7 +2,7 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v4.3.1 21-12-2026: (tanpa perubahan — UI fix di partials).
+ * v4.3.2 21-12-2026: (tanpa perubahan — audit & roadmap).
  * v4.3.0 21-12-2026: Fase C — getJurnalData kirim jadwalList per rombel; Fase B — status murid, prefill rombel, resize foto.
  * v4.2.1 21-12-2026: Bersihkan duplikat getPenjadwalanListMapped_ (arsip).
  * v4.2   21-12-2026: Penjadwalan — getPenjadwalanData, savePenjadwalan.
@@ -12,7 +12,7 @@
  * v3.9.8 21-12-2026: MAPEL_SEED_VERSION_ — seed tahu-versi.
  * ══════════════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v4.3.1 · 21-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v4.3.2 · 21-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {

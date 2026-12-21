@@ -2,14 +2,12 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.1.6 21-12-2026: cetak org — sel dicetak sebagai teks (print-wk-val), input disembunyikan ala ANGULA; fix "20" terpotong.
- * v5.1.5 21-12-2026: guard @media screen matriks org; sinkron GAS.
- * v5.1.4 21-12-2026: CSS print org pola ANGULA (auto layout + zoom 0.62).
- * v5.1.2 21-12-2026: konvensi partial self-contained disahkan; fix renderOrgEkskul.
- * v5.1.0 21-12-2026: R1 fix — PAIBP ikut, koku penambal footer 48, migrasi mapel idempoten.
- * ════════════════════════════════════════════════════════════
+ * v5.1.7 22-12-2026: aturan dasar print-only-header/signatures & print-wk-val display:none (pola referensi ANGULA) — hentikan kebocoran blok TTD ke layar.
+ * v5.1.6 22-12-2026: cetak org — sel jadi teks (print-wk-val), input display:none.
+ * v5.1.5 22-12-2026: guard @media screen matriks org.
+ * ══════════════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v5.1.6 · 21-12-2026';
+const STAMP_CODE = 'CODE v5.1.7 · 22-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

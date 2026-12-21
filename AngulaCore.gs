@@ -10,7 +10,7 @@
  * v3.9.8 21-12-2026: MAPEL_SEED_VERSION_ — seed tahu-versi.
  * ══════════════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v4.2.2 · 21-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v4.2.4 · 21-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {

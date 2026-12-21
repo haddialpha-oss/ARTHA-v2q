@@ -9,7 +9,7 @@
  * v3.9.8 21-12-2026: (tanpa perubahan — seed versi di AngulaCore).
  * ══════════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v4.2.2 · 21-12-2026';
+const STAMP_CODE = 'CODE v4.2.4 · 21-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

@@ -1002,46 +1002,9 @@
   </div>
 </div>
 
-  <!-- ===== PENJADWALAN (M5.2 — pola ANGULA) ===== -->
+  <!-- ===== PENJADWALAN (R2 — port penuh ANGULA) ===== -->
   <div id="page-penjadwalan" class="page">
-    <div class="header">
-      <div><h1>Penjadwalan</h1><p>Susun jadwal pelajaran mingguan per rombel</p></div>
-      <div class="header-actions">
-        <button class="btn btn-white" onclick="jadwalSusunOtomatis()"><span data-icon="refresh"></span> Susun Otomatis</button>
-        <button class="btn btn-slate" onclick="simpanJadwal()"><span data-icon="save"></span> Simpan Jadwal</button>
-      </div>
-    </div>
-
-    <div class="card no-print" style="padding:16px 20px">
-      <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
-        <div class="form-group" style="margin:0;min-width:200px">
-          <label class="form-label">Rombel / Kelas</label>
-          <select class="form-input" id="jadKelas" onchange="jadwalKelasChange()"><option value="">-- Pilih --</option></select>
-        </div>
-        <div class="form-group" style="margin:0;min-width:120px">
-          <label class="form-label">Semester</label>
-          <select class="form-input" id="jadSmt" onchange="jadwalKelasChange()"><option>Ganjil</option><option>Genap</option></select>
-        </div>
-        <div class="form-group" style="margin:0;min-width:110px">
-          <label class="form-label">JP / Hari</label>
-          <select class="form-input" id="jadJamKe" onchange="jadwalRenderGrid()">
-            <option>6</option><option>7</option><option selected>8</option><option>9</option><option>10</option>
-          </select>
-        </div>
-        <span class="badge badge-aktif" id="jadInfoPill" style="padding:8px 14px;font-size:12px">-</span>
-        <span class="badge badge-warm" id="jadDirtyBadge" style="display:none;padding:8px 14px;font-size:12px">◝ Belum disimpan</span>
-      </div>
-    </div>
-
-    <div class="card" style="padding:0;overflow:hidden">
-      <div class="table-wrap" style="border:none;border-radius:0;max-height:none">
-        <table id="jadGridTable"></table>
-      </div>
-    </div>
-    <p style="font-size:12px;color:var(--text-muted);margin-top:10px">
-      Klik sel untuk mengisi slot. 🔒 = slot terkunci (tidak berubah saat "Susun Otomatis").
-      Kebutuhan JP per minggu diambil dari <b>Pengorganisasian → Matrix JP</b>.
-    </p>
+    <div id="jdwWorkspace" class="loading"><span class="spinner"></span>Memuat data penjadwalan...</div>
   </div>
 
   <!-- Modal Atur Slot Jadwal -->

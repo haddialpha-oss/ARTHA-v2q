@@ -437,3 +437,51 @@ textarea.form-input{resize:vertical}
 /* ====== DASAR (pola referensi ANGULA): blok khusus cetak & angka teks = tersembunyi di layar ====== */
 .print-only-header, .print-only-signatures{display:none}
 .print-wk-val{display:none;font-weight:700;color:#0f172a}
+/* ====== R2 PENJADWALAN — slot grid (pola ANGULA) ====== */
+.jadwal-slot-btn{width:100%;min-height:52px;border-radius:9px;border:1px dashed #cbd5e1;background:#fbfaff;padding:6px 8px;text-align:left;cursor:pointer;transition:all .15s;display:flex;flex-direction:column;justify-content:space-between;gap:3px;position:relative;font-family:inherit}
+.jadwal-slot-btn:hover{border-color:var(--brand-frame);background:var(--brand-soft)}
+.jadwal-slot-btn.filled-mapel{border:1px solid #b7dfc4;background:#edf7f0}
+.jadwal-slot-btn.filled-koku{border:1px solid #fed7aa;background:#fff7ed}
+.jadwal-slot-btn.filled-kegiatan{border:1px solid #bfdbfe;background:#eff6ff}
+.jadwal-slot-btn.slot-locked{border-color:var(--danger)!important;background:#fdecea!important}
+.slot-title{font-size:11.5px;font-weight:700;color:var(--text-heading);line-height:1.25}
+.slot-sub{font-size:10px;color:var(--text-muted);font-weight:600}
+.jadwal-slot-btn[class*="filled-"] .slot-title{padding-right:40px}
+.slot-lock{position:absolute;top:6px;right:8px;width:15px;height:15px;font-size:11px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:rgba(0,0,0,.06);color:#64748b;cursor:pointer;opacity:.85}
+.slot-lock.locked{background:var(--danger);color:#fff;font-weight:800}
+.slot-lock:hover{background:var(--brand-dark);color:#fff;opacity:1}
+.slot-del{position:absolute;top:6px;right:27px;width:15px;height:15px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:rgba(0,0,0,.06);color:#64748b;cursor:pointer;opacity:.85}
+.slot-del:hover{background:var(--danger);color:#fff;opacity:1}
+.slot-istirahat{background:#f1f5f9;color:#475569;font-weight:700;font-size:11px;text-align:center;padding:7px;border-radius:8px}
+.jdw-cell{padding:5px!important}
+.jdw-table{width:100%;border-collapse:collapse;font-size:12px}
+.jdw-table th,.jdw-table td{border:1px solid var(--border-light);padding:4px 6px;text-align:center;vertical-align:middle}
+.jdw-table thead th{background:#f3f0f9;color:var(--text-heading);font-weight:800}
+.kode-pill{display:inline-block;background:var(--brand-soft);color:var(--brand-dark);padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;font-family:ui-monospace,monospace}
+.status-ok{display:inline-block;background:#dcfce7;color:#166534;font-weight:800;font-size:10.5px;padding:2px 8px;border-radius:6px}
+.status-warn{display:inline-block;background:#fef3c7;color:#92400e;font-weight:800;font-size:10.5px;padding:2px 8px;border-radius:6px}
+/* ====== Cetak jadwal (pola ANGULA) ====== */
+@media print{
+  .jdw-print-root{zoom:1.3!important}
+  .jdw-print-head{margin-bottom:10px!important}
+  .jdw-print-title{text-align:center;font-weight:800;font-size:17px;letter-spacing:1px;color:#0f172a}
+  .jdw-print-sub{text-align:center;font-weight:600;font-size:11px;color:#334155;margin:2px 0 8px;padding-bottom:6px;border-bottom:2px solid #0f172a}
+  .jdw-print-info{width:100%!important;font-size:10.5px!important;border-collapse:collapse}
+  .jdw-print-info td{border:none!important;padding:1px 4px!important;white-space:nowrap}
+  .jdw-print-card{padding:0!important;margin:0!important;page-break-inside:avoid}
+  .jdw-table{width:100%!important;table-layout:fixed;border-collapse:collapse!important;font-size:10px!important}
+  .jdw-table th,.jdw-table td{border:1px solid #334155!important;padding:0!important;text-align:center!important;vertical-align:middle!important}
+  .jdw-table thead th{background:#dbe7e0!important;color:#0f172a!important;padding:5px 3px!important;min-width:0!important;font-size:10.5px!important}
+  .jdw-table tbody tr>td:first-child{background:#f1f5f9!important;padding:3px 4px!important;font-size:10px!important}
+  .jdw-table .jadwal-slot-btn{border:none!important;border-radius:0!important;min-height:34px!important;padding:3px 4px!important;gap:1px!important;align-items:center!important;justify-content:center!important;text-align:center!important}
+  .jdw-table .jadwal-slot-btn.filled-mapel{background:#edf7f0!important}
+  .jdw-table .jadwal-slot-btn.filled-koku{background:#fff7ed!important}
+  .jdw-table .jadwal-slot-btn.filled-kegiatan{background:#eff6ff!important}
+  .jdw-table .slot-lock,.jdw-table .slot-del,.jdw-table .slot-empty *{display:none!important}
+  .jdw-table .slot-empty{background:#fff!important}
+  .jdw-table .slot-title{font-size:10.5px!important;padding-right:0!important}
+  .jdw-table .slot-sub{font-size:8.5px!important}
+  .jdw-table .slot-istirahat{background:#e2e8e0!important;border-radius:0!important;padding:4px!important;letter-spacing:1px;text-transform:uppercase;font-size:9.5px!important}
+  .jdw-table tr{page-break-inside:avoid}
+  .jdw-print-root .print-only-signatures{margin-top:18px!important;font-size:10.5px!important}
+}

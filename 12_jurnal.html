@@ -104,6 +104,7 @@ function renderJurnalEntri() {
   const list = jurnalState.entriList || [];
   if (!list.length) {
     setHTML('jurnalEntriStatus','<div class="empty-state"><span data-icon="layers" data-size="44"></span><h3>Belum Ada Entri</h3><p>Klik "Tambah Entri" untuk mencatat pembelajaran hari ini.</p></div>');
+    hydrateIcons(document.getElementById('jurnalEntriStatus'));
     return;
   }
   setHTML('jurnalEntriStatus','');
@@ -113,8 +114,8 @@ function renderJurnalEntri() {
         '<span class="entri-jam">Jam ' + esc(e.jam || (i+1)) + '</span>' +
         '<span class="entri-mapel">' + esc(e.mapel || '-') + '</span>' +
         '<div class="entri-actions">' +
-          '<button class="btn btn-sm btn-white btn-icon" onclick="editEntriJurnal('+i+')"><span data-icon="edit" data-size="12"></span></button>' +
-          '<button class="btn btn-sm btn-danger btn-icon" onclick="hapusEntriJurnal('+i+')"><span data-icon="trash" data-size="12"></span></button>' +
+          '<button class="btn btn-sm btn-white btn-icon" title="Edit entri" onclick="editEntriJurnal(' + i + ')">' + icon('edit',12) + '</button>' +
+          '<button class="btn btn-sm btn-danger btn-icon" title="Hapus entri" onclick="hapusEntriJurnal(' + i + ')">' + icon('trash',12) + '</button>' +
         '</div>' +
       '</div>' +
       (e.materi ? '<div class="entri-body"><b>Materi:</b> ' + esc(e.materi) + '</div>' : '') +
@@ -122,6 +123,7 @@ function renderJurnalEntri() {
       (e.catatan ? '<div class="entri-body"><b>Catatan:</b> ' + esc(e.catatan) + '</div>' : '') +
     '</div>'
   ).join(''));
+  hydrateIcons(document.getElementById('jurnalEntriList'));
 }
 
 function renderJurnalKehadiran() {
@@ -187,18 +189,29 @@ function editEntriJurnal(i) {
 function fillEntriMapelSelect(cur) {
   const sel = el('entriMapelSelect'); if (!sel) return;
   const rm = ((jurnalData && jurnalData.rombelList) || []).find(r => r.id === jurnalState.kelasId) || {};
-  const items = ((jurnalData && jurnalData.kurikulerItems) || []).filter(it => {
-    if (String(it.jenis || '').toLowerCase() !== 'intrakurikuler') return false;
-    if (!rm.id) return true;
-    const rt = String(it.rombelTerkait || '').toLowerCase();
-    const rombelOk = !it.rombelTerkait || rt.indexOf(String(rm.namaKelas || '').toLowerCase()) !== -1 || rt.indexOf(String(rm.id).toLowerCase()) !== -1;
-    const faseOk = !it.fase || String(it.fase).trim().toUpperCase() === String(rm.fase || '').trim().toUpperCase();
-    const tingkatOk = !it.tingkat || String(it.tingkat).trim().toUpperCase().indexOf(String(rm.tingkat || '').trim().toUpperCase()) !== -1;
-    return rombelOk && (faseOk || tingkatOk);
+  const semua = (jurnalData && jurnalData.kurikulerItems) || [];
+  const kelasN = String(rm.namaKelas||'').toLowerCase().trim(), idN = String(rm.id||'').toLowerCase().trim();
+  const tN = String(rm.tingkat||'').trim().toUpperCase(), fN = String(rm.fase||'').trim().toUpperCase();
+  const cocok = (rt) => { const s = String(rt||'').toLowerCase(); return !rt || s.indexOf(kelasN) !== -1 || s.indexOf(idN) !== -1; };
+  let items = semua.filter(it => {
+    const j = String(it.jenis || '').toLowerCase();
+    if (j !== 'intrakurikuler' && j !== 'kokurikuler') return false;
+    const faseOk = !it.fase || String(it.fase).trim().toUpperCase() === fN;
+    const tingkatOk = !it.tingkat || String(it.tingkat).trim().toUpperCase() === tN;
+    return cocok(it.rombelTerkait) && (faseOk || tingkatOk);
   });
-  const fallback = items.length ? items : ((jurnalData && jurnalData.kurikulerItems) || []).filter(it => /intra/i.test(it.jenis || ''));
-  sel.innerHTML = '<option value="">-- Pilih --</option>' +
-    fallback.map(m => '<option value="' + esc(m.namaKurikuler) + '"' + (m.namaKurikuler === cur ? ' selected' : '') + '>' + esc(m.namaKurikuler) + (m.kode ? ' (' + esc(m.kode) + ')' : '') + '</option>').join('');
+  if (!items.length) items = semua.filter(it => /intra|koku/i.test(it.jenis || ''));
+  const ada = {};
+  let html = '<option value="">-- Pilih --</option>';
+  items.forEach(m => {
+    ada[m.namaKurikuler] = true;
+    html += '<option value="' + esc(m.namaKurikuler) + '"' + (m.namaKurikuler === cur ? ' selected' : '') + '>' +
+      esc(m.namaKurikuler) + (m.kode ? ' (' + esc(m.kode) + ')' : '') + '</option>';
+  });
+  if (cur && !ada[cur]) {
+    html += '<option value="' + esc(cur) + '" selected>' + esc(cur) + ' (dari jadwal/kegiatan)</option>';
+  }
+  sel.innerHTML = html;
 }
 
 function simpanEntriJurnal() {

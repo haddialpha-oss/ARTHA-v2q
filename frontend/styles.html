@@ -491,3 +491,24 @@ textarea.form-input{resize:vertical}
   #page-penjadwalan .print-only-signatures{display:flex!important;justify-content:space-between;gap:40px}
   #page-penjadwalan .print-only-signatures > div{text-align:center;width:44%}
 }
+/* ====== v5.3.2: R3 Penilaian — tabel nilai, mode, print (kop+TTD) ====== */
+.nilai-host{min-height:300px}
+.nilai-tab-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.nilai-mode-toggle{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.nilai-mapel-select{min-width:220px}
+.nilai-tp-col{min-width:64px;text-align:center}
+.nilai-desk-textarea{width:100%;min-height:48px;padding:6px 8px;font-size:12px;resize:vertical}
+.nilai-badge-mapel{display:inline-block;background:var(--brand-soft);color:var(--brand-dark);padding:2px 8px;border-radius:6px;font-size:10.5px;font-weight:700;font-family:ui-monospace,monospace;margin-left:6px}
+.nilai-khusus-star{color:var(--brand-dark);font-weight:800;margin-left:4px}
+#page-penilaian .table-wrap{max-height:none!important}
+#page-penilaian table{min-width:100%}
+#page-penilaian .form-input{height:30px;padding:4px 8px;font-size:12.5px}
+@media print{
+  .no-print{display:none!important}
+  #page-penilaian .print-only-header{display:block!important}
+  #page-penilaian .print-only-signatures{display:flex!important;justify-content:space-between;gap:40px}
+  #page-penilaian .print-only-signatures > div{text-align:center;width:44%}
+  #page-penilaian .table-wrap{overflow:visible!important;max-height:none!important;border:none!important}
+  #page-penilaian table{font-size:10px!important}
+  #page-penilaian input,#page-penilaian select,#page-penilaian textarea{border:none!important;background:transparent!important;padding:0!important;font-size:10px!important}
+}

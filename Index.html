@@ -95,9 +95,9 @@
 
     <div class="menu-group">
       <div class="menu-label">Penilaian</div>
-      <button class="menu-item" data-page="segera" data-title="Penilaian (Nilai Intra / Koku / Ekskul)" onclick="showPage('segera',this)">
+      <button class="menu-item" data-page="penilaian" onclick="showPage('penilaian',this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-        <span class="mi-text">Penilaian</span><span class="badge">Segera</span>
+        <span class="mi-text">Penilaian</span>
       </button>
       <button class="menu-item" data-page="segera" data-title="Rapor" onclick="showPage('segera',this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
@@ -1144,6 +1144,11 @@
     </div>
   </div>
 
+  <!-- ===== PENILAIAN (R3 — 4 menu: Intra/Koku/Ekskul/Rekap) ===== -->
+  <div id="page-penilaian" class="page">
+    <div id="nilaiHost"><div class="loading"><span class="spinner"></span>Memuat...</div></div>
+  </div>
+
   <!-- ===== KELENGKAPAN KURIKULER (pola ANGULA: filter + 3 tab + kartu inline) ===== -->
   <div id="page-kelengkapan" class="page">
     <div class="header">
@@ -1394,6 +1399,7 @@
 <?!= include('10_presensi'); ?>
 <?!= include('11_kaih'); ?>
 <?!= include('12_jurnal'); ?>
+<?!= include('13_penilaian'); ?>
 <?!= include('90_boot'); ?>
 </body>
 </html>

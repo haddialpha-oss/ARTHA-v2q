@@ -2,13 +2,14 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (entri terakhir; riwayat lengkap: git log)
+ * v5.3.2 22-12-2026: R3 backend RPC — getPenilaianData, saveNilaiKokurikuler, saveNilaiEkskul (+ pembaca parsed sheet nilai).
  * v5.3.1 22-12-2026: FIX saveNilaiIntraV2 (upsert via kolom ID — cegah baris duplikat) + helper siapkanSheetPenilaian().
  * v5.3.0 22-12-2026: R3 Penilaian backend — getMapelTersediaUntukRombel, batchAssignMapelKeMurid, unassignMapelDariMurid, saveNilaiIntraV2.
  * v5.2.1 22-12-2026: cetak Penjadwalan — kop + TTD ikut tercetak.
  * v5.2.0 22-12-2026: R2 Penjadwalan penuh — autoGenerateSchedule 600x, Pola 1/2, modal slot, istirahat.
  * ═══════════════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.3.1 · 22-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.3.2 · 22-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -2383,4 +2384,135 @@ function siapkanSheetPenilaian() {
   _getOrCreateSheet_(ss, 'NilaiKokurikuler', ['ID','KelasID','TahunAjaran','Semester','MuridID','CapaianJson','UpdatedAt']);
   _getOrCreateSheet_(ss, 'NilaiEkstrakurikuler', ['ID','KelasID','TahunAjaran','Semester','MuridID','NilaiJson','UpdatedAt']);
   Logger.log('OK: 3 sheet Penilaian siap.');
+}
+
+/* ---------- R3 PENILAIAN: agregator read + save Koku/Ekskul (v5.3.2) ---------- */
+
+function readNilaiIntraV2Rows_(ss, kelasId) {
+  const rows = readSheetObjects_(ss, SHEET_NAMES.NILAI_INTRA, NILAI_HEADERS_INTRA_);
+  return rows.filter(r => String(r.KelasID || '') === String(kelasId)).map(r => ({
+    id: r.ID, kelasId: r.KelasID, tahunAjaran: r.TahunAjaran, semester: r.Semester,
+    muridId: r.MuridID, kurikulerId: r.KurikulerID, kktp: r.KKTP,
+    tp: parseJsonSafe_(r.NilaiTPJson, {}),
+    sts: r.STS, sas: r.SAS, deskripsiTP: r.DeskripsiTP,
+    nilaiMapel: r.NilaiMapel, deskripsiMapel: r.DeskripsiMapel, updatedAt: r.UpdatedAt
+  }));
+}
+function readNilaiKokuRows_(ss, kelasId) {
+  const headers = ['ID','KelasID','TahunAjaran','Semester','MuridID','CapaianJson','UpdatedAt'];
+  const rows = readSheetObjects_(ss, SHEET_NAMES.NILAI_KOKU, headers);
+  return rows.filter(r => String(r.KelasID || '') === String(kelasId)).map(r => ({
+    id: r.ID, kelasId: r.KelasID, tahunAjaran: r.TahunAjaran, semester: r.Semester,
+    muridId: r.MuridID, capaian: parseJsonSafe_(r.CapaianJson, {}), updatedAt: r.UpdatedAt
+  }));
+}
+function readNilaiEkskulRows_(ss, kelasId) {
+  const headers = ['ID','KelasID','TahunAjaran','Semester','MuridID','NilaiJson','UpdatedAt'];
+  const rows = readSheetObjects_(ss, SHEET_NAMES.NILAI_EKSKUL, headers);
+  return rows.filter(r => String(r.KelasID || '') === String(kelasId)).map(r => ({
+    id: r.ID, kelasId: r.KelasID, tahunAjaran: r.TahunAjaran, semester: r.Semester,
+    muridId: r.MuridID, nilai: parseJsonSafe_(r.NilaiJson, {}), updatedAt: r.UpdatedAt
+  }));
+}
+
+/** Aggregator frontend Penilaian: kurikulum (via kelengkapan) + nilai 3 sheet (parsed) + mapel tersedia. */
+function getPenilaianData(kelasId) {
+  const ss = _getSpreadsheet_();
+  const kelasIdN = String(kelasId || '').trim();
+  const kk = getKelengkapanKurikulerData();
+  const byKelas = arr => (arr || []).filter(x => String(x.kelasId || '') === kelasIdN);
+  return {
+    success: true,
+    settings: kk.settings || {},
+    rombelList: kk.rombelList || [],
+    kurikulerItems: kk.kurikulerItems || [],
+    tpList: byKelas(kk.tpList),
+    dplList: byKelas(kk.dplList),
+    ekskulKompList: byKelas(kk.ekskulKompList),
+    muridList: getMuridListMapped_(ss, true, kk.rombelList),
+    nilaiIntra: readNilaiIntraV2Rows_(ss, kelasIdN),
+    nilaiKoku: readNilaiKokuRows_(ss, kelasIdN),
+    nilaiEkskul: readNilaiEkskulRows_(ss, kelasIdN),
+    mapelTersedia: getMapelTersediaUntukRombel(kelasIdN)
+  };
+}
+
+/** Simpan nilai kokurikuler (capaian per subdimensi). Upsert via ID K|koku|kelas|TA|sem|murid. */
+function saveNilaiKokurikuler(payload) {
+  return _withLock_(function() {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = ['ID','KelasID','TahunAjaran','Semester','MuridID','CapaianJson','UpdatedAt'];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.NILAI_KOKU, headers);
+    const kelasId = String(payload.kelasId || '').trim();
+    const tahunAjaran = String(payload.tahunAjaran || '').trim();
+    const semester = String(payload.semester || 'Ganjil').trim();
+    const rows = Array.isArray(payload.rows) ? payload.rows : [];
+    if (!kelasId) throw new Error('Rombel belum dipilih.');
+    const nowIso = new Date().toISOString();
+    const lastRow = sh.getLastRow();
+    const index = {};
+    if (lastRow > 1) {
+      sh.getRange(2, 1, lastRow - 1, headers.length).getValues().forEach((row, i) => {
+        if (row.every(c => String(c === null || c === undefined ? '' : c).trim() === '')) return;
+        if (String(row[1]) !== kelasId || String(row[2]) !== tahunAjaran || String(row[3]) !== semester) return;
+        index[String(row[4])] = i + 2;
+      });
+    }
+    const tambahan = [];
+    rows.forEach(r => {
+      const mid = String(r.muridId || '').trim();
+      if (!mid) return;
+      const id = ['K', 'koku', kelasId, tahunAjaran, semester, mid].join('|');
+      const values = [id, kelasId, tahunAjaran, semester, mid, JSON.stringify(r.capaian || {}), nowIso];
+      const tr = index[mid];
+      if (tr) sh.getRange(tr, 1, 1, headers.length).setValues([values]);
+      else tambahan.push(values);
+    });
+    if (tambahan.length > 0) {
+      const start = sh.getLastRow() + 1;
+      sh.getRange(start, 1, tambahan.length, headers.length).setValues(tambahan);
+    }
+    return { success: true, count: rows.length };
+  });
+}
+
+/** Simpan nilai ekstrakurikuler (predikat A/B/C). Upsert via ID K|ekskul|kelas|TA|sem|murid. */
+function saveNilaiEkskul(payload) {
+  return _withLock_(function() {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = ['ID','KelasID','TahunAjaran','Semester','MuridID','NilaiJson','UpdatedAt'];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.NILAI_EKSKUL, headers);
+    const kelasId = String(payload.kelasId || '').trim();
+    const tahunAjaran = String(payload.tahunAjaran || '').trim();
+    const semester = String(payload.semester || 'Ganjil').trim();
+    const rows = Array.isArray(payload.rows) ? payload.rows : [];
+    if (!kelasId) throw new Error('Rombel belum dipilih.');
+    const nowIso = new Date().toISOString();
+    const lastRow = sh.getLastRow();
+    const index = {};
+    if (lastRow > 1) {
+      sh.getRange(2, 1, lastRow - 1, headers.length).getValues().forEach((row, i) => {
+        if (row.every(c => String(c === null || c === undefined ? '' : c).trim() === '')) return;
+        if (String(row[1]) !== kelasId || String(row[2]) !== tahunAjaran || String(row[3]) !== semester) return;
+        index[String(row[4])] = i + 2;
+      });
+    }
+    const tambahan = [];
+    rows.forEach(r => {
+      const mid = String(r.muridId || '').trim();
+      if (!mid) return;
+      const id = ['K', 'ekskul', kelasId, tahunAjaran, semester, mid].join('|');
+      const values = [id, kelasId, tahunAjaran, semester, mid, JSON.stringify(r.nilai || {}), nowIso];
+      const tr = index[mid];
+      if (tr) sh.getRange(tr, 1, 1, headers.length).setValues([values]);
+      else tambahan.push(values);
+    });
+    if (tambahan.length > 0) {
+      const start = sh.getLastRow() + 1;
+      sh.getRange(start, 1, tambahan.length, headers.length).setValues(tambahan);
+    }
+    return { success: true, count: rows.length };
+  });
 }

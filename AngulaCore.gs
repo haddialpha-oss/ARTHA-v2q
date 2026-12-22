@@ -2,12 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (entri terakhir; riwayat lengkap: git log)
+ * v5.3.4 22-12-2026: R3 fix — mapel tersedia fallback frontend (nilaiMapelTersedia).
  * v5.3.3 22-12-2026: getPenilaianData kirim mapelTersedia (dropdown mapel khusus per murid).
  * v5.3.2 22-12-2026: R3 backend RPC — getPenilaianData, saveNilaiKokurikuler, saveNilaiEkskul (+ pembaca parsed sheet nilai).
- * v5.3.1 22-12-2026: FIX saveNilaiIntraV2 (upsert via kolom ID — cegah baris duplikat) + helper siapkanSheetPenilaian().
  * ═══════════════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.3.3 · 22-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.3.4 · 22-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {

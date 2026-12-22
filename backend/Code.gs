@@ -2,12 +2,12 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (entri terakhir; riwayat lengkap: git log)
+ * v5.3.4 22-12-2026: R3 fix — mapel tersedia fallback frontend (nilaiMapelTersedia) + empty-state diperbaiki.
  * v5.3.3 22-12-2026: R3 hotfix — hook showPage('penilaian'), field draft 13_penilaian, mapelTersedia di getPenilaianData.
  * v5.3.2 22-12-2026: R3 frontend — Penilaian 4 menu (Intra/Koku/Ekskul/Rekap) + mode Mapel per Murid + assign massal.
- * v5.3.1 22-12-2026: (tanpa perubahan — fix saveNilaiIntraV2 di AngulaCore.gs).
  * ═══════════════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v5.3.3 · 22-12-2026';
+const STAMP_CODE = 'CODE v5.3.4 · 22-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

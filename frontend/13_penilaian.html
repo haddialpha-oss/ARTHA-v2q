@@ -94,8 +94,40 @@ function nilaiBuatDraft() {
 
 /* ---------- mapel tersedia (reguler + khusus) ---------- */
 function nilaiMapelTersedia() {
-  if (!nilaiData || !nilaiData.mapelTersedia) return { reguler:[], khusus:[], semua:[] };
-  return nilaiData.mapelTersedia;
+  const mt = nilaiData && nilaiData.mapelTersedia;
+  if (mt && (mt.semua || []).length) return mt;
+  return nilaiMapelFallback_();
+}
+function nilaiMapelFallback_() {
+  const items = (nilaiData && nilaiData.kurikulerItems) || [];
+  const rm = nilaiRombel_() || {};
+  const norm = s => String(s || '').trim().toLowerCase();
+  const kelasId = norm(rm.id), kelasN = norm(rm.namaKelas);
+  const tingkatN = norm(rm.tingkat), faseN = norm(rm.fase);
+  const reguler = items.filter(it => {
+    if (norm(it.jenis) !== 'intrakurikuler') return false;
+    const rt = norm(it.rombelTerkait);
+    const rombelOk = !rt || rt.indexOf(kelasN) !== -1 || rt.indexOf(kelasId) !== -1;
+    const tingkatOk = !it.tingkat || norm(it.tingkat) === tingkatN;
+    const faseOk = !it.fase || norm(it.fase) === faseN;
+    return rombelOk && (tingkatOk || faseOk);
+  });
+  const ids = {};
+  reguler.forEach(m => { ids[m.id] = true; });
+  const adaNilai = {};
+  ((nilaiData && nilaiData.nilaiIntra) || []).forEach(r => {
+    if (String(r.KelasID || '') !== String(rm.id || '')) return;
+    const kid = String(r.KurikulerID || '');
+    if (kid) adaNilai[kid] = true;
+  });
+  const khusus = items.filter(it =>
+    norm(it.jenis) === 'intrakurikuler' && !ids[it.id] && adaNilai[it.id])
+    .map(it => Object.assign({}, it, { isKhusus: true }));
+  const semua = reguler.concat(khusus).map(m =>
+    Object.assign({}, m, {
+      isPilihan: /agama|seni|keterampilan|muatan lokal|mulok|pilihan|khusus/i.test(String(m.namaKurikuler || ''))
+    }));
+  return { reguler: reguler, khusus: khusus, semua: semua };
 }
 function nilaiMapelAktif() {
   const all = nilaiMapelTersedia().semua || [];
@@ -189,9 +221,10 @@ function renderNilaiIntra(murid, s) {
     '<span data-icon="plus"></span> Tambah Mapel Khusus</button>' +
     '</div>';
 
-  if (!mapel && ns.mode === 'global') {
+  if (!all.length) {
     return modeToggle +
-      '<div class="empty-state"><h3>Pilih Mata Pelajaran</h3><p>Gunakan dropdown di bawah untuk memilih mapel.</p></div>';
+      '<div class="empty-state"><h3>Belum Ada Mapel Intrakurikuler</h3>' +
+      '<p>Tambahkan mapel intrakurikuler di menu <b>Data Kurikuler</b>, lalu buka ulang halaman ini.</p></div>';
   }
 
   const tps = (nilaiData.tpList || []).filter(t =>

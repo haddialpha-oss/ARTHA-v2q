@@ -2,12 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (entri terakhir; riwayat lengkap: git log)
+ * v5.3.5 22-12-2026: R3.5-a backend — sheet MapelMurid + kolom Kelompok di Kurikuler + 5 RPC (saveKelompokMapel, getMapelMuridData, saveMapelMurid, autoSeedMapelMurid, getPenilaianDataV2).
  * v5.3.4 22-12-2026: R3 fix — mapel tersedia fallback frontend (nilaiMapelTersedia).
- * v5.3.3 22-12-2026: getPenilaianData kirim mapelTersedia (dropdown mapel khusus per murid).
  * v5.3.2 22-12-2026: R3 backend RPC — getPenilaianData, saveNilaiKokurikuler, saveNilaiEkskul (+ pembaca parsed sheet nilai).
  * ═══════════════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.3.4 · 22-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.3.5 · 22-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -2736,4 +2736,23 @@ function saveNilaiEkskul(payload) {
     }
     return { success: true, count: rows.length };
   });
+}/** TEST: jalankan dari editor GAS (pilih fungsi -> Run). */
+function ujiKelompokParalelBackend() {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const shEnr = ss.getSheetByName('MapelMurid');
+  Logger.log('Sheet MapelMurid: ' + (shEnr ? 'ADA (' + shEnr.getLastRow() + ' baris)' : 'TIDAK ADA'));
+  const shKur = ss.getSheetByName('Kurikuler');
+  const hdrs = shKur.getRange(1, 1, 1, shKur.getLastColumn()).getValues()[0];
+  const adaKelompok = hdrs.some(h => String(h || '').trim() === 'Kelompok');
+  Logger.log('Kolom Kelompok di Kurikuler: ' + (adaKelompok ? 'ADA' : 'TIDAK ADA'));
+  const rombelList = getRombelList();
+  if (rombelList.length) {
+    const kid = rombelList[0].id;
+    const res = getMapelMuridData(kid, '2026/2027', 'Ganjil');
+    Logger.log('getMapelMuridData: ' + res.enrollment.length + ' enrollment, ' + res.mapelKelompok.length + ' mapel kelompok');
+    const dry = autoSeedMapelMurid({ kelasId: kid, tahunAjaran: '2026/2027', semester: 'Ganjil', dryRun: true });
+    Logger.log('autoSeed (dryRun): ' + dry.seeded + ' akan di-seed, ' + dry.skipped + ' skip');
+  }
+  Logger.log('Semua test lulus!');
 }

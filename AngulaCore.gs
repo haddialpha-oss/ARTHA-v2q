@@ -1,13 +1,14 @@
 /**
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
- * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * LOG (entri terakhir; riwayat lengkap: git log)
+ * v5.3.1 22-12-2026: FIX saveNilaiIntraV2 (upsert via kolom ID — cegah baris duplikat) + helper siapkanSheetPenilaian().
  * v5.3.0 22-12-2026: R3 Penilaian backend — getMapelTersediaUntukRombel, batchAssignMapelKeMurid, unassignMapelDariMurid, saveNilaiIntraV2.
  * v5.2.1 22-12-2026: cetak Penjadwalan — kop + TTD ikut tercetak.
  * v5.2.0 22-12-2026: R2 Penjadwalan penuh — autoGenerateSchedule 600x, Pola 1/2, modal slot, istirahat.
  * ═══════════════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.3.0 · 22-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.3.1 · 22-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -2313,7 +2314,8 @@ function unassignMapelDariMurid(payload) {
   });
 }
 
-/** Save nilai intrakurikuler dengan validasi kunci unik (ID = N|intra|kelas|TA|sem|kurikuler|murid). */
+/** Save nilai intrakurikuler. Kunci unik: ID = N|intra|kelasId|TA|semester|kurikulerId|muridId.
+ *  Upsert via kecocokan ID (kolom A) — tidak pernah duplikat baris. */
 function saveNilaiIntraV2(payload) {
   const kurikulerId = String((payload && payload.kurikulerId) || '').trim();
   if (!kurikulerId) throw new Error('Mata pelajaran belum dipilih.');
@@ -2322,55 +2324,63 @@ function saveNilaiIntraV2(payload) {
   const semester = String(payload.semester || 'Ganjil').trim();
   const muridId = String(payload.muridId || '').trim();
   if (!kelasId || !muridId) throw new Error('Rombel/murid belum dipilih.');
+  const idUnik = ['N', 'intra', kelasId, tahunAjaran, semester, kurikulerId, muridId].join('|');
+  const angka = v => {
+    if (v === '' || v === null || v === undefined) return '';
+    const n = Number(String(v).replace(',', '.'));
+    return (isNaN(n) || n < 0 || n > 100) ? '' : Math.round(n * 100) / 100;
+  };
   return _withLock_(function() {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
     const headers = NILAI_HEADERS_INTRA_;
     const sh = _getOrCreateSheet_(ss, SHEET_NAMES.NILAI_INTRA, headers);
     const tp = {};
-    Object.keys(payload.tp || {}).forEach(k => {
-      const n = _numOr_(payload.tp[k]);
-      if (n !== '') tp[k] = n;
-    });
+    Object.keys(payload.tp || {}).forEach(k => { const n = angka(payload.tp[k]); if (n !== '') tp[k] = n; });
     const data = {
-      KurikulerID: kurikulerId,
-      KKTP: _numOr_(payload.kktp),
+      KKTP: angka(payload.kktp),
       NilaiTPJson: JSON.stringify(tp),
-      STS: payload.sts == null || payload.sts === '' ? '' : String(payload.sts),
-      SAS: payload.sas == null || payload.sas === '' ? '' : String(payload.sas),
+      STS: angka(payload.sts),
+      SAS: angka(payload.sas),
       DeskripsiTP: String(payload.deskripsiTP || '').trim().slice(0, 2000),
-      NilaiMapel: payload.nilaiMapel == null || payload.nilaiMapel === '' ? '' : String(payload.nilaiMapel),
+      NilaiMapel: angka(payload.nilaiMapel),
       DeskripsiMapel: String(payload.deskripsiMapel || '').trim().slice(0, 2000),
       UpdatedAt: new Date().toISOString()
     };
     const kosong = !Object.keys(tp).length && data.STS === '' && data.SAS === '' && !data.DeskripsiTP &&
                    data.NilaiMapel === '' && !data.DeskripsiMapel && data.KKTP === '';
-    const values = [
-      ['N', 'intra', kelasId, tahunAjaran, semester, kurikulerId, muridId].join('|'),
-      kelasId, tahunAjaran, semester, muridId, kurikulerId,
-      data.KKTP, data.NilaiTPJson, data.STS, data.SAS, data.DeskripsiTP,
-      data.NilaiMapel, data.DeskripsiMapel, data.UpdatedAt
-    ];
+    // Cari baris via kolom ID (A) — bukan indeks kolom data yang rawan bergeser
     const lastRow = sh.getLastRow();
     let targetRow = -1;
     if (lastRow > 1) {
-      sh.getRange(2, 1, lastRow - 1, headers.length).getValues().forEach((row, i) => {
-        if (row.every(c => String(c === null || c === undefined ? '' : c).trim() === '')) return;
-        if (String(row[0]) === kelasId && String(row[1]) === tahunAjaran && String(row[2]) === semester &&
-            String(row[4]) === muridId && String(row[5]) === kurikulerId) {
-          targetRow = i + 2;
-        }
-      });
+      const ids = sh.getRange(2, 1, lastRow - 1, 1).getValues();
+      for (let i = 0; i < ids.length; i++) {
+        if (String(ids[i][0]) === idUnik) { targetRow = i + 2; break; }
+      }
     }
+    const values = [idUnik, kelasId, tahunAjaran, semester, muridId, kurikulerId,
+      data.KKTP, data.NilaiTPJson, data.STS, data.SAS, data.DeskripsiTP,
+      data.NilaiMapel, data.DeskripsiMapel, data.UpdatedAt];
     if (kosong) {
       if (targetRow > 0) sh.deleteRow(targetRow);
-      return { success: true, id: ['N', 'intra', kelasId, tahunAjaran, semester, kurikulerId, muridId].join('|'), tersimpan: false };
+      return { success: true, id: idUnik, tersimpan: false };
     }
     if (targetRow > 0) {
-      sh.getRange(targetRow, 1, 1, headers.length).setValues([values]);
+      const rng = sh.getRange(targetRow, 1, 1, headers.length);
+      rng.setNumberFormat('@'); rng.setValues([values]);
     } else {
       sh.appendRow(values);
     }
-    return { success: true, id: ['N', 'intra', kelasId, tahunAjaran, semester, kurikulerId, muridId].join('|'), tersimpan: true };
+    return { success: true, id: idUnik, tersimpan: true };
   });
+}
+
+/** Sekali-jalan: pastikan 3 sheet Penilaian terbentuk dengan header lengkap. Aman dijalankan berulang. */
+function siapkanSheetPenilaian() {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  _getOrCreateSheet_(ss, 'NilaiIntrakurikuler', NILAI_HEADERS_INTRA_);
+  _getOrCreateSheet_(ss, 'NilaiKokurikuler', ['ID','KelasID','TahunAjaran','Semester','MuridID','CapaianJson','UpdatedAt']);
+  _getOrCreateSheet_(ss, 'NilaiEkstrakurikuler', ['ID','KelasID','TahunAjaran','Semester','MuridID','NilaiJson','UpdatedAt']);
+  Logger.log('OK: 3 sheet Penilaian siap.');
 }

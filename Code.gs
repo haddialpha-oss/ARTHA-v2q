@@ -2,9 +2,9 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
-* v5.3.0 22-12-2026: jurnal — ikon edit/hapus entri inline (pola ANGULA), modal edit prefill mapel (intra+koku+cadangan jadwal).
-* v5.2.1 22-12-2026: cetak Penjadwalan — kop + TTD ikut tercetak.
-* v5.2.0 22-12-2026: R2 Penjadwalan penuh — autoGenerateSchedule 600x, Pola 1/2, modal slot, istirahat.
+ * v5.3.0 22-12-2026: jurnal — ikon edit/hapus entri inline (pola ANGULA), modal edit prefill mapel (intra+koku+cadangan jadwal).
+ * v5.2.1 22-12-2026: cetak Penjadwalan — kop + TTD ikut tercetak.
+ * v5.2.0 22-12-2026: R2 Penjadwalan penuh — autoGenerateSchedule 600x, Pola 1/2, modal slot, istirahat.
  * ═══════════════════════════════════════════════════════════════
  */
 const STAMP_CODE = 'CODE v5.3.0 · 22-12-2026';

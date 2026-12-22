@@ -2,12 +2,12 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.2.0 22-12-2026: R2 Penjadwalan penuh — port ANGULA (autoGenerateSchedule 600x, Pola 1/2, modal slot MAPEL/KEGIATAN/KOSONG, istirahat, rutin otomatis, cetak).
- * v5.1.7 22-12-2026: cetak org — aturan dasar print-only + kendali ekskul teks; fallback print JS dihapus.
- * v5.1.4 22-12-2026: CSS print org pola ANGULA (auto layout + zoom).
+ * v5.2.1 22-12-2026: R2 Penjadwalan penuh — port ANGULA (autoGenerateSchedule 600x, Pola 1/2, modal slot MAPEL/KEGIATAN/KOSONG, istirahat, rutin otomatis, cetak).
+ * v5.2.0 22-12-2026: cetak org — aturan dasar print-only + kendali ekskul teks; fallback print JS dihapus.
+ * v5.1.8 22-12-2026: CSS print org pola ANGULA (auto layout + zoom).
  * ═══════════════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v5.2.0 · 22-12-2026';
+const STAMP_CODE = 'CODE v5.2.1 · 22-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

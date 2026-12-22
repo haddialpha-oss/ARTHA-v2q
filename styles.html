@@ -485,3 +485,9 @@ textarea.form-input{resize:vertical}
   .jdw-table tr{page-break-inside:avoid}
   .jdw-print-root .print-only-signatures{margin-top:18px!important;font-size:10.5px!important}
 }
+/* ====== v5.2.1: kop + TTD ikut tercetak di Penjadwalan (tambalan pola referensi) ====== */
+@media print{
+  #page-penjadwalan .print-only-header{display:block!important}
+  #page-penjadwalan .print-only-signatures{display:flex!important;justify-content:space-between;gap:40px}
+  #page-penjadwalan .print-only-signatures > div{text-align:center;width:44%}
+}

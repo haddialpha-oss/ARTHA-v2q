@@ -2,12 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (entri terakhir; riwayat lengkap: git log)
- * v5.3.5 22-12-2026: R3.5-a backend — sheet MapelMurid + kolom Kelompok di Kurikuler + 5 RPC (saveKelompokMapel, getMapelMuridData, saveMapelMurid, autoSeedMapelMurid, getPenilaianDataV2).
+ * v5.3.6 23-12-2026: FIX multitenant — schemaKey v2 (paksa re-init), required += MapelMurid+Nilai*, getKurikulerItemsMapped_ petakan kelompok, saveKurikuler headers 15 kolom (anti pergeser data + pertahankan kelompok).
+ * v5.3.5 22-12-2026: R3.5-a backend — sheet MapelMurid + kolom Kelompok + 5 RPC.
  * v5.3.4 22-12-2026: R3 fix — mapel tersedia fallback frontend (nilaiMapelTersedia).
- * v5.3.2 22-12-2026: R3 backend RPC — getPenilaianData, saveNilaiKokurikuler, saveNilaiEkskul (+ pembaca parsed sheet nilai).
  * ═══════════════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.3.5 · 22-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.3.6 · 23-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -523,7 +523,7 @@ function deleteMurid(id) {
 // === HELPER FUNCTIONS (Ported from ANGULA) ===
 function ensureSheetsInitialized_() {
   const ss = _getSpreadsheet_();
-  const schemaKey = 'artha_schema_v1_' + ss.getId();
+  const schemaKey = 'artha_schema_v2_' + ss.getId();
   
   try {
     const ada = {};
@@ -533,7 +533,8 @@ function ensureSheetsInitialized_() {
     SHEET_NAMES.RIWAYAT_MURID, SHEET_NAMES.KURIKULER, SHEET_NAMES.MASTER_MAPEL,
     SHEET_NAMES.PENGORGANISASIAN, SHEET_NAMES.PENJADWALAN, SHEET_NAMES.PRESENSI,
     SHEET_NAMES.KAIH, SHEET_NAMES.JURNAL, SHEET_NAMES.TP_INTRA, SHEET_NAMES.DPL_KOKU,
-    SHEET_NAMES.KOMP_EKSKUL, SHEET_NAMES.RAPOR_MURID, SHEET_NAMES.MAPEL_MURID
+    SHEET_NAMES.KOMP_EKSKUL, SHEET_NAMES.RAPOR_MURID, SHEET_NAMES.MAPEL_MURID,
+    SHEET_NAMES.NILAI_INTRA, SHEET_NAMES.NILAI_KOKU, SHEET_NAMES.NILAI_EKSKUL
   ];
     if (required.every(n => ada[n]) && CacheService.getUserCache().get(schemaKey)) return;
   } catch (e) {}
@@ -1030,11 +1031,12 @@ function saveKurikuler(payload) {
     const headers = [
       'ID', 'Jenis', 'Fase', 'Tingkat', 'NamaKurikuler', 'Kode',
       'GuruMapel', 'AlokasiIntra', 'AlokasiKoku', 'TotalJP', 'KKTP',
-      'RombelTerkait', 'Catatan', 'UpdatedAt'
+      'RombelTerkait', 'Kelompok', 'Catatan', 'UpdatedAt'
     ];
     const sh = _getOrCreateSheet_(ss, SHEET_NAMES.KURIKULER, headers);
     const current = getKurikulerItemsMapped_(ss);
     const id = String(payload.id || '').trim() || ('KRK-' + Date.now());
+    const idx = current.findIndex(x => x.id === id);
     const intra = Number(payload.alokasiIntra || 0);
     const koku = Number(payload.alokasiKoku || 0);
     const totalJP = intra + koku;
@@ -1051,10 +1053,12 @@ function saveKurikuler(payload) {
       TotalJP: totalJP,
       KKTP: String(payload.kktp || '').trim(),
       RombelTerkait: String(payload.rombelTerkait || '').trim(),
+      Kelompok: (payload.kelompok !== undefined)
+        ? String(payload.kelompok || '').trim().toUpperCase()
+        : (idx >= 0 ? String(current[idx].kelompok || '') : ''),
       Catatan: String(payload.catatan || '').trim(),
       UpdatedAt: new Date().toISOString()
     };
-    const idx = current.findIndex(x => x.id === id);
     if (idx >= 0) {
       sh.getRange(_findRowById_(sh, id), 1, 1, headers.length).setValues([headers.map(h => rowObj[h])]);
     } else {
@@ -2744,8 +2748,9 @@ function ujiKelompokParalelBackend() {
   Logger.log('Sheet MapelMurid: ' + (shEnr ? 'ADA (' + shEnr.getLastRow() + ' baris)' : 'TIDAK ADA'));
   const shKur = ss.getSheetByName('Kurikuler');
   const hdrs = shKur.getRange(1, 1, 1, shKur.getLastColumn()).getValues()[0];
-  const adaKelompok = hdrs.some(h => String(h || '').trim() === 'Kelompok');
-  Logger.log('Kolom Kelompok di Kurikuler: ' + (adaKelompok ? 'ADA' : 'TIDAK ADA'));
+  const idxKel = hdrs.findIndex(h => String(h || '').trim() === 'Kelompok');
+  Logger.log('Kolom Kelompok di Kurikuler: ' + (idxKel >= 0 ? 'ADA (kolom ' + (idxKel + 1) + ')' : 'TIDAK ADA'));
+  if (idxKel >= 0 && idxKel !== 12) Logger.log('⚠ Kelompok di kolom ' + (idxKel + 1) + ' (idealnya 13) — cek urutan header saveKurikuler');
   const rombelList = getRombelList();
   if (rombelList.length) {
     const kid = rombelList[0].id;

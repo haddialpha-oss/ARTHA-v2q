@@ -34,7 +34,8 @@ const SHEET_NAMES = {
   NILAI_INTRA: 'NilaiIntrakurikuler',
   NILAI_KOKU: 'NilaiKokurikuler',
   NILAI_EKSKUL: 'NilaiEkstrakurikuler',
-  RAPOR_MURID: 'RaporMurid'
+  RAPOR_MURID: 'RaporMurid',
+  MAPEL_MURID: 'MapelMurid'
 };
 
 /**

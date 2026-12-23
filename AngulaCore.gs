@@ -2,12 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (entri terakhir; riwayat lengkap: git log)
- * v5.3.9 23-12-2026: (tanpa perubahan — fix frontend).
+ * v5.3.10 23-12-2026: FIX — getMapelKelompokLangsung_ baca kolom Kelompok langsung dari sheet
  * v5.3.7 23-12-2026: autoSeed sinonim + fallback kelompok 1-mapel.
- * v5.3.6 23-12-2026: FIX multitenant (schemaKey v2, mapper kelompok, saveKurikuler 15 kolom).
+ * v5.3.6 23-12-2026: FIX multitenant (schemaKey v2, saveKurikuler 15 kolom).
  * ═══════════════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.3.9 · 23-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.3.10 · 23-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -2195,6 +2195,31 @@ function getNilaiIntraRows_(ss, kelasId, tahunAjaran, semester) {
   });
 }
 
+/** Baca kolom Kelompok LANGSUNG dari sheet Kurikuler (tidak bergantung mapper). */
+function getMapelKelompokLangsung_(ss) {
+  const out = [];
+  try {
+    const shK = ss.getSheetByName(SHEET_NAMES.KURIKULER);
+    if (!shK || shK.getLastRow() < 2) return out;
+    const hK = shK.getRange(1, 1, 1, shK.getLastColumn()).getValues()[0]
+      .map(x => String(x == null ? '' : x).trim());
+    const c = n => hK.indexOf(n);
+    const iId = c('ID'), iNm = c('NamaKurikuler'), iKd = c('Kode'), iJn = c('Jenis'),
+          iFl = c('Fase'), iTg = c('Tingkat'), iRb = c('RombelTerkait'), iKk = c('Kelompok');
+    if (iId === -1 || iKk === -1) return out;
+    shK.getRange(2, 1, shK.getLastRow() - 1, shK.getLastColumn()).getValues().forEach(r => {
+      const kel = String(r[iKk] || '').trim().toUpperCase();
+      if (!kel) return;
+      out.push({
+        id: String(r[iId] || ''), namaKurikuler: String(r[iNm] || ''), kode: String(r[iKd] || ''),
+        jenis: String(r[iJn] || 'Intrakurikuler'), fase: String(r[iFl] || ''), tingkat: String(r[iTg] || ''),
+        rombelTerkait: String(r[iRb] || ''), kelompok: kel
+      });
+    });
+  } catch (e) {}
+  return out;
+}
+
 /** Daftar mapel untuk rombel: reguler (Kurikuler) + khusus (dari baris nilai) + flag isPilihan. */
 function getMapelTersediaUntukRombel(kelasId) {
   return _withLock_(function() {
@@ -2518,8 +2543,7 @@ function getMapelMuridData(kelasId, tahunAjaran, semester) {
   const kelasIdN = String(kelasId || '').trim();
   const ta = String(tahunAjaran || '').trim();
   const sem = String(semester || 'Ganjil').trim();
-  const kurikulerItems = getKurikulerItemsMapped_(ss, getRombelList());
-  const mapelKelompok = kurikulerItems.filter(it => String(it.kelompok || '').trim() !== '');
+  const mapelKelompok = getMapelKelompokLangsung_(ss);
   const enrollment = [];
   const sh = ss.getSheetByName(SHEET_NAMES.MAPEL_MURID);
   if (sh && sh.getLastRow() > 1) {
@@ -2615,9 +2639,7 @@ function autoSeedMapelMurid(payload) {
     const rmName = rm ? _normStr_(rm.namaKelas) : '';
     const muridList = getMuridListMapped_(ss, true, rombelList).filter(m =>
       String(m.kelasId) === kelasId && (m.statusMurid || 'Aktif') === 'Aktif');
-    const kurikulerItems = getKurikulerItemsMapped_(ss, rombelList);
-    const mapelKelompok = kurikulerItems.filter(it => {
-      if (String(it.kelompok || '').trim() === '') return false;
+    const mapelKelompok = getMapelKelompokLangsung_(ss).filter(it => {
       if (!it.rombelTerkait) return true;
       return _normStr_(it.rombelTerkait).indexOf(rmName) !== -1;
     });

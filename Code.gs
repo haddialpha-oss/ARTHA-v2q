@@ -2,12 +2,12 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (entri terakhir; riwayat lengkap: git log)
- * v5.3.9 23-12-2026: (tanpa perubahan — fix frontend Kelompok Paralel).
+ * v5.3.10 23-12-2026: (tanpa perubahan — fix di AngulaCore).
+ * v5.3.9 23-12-2026: FIX R3.5-b frontend (rantai simpan + sumber server).
  * v5.3.8 23-12-2026: R3.5-b tab Kelompok Paralel.
- * v5.3.7 23-12-2026: auto-seed sinonim + fallback 1-mapel.
  * ═══════════════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v5.3.9 · 23-12-2026';
+const STAMP_CODE = 'CODE v5.3.10 · 23-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

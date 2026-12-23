@@ -2,12 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (entri terakhir; riwayat lengkap: git log)
- * v5.3.6 23-12-2026: FIX multitenant — schemaKey v2 (paksa re-init), required += MapelMurid+Nilai*, getKurikulerItemsMapped_ petakan kelompok, saveKurikuler headers 15 kolom (anti pergeser data + pertahankan kelompok).
+ * v5.3.7 23-12-2026: R3.5-a fix — autoSeedMapelMurid: sinonim agama + fallback kelompok 1-mapel (PAI generik ter-seed).
+ * v5.3.6 23-12-2026: FIX multitenant — schemaKey v2, required += MapelMurid+Nilai*, mapper kelompok, saveKurikuler 15 kolom.
  * v5.3.5 22-12-2026: R3.5-a backend — sheet MapelMurid + kolom Kelompok + 5 RPC.
- * v5.3.4 22-12-2026: R3 fix — mapel tersedia fallback frontend (nilaiMapelTersedia).
  * ═══════════════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.3.6 · 23-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.3.7 · 23-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -2633,24 +2633,44 @@ function autoSeedMapelMurid(payload) {
     }
     const seeds = [];
     const conflicts = [];
+    const AGAMA_KATA_ = {
+      islam: ['islam','muslim'], kristen: ['kristen','protestan'], katolik: ['katolik'],
+      hindu: ['hindu'], buddha: ['buddha','budha'], khonghucu: ['khonghucu','konghucu'],
+      kepercayaan: ['kepercayaan','aliran']
+    };
+    const perKel = {};
+    mapelKelompok.forEach(mp => { const k = String(mp.kelompok || '').trim(); (perKel[k] = perKel[k] || []).push(mp); });
+
     muridList.forEach(m => {
-      mapelKelompok.forEach(mp => {
-        const kel = String(mp.kelompok || '').trim();
-        let match = false;
-        let sumber = 'MANUAL';
-        const nama = _normStr_(mp.namaKurikuler || '');
+      const agama = _normStr_(m.agama || '');
+      const jk = _normStr_(m.jenisKebutuhanKhusus || '');
+      Object.keys(perKel).forEach(kel => {
+        const anggota = perKel[kel];
+        let sumber = '';
         if (kel === 'AGAMA') {
-          const agama = _normStr_(m.agama || '');
-          if (agama && nama.indexOf(agama) !== -1) { match = true; sumber = 'AUTO_AGAMA'; }
-          else if (agama && nama.indexOf('agama') !== -1 && agama.split(' ').some(w => w.length > 2 && nama.indexOf(w) !== -1)) { match = true; sumber = 'AUTO_AGAMA'; }
+          const kata = AGAMA_KATA_[agama] || [agama];
+          const cocokNama = kata.some(w => w.length > 2 && anggota.some(mp => _normStr_(mp.namaKurikuler || '').indexOf(w) !== -1));
+          if (cocokNama) {
+            sumber = 'AUTO_AGAMA';
+            anggota.filter(mp => kata.some(w => w.length > 2 && _normStr_(mp.namaKurikuler || '').indexOf(w) !== -1))
+              .forEach(mp => {
+                const key = m.id + '|' + mp.id;
+                if (existing[key]) { conflicts.push({ muridId: m.id, kurikulerId: mp.id, reason: 'sudah ada' }); return; }
+                seeds.push({ muridId: m.id, kurikulerId: mp.id, kelompok: kel, sumber: sumber });
+              });
+            return;
+          }
+          if (agama && anggota.length === 1) sumber = 'AUTO_AGAMA';
         } else if (kel === 'KETERAMPILAN') {
-          const jk = _normStr_(m.jenisKebutuhanKhusus || '');
-          if (jk && jk !== 'tidak ada' && nama.split(' ').some(w => w.length > 3 && jk.indexOf(w) !== -1)) { match = true; sumber = 'AUTO_KETERAMPILAN'; }
+          if (jk && jk !== 'tidak ada' && anggota.some(mp => _normStr_(mp.namaKurikuler || '').split(' ').some(w => w.length > 3 && jk.indexOf(w) !== -1))) sumber = 'AUTO_KETERAMPILAN';
+          else if (jk && jk !== 'tidak ada' && anggota.length === 1) sumber = 'AUTO_KETERAMPILAN';
         }
-        if (!match) return;
-        const key = m.id + '|' + mp.id;
-        if (existing[key]) { conflicts.push({ muridId: m.id, kurikulerId: mp.id, reason: 'sudah ada' }); return; }
-        seeds.push({ muridId: m.id, kurikulerId: mp.id, kelompok: kel, sumber: sumber });
+        if (!sumber) return;
+        anggota.forEach(mp => {
+          const key = m.id + '|' + mp.id;
+          if (existing[key]) { conflicts.push({ muridId: m.id, kurikulerId: mp.id, reason: 'sudah ada' }); return; }
+          seeds.push({ muridId: m.id, kurikulerId: mp.id, kelompok: kel, sumber: sumber });
+        });
       });
     });
     if (dryRun) {

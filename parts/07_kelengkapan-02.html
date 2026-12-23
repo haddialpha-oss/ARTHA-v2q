@@ -1,0 +1,31 @@
+﻿  rpc('autoSeedMapelMurid', { kelasId: d.kelasId, tahunAjaran: d.ta, semester: d.semester, dryRun: true }).then(p => {
+    if (!p.seeded) { toast('Tidak ada enrollment baru dari data murid. Cek kolom Agama/Kebutuhan Khusus murid & deklarasi Kelompok.', 'warn'); return; }
+    kkParalelPreviewModal(p.preview || [], p.skipped || 0);
+  }).catch(e => toast('Gagal: ' + e.message, 'error'));
+}
+function kkParalelPreviewModal(seeds, skipped) {
+  const old = el('modal-paralel-preview'); if (old) old.remove();
+  const namaMurid = id => { const m = (kkParalelDraft.muridList || []).find(x => x.id === id); return m ? m.namaPesertaDidik : id; };
+  const namaMapel = id => { const m = (kkParalelDraft.mapelKelompok || []).find(x => x.id === id) || (kkParalelDraft.deklarasi || []).find(x => x.id === id); return m ? (m.namaKurikuler || m.nama) : id; };
+  const div = document.createElement('div');
+  div.id = 'modal-paralel-preview'; div.className = 'modal-backdrop active';
+  div.innerHTML = '<div class="modal-content narrow">' +
+    '<div class="modal-header"><span>Preview Auto-seed Enrollment</span><button class="modal-close" onclick="closeModal(\'modal-paralel-preview\')" data-icon="x"></button></div>' +
+    '<div class="modal-body"><p style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px">Sistem akan menambahkan <b>' + seeds.length + '</b> enrollment baru' + (skipped ? ' (' + skipped + ' sudah ada, dilewati)' : '') + ' berdasarkan Agama & Kebutuhan Khusus murid. Enrollment manual tidak ditimpa.</p>' +
+    '<div style="max-height:280px;overflow-y:auto;border:1px solid var(--border-light);border-radius:10px;padding:8px 12px">' +
+    seeds.map(s => '<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--border-light);font-size:12.5px"><span><strong>' + esc(namaMurid(s.muridId)) + '</strong> → ' + esc(namaMapel(s.kurikulerId)) + '</span><span class="badge badge-aktif" style="font-size:10px">' + esc(s.sumber) + '</span></div>').join('') +
+    '</div></div>' +
+    '<div class="modal-footer"><button class="btn btn-white" onclick="closeModal(\'modal-paralel-preview\')">Batal</button>' +
+    '<button class="btn btn-primary" onclick="kkParalelJalankanSeed()"><span data-icon="check"></span> Ya, Tambahkan</button></div></div>';
+  document.body.appendChild(div);
+  hydrateIcons(div);
+}
+function kkParalelJalankanSeed() {
+  closeModal('modal-paralel-preview');
+  const d = kkParalelDraft;
+  rpc('autoSeedMapelMurid', { kelasId: d.kelasId, tahunAjaran: d.ta, semester: d.semester, dryRun: false })
+    .then(r => { toast(r.seeded + ' enrollment ditambahkan (' + r.skipped + ' dilewati).', 'success'); loadKelompokParalel(); })
+    .catch(e => toast('Gagal: ' + e.message, 'error'));
+}
+
+</script>

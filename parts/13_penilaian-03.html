@@ -1,0 +1,24 @@
+﻿  } else if (ns.tab === 'koku') {
+    janji.push(rpc('saveNilaiKokurikuler', {
+      kelasId: ns.kelasId, tahunAjaran: nilaiTA_(), semester: ns.semester,
+      rows: murid.map(m => ({ muridId: m.id, capaian: ns.draftKoku[m.id]?.capaian || {} }))
+    }));
+  } else if (ns.tab === 'ekskul') {
+    janji.push(rpc('saveNilaiEkskul', {
+      kelasId: ns.kelasId, tahunAjaran: nilaiTA_(), semester: ns.semester,
+      rows: murid.map(m => ({ muridId: m.id, nilai: ns.draftEkskul[m.id]?.nilai || {} }))
+    }));
+  }
+
+  ns.saving = true;
+  toast('Menyimpan nilai...', 'info');
+  Promise.all(janji).then(() => {
+    ns.saving = false; ns.dirty = false;
+    toast('Nilai berhasil disimpan.', 'success');
+    loadPenilaian();
+  }).catch(e => {
+    ns.saving = false;
+    toast('Gagal: ' + e.message, 'error');
+  });
+}
+</script>

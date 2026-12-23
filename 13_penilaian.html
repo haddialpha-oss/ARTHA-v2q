@@ -629,23 +629,24 @@ function nilaiGantiSemester(v) { nilaiState.semester = v; nilaiBuatDraft(); rend
 function nilaiGantiTab(t) { nilaiState.tab = t; nilaiState.mapelId = ''; nilaiBuatDraft(); renderPenilaian(); }
 function nilaiGantiMapel(v) {
   nilaiState.mapelId = v;
-  const tps = (nilaiData.tpList || []).filter(t =>
-    nilaiPeriode_(t) && t.kurikulerId === v);
-  if (!tps.length) {
-    const banner = el('nilaiGuardBanner');
-    if (banner) {
-      banner.innerHTML = '<div class="alert alert-warn" style="background:#fef3c7;border:1px solid #fcd34d;padding:12px 16px;border-radius:10px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center">' +
-        '<div><span data-icon="alert"></span> Mapel ini belum memiliki TP di semester ini.</div>' +
-        '<button class="btn btn-sm btn-primary" onclick="gotoPage(\'kelengkapan\');showKelengkapanTab(\'tp\',document.querySelector(\'#page-kelengkapan .tab-btn[data-tab="tp"]\'))">' +
-        '<span data-icon="edit"></span> Isi TP Sekarang</button></div>';
-      hydrateIcons(banner);
-    }
-  } else {
-    const banner = el('nilaiGuardBanner');
-    if (banner) banner.innerHTML = '';
-  }
   nilaiBuatDraft();
   renderPenilaian();
+  const b = el('nilaiGuardBanner'); if (!b) return;
+  const tps = (nilaiData.tpList || []).filter(t => nilaiPeriode_(t) && t.kurikulerId === v);
+  if (!tps.length) {
+    b.innerHTML = '<div style="background:#fef3c7;border:1px solid #fcd34d;padding:12px 16px;border-radius:10px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">' +
+      '<span style="font-size:12.5px;color:#92400e"><strong>⚠</strong> Mapel ini belum memiliki TP untuk semester ini.</span>' +
+      '<button class="btn btn-sm btn-primary" onclick="nilaiLompatIsiTP()">Isi TP Sekarang</button></div>';
+  } else b.innerHTML = '';
+}
+function nilaiLompatIsiTP() {
+  const btn = document.querySelector('.menu-item[data-page="kelengkapan"]');
+  showPage('kelengkapan', btn);
+  setTimeout(() => {
+    const tabBtn = document.querySelector('#page-kelengkapan .tab-btn');
+    if (typeof showKelengkapanTab === 'function') showKelengkapanTab('tp', tabBtn);
+    toast('Isi TP untuk mapel terpilih, lalu kembali ke Penilaian.', 'info');
+  }, 300);
 }
 function nilaiSetMode(m) { nilaiState.mode = m; nilaiBuatDraft(); renderPenilaian(); }
 function nilaiSetKKTP(v) { nilaiState.kktp = v; nilaiState.dirty = true; }

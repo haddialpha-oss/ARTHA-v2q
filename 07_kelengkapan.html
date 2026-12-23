@@ -300,9 +300,15 @@ function loadKelompokParalel() {
   const ta = String((kelengkapanData.settings || {}).TahunAjaranAktif || '').trim();
   rpc('getMapelMuridData', rm.id, ta, kkState.semester).then(res => {
     const mapelIntra = kkMapelIntraForRombel(rm);
+    const kelByMap = {};
+    ((res && res.mapelKelompok) || []).forEach(m => { kelByMap[String(m.id)] = String(m.kelompok || '').trim(); });
     kkParalelDraft = {
       kelasId: rm.id, ta: ta, semester: kkState.semester,
-      deklarasi: mapelIntra.map(m => ({ id: m.id, nama: m.namaKurikuler, kode: m.kode || '', kelompok: String(m.kelompok || '').trim(), changed: false })),
+      deklarasi: mapelIntra.map(m => ({
+        id: m.id, nama: m.namaKurikuler, kode: m.kode || '',
+        kelompok: (kelByMap[m.id] !== undefined) ? kelByMap[m.id] : String(m.kelompok || '').trim(),
+        changed: false
+      })),
       mapelKelompok: (res && res.mapelKelompok) || [],
       enrollment: ((res && res.enrollment) || []).map(e => ({ muridId: e.muridId, kurikulerId: e.kurikulerId, kelompok: e.kelompok, sumber: e.sumber || 'MANUAL' }))
     };
@@ -366,14 +372,15 @@ function kkParalelSetKel(i, val) {
   if (m.kelompok !== val) { m.kelompok = val; m.changed = true; renderKelompokParalel(); }
 }
 function kkParalelSimpanDeklarasi() {
-  const items = (kkParalelDraft.deklarasi || []).filter(x => x.changed).map(x => ({ id: x.id, kelompok: x.kelompok }));
+  const d = kkParalelDraft; if (!d) return;
+  const items = (d.deklarasi || []).filter(x => x.changed).map(x => ({ id: x.id, kelompok: x.kelompok }));
   if (!items.length) { toast('Tidak ada perubahan kelompok.', 'warn'); return; }
   rpc('saveKelompokMapel', { items: items }).then(res => {
-    toast(res.updated + ' mapel diperbarui — memuat ulang...', 'success');
-    rpc('getKelengkapanKurikulerData').then(r => {
-      kelengkapanData = r || kelengkapanData;
-      buildKKDrafts(); renderKK(); loadKelompokParalel();
-    });
+    toast((res && res.updated != null ? res.updated : items.length) + ' mapel dideklarasikan.', 'success');
+    return rpc('getKelengkapanKurikulerData').catch(() => null);
+  }).then(fresh => {
+    if (fresh) kelengkapanData = fresh;
+    loadKelompokParalel();
   }).catch(e => toast('Gagal: ' + e.message, 'error'));
 }
 function kkParalelToggle(muridId, kurikulerId, kelompok, on) {

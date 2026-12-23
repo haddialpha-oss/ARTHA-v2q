@@ -2,12 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (entri terakhir; riwayat lengkap: git log)
- * v5.3.8 23-12-2026: (tanpa perubahan — R3.5-b frontend only).
+ * v5.3.9 23-12-2026: (tanpa perubahan — fix frontend).
  * v5.3.7 23-12-2026: autoSeed sinonim + fallback kelompok 1-mapel.
  * v5.3.6 23-12-2026: FIX multitenant (schemaKey v2, mapper kelompok, saveKurikuler 15 kolom).
  * ═══════════════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.3.8 · 23-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.3.9 · 23-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {

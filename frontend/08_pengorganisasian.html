@@ -247,7 +247,7 @@ function renderOrgMatriks() {
   const rows = orderRowsKokuLast(orgState.matrixRows || []); orgState.matrixRows = rows;
   // ---- R3.5-c FIX: kelompok lookup dari kurikulerItems + collapse HANYA paralel ----
   const kelMap = {};
-  (orgData.kurikulerItems || []).forEach(it => { if (it.kelompok) kelMap[String(it.id)] = String(it.kelompok).trim().toUpperCase(); });
+  ((orgData && orgData.mapelKelompok) || []).forEach(it => { if (it.kelompok) kelMap[String(it.id)] = String(it.kelompok).trim().toUpperCase(); });
   const groups = []; const kelSeen = {};
   rows.forEach(r => {
     const kel = kelMap[String(r.kurikulerId || '')] || '';
@@ -433,7 +433,7 @@ function simpanPengorganisasian() {
   orgState.intraSem1 = Number((el('orgIntraSem1') || {}).value || orgState.intraSem1);
   orgState.intraSem2 = Number((el('orgIntraSem2') || {}).value || orgState.intraSem2);
   // paralel: anggota kelompok mengikuti sel representatifnya
-  const kelMapS = {}; (orgData.kurikulerItems || []).forEach(it => { if (it.kelompok) kelMapS[String(it.id)] = String(it.kelompok).trim().toUpperCase(); });
+  const kelMapS = {}; ((orgData && orgData.mapelKelompok) || []).forEach(it => { if (it.kelompok) kelMapS[String(it.id)] = String(it.kelompok).trim().toUpperCase(); });
   const byKelS = {};
   (orgState.matrixRows || []).forEach(r => { const k = kelMapS[String(r.kurikulerId || '')] || ''; if (k) (byKelS[k] = byKelS[k] || []).push(r); });
   Object.keys(byKelS).forEach(k => { const a = byKelS[k]; for (let i = 1; i < a.length; i++) { a[i].w1 = a[0].w1.slice(); a[i].w2 = a[0].w2.slice(); } });

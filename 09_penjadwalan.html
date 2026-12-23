@@ -157,7 +157,7 @@ function getTargetJPMapForActiveSchedule(){
       row.w1 = distK.w1; row.w2 = distK.w2;
     });
   }
-  const kelT = {}; (jadwalData.kurikulerItems || []).forEach(it => { if (it.kelompok) kelT[String(it.id)] = String(it.kelompok).trim().toUpperCase(); });
+  const kelT = {}; ((jadwalData && jadwalData.mapelKelompok) || []).forEach(it => { if (it.kelompok) kelT[String(it.id)] = String(it.kelompok).trim().toUpperCase(); });
   const kelSeenT = {};
   rows.forEach((r, idx) => {
     const key = (r.kurikulerId || 'ROW') + '_' + idx + '_' + r.nama;

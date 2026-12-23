@@ -2,12 +2,12 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.3.16 23-12-2026: saveKurikuler 15 kolom + pertahankan Kelompok (deklarasi paralel tak lagi terhapus saat edit mapel).
  * v5.3.15 23-12-2026: FIX — getPengorganisasianData/getPenjadwalanData kirim mapelKelompok (sisipan yang hilang) + fallback frontend 08/09.
  * v5.3.14 23-12-2026: FIX — label paralel pakai mapelKelompok (header-based), bukan kurikulerItems.kelompok (indeks bergeser pasca migrasi).
- * v5.3.13 23-12-2026: FIX R3.5-c — collapse paralel via lookup + modal paralel + guard TP.
 ═════════════════════════════════════════════════════════════════
 */
-const STAMP_CODE = 'CODE v5.3.15 · 23-12-2026';
+const STAMP_CODE = 'CODE v5.3.16 · 23-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

@@ -1,4 +1,7 @@
-﻿ */
+﻿ * Port dari ANGULA: TP Intra, DPL Koku, Kompetensi Ekskul
+ * Setiap fungsi menerima payload per (kelasId + tahunAjaran + semester)
+ * dan menulis hanya baris periode itu (baris lain tidak disentuh).
+ */
 
 function getTPListMapped_(ss) {
   const rows = readSheetObjects_(ss, SHEET_NAMES.TP_INTRA);
@@ -395,6 +398,3 @@ function savePresensiMatrix(payload) {
     return { success: true, presensiList: getPresensiListMapped_(ss) };
   });
 }
-
-function getPenjadwalanListMapped_(ss) {
-  const rows = readSheetObjects_(ss, SHEET_NAMES.PENJADWALAN);

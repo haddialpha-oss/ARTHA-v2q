@@ -1,4 +1,7 @@
-﻿    // Cari baris via kolom ID (A) — bukan indeks kolom data yang rawan bergeser
+﻿    };
+    const kosong = !Object.keys(tp).length && data.STS === '' && data.SAS === '' && !data.DeskripsiTP &&
+                   data.NilaiMapel === '' && !data.DeskripsiMapel && data.KKTP === '';
+    // Cari baris via kolom ID (A) — bukan indeks kolom data yang rawan bergeser
     const lastRow = sh.getLastRow();
     let targetRow = -1;
     if (lastRow > 1) {
@@ -395,5 +398,3 @@ function ujiKelompokParalelBackend() {
     const dry = autoSeedMapelMurid({ kelasId: kid, tahunAjaran: '2026/2027', semester: 'Ganjil', dryRun: true });
     Logger.log('autoSeed (dryRun): ' + dry.seeded + ' akan di-seed, ' + dry.skipped + ' skip');
   }
-  Logger.log('Semua test lulus!');
-}

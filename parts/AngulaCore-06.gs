@@ -1,4 +1,7 @@
-﻿  const org = getPengorganisasianListMapped_(ss).find(o => o.kelasId === kelasId && o.tahunAjaran === tahunAjaran);
+﻿  const rombel = getRombelList().find(r => r.id === kelasId);
+  if (!rombel) throw new Error('Rombel tidak ditemukan.');
+  
+  const org = getPengorganisasianListMapped_(ss).find(o => o.kelasId === kelasId && o.tahunAjaran === tahunAjaran);
   const mingguSem1 = org ? org.mingguSem1 : 20;
   const mingguSem2 = org ? org.mingguSem2 : 16;
   const intraSem1 = org ? org.intraSem1 : 20;
@@ -395,6 +398,3 @@ function saveNilaiIntraV2(payload) {
       NilaiMapel: angka(payload.nilaiMapel),
       DeskripsiMapel: String(payload.deskripsiMapel || '').trim().slice(0, 2000),
       UpdatedAt: new Date().toISOString()
-    };
-    const kosong = !Object.keys(tp).length && data.STS === '' && data.SAS === '' && !data.DeskripsiTP &&
-                   data.NilaiMapel === '' && !data.DeskripsiMapel && data.KKTP === '';

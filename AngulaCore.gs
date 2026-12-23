@@ -2,12 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.3.16 23-12-2026: FIX saveKurikuler — headers 15 kolom, Kelompok dipertahankan saat payload tanpa kelompok.
  * v5.3.15 23-12-2026: getPengorganisasianData & getPenjadwalanData: sisip mapelKelompok: getMapelKelompokLangsung_(ss).
- * v5.3.14 23-12-2026: getPengorganisasianData & getPenjadwalanData kirim mapelKelompok.
- * v5.3.13 23-12-2026: (tanpa perubahan — fix frontend).
+ * v5.3.14 23-12-2026: getMapelMuridData kirim muridList; autoSeed kelompok tunggal (AUTO_KELOMPOK).
 ═════════════════════════════════════════════════════════════════
 */
-const STAMP_ANGULACORE = 'ANGULACORE v5.3.15 · 23-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.3.16 · 23-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -1034,12 +1034,21 @@ function saveKurikuler(payload) {
       'RombelTerkait', 'Kelompok', 'Catatan', 'UpdatedAt'
     ];
     const sh = _getOrCreateSheet_(ss, SHEET_NAMES.KURIKULER, headers);
+    const nCol = Math.max(sh.getLastColumn(), headers.length);
+    const hdrs = sh.getRange(1, 1, 1, nCol).getValues()[0].map(x => String(x == null ? '' : x).trim());
+    const kelIdx = hdrs.indexOf('Kelompok');
     const current = getKurikulerItemsMapped_(ss);
     const id = String(payload.id || '').trim() || ('KRK-' + Date.now());
     const idx = current.findIndex(x => x.id === id);
     const intra = Number(payload.alokasiIntra || 0);
     const koku = Number(payload.alokasiKoku || 0);
-    const totalJP = intra + koku;
+    let kelompokVal = '';
+    if (payload.kelompok !== undefined) {
+      kelompokVal = String(payload.kelompok || '').trim().toUpperCase();
+    } else if (idx >= 0 && kelIdx >= 0) {
+      const row = _findRowById_(sh, id);
+      if (row > 0) kelompokVal = String(sh.getRange(row, kelIdx + 1).getValue() || '').trim().toUpperCase();
+    }
     const rowObj = {
       ID: id,
       Jenis: String(payload.jenis || 'Intrakurikuler').trim(),
@@ -1050,12 +1059,10 @@ function saveKurikuler(payload) {
       GuruMapel: String(payload.guruMapel || '').trim(),
       AlokasiIntra: intra,
       AlokasiKoku: koku,
-      TotalJP: totalJP,
+      TotalJP: intra + koku,
       KKTP: String(payload.kktp || '').trim(),
       RombelTerkait: String(payload.rombelTerkait || '').trim(),
-      Kelompok: (payload.kelompok !== undefined)
-        ? String(payload.kelompok || '').trim().toUpperCase()
-        : (idx >= 0 ? String(current[idx].kelompok || '') : ''),
+      Kelompok: kelompokVal,
       Catatan: String(payload.catatan || '').trim(),
       UpdatedAt: new Date().toISOString()
     };
@@ -1064,11 +1071,7 @@ function saveKurikuler(payload) {
     } else {
       sh.appendRow(headers.map(h => rowObj[h]));
     }
-    return {
-      success: true,
-      items: getKurikulerItemsMapped_(ss),
-      masterMapel: getMasterMapelList_(ss)
-    };
+    return { items: getKurikulerItemsMapped_(ss), masterMapel: getMasterMapelList_(ss) };
   });
 }
 
@@ -1080,7 +1083,7 @@ function deleteKurikuler(id) {
     const headers = [
       'ID', 'Jenis', 'Fase', 'Tingkat', 'NamaKurikuler', 'Kode',
       'GuruMapel', 'AlokasiIntra', 'AlokasiKoku', 'TotalJP', 'KKTP',
-      'RombelTerkait', 'Catatan', 'UpdatedAt'
+      'RombelTerkait', 'Kelompok', 'Catatan', 'UpdatedAt'
     ];
     const sh = _getOrCreateSheet_(ss, SHEET_NAMES.KURIKULER, headers);
     const row = _findRowById_(sh, id);

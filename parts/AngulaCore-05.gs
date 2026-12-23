@@ -1,4 +1,7 @@
-﻿  return rows.map(r => ({
+﻿
+function getPenjadwalanListMapped_(ss) {
+  const rows = readSheetObjects_(ss, SHEET_NAMES.PENJADWALAN);
+  return rows.map(r => ({
     id: String(r.ID || ''),
     kelasId: String(r.KelasID || ''),
     tahunAjaran: String(r.TahunAjaran || ''),
@@ -395,6 +398,3 @@ function hitungMatriksPengorganisasian(kelasId, tahunAjaran) {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
   const settings = getSettingsMap_(ss);
-  const rombel = getRombelList().find(r => r.id === kelasId);
-  if (!rombel) throw new Error('Rombel tidak ditemukan.');
-  

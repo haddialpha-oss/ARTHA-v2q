@@ -310,6 +310,7 @@ function loadKelompokParalel() {
         changed: false
       })),
       mapelKelompok: (res && res.mapelKelompok) || [],
+      muridList: (res && res.muridList) || [],
       enrollment: ((res && res.enrollment) || []).map(e => ({ muridId: e.muridId, kurikulerId: e.kurikulerId, kelompok: e.kelompok, sumber: e.sumber || 'MANUAL' }))
     };
     renderKelompokParalel();
@@ -319,9 +320,8 @@ function renderKelompokParalel() {
   const host = el('kkParalelBody'); if (!host || !kkParalelDraft) return;
   const d = kkParalelDraft;
   const rm = kkCurrentRombel();
-  const murid = (kelengkapanData.muridList || []).filter(m =>
-    String(m.kelasId) === String(rm.id) && (m.statusMurid || 'Aktif') === 'Aktif')
-    .sort((a, b) => String(a.namaPesertaDidik).localeCompare(String(b.namaPesertaDidik), 'id'));
+  const murid = (kkParalelDraft.muridList || [])
+    .slice().sort((a, b) => String(a.namaPesertaDidik).localeCompare(String(b.namaPesertaDidik), 'id'));
   const enrKey = {};
   (d.enrollment || []).forEach(e => { enrKey[e.muridId + '|' + e.kurikulerId] = e.sumber || 'MANUAL'; });
   const rowsDek = d.deklarasi.map((m, i) =>
@@ -405,7 +405,7 @@ function kkParalelAutoSeed() {
 }
 function kkParalelPreviewModal(seeds, skipped) {
   const old = el('modal-paralel-preview'); if (old) old.remove();
-  const namaMurid = id => { const m = (kelengkapanData.muridList || []).find(x => x.id === id); return m ? m.namaPesertaDidik : id; };
+  const namaMurid = id => { const m = (kkParalelDraft.muridList || []).find(x => x.id === id); return m ? m.namaPesertaDidik : id; };
   const namaMapel = id => { const m = (kkParalelDraft.mapelKelompok || []).find(x => x.id === id) || (kkParalelDraft.deklarasi || []).find(x => x.id === id); return m ? (m.namaKurikuler || m.nama) : id; };
   const div = document.createElement('div');
   div.id = 'modal-paralel-preview'; div.className = 'modal-backdrop active';

@@ -157,8 +157,12 @@ function getTargetJPMapForActiveSchedule(){
       row.w1 = distK.w1; row.w2 = distK.w2;
     });
   }
+  const kelT = {}; ((jadwalData && jadwalData.mapelKelompok) || []).forEach(it => { if (it.kelompok) kelT[String(it.id)] = String(it.kelompok).trim().toUpperCase(); });
+  const kelSeenT = {};
   rows.forEach((r, idx) => {
     const key = (r.kurikulerId || 'ROW') + '_' + idx + '_' + r.nama;
+    const kel = kelT[String(r.kurikulerId || '')] || '';
+    if (kel) { if (kelSeenT[kel]) return; kelSeenT[kel] = true; }
     const weekArr = isSem2 ? (r.w2 || []) : (r.w1 || []);
     let weeklyTarget = 0;
     if (isPola2){
@@ -178,7 +182,7 @@ function getTargetJPMapForActiveSchedule(){
         weeklyTarget = modeVal;
       }
     }
-    targets[key] = { key, nama: r.nama, kode: r.kode || '', jenis: r.jenis || 'Intrakurikuler', targetMinggu: Math.max(0, weeklyTarget) };
+    targets[key] = { key, nama: r.nama, kode: r.kode || '', jenis: r.jenis || 'Intrakurikuler', kelompok: kel, targetMinggu: Math.max(0, weeklyTarget) };
   });
   return targets;
 }
@@ -389,12 +393,8 @@ function openSlotJadwalModal(day, jpNum){
   const slots = buildTimeSlots(cfg);
   const slotInfo = slots.find(s => s.type === 'JP' && s.jpNumber === jpNum);
   const key = day + '_' + jpNum;
-  const existing = jadwalState.grid[key] || null;
-  const targetMap = getTargetJPMapForActiveSchedule();
-  el('slotHariKey').value = day;
-  el('slotJamIdx').value = jpNum;
-  setText('modalSlotTitle', 'Atur Slot • ' + day);
-  setText('slotInfoBanner', day + ' • ' + (slotInfo ? slotInfo.label : 'JP ' + jpNum) + ' • ' + jadwalState.semester +
-    ' (' + (jadwalState.pola === 'POLA_2' ? 'Pola 2: Blok Kokurikuler' : 'Pola 1: Fase Intra') + ')');
-  const selMapel = el('slotMapelSelect');
-  const opsiMapel = Object.keys(targetMap).map(k => {
+  const cell = jadwalState.grid[key] || null;
+  if (cell && cell.tipe === 'MAPEL') {
+    const targetMap = getTargetJPMapForActiveSchedule();
+    const item = targetMap[cell.itemKey];
+    if (item && item.kelompok) {

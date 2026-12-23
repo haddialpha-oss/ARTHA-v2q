@@ -2,12 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.3.11 23-12-2026: FIX — getMapelMuridData kirim muridList; autoSeed: kelompok tunggal → semua murid ikut (AUTO_KELOMPOK).
- * v5.3.10 23-12-2026: getMapelKelompokLangsung_ baca kolom Kelompok dari sheet.
- * v5.3.7 23-12-2026: autoSeed sinonim + fallback 1-mapel.
- * ════════════════════════════════════════════════════════════════
- */
-const STAMP_ANGULACORE = 'ANGULACORE v5.3.11 · 23-12-2026';
+ * v5.3.15 23-12-2026: getPengorganisasianData & getPenjadwalanData: sisip mapelKelompok: getMapelKelompokLangsung_(ss).
+ * v5.3.14 23-12-2026: getPengorganisasianData & getPenjadwalanData kirim mapelKelompok.
+ * v5.3.13 23-12-2026: (tanpa perubahan — fix frontend).
+═════════════════════════════════════════════════════════════════
+*/
+const STAMP_ANGULACORE = 'ANGULACORE v5.3.15 · 23-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {

@@ -388,6 +388,16 @@ function loadPengorganisasian() {
   setDisplay('orgKpiGrid', false);
   rpc('getPengorganisasianData').then(res => {
     orgData = res || { rombelList: [], kurikulerItems: [], savedList: [], settings: {} };
+    // fallback: kelompok via getMapelMuridData (terbukti benar) bila backend tak kirim mapelKelompok
+    if (!Array.isArray(orgData.mapelKelompok) || !orgData.mapelKelompok.length) {
+      rpc('getMapelMuridData', orgState.kelasId || '',
+          String(orgData.settings.TahunAjaranAktif || ''),
+          String(orgData.settings.SemesterAktif || 'Ganjil'))
+        .then(m => { if (m && Array.isArray(m.mapelKelompok) && m.mapelKelompok.length) {
+          orgData.mapelKelompok = m.mapelKelompok;
+          if (typeof renderOrgMatriks === 'function') renderOrgMatriks();
+        } }).catch(() => {});
+    }
     if (!orgState.tahunAjaran) orgState.tahunAjaran = String(orgData.settings.TahunAjaranAktif || '2026/2027');
     const taInp = el('orgTA'); if (taInp) taInp.value = orgState.tahunAjaran;
     fillOrgKelas();

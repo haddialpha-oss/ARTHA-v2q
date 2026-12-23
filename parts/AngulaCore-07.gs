@@ -1,4 +1,6 @@
-﻿    let targetRow = -1;
+﻿    // Cari baris via kolom ID (A) — bukan indeks kolom data yang rawan bergeser
+    const lastRow = sh.getLastRow();
+    let targetRow = -1;
     if (lastRow > 1) {
       const ids = sh.getRange(2, 1, lastRow - 1, 1).getValues();
       for (let i = 0; i < ids.length; i++) {

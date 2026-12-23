@@ -1,4 +1,5 @@
-﻿  const mingguSem1 = org ? org.mingguSem1 : 20;
+﻿  const org = getPengorganisasianListMapped_(ss).find(o => o.kelasId === kelasId && o.tahunAjaran === tahunAjaran);
+  const mingguSem1 = org ? org.mingguSem1 : 20;
   const mingguSem2 = org ? org.mingguSem2 : 16;
   const intraSem1 = org ? org.intraSem1 : 20;
   const intraSem2 = org ? org.intraSem2 : 16;
@@ -107,6 +108,7 @@ function getPenjadwalanData() {
     settings: getSettingsMap_(ss),
     rombelList: getRombelList(),
     kurikulerItems: getKurikulerItemsMapped_(ss),
+    mapelKelompok: getMapelKelompokLangsung_(ss),
     orgList: getPengorganisasianListMapped_(ss),
     jadwalList: getPenjadwalanListMapped_(ss)
   };
@@ -396,5 +398,3 @@ function saveNilaiIntraV2(payload) {
     };
     const kosong = !Object.keys(tp).length && data.STS === '' && data.SAS === '' && !data.DeskripsiTP &&
                    data.NilaiMapel === '' && !data.DeskripsiMapel && data.KKTP === '';
-    // Cari baris via kolom ID (A) — bukan indeks kolom data yang rawan bergeser
-    const lastRow = sh.getLastRow();

@@ -1,4 +1,17 @@
-﻿    const item = targetMap[k];
+﻿      openSlotParalelModal(day, jpNum, cell, item);
+      return;
+    }
+  }
+  const existing = jadwalState.grid[key] || null;
+  const targetMap = getTargetJPMapForActiveSchedule();
+  el('slotHariKey').value = day;
+  el('slotJamIdx').value = jpNum;
+  setText('modalSlotTitle', 'Atur Slot • ' + day);
+  setText('slotInfoBanner', day + ' • ' + (slotInfo ? slotInfo.label : 'JP ' + jpNum) + ' • ' + jadwalState.semester +
+    ' (' + (jadwalState.pola === 'POLA_2' ? 'Pola 2: Blok Kokurikuler' : 'Pola 1: Fase Intra') + ')');
+  const selMapel = el('slotMapelSelect');
+  const opsiMapel = Object.keys(targetMap).map(k => {
+    const item = targetMap[k];
     const terpasang = Object.keys(jadwalState.grid).filter(gk => { const c = jadwalState.grid[gk]; return c && c.tipe === 'MAPEL' && c.itemKey === k; }).length;
     const slotIni = Boolean(existing && existing.tipe === 'MAPEL' && existing.itemKey === k);
     if (!slotIni && terpasang >= item.targetMinggu) return '';
@@ -42,7 +55,7 @@ function applySlotJadwalForm(){
     const itemKey = el('slotMapelSelect').value;
     const item = getTargetJPMapForActiveSchedule()[itemKey];
     if (!item){ toast('Pilih mata pelajaran terlebih dahulu.', 'error'); return; }
-    jadwalState.grid[key] = { tipe:'MAPEL', itemKey, nama:item.nama, kode:item.kode, jenis:item.jenis, locked };
+    jadwalState.grid[key] = { tipe:'MAPEL', itemKey, nama:item.nama, kode:item.kode, jenis:item.jenis, paralel: !!item.kelompok, locked };
   } else {
     const namaKeg = String(el('slotKegiatanCustom').value || el('slotKegiatanPreset').value || '').trim();
     if (!namaKeg){ toast('Isi atau pilih nama kegiatan terlebih dahulu.', 'error'); return; }
@@ -139,6 +152,7 @@ function renderPenjadwalanWorkspace(){
       let subText = (cell.kode || 'MAPEL') + (cell.locked ? ' • Terkunci' : '');
       if (cell.tipe === 'KEGIATAN'){ cls = 'filled-kegiatan'; subText = 'Kegiatan / Ekskul' + (cell.locked ? ' • Terkunci' : ''); }
       else if (cell.jenis === 'Kokurikuler'){ cls = 'filled-koku'; subText = 'Kokurikuler' + (cell.locked ? ' • Terkunci' : ''); }
+      if (cell.paralel) subText = '⧉ Paralel • ' + subText;
       const isLocked = Boolean(cell.locked);
       return '<td class="jdw-cell"><button type="button" class="jadwal-slot-btn ' + cls + ' ' + (isLocked ? 'slot-locked' : '') + '" onclick="openSlotJadwalModal(\'' + day + '\',' + sl.jpNumber + ')">' +
         '<span class="slot-lock ' + (isLocked ? 'locked' : '') + '" onclick="event.stopPropagation();toggleLockSlotJadwal(\'' + day + '\',' + sl.jpNumber + ')" title="' + (isLocked ? 'Buka kunci slot' : 'Kunci slot agar tidak diubah Susun Otomatis') + '">' + icon('lock', 11) + '</span>' +
@@ -257,6 +271,11 @@ function loadPenjadwalan(){
   if (c) c.innerHTML = '<div class="loading"><span class="spinner"></span>Memuat data penjadwalan...</div>';
   rpc('getPenjadwalanData').then(res => {
     jadwalData = res || { rombelList: [], kurikulerItems: [], orgList: [], jadwalList: [], settings: {} };
+    if (!Array.isArray(jadwalData.mapelKelompok) || !jadwalData.mapelKelompok.length) {
+      rpc('getMapelMuridData', jadwalState.kelasId || '',
+          String(jadwalData.settings.TahunAjaranAktif || ''), jadwalState.semester || 'Ganjil')
+        .then(m => { if (m && m.mapelKelompok) { jadwalData.mapelKelompok = m.mapelKelompok; renderPenjadwalanWorkspace(); } }).catch(() => {});
+    }
     if (!jadwalState.semester) jadwalState.semester = String(jadwalData.settings.SemesterAktif || 'Ganjil');
     if (!jadwalState.tahunAjaran) jadwalState.tahunAjaran = String(jadwalData.settings.TahunAjaranAktif || '');
     const list = jadwalData.rombelList || [];
@@ -289,5 +308,37 @@ function jadwalSemesterChange(v){
 
 /* ---------- BOOT ---------- */
 loadPenjadwalan();
+
+function openSlotParalelModal(day, jpNum, cell, item) {
+  const key = day + '_' + jpNum;
+  if (!cell.distribusi) cell.distribusi = {};
+  rpc('getMuridData').then(res => {
+    const muridList = (res.muridList || []).filter(m => String(m.kelasId) === String(jadwalState.kelasId) && (m.statusMurid || 'Aktif') === 'Aktif')
+      .sort((a, b) => String(a.namaPesertaDidik).localeCompare(String(b.namaPesertaDidik), 'id'));
+    if (!muridList.length) { toast('Belum ada murid aktif di rombel ini.', 'warn'); return; }
+    const rowsHtml = muridList.map(m => {
+      const d = cell.distribusi[m.id] || {};
+      return '<tr><td style="font-weight:700">' + esc(m.namaPesertaDidik) + '</td>' +
+        '<td><input class="form-input" style="padding:4px 6px;font-size:11.5px" value="' + esc(d.ruang || '') + '" placeholder="mis. 101" onchange="jdwSetDist(\'' + key + '\',\'' + esc(m.id) + '\',\'ruang\',this.value)"></td>' +
+        '<td><input class="form-input" style="padding:4px 6px;font-size:11.5px" value="' + esc(d.guru || '') + '" placeholder="mis. Ust. Ahmad" onchange="jdwSetDist(\'' + key + '\',\'' + esc(m.id) + '\',\'guru\',this.value)"></td></tr>';
+    }).join('');
+    const modal = document.createElement('div');
+    modal.className = 'modal-backdrop active';
+    modal.innerHTML = '<div class="modal-content" style="max-width:640px">' +
+      '<div class="modal-header"><span>Slot Paralel: ' + esc(day) + ' • JP ' + jpNum + '</span><button class="modal-close" onclick="this.closest(\'.modal-backdrop\').remove()" data-icon="x"></button></div>' +
+      '<div class="modal-body"><p style="font-size:12.5px;color:var(--text-muted);margin-bottom:12px">Slot <strong>' + esc(item.nama) + '</strong> = kelompok <strong>' + esc(item.kelompok) + '</strong> — ' + muridList.length + ' murid, mapel bisa berbeda. Ruang/Guru tersimpan bersama jadwal.</p>' +
+      '<div class="table-wrap" style="max-height:340px"><table><thead><tr><th>Murid</th><th style="width:130px">Ruang</th><th style="width:180px">Guru</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div></div>' +
+      '<div class="modal-footer"><button class="btn btn-white" onclick="this.closest(\'.modal-backdrop\').remove()">Tutup</button></div></div>';
+    document.body.appendChild(modal);
+    hydrateIcons(modal);
+  }).catch(e => toast('Gagal memuat murid: ' + e.message, 'error'));
+}
+function jdwSetDist(key, muridId, field, val) {
+  const c = jadwalState.grid[key]; if (!c) return;
+  if (!c.distribusi) c.distribusi = {};
+  if (!c.distribusi[muridId]) c.distribusi[muridId] = {};
+  c.distribusi[muridId][field] = String(val || '');
+  jadwalDirty();
+}
 
 </script>

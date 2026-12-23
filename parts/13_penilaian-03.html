@@ -1,4 +1,22 @@
-﻿  } else if (ns.tab === 'koku') {
+﻿          deskripsiTP: d.deskripsiTP || nilaiDeskripsiOtomatis_(m.namaPesertaDidik, d,
+            (nilaiData.tpList||[]).filter(t => t.kurikulerId === ns.mapelId && nilaiPeriode_(t)), ns.kktp),
+          nilaiMapel: d.nilaiMapel, deskripsiMapel: d.deskripsiMapel,
+          kktp: ns.kktp
+        }));
+      });
+    } else {
+      // Mode per murid: kirim semua baris yang ada di nilaiData.nilaiIntra (sudah di-mutasi via setter)
+      (nilaiData.nilaiIntra || []).filter(r => nilaiPeriode_(r) && String(r.kelasId) === String(ns.kelasId)).forEach(r => {
+        janji.push(rpc('saveNilaiIntraV2', {
+          kelasId: ns.kelasId, tahunAjaran: nilaiTA_(), semester: ns.semester,
+          muridId: r.muridId, kurikulerId: r.kurikulerId,
+          tp: {}, sts: '', sas: '', deskripsiTP: '',
+          nilaiMapel: r.nilaiMapel, deskripsiMapel: r.deskripsiMapel || '',
+          kktp: r.kktp
+        }));
+      });
+    }
+  } else if (ns.tab === 'koku') {
     janji.push(rpc('saveNilaiKokurikuler', {
       kelasId: ns.kelasId, tahunAjaran: nilaiTA_(), semester: ns.semester,
       rows: murid.map(m => ({ muridId: m.id, capaian: ns.draftKoku[m.id]?.capaian || {} }))

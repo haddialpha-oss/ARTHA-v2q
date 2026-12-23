@@ -335,6 +335,7 @@ function getPengorganisasianData() {
     settings: getSettingsMap_(ss),
     rombelList: getRombelList(),
     kurikulerItems: getKurikulerItemsMapped_(ss),
+    mapelKelompok: getMapelKelompokLangsung_(ss),
     savedList: getPengorganisasianListMapped_(ss)
   };
 }
@@ -397,4 +398,3 @@ function hitungMatriksPengorganisasian(kelasId, tahunAjaran) {
   const rombel = getRombelList().find(r => r.id === kelasId);
   if (!rombel) throw new Error('Rombel tidak ditemukan.');
   
-  const org = getPengorganisasianListMapped_(ss).find(o => o.kelasId === kelasId && o.tahunAjaran === tahunAjaran);

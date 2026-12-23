@@ -210,7 +210,7 @@ function renderNilaiIntra(murid, s) {
   if (!ns.mapelId && all.length) ns.mapelId = all[0].id;
   const mapel = all.find(m => m.id === ns.mapelId);
 
-  const modeToggle =
+  let html = '<div id="nilaiGuardBanner"></div>' +
     '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px">' +
     '<span style="font-size:12px;font-weight:700;color:var(--text-muted)">Mode:</span>' +
     '<button class="btn btn-sm' + (ns.mode === 'global' ? ' btn-primary' : ' btn-white') +
@@ -222,7 +222,7 @@ function renderNilaiIntra(murid, s) {
     '</div>';
 
   if (!all.length) {
-    return modeToggle +
+    return html +
       '<div class="empty-state"><h3>Belum Ada Mapel Intrakurikuler</h3>' +
       '<p>Tambahkan mapel intrakurikuler di menu <b>Data Kurikuler</b>, lalu buka ulang halaman ini.</p></div>';
   }
@@ -232,8 +232,6 @@ function renderNilaiIntra(murid, s) {
     .sort((a,b) => (a.urutan||0) - (b.urutan||0));
 
   const kktp = mapel ? (mapel.kktp || '') : '';
-
-  let html = modeToggle;
 
   if (ns.mode === 'global') {
     html += '<div class="card" style="padding:16px 20px">' +
@@ -398,3 +396,5 @@ function renderNilaiEkskul(murid) {
     '<div style="font-size:12.5px;color:var(--text-muted);margin-bottom:12px">' +
     ekskul.length + ' kegiatan ekstrakurikuler. Pilih "Tidak ikut" bila murid tidak mengikuti.</div>' +
     '<div class="table-wrap" style="max-height:none"><table>' +
+    '<thead><tr><th style="width:40px">No</th><th>Nama Murid</th>';
+  ekskul.forEach(e => html += '<th style="min-width:110px;text-align:center">' + esc(e.nama) + '</th>');

@@ -2,12 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (entri terakhir; riwayat lengkap: git log)
- * v5.3.7 23-12-2026: R3.5-a fix — autoSeedMapelMurid: sinonim agama + fallback kelompok 1-mapel (PAI generik ter-seed).
- * v5.3.6 23-12-2026: FIX multitenant — schemaKey v2, required += MapelMurid+Nilai*, mapper kelompok, saveKurikuler 15 kolom.
- * v5.3.5 22-12-2026: R3.5-a backend — sheet MapelMurid + kolom Kelompok + 5 RPC.
+ * v5.3.8 23-12-2026: (tanpa perubahan — R3.5-b frontend only).
+ * v5.3.7 23-12-2026: autoSeed sinonim + fallback kelompok 1-mapel.
+ * v5.3.6 23-12-2026: FIX multitenant (schemaKey v2, mapper kelompok, saveKurikuler 15 kolom).
  * ═══════════════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.3.7 · 23-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.3.8 · 23-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {

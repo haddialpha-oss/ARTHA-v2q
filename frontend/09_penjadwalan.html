@@ -389,6 +389,15 @@ function openSlotJadwalModal(day, jpNum){
   const slots = buildTimeSlots(cfg);
   const slotInfo = slots.find(s => s.type === 'JP' && s.jpNumber === jpNum);
   const key = day + '_' + jpNum;
+  const cell = jadwalState.grid[key] || null;
+  if (cell && cell.tipe === 'MAPEL') {
+    const targetMap = getTargetJPMapForActiveSchedule();
+    const item = targetMap[cell.itemKey];
+    if (item && item.kelompok) {
+      openSlotParalelModal(day, jpNum, cell, item);
+      return;
+    }
+  }
   const existing = jadwalState.grid[key] || null;
   const targetMap = getTargetJPMapForActiveSchedule();
   el('slotHariKey').value = day;
@@ -689,5 +698,41 @@ function jadwalSemesterChange(v){
 
 /* ---------- BOOT ---------- */
 loadPenjadwalan();
+
+function openSlotParalelModal(day, jpNum, cell, item) {
+  const key = day + '_' + jpNum;
+  const muridList = (jadwalData.muridList || []).filter(m =>
+    String(m.kelasId) === String(jadwalState.kelasId) && (m.statusMurid || 'Aktif') === 'Aktif');
+
+  const distribusi = cell.distribusi || {};
+  const rows = muridList.map(m => {
+    const d = distribusi[m.id] || { ruang: '', guru: '' };
+    return '<tr><td>' + esc(m.namaPesertaDidik) + '</td>' +
+      '<td style="font-size:11px;color:var(--text-muted)">' + esc(item.nama) + '</td>' +
+      '<td><input class="form-input" style="padding:4px 6px;font-size:11px" value="' + esc(d.ruang) + '" placeholder="Ruang" onchange="setParalelDistribusi(\'' + key + '\',\'' + m.id + '\',\'ruang\',this.value)"></td>' +
+      '<td><input class="form-input" style="padding:4px 6px;font-size:11px" value="' + esc(d.guru) + '" placeholder="Guru" onchange="setParalelDistribusi(\'' + key + '\',\'' + m.id + '\',\'guru\',this.value)"></td></tr>';
+  }).join('');
+
+  const modal = document.createElement('div');
+  modal.className = 'modal-backdrop active';
+  modal.innerHTML = '<div class="modal-content" style="max-width:640px">' +
+    '<div class="modal-header"><span>Slot Paralel: ' + esc(day) + ' JP ' + jpNum + '</span>' +
+    '<button class="modal-close" onclick="this.closest(\'.modal-backdrop\').remove()" data-icon="x"></button></div>' +
+    '<div class="modal-body"><p style="font-size:12.5px;color:var(--text-muted);margin-bottom:12px">' +
+    'Slot ini berisi mapel berkelompok <strong>' + esc(item.kelompok) + '</strong>. ' +
+    'Distribusikan ' + muridList.length + ' murid ke ruang/guru.</p>' +
+    '<div class="table-wrap" style="max-height:320px"><table><thead><tr><th>Murid</th><th>Mapel</th><th>Ruang</th><th>Guru</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
+    '<div class="modal-footer"><button class="btn btn-white" onclick="this.closest(\'.modal-backdrop\').remove()">Tutup</button></div></div>';
+  document.body.appendChild(modal);
+  hydrateIcons(modal);
+}
+
+function setParalelDistribusi(key, muridId, field, val) {
+  if (!jadwalState.grid[key]) jadwalState.grid[key] = {};
+  if (!jadwalState.grid[key].distribusi) jadwalState.grid[key].distribusi = {};
+  if (!jadwalState.grid[key].distribusi[muridId]) jadwalState.grid[key].distribusi[muridId] = {};
+  jadwalState.grid[key].distribusi[muridId][field] = String(val || '');
+  jadwalState.dirty = true;
+}
 
 </script>

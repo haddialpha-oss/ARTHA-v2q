@@ -11,6 +11,12 @@ function rencTingkatArr() {
   if (typeof raw === 'string' && raw.trim()) return raw.split(/[,;/–—\s]+/).filter(Boolean);
   return [];
 }
+function rencMingguArr(lv) {
+  const raw = (typeof MINGGU_KELAS_ !== 'undefined') ? MINGGU_KELAS_[lv] : null;
+  if (Array.isArray(raw) && raw.length === 2) return raw.map(Number);
+  if (raw) return String(raw).split(/[,\/\s]+/).map(Number).filter(n => !isNaN(n));
+  return [20, 16];
+}
 const MINGGU_KELAS_ = 32;
 let rencData = null;
 let rencState = { fase: '', kurikulerId: '', tab: 'cp', dirty: false, req: 0, atp: [] };

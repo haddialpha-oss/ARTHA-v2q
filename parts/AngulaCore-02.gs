@@ -287,11 +287,9 @@ function ensureSheetsInitialized_() {
     'TglSerah', 'Penerima', 'Hubungan', 'KetSerah', 'UpdatedAt', 'DeskripsiKoku'
   ]);
   _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_CP, [
-    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'Elemen', 'Capaian', 'Urutan', 'UpdatedAt'
-  ]);
+    'ID','Fase','TahunAjaran','KurikulerID','Elemen','Capaian','Urutan','UpdatedAt']);
   _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_TP, [
-    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'CP_ID', 'KodeTP', 'DeskripsiTP', 'Urutan', 'UpdatedAt'
-  ]);
+    'ID','Fase','TahunAjaran','KurikulerID','CP_ID','KodeTP','DeskripsiTP','Urutan','UpdatedAt']);
   _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_ATP, [
     'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'ATPJson', 'UpdatedAt'
   ]);
@@ -398,3 +396,5 @@ function saveBase64Media_(ss, prefix, fileName, mimeType, dataBase64, oldFileId)
   const blob = Utilities.newBlob(bytes, mimeType || 'image/png', cleanName);
   const file = getOrCreateDriveFolder_().createFile(blob);
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+
+  if (oldFileId) deleteDriveFileSafe_(oldFileId);

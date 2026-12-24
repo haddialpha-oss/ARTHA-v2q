@@ -1,6 +1,4 @@
-﻿          }, dasar));
-        });
-      }
+﻿      }
     });
 
     Object.keys(periodeRows)
@@ -398,3 +396,5 @@ function savePengorganisasian(payload) {
     if (existingIdx >= 0) {
       sh.getRange(_findRowById_(sh, id), 1, 1, headers.length).setValues([headers.map(h => rowObj[h])]);
     } else {
+      sh.appendRow(headers.map(h => rowObj[h]));
+    }

@@ -1,6 +1,4 @@
-﻿  const angka = v => {
-    if (v === '' || v === null || v === undefined) return '';
-    const n = Number(String(v).replace(',', '.'));
+﻿    const n = Number(String(v).replace(',', '.'));
     return (isNaN(n) || n < 0 || n > 100) ? '' : Math.round(n * 100) / 100;
   };
   return _withLock_(function() {
@@ -398,3 +396,5 @@ function saveNilaiEkskul(payload) {
       const start = sh.getLastRow() + 1;
       sh.getRange(start, 1, tambahan.length, headers.length).setValues(tambahan);
     }
+    return { success: true, count: rows.length };
+  });

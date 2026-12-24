@@ -1,6 +1,4 @@
-﻿      sh.appendRow(headers.map(h => rowObj[h]));
-    }
-
+﻿
     return {
       success: true,
       id: id,
@@ -398,3 +396,5 @@ function saveNilaiIntraV2(payload) {
   const muridId = String(payload.muridId || '').trim();
   if (!kelasId || !muridId) throw new Error('Rombel/murid belum dipilih.');
   const idUnik = ['N', 'intra', kelasId, tahunAjaran, semester, kurikulerId, muridId].join('|');
+  const angka = v => {
+    if (v === '' || v === null || v === undefined) return '';

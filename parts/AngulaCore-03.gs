@@ -1,6 +1,4 @@
 ﻿
-  if (oldFileId) deleteDriveFileSafe_(oldFileId);
-
   const fileId = file.getId();
   return {
     fileId: fileId,
@@ -398,3 +396,5 @@ function getKurikulerItemsMapped_(ss, rombelList) {
       alokasiKoku: koku,
       totalJP: totalJP,
       kktp: String(r.KKTP || ''),
+      rombelTerkait: rombelTerkait,
+      kelompok: String(r.Kelompok || ''),

@@ -1,6 +1,4 @@
-﻿      rombelTerkait: rombelTerkait,
-      kelompok: String(r.Kelompok || ''),
-      catatan: String(r.Catatan || '')
+﻿      catatan: String(r.Catatan || '')
     };
   });
 }
@@ -398,3 +396,5 @@ function savePresensiMatrix(payload) {
             MuridID: mId,
             Status: String(sesiRec[mId] || '').trim(),
             Catatan: String(((sesiCat)[mId]) || '').trim().slice(0, 500)
+          }, dasar));
+        });

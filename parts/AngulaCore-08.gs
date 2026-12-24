@@ -1,4 +1,48 @@
-﻿    }
+﻿        if (row.every(c => String(c === null || c === undefined ? '' : c).trim() === '')) return;
+        if (String(row[1]) !== kelasId || String(row[2]) !== tahunAjaran || String(row[3]) !== semester) return;
+        index[String(row[4])] = i + 2;
+      });
+    }
+    const tambahan = [];
+    rows.forEach(r => {
+      const mid = String(r.muridId || '').trim();
+      if (!mid) return;
+      const id = ['K', 'koku', kelasId, tahunAjaran, semester, mid].join('|');
+      const values = [id, kelasId, tahunAjaran, semester, mid, JSON.stringify(r.capaian || {}), nowIso];
+      const tr = index[mid];
+      if (tr) sh.getRange(tr, 1, 1, headers.length).setValues([values]);
+      else tambahan.push(values);
+    });
+    if (tambahan.length > 0) {
+      const start = sh.getLastRow() + 1;
+      sh.getRange(start, 1, tambahan.length, headers.length).setValues(tambahan);
+    }
+    return { success: true, count: rows.length };
+  });
+}
+
+/** Simpan nilai ekstrakurikuler (predikat A/B/C). Upsert via ID K|ekskul|kelas|TA|sem|murid. */
+function saveNilaiEkskul(payload) {
+  return _withLock_(function() {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = ['ID','KelasID','TahunAjaran','Semester','MuridID','NilaiJson','UpdatedAt'];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.NILAI_EKSKUL, headers);
+    const kelasId = String(payload.kelasId || '').trim();
+    const tahunAjaran = String(payload.tahunAjaran || '').trim();
+    const semester = String(payload.semester || 'Ganjil').trim();
+    const rows = Array.isArray(payload.rows) ? payload.rows : [];
+    if (!kelasId) throw new Error('Rombel belum dipilih.');
+    const nowIso = new Date().toISOString();
+    const lastRow = sh.getLastRow();
+    const index = {};
+    if (lastRow > 1) {
+      sh.getRange(2, 1, lastRow - 1, headers.length).getValues().forEach((row, i) => {
+        if (row.every(c => String(c === null || c === undefined ? '' : c).trim() === '')) return;
+        if (String(row[1]) !== kelasId || String(row[2]) !== tahunAjaran || String(row[3]) !== semester) return;
+        index[String(row[4])] = i + 2;
+      });
+    }
     const tambahan = [];
     rows.forEach(r => {
       const mid = String(r.muridId || '').trim();
@@ -31,11 +75,13 @@ function getPerencanaanData(fase) {
   }
   const mapelList = getMapelTersediaUntukFase(f);
   const cp = readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_CP)
-    .filter(r => String(r.Fase || '').trim().toUpperCase() === f && String(r.TahunAjaran || '') === ta)
+    .filter(r => String(r.Fase || '').trim().toUpperCase() === f &&
+      (!ta || !String(r.TahunAjaran || '').trim() || String(r.TahunAjaran || '').trim() === ta))
     .map(r => ({ id: String(r.ID), kurikulerId: String(r.KurikulerID || ''), elemen: String(r.Elemen || ''),
       capaian: String(r.Capaian || ''), urutan: Number(r.Urutan || 0) }));
   const tp = readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_TP)
-    .filter(r => String(r.Fase || '').trim().toUpperCase() === f && String(r.TahunAjaran || '') === ta)
+    .filter(r => String(r.Fase || '').trim().toUpperCase() === f &&
+      (!ta || !String(r.TahunAjaran || '').trim() || String(r.TahunAjaran || '').trim() === ta))
     .map(r => ({ id: String(r.ID), kurikulerId: String(r.KurikulerID || ''), cpId: String(r.CP_ID || ''),
       kodeTP: String(r.KodeTP || ''), deskripsiTP: String(r.DeskripsiTP || ''), urutan: Number(r.Urutan || 0) }));
   return { success: true, settings: settings, fase: f, tahunAjaran: ta,
@@ -79,7 +125,9 @@ function savePerencanaanCP(payload) {
       if (sh.getMaxRows() < start + tambahan.length - 1) sh.insertRowsAfter(sh.getMaxRows(), tambahan.length);
       sh.getRange(start, 1, tambahan.length, nCol).setValues(tambahan);
     }
-    return { success: true, count: Object.keys(dipakai).length };
+    return { success: true, count: Object.keys(dipakai).length,
+      sheet: SHEET_NAMES.PERENCANAAN_CP, barisTotal: sh.getLastRow() - 1,
+      hdr: hdrs.filter(Boolean).join(',') };
   });
 }
 
@@ -119,7 +167,9 @@ function savePerencanaanTP(payload) {
       if (sh.getMaxRows() < start + tambahan.length - 1) sh.insertRowsAfter(sh.getMaxRows(), tambahan.length);
       sh.getRange(start, 1, tambahan.length, nCol).setValues(tambahan);
     }
-    return { success: true, count: Object.keys(dipakai).length };
+    return { success: true, count: Object.keys(dipakai).length,
+      sheet: SHEET_NAMES.PERENCANAAN_TP, barisTotal: sh.getLastRow() - 1,
+      hdr: hdrs.filter(Boolean).join(',') };
   });
 }
 

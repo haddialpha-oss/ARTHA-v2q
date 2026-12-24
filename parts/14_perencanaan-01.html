@@ -105,8 +105,10 @@ function rencCPDel(i) {
 function simpanCP() {
   const rows = rencCPs().map((c, i) => ({ id: c.id, elemen: c.elemen, capaian: c.capaian, urutan: i + 1 }));
   rpc('savePerencanaanCP', { kelasId: rencState.kelasId, tahunAjaran: rencData.tahunAjaran, fase: rencData.fase,
-    kurikulerId: rencState.kurikulerId, rows: rows }).then(() => {
-    rencState.dirty = false; toast('CP tersimpan.', 'success'); loadPerencanaan();
+    kurikulerId: rencState.kurikulerId, rows: rows   }).then(r => {
+    rencState.dirty = false;
+    toast('CP tersimpan: ' + (r && r.count) + ' baris (sheet ' + (r && r.barisTotal) + ' baris).', 'success');
+    loadPerencanaan();
   }).catch(e => toast('Gagal: ' + e.message, 'error'));
 }
 
@@ -148,8 +150,10 @@ function rencTPDel(i) { rencData.tpList.splice(i, 1); rencMarkDirty(); renderPer
 function simpanTP() {
   const rows = rencTPs().map((t, i) => ({ id: t.id, cpId: t.cpId, kodeTP: t.kodeTP, deskripsiTP: t.deskripsiTP, urutan: i + 1 }));
   rpc('savePerencanaanTP', { kelasId: rencState.kelasId, tahunAjaran: rencData.tahunAjaran, fase: rencData.fase,
-    kurikulerId: rencState.kurikulerId, rows: rows }).then(() => {
-    rencState.dirty = false; toast('TP tersimpan.', 'success'); loadPerencanaan();
+    kurikulerId: rencState.kurikulerId, rows: rows   }).then(r => {
+    rencState.dirty = false;
+    toast('TP tersimpan: ' + (r && r.count) + ' baris (sheet ' + (r && r.barisTotal) + ' baris).', 'success');
+    loadPerencanaan();
   }).catch(e => toast('Gagal: ' + e.message, 'error'));
 }
 

@@ -1,4 +1,48 @@
-﻿
+﻿    settings: getSettingsMap_(ss),
+    rombelList: getRombelList(),
+    kurikulerItems: getKurikulerItemsMapped_(ss),
+    mapelKelompok: getMapelKelompokLangsung_(ss),
+    savedList: getPengorganisasianListMapped_(ss)
+  };
+}
+
+function savePengorganisasian(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = [
+      'ID', 'KelasID', 'TahunAjaran', 'MingguSem1', 'MingguSem2',
+      'IntraSem1', 'IntraSem2', 'MatrixJson', 'EkskulJson', 'Catatan', 'UpdatedAt'
+    ];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.PENGORGANISASIAN, headers);
+    const list = getPengorganisasianListMapped_(ss);
+
+    const kelasId = String(payload.kelasId || '').trim();
+    const tahunAjaran = String(payload.tahunAjaran || '').trim();
+    const existingIdx = list.findIndex(x => x.kelasId === kelasId && x.tahunAjaran === tahunAjaran);
+    const id = existingIdx >= 0 ? list[existingIdx].id : ('ORG-' + Date.now());
+    const nowIso = new Date().toISOString();
+
+    const rowObj = {
+      ID: id,
+      KelasID: kelasId,
+      TahunAjaran: tahunAjaran,
+      MingguSem1: _numOr_(payload.mingguSem1, 20),
+      MingguSem2: _numOr_(payload.mingguSem2, 16),
+      IntraSem1: _numOr_(payload.intraSem1, 20),
+      IntraSem2: _numOr_(payload.intraSem2, 16),
+      MatrixJson: JSON.stringify(payload.matrixRows || []),
+      EkskulJson: JSON.stringify(payload.ekskulRows || []),
+      Catatan: String(payload.catatan || '').trim(),
+      UpdatedAt: nowIso
+    };
+
+    if (existingIdx >= 0) {
+      sh.getRange(_findRowById_(sh, id), 1, 1, headers.length).setValues([headers.map(h => rowObj[h])]);
+    } else {
+      sh.appendRow(headers.map(h => rowObj[h]));
+    }
+
     return {
       success: true,
       id: id,
@@ -354,47 +398,3 @@ function batchAssignMapelKeMurid(payload) {
       rng.setNumberFormat('@');
       rng.setValues(tambahan);
     }
-    return { success: true, count: count, muridCount: muridList.length, mapelCount: kurikulerIds.length };
-  });
-}
-
-/** Hapus assignment mapel dari murid (tolak jika sudah ada nilai). */
-function unassignMapelDariMurid(payload) {
-  return _withLock_(function() {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const kelasId = String(payload.kelasId || '').trim();
-    const tahunAjaran = String(payload.tahunAjaran || '').trim();
-    const semester = String(payload.semester || 'Ganjil').trim();
-    const muridId = String(payload.muridId || '').trim();
-    const kurikulerId = String(payload.kurikulerId || '').trim();
-    if (!kelasId || !muridId || !kurikulerId) throw new Error('Parameter tidak lengkap.');
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.NILAI_INTRA, NILAI_HEADERS_INTRA_);
-    const lastRow = sh.getLastRow();
-    if (lastRow < 2) return { success: true, deleted: false };
-    const nCol = Math.max(sh.getLastColumn(), NILAI_HEADERS_INTRA_.length);
-    const hdrs = sh.getRange(1, 1, 1, nCol).getValues()[0].map(h => String(h || '').trim());
-    const col = name => hdrs.indexOf(name);
-    const allData = sh.getRange(2, 1, lastRow - 1, nCol).getValues();
-    let targetRowIdx = -1;
-    allData.forEach((row, i) => {
-      if (row.every(c => String(c === null || c === undefined ? '' : c).trim() === '')) return;
-      if (String(row[col('KelasID')]) !== kelasId) return;
-      if (_normStr_(String(row[col('TahunAjaran')])) !== _normStr_(tahunAjaran)) return;
-      if (_normStr_(String(row[col('Semester')])) !== _normStr_(semester)) return;
-      if (String(row[col('MuridID')]) !== muridId) return;
-      if (String(row[col('KurikulerID')]) !== kurikulerId) return;
-      targetRowIdx = i;
-    });
-    if (targetRowIdx < 0) return { success: true, deleted: false };
-    const row = allData[targetRowIdx];
-    const sts = row[col('STS')];
-    const sas = row[col('SAS')];
-    const nilaiMapel = row[col('NilaiMapel')];
-    const tpJson = row[col('NilaiTPJson')];
-    let tpAda = false;
-    try { tpAda = Object.keys(JSON.parse(tpJson || '{}')).length > 0; } catch (e) {}
-    if (sts !== '' || sas !== '' || nilaiMapel !== '' || tpAda) {
-      throw new Error('Mapel ini sudah memiliki nilai. Hapus manual dari menu Nilai Intrakurikuler.');
-    }
-    sh.deleteRow(targetRowIdx + 2);

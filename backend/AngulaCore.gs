@@ -2,12 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.4.3 24-12-2026: getMapelTersediaUntukFase + getPerencanaanData(fase) — Perencanaan tidak lagi butuh rombel.
- * v5.4.2 24-12-2026: skema PerencanaanCP/TP → kunci Fase+TA; save/get fase-based; migrasiPerencanaanFase().
- * v5.4.1 24-12-2026: getPerencanaanData resolve kelasId + kelompok merge.
+ * v5.4.4 24-12-2026: ensureSheets: migrasi otomatis CP/TP fase-based + pindahkan data lama via KelasID→Fase; getPerencanaanData TA longgar; save kembalikan diagnostik.
+ * v5.4.3 24-12-2026: getMapelTersediaUntukFase + getPerencanaanData(fase).
+ * v5.4.2 24-12-2026: skema Fase + migrasiPerencanaanFase manual.
 ═════════════════════════════════════════════════════════════════
 */
-const STAMP_ANGULACORE = 'ANGULACORE v5.4.3 · 24-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.4.4 · 24-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -523,7 +523,7 @@ function deleteMurid(id) {
 // === HELPER FUNCTIONS (Ported from ANGULA) ===
 function ensureSheetsInitialized_() {
   const ss = _getSpreadsheet_();
-  const schemaKey = 'artha_schema_v3_' + ss.getId();
+  const schemaKey = 'artha_schema_v4_' + ss.getId();
   
   try {
     const ada = {};
@@ -690,6 +690,50 @@ function ensureSheetsInitialized_() {
     'ID','Fase','TahunAjaran','KurikulerID','Elemen','Capaian','Urutan','UpdatedAt']);
   _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_TP, [
     'ID','Fase','TahunAjaran','KurikulerID','CP_ID','KodeTP','DeskripsiTP','Urutan','UpdatedAt']);
+  // ===== MIGRASI OTOMATIS PER-TENANT: PerencanaanCP/TP KelasID-based → Fase-based =====
+  [['PerencanaanCP', ['ID','Fase','TahunAjaran','KurikulerID','Elemen','Capaian','Urutan','UpdatedAt']],
+   ['PerencanaanTP', ['ID','Fase','TahunAjaran','KurikulerID','CP_ID','KodeTP','DeskripsiTP','Urutan','UpdatedAt']]].forEach(pair => {
+    const nm = pair[0], hdrNew = pair[1];
+    const sh = ss.getSheetByName(nm);
+    if (!sh) return;
+    const hdr = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0]
+      .map(x => String(x == null ? '' : x).trim());
+    if (hdr.indexOf('Fase') !== -1) return;
+    const lamaNm = nm + '_lama_v1';
+    try { const lama = ss.getSheetByName(lamaNm); if (lama) ss.deleteSheet(lama); } catch (e) {}
+    try {
+      if (sh.getLastRow() > 1) {
+        const col = n => hdr.indexOf(n);
+        const rombels = getRombelList(); const fByKelas = {};
+        rombels.forEach(r => { fByKelas[r.id] = String(r.fase || '').trim().toUpperCase(); });
+        const old = sh.getRange(2, 1, sh.getLastRow() - 1, hdr.length).getValues();
+        const migrated = [];
+        old.forEach(r => {
+          const kelasId = col('KelasID') >= 0 ? String(r[col('KelasID')] || '').trim() : '';
+          const f = fByKelas[kelasId] || 'F';
+          const ta = col('TahunAjaran') >= 0 ? String(r[col('TahunAjaran')] || '').trim() : '';
+          const kid = col('KurikulerID') >= 0 ? String(r[col('KurikulerID')] || '').trim() : '';
+          const eid = col('ID') >= 0 ? String(r[col('ID')] || '') : '';
+          const rec = { ID: eid.replace('CP', 'CPM').replace('TP', 'TPM'), Fase: f, TahunAjaran: ta, KurikulerID: kid };
+          hdrNew.forEach(h => { if (rec[h] === undefined) rec[h] = col(h) >= 0 ? String(r[col(h)] || '') : ''; });
+          migrated.push(hdrNew.map(h => rec[h]));
+        });
+        if (migrated.length) {
+          const tmp = ss.insertSheet(nm + '_tmp');
+          tmp.getRange(1, 1, 1, hdrNew.length).setValues([hdrNew]);
+          tmp.getRange(2, 1, migrated.length, hdrNew.length).setValues(migrated);
+          sh.setName(lamaNm);
+          tmp.setName(nm);
+          Logger.log('✅ ' + nm + ': ' + migrated.length + ' baris dimigrasi ke skema Fase.');
+          return;
+        }
+      }
+      sh.setName(lamaNm);
+      const baru = ss.insertSheet(nm);
+      baru.getRange(1, 1, 1, hdrNew.length).setValues([hdrNew]);
+      Logger.log('✅ ' + nm + ': sheet baru fase-based dibuat (lama → ' + lamaNm + ').');
+    } catch (e) { Logger.log('⚠ migrasi ' + nm + ' gagal: ' + e.message); }
+  });
   _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_ATP, [
     'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'ATPJson', 'UpdatedAt'
   ]);
@@ -2831,11 +2875,13 @@ function getPerencanaanData(fase) {
   }
   const mapelList = getMapelTersediaUntukFase(f);
   const cp = readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_CP)
-    .filter(r => String(r.Fase || '').trim().toUpperCase() === f && String(r.TahunAjaran || '') === ta)
+    .filter(r => String(r.Fase || '').trim().toUpperCase() === f &&
+      (!ta || !String(r.TahunAjaran || '').trim() || String(r.TahunAjaran || '').trim() === ta))
     .map(r => ({ id: String(r.ID), kurikulerId: String(r.KurikulerID || ''), elemen: String(r.Elemen || ''),
       capaian: String(r.Capaian || ''), urutan: Number(r.Urutan || 0) }));
   const tp = readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_TP)
-    .filter(r => String(r.Fase || '').trim().toUpperCase() === f && String(r.TahunAjaran || '') === ta)
+    .filter(r => String(r.Fase || '').trim().toUpperCase() === f &&
+      (!ta || !String(r.TahunAjaran || '').trim() || String(r.TahunAjaran || '').trim() === ta))
     .map(r => ({ id: String(r.ID), kurikulerId: String(r.KurikulerID || ''), cpId: String(r.CP_ID || ''),
       kodeTP: String(r.KodeTP || ''), deskripsiTP: String(r.DeskripsiTP || ''), urutan: Number(r.Urutan || 0) }));
   return { success: true, settings: settings, fase: f, tahunAjaran: ta,
@@ -2879,7 +2925,9 @@ function savePerencanaanCP(payload) {
       if (sh.getMaxRows() < start + tambahan.length - 1) sh.insertRowsAfter(sh.getMaxRows(), tambahan.length);
       sh.getRange(start, 1, tambahan.length, nCol).setValues(tambahan);
     }
-    return { success: true, count: Object.keys(dipakai).length };
+    return { success: true, count: Object.keys(dipakai).length,
+      sheet: SHEET_NAMES.PERENCANAAN_CP, barisTotal: sh.getLastRow() - 1,
+      hdr: hdrs.filter(Boolean).join(',') };
   });
 }
 
@@ -2919,7 +2967,9 @@ function savePerencanaanTP(payload) {
       if (sh.getMaxRows() < start + tambahan.length - 1) sh.insertRowsAfter(sh.getMaxRows(), tambahan.length);
       sh.getRange(start, 1, tambahan.length, nCol).setValues(tambahan);
     }
-    return { success: true, count: Object.keys(dipakai).length };
+    return { success: true, count: Object.keys(dipakai).length,
+      sheet: SHEET_NAMES.PERENCANAAN_TP, barisTotal: sh.getLastRow() - 1,
+      hdr: hdrs.filter(Boolean).join(',') };
   });
 }
 

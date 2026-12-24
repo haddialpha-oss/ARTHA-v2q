@@ -1,4 +1,48 @@
-﻿      }
+﻿        if (String(row[col('Semester')] || 'Ganjil') !== semester) return;
+        const taRow = String(row[col('TahunAjaran')] || '');
+        if (taRow && tahunAjaran && taRow !== tahunAjaran) return;
+        periodeRows[String(row[col('ID')])] = { row: i + 2, values: row };
+      });
+    }
+
+    const dipakai = {};
+    const tambahan = [];
+    const tulisBaris = (id, rowObj) => {
+      const values = hdrs.map(h => (rowObj[h] === undefined ? '' : String(rowObj[h])));
+      const lama = periodeRows[id];
+      if (lama) {
+        dipakai[id] = true;
+        if (barisBerbeda_(lama.values, values, col('UpdatedAt'), kolTanggal)) {
+          sh.getRange(lama.row, 1, 1, nCol).setValues([values]);
+        }
+      } else {
+        tambahan.push(values);
+      }
+    };
+
+    sesiList.forEach(sesi => {
+      const sesiId = String(sesi.id || ('sesi_' + Date.now()));
+      const tanggal = formatDateYMD_(sesi.tanggal);
+      const label = String(sesi.label || '');
+      const sesiRec = records[sesiId] || {};
+      const sesiCat = catatan[sesiId] || {};
+      const muridIds = Object.keys(sesiRec).filter(mId => String(sesiRec[mId] || '').trim() !== '');
+      const dasar = {
+        KelasID: kelasId, TahunAjaran: tahunAjaran, Semester: semester,
+        SesiID: sesiId, Tanggal: tanggal, Label: label, UpdatedAt: nowIso
+      };
+      if (muridIds.length === 0) {
+        tulisBaris('PRS-' + sesiId + '-EMPTY', Object.assign({ ID: 'PRS-' + sesiId + '-EMPTY', MuridID: '', Status: '', Catatan: '' }, dasar));
+      } else {
+        muridIds.forEach(mId => {
+          tulisBaris('PRS-' + sesiId + '-' + mId, Object.assign({
+            ID: 'PRS-' + sesiId + '-' + mId,
+            MuridID: mId,
+            Status: String(sesiRec[mId] || '').trim(),
+            Catatan: String(((sesiCat)[mId]) || '').trim().slice(0, 500)
+          }, dasar));
+        });
+      }
     });
 
     Object.keys(periodeRows)
@@ -354,47 +398,3 @@ function getPengorganisasianData() {
   const ss = _getSpreadsheet_();
   return {
     success: true,
-    settings: getSettingsMap_(ss),
-    rombelList: getRombelList(),
-    kurikulerItems: getKurikulerItemsMapped_(ss),
-    mapelKelompok: getMapelKelompokLangsung_(ss),
-    savedList: getPengorganisasianListMapped_(ss)
-  };
-}
-
-function savePengorganisasian(payload) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const headers = [
-      'ID', 'KelasID', 'TahunAjaran', 'MingguSem1', 'MingguSem2',
-      'IntraSem1', 'IntraSem2', 'MatrixJson', 'EkskulJson', 'Catatan', 'UpdatedAt'
-    ];
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.PENGORGANISASIAN, headers);
-    const list = getPengorganisasianListMapped_(ss);
-
-    const kelasId = String(payload.kelasId || '').trim();
-    const tahunAjaran = String(payload.tahunAjaran || '').trim();
-    const existingIdx = list.findIndex(x => x.kelasId === kelasId && x.tahunAjaran === tahunAjaran);
-    const id = existingIdx >= 0 ? list[existingIdx].id : ('ORG-' + Date.now());
-    const nowIso = new Date().toISOString();
-
-    const rowObj = {
-      ID: id,
-      KelasID: kelasId,
-      TahunAjaran: tahunAjaran,
-      MingguSem1: _numOr_(payload.mingguSem1, 20),
-      MingguSem2: _numOr_(payload.mingguSem2, 16),
-      IntraSem1: _numOr_(payload.intraSem1, 20),
-      IntraSem2: _numOr_(payload.intraSem2, 16),
-      MatrixJson: JSON.stringify(payload.matrixRows || []),
-      EkskulJson: JSON.stringify(payload.ekskulRows || []),
-      Catatan: String(payload.catatan || '').trim(),
-      UpdatedAt: nowIso
-    };
-
-    if (existingIdx >= 0) {
-      sh.getRange(_findRowById_(sh, id), 1, 1, headers.length).setValues([headers.map(h => rowObj[h])]);
-    } else {
-      sh.appendRow(headers.map(h => rowObj[h]));
-    }

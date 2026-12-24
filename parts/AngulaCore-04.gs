@@ -1,4 +1,48 @@
-﻿      catatan: String(r.Catatan || '')
+﻿      masterMapel: getMasterMapelList_(ss)
+    };
+  });
+}
+
+/** Helper: mapping kurikuler dengan rombel */
+function getKurikulerItemsMapped_(ss, rombelList) {
+  const rombels = rombelList || getRombelList();
+  const rows = readSheetObjects_(ss, SHEET_NAMES.KURIKULER);
+  return rows.map(r => {
+    const fase = String(r.Fase || '');
+    const tingkat = String(r.Tingkat || '');
+    let rombelTerkait = String(r.RombelTerkait || '');
+    if (!rombelTerkait && (fase || tingkat)) {
+      const fNorm = fase.trim().toLowerCase();
+      const tNorm = tingkat.trim().toLowerCase();
+      rombelTerkait = rombels
+        .filter(rm => {
+          const rf = String(rm.fase || '').trim().toLowerCase();
+          const rt = String(rm.tingkat || '').trim().toLowerCase();
+          if (fNorm && tNorm) return rf === fNorm && rt === tNorm;
+          if (tNorm) return rt === tNorm;
+          return rf === fNorm;
+        })
+        .map(rm => rm.namaKelas)
+        .join(', ');
+    }
+    const intra = Number(r.AlokasiIntra || 0);
+    const koku = Number(r.AlokasiKoku || 0);
+    const totalJP = r.TotalJP !== '' && r.TotalJP !== undefined ? Number(r.TotalJP) : (intra + koku);
+    return {
+      id: String(r.ID || ''),
+      jenis: String(r.Jenis || 'Intrakurikuler'),
+      fase: fase,
+      tingkat: tingkat,
+      namaKurikuler: String(r.NamaKurikuler || ''),
+      kode: String(r.Kode || ''),
+      guruMapel: String(r.GuruMapel || ''),
+      alokasiIntra: intra,
+      alokasiKoku: koku,
+      totalJP: totalJP,
+      kktp: String(r.KKTP || ''),
+      rombelTerkait: rombelTerkait,
+      kelompok: String(r.Kelompok || ''),
+      catatan: String(r.Catatan || '')
     };
   });
 }
@@ -354,47 +398,3 @@ function savePresensiMatrix(payload) {
       sh.getRange(2, 1, lastRow - 1, nCol).getValues().forEach((row, i) => {
         if (row.every(c => String(c === null || c === undefined ? '' : c).trim() === '')) return;
         if (String(row[col('KelasID')]) !== kelasId) return;
-        if (String(row[col('Semester')] || 'Ganjil') !== semester) return;
-        const taRow = String(row[col('TahunAjaran')] || '');
-        if (taRow && tahunAjaran && taRow !== tahunAjaran) return;
-        periodeRows[String(row[col('ID')])] = { row: i + 2, values: row };
-      });
-    }
-
-    const dipakai = {};
-    const tambahan = [];
-    const tulisBaris = (id, rowObj) => {
-      const values = hdrs.map(h => (rowObj[h] === undefined ? '' : String(rowObj[h])));
-      const lama = periodeRows[id];
-      if (lama) {
-        dipakai[id] = true;
-        if (barisBerbeda_(lama.values, values, col('UpdatedAt'), kolTanggal)) {
-          sh.getRange(lama.row, 1, 1, nCol).setValues([values]);
-        }
-      } else {
-        tambahan.push(values);
-      }
-    };
-
-    sesiList.forEach(sesi => {
-      const sesiId = String(sesi.id || ('sesi_' + Date.now()));
-      const tanggal = formatDateYMD_(sesi.tanggal);
-      const label = String(sesi.label || '');
-      const sesiRec = records[sesiId] || {};
-      const sesiCat = catatan[sesiId] || {};
-      const muridIds = Object.keys(sesiRec).filter(mId => String(sesiRec[mId] || '').trim() !== '');
-      const dasar = {
-        KelasID: kelasId, TahunAjaran: tahunAjaran, Semester: semester,
-        SesiID: sesiId, Tanggal: tanggal, Label: label, UpdatedAt: nowIso
-      };
-      if (muridIds.length === 0) {
-        tulisBaris('PRS-' + sesiId + '-EMPTY', Object.assign({ ID: 'PRS-' + sesiId + '-EMPTY', MuridID: '', Status: '', Catatan: '' }, dasar));
-      } else {
-        muridIds.forEach(mId => {
-          tulisBaris('PRS-' + sesiId + '-' + mId, Object.assign({
-            ID: 'PRS-' + sesiId + '-' + mId,
-            MuridID: mId,
-            Status: String(sesiRec[mId] || '').trim(),
-            Catatan: String(((sesiCat)[mId]) || '').trim().slice(0, 500)
-          }, dasar));
-        });

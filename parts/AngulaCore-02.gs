@@ -123,7 +123,7 @@ function deleteMurid(id) {
 // === HELPER FUNCTIONS (Ported from ANGULA) ===
 function ensureSheetsInitialized_() {
   const ss = _getSpreadsheet_();
-  const schemaKey = 'artha_schema_v3_' + ss.getId();
+  const schemaKey = 'artha_schema_v4_' + ss.getId();
   
   try {
     const ada = {};
@@ -290,6 +290,50 @@ function ensureSheetsInitialized_() {
     'ID','Fase','TahunAjaran','KurikulerID','Elemen','Capaian','Urutan','UpdatedAt']);
   _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_TP, [
     'ID','Fase','TahunAjaran','KurikulerID','CP_ID','KodeTP','DeskripsiTP','Urutan','UpdatedAt']);
+  // ===== MIGRASI OTOMATIS PER-TENANT: PerencanaanCP/TP KelasID-based → Fase-based =====
+  [['PerencanaanCP', ['ID','Fase','TahunAjaran','KurikulerID','Elemen','Capaian','Urutan','UpdatedAt']],
+   ['PerencanaanTP', ['ID','Fase','TahunAjaran','KurikulerID','CP_ID','KodeTP','DeskripsiTP','Urutan','UpdatedAt']]].forEach(pair => {
+    const nm = pair[0], hdrNew = pair[1];
+    const sh = ss.getSheetByName(nm);
+    if (!sh) return;
+    const hdr = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0]
+      .map(x => String(x == null ? '' : x).trim());
+    if (hdr.indexOf('Fase') !== -1) return;
+    const lamaNm = nm + '_lama_v1';
+    try { const lama = ss.getSheetByName(lamaNm); if (lama) ss.deleteSheet(lama); } catch (e) {}
+    try {
+      if (sh.getLastRow() > 1) {
+        const col = n => hdr.indexOf(n);
+        const rombels = getRombelList(); const fByKelas = {};
+        rombels.forEach(r => { fByKelas[r.id] = String(r.fase || '').trim().toUpperCase(); });
+        const old = sh.getRange(2, 1, sh.getLastRow() - 1, hdr.length).getValues();
+        const migrated = [];
+        old.forEach(r => {
+          const kelasId = col('KelasID') >= 0 ? String(r[col('KelasID')] || '').trim() : '';
+          const f = fByKelas[kelasId] || 'F';
+          const ta = col('TahunAjaran') >= 0 ? String(r[col('TahunAjaran')] || '').trim() : '';
+          const kid = col('KurikulerID') >= 0 ? String(r[col('KurikulerID')] || '').trim() : '';
+          const eid = col('ID') >= 0 ? String(r[col('ID')] || '') : '';
+          const rec = { ID: eid.replace('CP', 'CPM').replace('TP', 'TPM'), Fase: f, TahunAjaran: ta, KurikulerID: kid };
+          hdrNew.forEach(h => { if (rec[h] === undefined) rec[h] = col(h) >= 0 ? String(r[col(h)] || '') : ''; });
+          migrated.push(hdrNew.map(h => rec[h]));
+        });
+        if (migrated.length) {
+          const tmp = ss.insertSheet(nm + '_tmp');
+          tmp.getRange(1, 1, 1, hdrNew.length).setValues([hdrNew]);
+          tmp.getRange(2, 1, migrated.length, hdrNew.length).setValues(migrated);
+          sh.setName(lamaNm);
+          tmp.setName(nm);
+          Logger.log('✅ ' + nm + ': ' + migrated.length + ' baris dimigrasi ke skema Fase.');
+          return;
+        }
+      }
+      sh.setName(lamaNm);
+      const baru = ss.insertSheet(nm);
+      baru.getRange(1, 1, 1, hdrNew.length).setValues([hdrNew]);
+      Logger.log('✅ ' + nm + ': sheet baru fase-based dibuat (lama → ' + lamaNm + ').');
+    } catch (e) { Logger.log('⚠ migrasi ' + nm + ' gagal: ' + e.message); }
+  });
   _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_ATP, [
     'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'ATPJson', 'UpdatedAt'
   ]);
@@ -354,47 +398,3 @@ function saveSettingsMap_(ss, map) {
   });
   const oldLast = sh.getLastRow();
   if (rows.length > 0) {
-    sh.getRange(2, 1, rows.length, 2).setValues(rows);
-  }
-  if (oldLast > rows.length + 1) {
-    sh.getRange(rows.length + 2, 1, oldLast - rows.length - 1, 2).clearContent();
-  }
-}
-
-function formatDateYMD_(val) {
-  if (!val) return '';
-  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
-    return Utilities.formatDate(val, 'Asia/Jakarta', 'yyyy-MM-dd');
-  }
-  const s = String(val).trim();
-  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-  const parsed = new Date(s);
-  if (!isNaN(parsed.getTime())) {
-    return Utilities.formatDate(parsed, 'Asia/Jakarta', 'yyyy-MM-dd');
-  }
-  return s;
-}
-
-function deleteDriveFileSafe_(fileId) {
-  if (!fileId) return;
-  try {
-    DriveApp.getFileById(fileId).setTrashed(true);
-  } catch (e) {}
-}
-
-function saveBase64Media_(ss, prefix, fileName, mimeType, dataBase64, oldFileId) {
-  // Strip prefix data URL + whitespace: yang di-decode harus base64 murni
-  const raw = String(dataBase64 || '')
-    .replace(/^data:[^;]+;base64,/, '')
-    .replace(/\s+/g, '');
-  if (!raw) throw new Error('File kosong.');
-  const bytes = Utilities.base64Decode(raw);
-
-  const ext = (mimeType && mimeType.indexOf('png') !== -1) ? '.png'
-    : (mimeType && mimeType.indexOf('webp') !== -1) ? '.webp' : '.jpg';
-  const cleanName = prefix + '_' + Date.now() + ext;
-  const blob = Utilities.newBlob(bytes, mimeType || 'image/png', cleanName);
-  const file = getOrCreateDriveFolder_().createFile(blob);
-  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-
-  if (oldFileId) deleteDriveFileSafe_(oldFileId);

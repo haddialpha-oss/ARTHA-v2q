@@ -1,4 +1,48 @@
-﻿    return { success: true, deleted: true };
+﻿    return { success: true, count: count, muridCount: muridList.length, mapelCount: kurikulerIds.length };
+  });
+}
+
+/** Hapus assignment mapel dari murid (tolak jika sudah ada nilai). */
+function unassignMapelDariMurid(payload) {
+  return _withLock_(function() {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const kelasId = String(payload.kelasId || '').trim();
+    const tahunAjaran = String(payload.tahunAjaran || '').trim();
+    const semester = String(payload.semester || 'Ganjil').trim();
+    const muridId = String(payload.muridId || '').trim();
+    const kurikulerId = String(payload.kurikulerId || '').trim();
+    if (!kelasId || !muridId || !kurikulerId) throw new Error('Parameter tidak lengkap.');
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.NILAI_INTRA, NILAI_HEADERS_INTRA_);
+    const lastRow = sh.getLastRow();
+    if (lastRow < 2) return { success: true, deleted: false };
+    const nCol = Math.max(sh.getLastColumn(), NILAI_HEADERS_INTRA_.length);
+    const hdrs = sh.getRange(1, 1, 1, nCol).getValues()[0].map(h => String(h || '').trim());
+    const col = name => hdrs.indexOf(name);
+    const allData = sh.getRange(2, 1, lastRow - 1, nCol).getValues();
+    let targetRowIdx = -1;
+    allData.forEach((row, i) => {
+      if (row.every(c => String(c === null || c === undefined ? '' : c).trim() === '')) return;
+      if (String(row[col('KelasID')]) !== kelasId) return;
+      if (_normStr_(String(row[col('TahunAjaran')])) !== _normStr_(tahunAjaran)) return;
+      if (_normStr_(String(row[col('Semester')])) !== _normStr_(semester)) return;
+      if (String(row[col('MuridID')]) !== muridId) return;
+      if (String(row[col('KurikulerID')]) !== kurikulerId) return;
+      targetRowIdx = i;
+    });
+    if (targetRowIdx < 0) return { success: true, deleted: false };
+    const row = allData[targetRowIdx];
+    const sts = row[col('STS')];
+    const sas = row[col('SAS')];
+    const nilaiMapel = row[col('NilaiMapel')];
+    const tpJson = row[col('NilaiTPJson')];
+    let tpAda = false;
+    try { tpAda = Object.keys(JSON.parse(tpJson || '{}')).length > 0; } catch (e) {}
+    if (sts !== '' || sas !== '' || nilaiMapel !== '' || tpAda) {
+      throw new Error('Mapel ini sudah memiliki nilai. Hapus manual dari menu Nilai Intrakurikuler.');
+    }
+    sh.deleteRow(targetRowIdx + 2);
+    return { success: true, deleted: true };
   });
 }
 
@@ -354,47 +398,3 @@ function saveNilaiKokurikuler(payload) {
     const index = {};
     if (lastRow > 1) {
       sh.getRange(2, 1, lastRow - 1, headers.length).getValues().forEach((row, i) => {
-        if (row.every(c => String(c === null || c === undefined ? '' : c).trim() === '')) return;
-        if (String(row[1]) !== kelasId || String(row[2]) !== tahunAjaran || String(row[3]) !== semester) return;
-        index[String(row[4])] = i + 2;
-      });
-    }
-    const tambahan = [];
-    rows.forEach(r => {
-      const mid = String(r.muridId || '').trim();
-      if (!mid) return;
-      const id = ['K', 'koku', kelasId, tahunAjaran, semester, mid].join('|');
-      const values = [id, kelasId, tahunAjaran, semester, mid, JSON.stringify(r.capaian || {}), nowIso];
-      const tr = index[mid];
-      if (tr) sh.getRange(tr, 1, 1, headers.length).setValues([values]);
-      else tambahan.push(values);
-    });
-    if (tambahan.length > 0) {
-      const start = sh.getLastRow() + 1;
-      sh.getRange(start, 1, tambahan.length, headers.length).setValues(tambahan);
-    }
-    return { success: true, count: rows.length };
-  });
-}
-
-/** Simpan nilai ekstrakurikuler (predikat A/B/C). Upsert via ID K|ekskul|kelas|TA|sem|murid. */
-function saveNilaiEkskul(payload) {
-  return _withLock_(function() {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const headers = ['ID','KelasID','TahunAjaran','Semester','MuridID','NilaiJson','UpdatedAt'];
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.NILAI_EKSKUL, headers);
-    const kelasId = String(payload.kelasId || '').trim();
-    const tahunAjaran = String(payload.tahunAjaran || '').trim();
-    const semester = String(payload.semester || 'Ganjil').trim();
-    const rows = Array.isArray(payload.rows) ? payload.rows : [];
-    if (!kelasId) throw new Error('Rombel belum dipilih.');
-    const nowIso = new Date().toISOString();
-    const lastRow = sh.getLastRow();
-    const index = {};
-    if (lastRow > 1) {
-      sh.getRange(2, 1, lastRow - 1, headers.length).getValues().forEach((row, i) => {
-        if (row.every(c => String(c === null || c === undefined ? '' : c).trim() === '')) return;
-        if (String(row[1]) !== kelasId || String(row[2]) !== tahunAjaran || String(row[3]) !== semester) return;
-        index[String(row[4])] = i + 2;
-      });

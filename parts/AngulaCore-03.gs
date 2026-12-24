@@ -1,4 +1,48 @@
-﻿
+﻿    sh.getRange(2, 1, rows.length, 2).setValues(rows);
+  }
+  if (oldLast > rows.length + 1) {
+    sh.getRange(rows.length + 2, 1, oldLast - rows.length - 1, 2).clearContent();
+  }
+}
+
+function formatDateYMD_(val) {
+  if (!val) return '';
+  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
+    return Utilities.formatDate(val, 'Asia/Jakarta', 'yyyy-MM-dd');
+  }
+  const s = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const parsed = new Date(s);
+  if (!isNaN(parsed.getTime())) {
+    return Utilities.formatDate(parsed, 'Asia/Jakarta', 'yyyy-MM-dd');
+  }
+  return s;
+}
+
+function deleteDriveFileSafe_(fileId) {
+  if (!fileId) return;
+  try {
+    DriveApp.getFileById(fileId).setTrashed(true);
+  } catch (e) {}
+}
+
+function saveBase64Media_(ss, prefix, fileName, mimeType, dataBase64, oldFileId) {
+  // Strip prefix data URL + whitespace: yang di-decode harus base64 murni
+  const raw = String(dataBase64 || '')
+    .replace(/^data:[^;]+;base64,/, '')
+    .replace(/\s+/g, '');
+  if (!raw) throw new Error('File kosong.');
+  const bytes = Utilities.base64Decode(raw);
+
+  const ext = (mimeType && mimeType.indexOf('png') !== -1) ? '.png'
+    : (mimeType && mimeType.indexOf('webp') !== -1) ? '.webp' : '.jpg';
+  const cleanName = prefix + '_' + Date.now() + ext;
+  const blob = Utilities.newBlob(bytes, mimeType || 'image/png', cleanName);
+  const file = getOrCreateDriveFolder_().createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+
+  if (oldFileId) deleteDriveFileSafe_(oldFileId);
+
   const fileId = file.getId();
   return {
     fileId: fileId,
@@ -354,47 +398,3 @@ function deleteMasterMapel(id) {
     }
     return {
       success: true,
-      masterMapel: getMasterMapelList_(ss)
-    };
-  });
-}
-
-/** Helper: mapping kurikuler dengan rombel */
-function getKurikulerItemsMapped_(ss, rombelList) {
-  const rombels = rombelList || getRombelList();
-  const rows = readSheetObjects_(ss, SHEET_NAMES.KURIKULER);
-  return rows.map(r => {
-    const fase = String(r.Fase || '');
-    const tingkat = String(r.Tingkat || '');
-    let rombelTerkait = String(r.RombelTerkait || '');
-    if (!rombelTerkait && (fase || tingkat)) {
-      const fNorm = fase.trim().toLowerCase();
-      const tNorm = tingkat.trim().toLowerCase();
-      rombelTerkait = rombels
-        .filter(rm => {
-          const rf = String(rm.fase || '').trim().toLowerCase();
-          const rt = String(rm.tingkat || '').trim().toLowerCase();
-          if (fNorm && tNorm) return rf === fNorm && rt === tNorm;
-          if (tNorm) return rt === tNorm;
-          return rf === fNorm;
-        })
-        .map(rm => rm.namaKelas)
-        .join(', ');
-    }
-    const intra = Number(r.AlokasiIntra || 0);
-    const koku = Number(r.AlokasiKoku || 0);
-    const totalJP = r.TotalJP !== '' && r.TotalJP !== undefined ? Number(r.TotalJP) : (intra + koku);
-    return {
-      id: String(r.ID || ''),
-      jenis: String(r.Jenis || 'Intrakurikuler'),
-      fase: fase,
-      tingkat: tingkat,
-      namaKurikuler: String(r.NamaKurikuler || ''),
-      kode: String(r.Kode || ''),
-      guruMapel: String(r.GuruMapel || ''),
-      alokasiIntra: intra,
-      alokasiKoku: koku,
-      totalJP: totalJP,
-      kktp: String(r.KKTP || ''),
-      rombelTerkait: rombelTerkait,
-      kelompok: String(r.Kelompok || ''),

@@ -1,4 +1,25 @@
-﻿  const rombel = getRombelList().find(r => r.id === kelasId);
+﻿      sh.appendRow(headers.map(h => rowObj[h]));
+    }
+
+    return {
+      success: true,
+      id: id,
+      savedList: getPengorganisasianListMapped_(ss)
+    };
+  });
+}
+
+/* ================= MATRIKS PENGORGANISASIAN (M5.1) ================= */
+
+/**
+ * Hitung matriks sebaran JP mingguan untuk satu rombel.
+ * Return: { kpi, matrixRows, totalJP }
+ */
+function hitungMatriksPengorganisasian(kelasId, tahunAjaran) {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const settings = getSettingsMap_(ss);
+  const rombel = getRombelList().find(r => r.id === kelasId);
   if (!rombel) throw new Error('Rombel tidak ditemukan.');
   
   const org = getPengorganisasianListMapped_(ss).find(o => o.kelasId === kelasId && o.tahunAjaran === tahunAjaran);
@@ -377,24 +398,3 @@ function saveNilaiIntraV2(payload) {
   const muridId = String(payload.muridId || '').trim();
   if (!kelasId || !muridId) throw new Error('Rombel/murid belum dipilih.');
   const idUnik = ['N', 'intra', kelasId, tahunAjaran, semester, kurikulerId, muridId].join('|');
-  const angka = v => {
-    if (v === '' || v === null || v === undefined) return '';
-    const n = Number(String(v).replace(',', '.'));
-    return (isNaN(n) || n < 0 || n > 100) ? '' : Math.round(n * 100) / 100;
-  };
-  return _withLock_(function() {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const headers = NILAI_HEADERS_INTRA_;
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.NILAI_INTRA, headers);
-    const tp = {};
-    Object.keys(payload.tp || {}).forEach(k => { const n = angka(payload.tp[k]); if (n !== '') tp[k] = n; });
-    const data = {
-      KKTP: angka(payload.kktp),
-      NilaiTPJson: JSON.stringify(tp),
-      STS: angka(payload.sts),
-      SAS: angka(payload.sas),
-      DeskripsiTP: String(payload.deskripsiTP || '').trim().slice(0, 2000),
-      NilaiMapel: angka(payload.nilaiMapel),
-      DeskripsiMapel: String(payload.deskripsiMapel || '').trim().slice(0, 2000),
-      UpdatedAt: new Date().toISOString()

@@ -1,4 +1,25 @@
-﻿
+﻿          }, dasar));
+        });
+      }
+    });
+
+    Object.keys(periodeRows)
+      .filter(id => !dipakai[id])
+      .map(id => periodeRows[id].row)
+      .sort((a, b) => b - a)
+      .forEach(r => { if (r > 1 && r <= sh.getLastRow()) sh.deleteRow(r); });
+
+    if (tambahan.length > 0) {
+      const start = sh.getLastRow() + 1;
+      const butuh = start + tambahan.length - 1;
+      if (sh.getMaxRows() < butuh) sh.insertRowsAfter(sh.getMaxRows(), butuh - sh.getMaxRows());
+      sh.getRange(start, 1, tambahan.length, nCol).setValues(tambahan);
+    }
+
+    return { success: true, presensiList: getPresensiListMapped_(ss) };
+  });
+}
+
 function getPenjadwalanListMapped_(ss) {
   const rows = readSheetObjects_(ss, SHEET_NAMES.PENJADWALAN);
   return rows.map(r => ({
@@ -377,24 +398,3 @@ function savePengorganisasian(payload) {
     if (existingIdx >= 0) {
       sh.getRange(_findRowById_(sh, id), 1, 1, headers.length).setValues([headers.map(h => rowObj[h])]);
     } else {
-      sh.appendRow(headers.map(h => rowObj[h]));
-    }
-
-    return {
-      success: true,
-      id: id,
-      savedList: getPengorganisasianListMapped_(ss)
-    };
-  });
-}
-
-/* ================= MATRIKS PENGORGANISASIAN (M5.1) ================= */
-
-/**
- * Hitung matriks sebaran JP mingguan untuk satu rombel.
- * Return: { kpi, matrixRows, totalJP }
- */
-function hitungMatriksPengorganisasian(kelasId, tahunAjaran) {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  const settings = getSettingsMap_(ss);

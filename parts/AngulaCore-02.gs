@@ -123,7 +123,7 @@ function deleteMurid(id) {
 // === HELPER FUNCTIONS (Ported from ANGULA) ===
 function ensureSheetsInitialized_() {
   const ss = _getSpreadsheet_();
-  const schemaKey = 'artha_schema_v2_' + ss.getId();
+  const schemaKey = 'artha_schema_v3_' + ss.getId();
   
   try {
     const ada = {};
@@ -134,7 +134,10 @@ function ensureSheetsInitialized_() {
     SHEET_NAMES.PENGORGANISASIAN, SHEET_NAMES.PENJADWALAN, SHEET_NAMES.PRESENSI,
     SHEET_NAMES.KAIH, SHEET_NAMES.JURNAL, SHEET_NAMES.TP_INTRA, SHEET_NAMES.DPL_KOKU,
     SHEET_NAMES.KOMP_EKSKUL, SHEET_NAMES.RAPOR_MURID, SHEET_NAMES.MAPEL_MURID,
-    SHEET_NAMES.NILAI_INTRA, SHEET_NAMES.NILAI_KOKU, SHEET_NAMES.NILAI_EKSKUL
+    SHEET_NAMES.NILAI_INTRA, SHEET_NAMES.NILAI_KOKU, SHEET_NAMES.NILAI_EKSKUL,
+    SHEET_NAMES.PERENCANAAN_CP, SHEET_NAMES.PERENCANAAN_TP,
+    SHEET_NAMES.PERENCANAAN_ATP, SHEET_NAMES.PERENCANAAN_PROTA,
+    SHEET_NAMES.PERENCANAAN_PROMES, SHEET_NAMES.KKTP_PER_TP
   ];
     if (required.every(n => ada[n]) && CacheService.getUserCache().get(schemaKey)) return;
   } catch (e) {}
@@ -283,6 +286,24 @@ function ensureSheetsInitialized_() {
     'CatatanWali', 'Keputusan', 'KelasTujuan', 'KeputusanCatatan',
     'TglSerah', 'Penerima', 'Hubungan', 'KetSerah', 'UpdatedAt', 'DeskripsiKoku'
   ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_CP, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'Elemen', 'Capaian', 'Urutan', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_TP, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'CP_ID', 'KodeTP', 'DeskripsiTP', 'Urutan', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_ATP, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'ATPJson', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_PROTA, [
+    'ID', 'KelasID', 'TahunAjaran', 'KurikulerID', 'ProtaJson', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_PROMES, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'PromesJson', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.KKTP_PER_TP, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'TP_ID', 'KKTP', 'UpdatedAt'
+  ]);
   
   try {
     CacheService.getUserCache().put(schemaKey, '1', 21600);
@@ -377,24 +398,3 @@ function saveBase64Media_(ss, prefix, fileName, mimeType, dataBase64, oldFileId)
   const blob = Utilities.newBlob(bytes, mimeType || 'image/png', cleanName);
   const file = getOrCreateDriveFolder_().createFile(blob);
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-
-  if (oldFileId) deleteDriveFileSafe_(oldFileId);
-
-  const fileId = file.getId();
-  return {
-    fileId: fileId,
-    url: 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w400'
-  };
-}
-
-/* ================= PROFIL SEKOLAH & GURU (port dari ANGULA) ================= */
-const MEDIA_TARGETS_ = {
-  logo:        { id: 'LogoFileId',        url: 'LogoUrl',        mime: 'image/png'  },
-  logoDinas:   { id: 'LogoDinasFileId',   url: 'LogoDinasUrl',   mime: 'image/png'  },
-  logoTutWuri: { id: 'LogoTutWuriFileId', url: 'LogoTutWuriUrl', mime: 'image/png'  },
-  fotoGuru:    { id: 'FotoGuruFileId',    url: 'FotoGuruUrl',    mime: 'image/jpeg' },
-  ttdGuru:     { id: 'TtdGuruFileId',     url: 'TtdGuruUrl',     mime: 'image/png'  }
-};
-const ARTHA_MEDIA_FOLDER_PROP_ = 'ARTHA_MEDIA_FOLDER_ID';
-const MEDIA_FOLDER_NAME_ = 'Folder foto';
-

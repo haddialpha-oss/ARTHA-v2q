@@ -1,0 +1,165 @@
+<script>
+/* ============================================================
+   R4 PERENCANAAN PEMBELAJARAN — CP & TP manual (opsi B)
+   PAI & PAKR punya rencana masing-masing (per KurikulerID)
+   ============================================================ */
+let rencData = null;
+let rencState = { kelasId: '', kurikulerId: '', tab: 'cp', dirty: false, req: 0 };
+
+function loadPerencanaan() {
+  const req = ++rencState.req;
+  setHTML('rencHost', '<div class="loading"><span class="spinner"></span>Memuat data perencanaan...</div>');
+  rpc('getPerencanaanData', rencState.kelasId).then(res => {
+    if (req !== rencState.req) return;
+    rencData = res || { settings: {}, rombelList: [], mapelList: [], cpList: [], tpList: [] };
+    const list = rencData.rombelList || [];
+    rencState.kelasId = pilihKelasPrioritas_(rencState.kelasId, list, 'rencana',
+      String(rencData.settings.KelasAktif || '').trim());
+    if (!rencState.kurikulerId) rencState.kurikulerId = (rencData.mapelList[0] || {}).id || '';
+    renderPerencanaan();
+  }).catch(e => { if (req === rencState.req) setHTML('rencHost',
+    '<div class="empty-state"><p style="color:var(--danger)">' + esc(e.message) + '</p></div>'); });
+}
+
+function rencMapel() { return (rencData.mapelList || []).find(m => m.id === rencState.kurikulerId) || null; }
+function rencCPs() { return (rencData.cpList || []).filter(x => x.kurikulerId === rencState.kurikulerId)
+  .sort((a, b) => a.urutan - b.urutan); }
+function rencTPs() { return (rencData.tpList || []).filter(x => x.kurikulerId === rencState.kurikulerId)
+  .sort((a, b) => a.urutan - b.urutan); }
+
+function renderPerencanaan() {
+  const host = el('rencHost'); if (!host || !rencData) return;
+  const rm = (rencData.rombelList || []).find(r => r.id === rencState.kelasId);
+  if (!rm) { host.innerHTML = '<div class="empty-state"><p>Belum ada rombel. Tambahkan di menu <b>Data Rombel</b>.</p></div>'; return; }
+  const mapelOpts = (rencData.mapelList || []).map(m =>
+    '<option value="' + esc(m.id) + '"' + (m.id === rencState.kurikulerId ? ' selected' : '') + '>' +
+    esc(m.namaKurikuler) + (m.kode ? ' (' + esc(m.kode) + ')' : '') + (m.kelompok ? ' ★' + m.kelompok : '') + '</option>').join('');
+  const tabs = [['cp','1. Capaian Pembelajaran (CP)','book'],['tp','2. Analisis CP → TP','layers'],
+    ['atp','3. ATP','file'],['prota','4. Prota','calendar'],['promes','5. Promes','calendar'],
+    ['kktp','6. KKTP','target']];
+  let body = '';
+  if (rencState.tab === 'cp') body = rencTabCP();
+  else if (rencState.tab === 'tp') body = rencTabTP();
+  else body = rencTabSegera(rencState.tab);
+
+  host.innerHTML =
+    '<div class="header"><div><h1>Perencanaan Pembelajaran</h1>' +
+    '<p>CP → TP → ATP → Prota → Promes → KKTP, per mata pelajaran (termasuk mapel paralel seperti PAI/PAKR)</p></div></div>' +
+    '<div class="card no-print" style="padding:16px 20px">' +
+    '<div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">' +
+    '<div class="form-group" style="margin:0;min-width:200px"><label class="form-label">Rombel / Kelas</label>' +
+    '<select class="form-input" onchange="rencKelasChange(this.value)">' +
+    (rencData.rombelList || []).map(r => '<option value="' + esc(r.id) + '"' + (r.id === rm.id ? ' selected' : '') + '>' +
+      esc(r.namaKelas) + ' (' + esc(r.jenisSekolah === 'Sekolah Luar Biasa' ? 'SLB' : 'Reguler') + ' • Fase ' + esc(r.fase || '-') + ')</option>').join('') +
+    '</select></div>' +
+    '<div class="form-group" style="margin:0;min-width:260px"><label class="form-label">Mata Pelajaran</label>' +
+    '<select class="form-input" onchange="rencGantiMapel(this.value)">' + (mapelOpts || '<option value="">-- belum ada mapel --</option>') + '</select></div>' +
+    '<span class="badge badge-aktif" style="padding:8px 14px;font-size:12px">TA ' + esc(rencData.tahunAjaran || '-') + ' • ' + esc(rencData.semester || '-') + '</span>' +
+    (rencState.dirty ? '<span class="badge badge-warm" style="padding:8px 14px;font-size:12px">◝ Belum disimpan</span>' : '') +
+    '</div></div>' +
+    '<div class="tabs">' + tabs.map(t => '<button class="tab-btn' + (rencState.tab === t[0] ? ' active' : '') +
+      '" onclick="rencGantiTab(\'' + t[0] + '\')"><span data-icon="' + t[2] + '"></span> ' + t[1] + '</button>').join('') + '</div>' +
+    body;
+  hydrateIcons(host);
+}
+
+function rencKelasChange(v) {
+  const terapkan = () => { rencState.kelasId = v; rencState.kurikulerId = ''; simpanKelasLokal_('rencana', v); loadPerencanaan(); };
+  if (rencState.dirty) confirmDialog('Perubahan belum disimpan','Buang perubahan perencanaan yang belum disimpan?','Buang & lanjut').then(ok => { if (ok) terapkan(); else renderPerencanaan(); });
+  else terapkan();
+}
+function rencGantiTab(t) { rencState.tab = t; renderPerencanaan(); }
+function rencGantiMapel(v) { rencState.kurikulerId = v; renderPerencanaan(); }
+function rencMarkDirty() { rencState.dirty = true; const b = document.querySelector('#rencHost .badge-warm'); if (b) b.style.display = ''; }
+
+/* ---------- TAB CP ---------- */
+function rencTabCP() {
+  const m = rencMapel();
+  if (!m) return '<div class="empty-state"><p>Pilih mata pelajaran terlebih dahulu.</p></div>';
+  const cps = rencCPs();
+  const rows = cps.map((c, i) =>
+    '<tr><td style="text-align:center;color:var(--text-muted)">' + (i + 1) + '</td>' +
+    '<td><input class="form-input" style="padding:6px 9px" value="' + esc(c.elemen) + '" placeholder="mis. Menyimak, Membaca" oninput="rencCPSet(' + i + ',\'elemen\',this.value)"></td>' +
+    '<td><textarea class="form-input" rows="3" style="min-height:64px" placeholder="Tuliskan Capaian Pembelajaran elemen ini..." oninput="rencCPSet(' + i + ',\'capaian\',this.value)">' + esc(c.capaian) + '</textarea></td>' +
+    '<td style="text-align:center"><button class="btn btn-sm btn-danger btn-icon" title="Hapus" onclick="rencCPDel(' + i + ')"><span data-icon="trash" data-size="12"></span></button></td></tr>').join('');
+  return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">' +
+    '<h2 style="margin:0"><span data-icon="book"></span> Elemen &amp; Capaian Pembelajaran — ' + esc(m.namaKurikuler) + '</h2>' +
+    '<button class="btn btn-primary btn-sm" onclick="rencCPAdd()"><span data-icon="plus"></span> Tambah Elemen</button></div>' +
+    '<p style="font-size:12px;color:var(--text-muted);margin-bottom:12px">Isi CP per elemen sesuai fase rombel (' + esc(m.fase || '-') + '). CP menjadi dasar penurunan TP di tab berikutnya.</p>' +
+    '<div class="table-wrap" style="max-height:none"><table><thead><tr><th style="width:44px">No</th><th style="width:220px">Elemen</th><th>Capaian Pembelajaran</th><th style="width:56px"></th></tr></thead>' +
+    '<tbody>' + (rows || '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:18px">Belum ada elemen. Klik "Tambah Elemen".</td></tr>') + '</tbody></table></div>' +
+    '<div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn btn-slate btn-sm" onclick="simpanCP()"><span data-icon="save"></span> Simpan CP</button></div></div>';
+}
+function rencCPSet(i, f, v) { const c = rencCPs()[i]; if (!c) return; c[f] = v; rencMarkDirty(); }
+function rencCPAdd() {
+  const all = rencData.cpList;
+  all.push({ id: '', kurikulerId: rencState.kurikulerId, elemen: '', capaian: '', urutan: rencCPs().length + 1 });
+  rencMarkDirty(); renderPerencanaan();
+}
+function rencCPDel(i) {
+  const c = rencCPs()[i]; if (!c) return;
+  rencData.cpList = rencData.cpList.filter(x => x !== c);
+  rencData.tpList = rencData.tpList.filter(t => t.cpId !== c.id);
+  rencMarkDirty(); renderPerencanaan();
+}
+function simpanCP() {
+  const rows = rencCPs().map((c, i) => ({ id: c.id, elemen: c.elemen, capaian: c.capaian, urutan: i + 1 }));
+  rpc('savePerencanaanCP', { kelasId: rencState.kelasId, tahunAjaran: rencData.tahunAjaran, semester: rencData.semester,
+    kurikulerId: rencState.kurikulerId, rows: rows }).then(() => {
+    rencState.dirty = false; toast('CP tersimpan.', 'success'); loadPerencanaan();
+  }).catch(e => toast('Gagal: ' + e.message, 'error'));
+}
+
+/* ---------- TAB TP ---------- */
+function rencTabTP() {
+  const m = rencMapel();
+  const cps = rencCPs();
+  if (!cps.length) return '<div class="card"><div class="empty-state"><p>Belum ada CP. Isi dulu di tab <b>1. Capaian Pembelajaran</b> — TP diturunkan dari CP.</p></div></div>';
+  let html = '<div class="card"><h2><span data-icon="layers"></span> Analisis CP → TP — ' + esc(m.namaKurikuler) + '</h2>' +
+    '<p style="font-size:12px;color:var(--text-muted);margin-bottom:12px">Untuk setiap elemen CP, tuliskan Tujuan Pembelajaran (TP) yang terukur. TP inilah yang mengalir ke ATP, Prota, dan Kelengkapan.</p>';
+  cps.forEach((c, ci) => {
+    const tps = rencTPs().filter(t => t.cpId === c.id);
+    const rows = tps.map((t, ti) => {
+      const gi = rencData.tpList.indexOf(t);
+      return '<tr><td style="text-align:center;color:var(--text-muted)">' + (ti + 1) + '</td>' +
+        '<td><input class="form-input" style="padding:5px 8px;width:110px" value="' + esc(t.kodeTP) + '" placeholder="TP-1.1" oninput="rencTPSet(' + gi + ',\'kodeTP\',this.value)"></td>' +
+        '<td><textarea class="form-input" rows="2" style="min-height:44px" placeholder="Contoh: Peserta didik mampu mengidentifikasi ..." oninput="rencTPSet(' + gi + ',\'deskripsiTP\',this.value)">' + esc(t.deskripsiTP) + '</textarea></td>' +
+        '<td style="text-align:center"><button class="btn btn-sm btn-danger btn-icon" onclick="rencTPDel(' + gi + ')"><span data-icon="trash" data-size="12"></span></button></td></tr>';
+    }).join('');
+    html += '<div style="border:1px solid var(--border-light);border-radius:12px;padding:14px 16px;margin-bottom:12px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+      '<strong style="font-size:13px;color:var(--text-heading)">' + esc(c.elemen || ('Elemen ' + (ci + 1))) + '</strong>' +
+      '<button class="btn btn-white btn-sm" onclick="rencTPAdd(\'' + esc(c.id) + '\')"><span data-icon="plus"></span> Tambah TP</button></div>' +
+      '<div style="font-size:11.5px;color:var(--text-muted);margin-bottom:10px">' + esc((c.capaian || '').slice(0, 160)) + ((c.capaian || '').length > 160 ? '…' : '') + '</div>' +
+      '<div class="table-wrap" style="max-height:none"><table><thead><tr><th style="width:36px">No</th><th style="width:120px">Kode TP</th><th>Deskripsi TP</th><th style="width:48px"></th></tr></thead>' +
+      '<tbody>' + (rows || '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:10px">Belum ada TP untuk elemen ini.</td></tr>') + '</tbody></table></div></div>';
+  });
+  html += '<div style="display:flex;justify-content:flex-end"><button class="btn btn-slate btn-sm" onclick="simpanTP()"><span data-icon="save"></span> Simpan TP</button></div></div>';
+  return html;
+}
+function rencTPSet(i, f, v) { const t = rencData.tpList[i]; if (!t) return; t[f] = v; rencMarkDirty(); }
+function rencTPAdd(cpId) {
+  rencData.tpList.push({ id: '', kurikulerId: rencState.kurikulerId, cpId: cpId, kodeTP: '', deskripsiTP: '',
+    urutan: rencTPs().length + 1 });
+  rencMarkDirty(); renderPerencanaan();
+}
+function rencTPDel(i) { rencData.tpList.splice(i, 1); rencMarkDirty(); renderPerencanaan(); }
+function simpanTP() {
+  const rows = rencTPs().map((t, i) => ({ id: t.id, cpId: t.cpId, kodeTP: t.kodeTP, deskripsiTP: t.deskripsiTP, urutan: i + 1 }));
+  rpc('savePerencanaanTP', { kelasId: rencState.kelasId, tahunAjaran: rencData.tahunAjaran, semester: rencData.semester,
+    kurikulerId: rencState.kurikulerId, rows: rows }).then(() => {
+    rencState.dirty = false; toast('TP tersimpan.', 'success'); loadPerencanaan();
+  }).catch(e => toast('Gagal: ' + e.message, 'error'));
+}
+
+/* ---------- TAB R4.2–R4.4 (placeholder terarah) ---------- */
+function rencTabSegera(t) {
+  const info = { atp: ['ATP (Alur Tujuan Pembelajaran)','Susunan TP yang diurutkan + alokasi JP per mapel; tampilan tabel & grafis.'],
+    prota: ['Program Tahunan','Alokasi JP/minggu otomatis dari matrix Pengorganisasian (40 minggu, selaras Sem 1 & 2).'],
+    promes: ['Program Semester','Peta 20 minggu per semester: TP masuk minggu mana, kapan STS/SAS.'],
+    kktp: ['KKTP (Kriteria Ketercapaian)','Batas tuntas per mapel DAN override per TP — inilah yang dibaca Penilaian nanti.'] }[t];
+  return '<div class="card"><div class="empty-state"><span data-icon="clock" data-size="44"></span>' +
+    '<h3>' + info[0] + ' — Segera (R4.x)</h3><p>' + info[1] + '</p>' +
+    '<p style="margin-top:10px;font-size:11.5px;color:var(--text-muted)">CP &amp; TP yang kamu isi di tab 1–2 akan menjadi bahan modul ini.</p></div></div>';
+}
+</script>

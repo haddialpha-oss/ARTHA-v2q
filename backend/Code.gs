@@ -2,12 +2,12 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.4.0 24-12-2026: R4.1 — SHEET_NAMES perencanaan (CP/TP/ATP/Prota/Promes/KKTP).
  * v5.3.17 24-12-2026: auto-heal nama/kode matriks dari Kurikuler live (MatrixJson basi); roadmap — Perencanaan R4 naik, Penilaian/Rapor menyusul (KKTP per mapel/per TP).
  * v5.3.16 23-12-2026: saveKurikuler 15 kolom — Kelompok tahan saat edit mapel.
- * v5.3.15 23-12-2026: mapelKelompok via backend + fallback 08/09.
 ═════════════════════════════════════════════════════════════════
 */
-const STAMP_CODE = 'CODE v5.3.17 · 24-12-2026';
+const STAMP_CODE = 'CODE v5.4.0 · 24-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
@@ -35,7 +35,13 @@ const SHEET_NAMES = {
   NILAI_KOKU: 'NilaiKokurikuler',
   NILAI_EKSKUL: 'NilaiEkstrakurikuler',
   RAPOR_MURID: 'RaporMurid',
-  MAPEL_MURID: 'MapelMurid'
+  MAPEL_MURID: 'MapelMurid',
+  PERENCANAAN_CP: 'PerencanaanCP',
+  PERENCANAAN_TP: 'PerencanaanTP',
+  PERENCANAAN_ATP: 'PerencanaanATP',
+  PERENCANAAN_PROTA: 'PerencanaanProta',
+  PERENCANAAN_PROMES: 'PerencanaanPromes',
+  KKTP_PER_TP: 'KKTPPerTP'
 };
 
 /**

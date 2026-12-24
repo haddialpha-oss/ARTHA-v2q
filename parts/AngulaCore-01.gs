@@ -2,12 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.4.0 24-12-2026: R4.1 — sheet PerencanaanCP/TP/ATP/Prota/Promes + KKTPPerTP; RPC getPerencanaanData, savePerencanaanCP, savePerencanaanTP.
  * v5.3.17 24-12-2026: (tanpa perubahan — fix di 08).
  * v5.3.16 23-12-2026: saveKurikuler pertahankan Kelompok.
- * v5.3.15 23-12-2026: getPengorganisasianData/getPenjadwalanData kirim mapelKelompok.
 ═════════════════════════════════════════════════════════════════
 */
-const STAMP_ANGULACORE = 'ANGULACORE v5.3.17 · 24-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.4.0 · 24-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {

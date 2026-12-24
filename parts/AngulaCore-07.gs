@@ -1,4 +1,25 @@
-﻿    };
+﻿  const angka = v => {
+    if (v === '' || v === null || v === undefined) return '';
+    const n = Number(String(v).replace(',', '.'));
+    return (isNaN(n) || n < 0 || n > 100) ? '' : Math.round(n * 100) / 100;
+  };
+  return _withLock_(function() {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = NILAI_HEADERS_INTRA_;
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.NILAI_INTRA, headers);
+    const tp = {};
+    Object.keys(payload.tp || {}).forEach(k => { const n = angka(payload.tp[k]); if (n !== '') tp[k] = n; });
+    const data = {
+      KKTP: angka(payload.kktp),
+      NilaiTPJson: JSON.stringify(tp),
+      STS: angka(payload.sts),
+      SAS: angka(payload.sas),
+      DeskripsiTP: String(payload.deskripsiTP || '').trim().slice(0, 2000),
+      NilaiMapel: angka(payload.nilaiMapel),
+      DeskripsiMapel: String(payload.deskripsiMapel || '').trim().slice(0, 2000),
+      UpdatedAt: new Date().toISOString()
+    };
     const kosong = !Object.keys(tp).length && data.STS === '' && data.SAS === '' && !data.DeskripsiTP &&
                    data.NilaiMapel === '' && !data.DeskripsiMapel && data.KKTP === '';
     // Cari baris via kolom ID (A) — bukan indeks kolom data yang rawan bergeser
@@ -377,24 +398,3 @@ function saveNilaiEkskul(payload) {
       const start = sh.getLastRow() + 1;
       sh.getRange(start, 1, tambahan.length, headers.length).setValues(tambahan);
     }
-    return { success: true, count: rows.length };
-  });
-}/** TEST: jalankan dari editor GAS (pilih fungsi -> Run). */
-function ujiKelompokParalelBackend() {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  const shEnr = ss.getSheetByName('MapelMurid');
-  Logger.log('Sheet MapelMurid: ' + (shEnr ? 'ADA (' + shEnr.getLastRow() + ' baris)' : 'TIDAK ADA'));
-  const shKur = ss.getSheetByName('Kurikuler');
-  const hdrs = shKur.getRange(1, 1, 1, shKur.getLastColumn()).getValues()[0];
-  const idxKel = hdrs.findIndex(h => String(h || '').trim() === 'Kelompok');
-  Logger.log('Kolom Kelompok di Kurikuler: ' + (idxKel >= 0 ? 'ADA (kolom ' + (idxKel + 1) + ')' : 'TIDAK ADA'));
-  if (idxKel >= 0 && idxKel !== 12) Logger.log('⚠ Kelompok di kolom ' + (idxKel + 1) + ' (idealnya 13) — cek urutan header saveKurikuler');
-  const rombelList = getRombelList();
-  if (rombelList.length) {
-    const kid = rombelList[0].id;
-    const res = getMapelMuridData(kid, '2026/2027', 'Ganjil');
-    Logger.log('getMapelMuridData: ' + res.enrollment.length + ' enrollment, ' + res.mapelKelompok.length + ' mapel kelompok');
-    const dry = autoSeedMapelMurid({ kelasId: kid, tahunAjaran: '2026/2027', semester: 'Ganjil', dryRun: true });
-    Logger.log('autoSeed (dryRun): ' + dry.seeded + ' akan di-seed, ' + dry.skipped + ' skip');
-  }

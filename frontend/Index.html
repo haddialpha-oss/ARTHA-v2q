@@ -127,9 +127,9 @@
 
     <div class="menu-group">
       <div class="menu-label">Perencanaan</div>
-      <button class="menu-item" data-page="atp" onclick="showPage('atp',this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        <span class="mi-text">ATP</span><span class="badge">Segera</span>
+      <button class="menu-item" data-page="perencanaan" onclick="showPage('perencanaan',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span class="mi-text">Perencanaan Pembelajaran</span>
       </button>
     </div>
 
@@ -1009,10 +1009,9 @@
 
   <!-- Modal Atur Slot Jadwal -->
 <?!= include('modal-slot-jadwal') ?>
-  <!-- ===== ATP ===== -->
-  <div id="page-atp" class="page">
-    <div class="header"><div><h1>ATP</h1><p>Analisis Capaian Pembelajaran</p></div></div>
-    <div class="card"><div class="empty-state"><span data-icon="file" data-size="44"></span><h3>Fitur Segera Hadir</h3><p>Modul ATP akan tersedia pada milestone berikutnya.</p></div></div>
+  <!-- ===== PERENCANAAN (R4 — CP/TP/ATP/Prota/Promes/KKTP) ===== -->
+  <div id="page-perencanaan" class="page">
+    <div id="rencHost"><div class="loading"><span class="spinner"></span>Memuat...</div></div>
   </div>
 
   <!-- ===== PRESENSI (M4.1 — pola ANGULA) ===== -->
@@ -1405,6 +1404,7 @@
 <?!= include('11_kaih'); ?>
 <?!= include('12_jurnal'); ?>
 <?!= include('13_penilaian'); ?>
+<?!= include('14_perencanaan'); ?>
 <?!= include('90_boot'); ?>
 </body>
 </html>

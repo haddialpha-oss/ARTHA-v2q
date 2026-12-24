@@ -1,4 +1,25 @@
-﻿ * Port dari ANGULA: TP Intra, DPL Koku, Kompetensi Ekskul
+﻿      rombelTerkait: rombelTerkait,
+      kelompok: String(r.Kelompok || ''),
+      catatan: String(r.Catatan || '')
+    };
+  });
+}
+
+/** Helper: mapping master mapel */
+function getMasterMapelList_(ss) {
+  const rows = readSheetObjects_(ss, SHEET_NAMES.MASTER_MAPEL);
+  return rows.map(r => ({
+    id: String(r.ID || ''),
+    namaMapel: String(r.NamaMapel || ''),
+    kategori: String(r.Kategori || 'Standar'),
+    sumber: String(r.Sumber || 'Sistem')
+  }));
+}
+
+
+/* ================= KELENGKAPAN KURIKULER (M3.5) ================= */
+/*
+ * Port dari ANGULA: TP Intra, DPL Koku, Kompetensi Ekskul
  * Setiap fungsi menerima payload per (kelasId + tahunAjaran + semester)
  * dan menulis hanya baris periode itu (baris lain tidak disentuh).
  */
@@ -377,24 +398,3 @@ function savePresensiMatrix(payload) {
             MuridID: mId,
             Status: String(sesiRec[mId] || '').trim(),
             Catatan: String(((sesiCat)[mId]) || '').trim().slice(0, 500)
-          }, dasar));
-        });
-      }
-    });
-
-    Object.keys(periodeRows)
-      .filter(id => !dipakai[id])
-      .map(id => periodeRows[id].row)
-      .sort((a, b) => b - a)
-      .forEach(r => { if (r > 1 && r <= sh.getLastRow()) sh.deleteRow(r); });
-
-    if (tambahan.length > 0) {
-      const start = sh.getLastRow() + 1;
-      const butuh = start + tambahan.length - 1;
-      if (sh.getMaxRows() < butuh) sh.insertRowsAfter(sh.getMaxRows(), butuh - sh.getMaxRows());
-      sh.getRange(start, 1, tambahan.length, nCol).setValues(tambahan);
-    }
-
-    return { success: true, presensiList: getPresensiListMapped_(ss) };
-  });
-}

@@ -1,4 +1,25 @@
-﻿function getOrCreateDriveFolder_() {
+﻿
+  if (oldFileId) deleteDriveFileSafe_(oldFileId);
+
+  const fileId = file.getId();
+  return {
+    fileId: fileId,
+    url: 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w400'
+  };
+}
+
+/* ================= PROFIL SEKOLAH & GURU (port dari ANGULA) ================= */
+const MEDIA_TARGETS_ = {
+  logo:        { id: 'LogoFileId',        url: 'LogoUrl',        mime: 'image/png'  },
+  logoDinas:   { id: 'LogoDinasFileId',   url: 'LogoDinasUrl',   mime: 'image/png'  },
+  logoTutWuri: { id: 'LogoTutWuriFileId', url: 'LogoTutWuriUrl', mime: 'image/png'  },
+  fotoGuru:    { id: 'FotoGuruFileId',    url: 'FotoGuruUrl',    mime: 'image/jpeg' },
+  ttdGuru:     { id: 'TtdGuruFileId',     url: 'TtdGuruUrl',     mime: 'image/png'  }
+};
+const ARTHA_MEDIA_FOLDER_PROP_ = 'ARTHA_MEDIA_FOLDER_ID';
+const MEDIA_FOLDER_NAME_ = 'Folder foto';
+
+function getOrCreateDriveFolder_() {
   const props = PropertiesService.getUserProperties();
   const tersimpan = wisnuFolderAktif(props.getProperty(ARTHA_MEDIA_FOLDER_PROP_));
   if (tersimpan) return tersimpan;
@@ -377,24 +398,3 @@ function getKurikulerItemsMapped_(ss, rombelList) {
       alokasiKoku: koku,
       totalJP: totalJP,
       kktp: String(r.KKTP || ''),
-      rombelTerkait: rombelTerkait,
-      kelompok: String(r.Kelompok || ''),
-      catatan: String(r.Catatan || '')
-    };
-  });
-}
-
-/** Helper: mapping master mapel */
-function getMasterMapelList_(ss) {
-  const rows = readSheetObjects_(ss, SHEET_NAMES.MASTER_MAPEL);
-  return rows.map(r => ({
-    id: String(r.ID || ''),
-    namaMapel: String(r.NamaMapel || ''),
-    kategori: String(r.Kategori || 'Standar'),
-    sumber: String(r.Sumber || 'Sistem')
-  }));
-}
-
-
-/* ================= KELENGKAPAN KURIKULER (M3.5) ================= */
-/*

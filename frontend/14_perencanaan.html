@@ -271,9 +271,11 @@ function rencTabATP() {
     '<th style="width:44px">NO</th><th style="min-width:150px">ELEMEN</th><th style="min-width:180px">CP (CAPAIAN PEMBELAJARAN)</th>' +
     '<th style="min-width:200px">TP (TUJUAN PEMBELAJARAN)</th><th style="min-width:200px">ATP (ALUR TUJUAN PEMBELAJARAN)</th><th style="min-width:120px">KET</th>' +
     '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
-    '<div style="display:flex;justify-content:space-between;margin-top:12px">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px" class="no-print">' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
     '<button class="btn btn-white btn-sm" onclick="rencATPRegen()"><span data-icon="refresh"></span> Regenerate dari TP</button>' +
-    '<button class="btn btn-slate btn-sm" onclick="simpanATP()"><span data-icon="save"></span> Simpan ATP</button></div></div>';
+    '<button class="btn btn-slate btn-sm" onclick="simpanATP()"><span data-icon="save"></span> Simpan ATP</button></div>' +
+    '<button class="btn btn-white btn-sm" onclick="window.print()"><span data-icon="printer"></span> Cetak / PDF</button></div></div>';
 }
 function rencATPSetKet(tpId, v) {
   let a = (rencState.atp || []).find(x => x.tpId === tpId);
@@ -315,32 +317,50 @@ function simpanATP() {
 }
 
 /* ---------- TAB 3b: ATP (Info Grafis) ---------- */
+/* ---------- TAB 3b: ATP (Info Grafis) — timeline vertikal pola ARUNDA ---------- */
 function rencTabATPGrafis() {
   const m = rencMapel();
-  const tps = rencTPs();
+  const tps = rencTPs().filter(t => t.kodeTP || t.deskripsiTP || t.lingkupMateri);
   if (!tps.length) return '<div class="card"><div class="empty-state"><p>Belum ada TP. Isi dulu di tab <b>2. Analisis CP→TP</b>.</p></div></div>';
-  const atp = rencState.atp && rencState.atp.length ? rencState.atp : tps.map((t, i) => ({ tpId: t.id, urutan: i + 1, minggu: 0 }));
-  const cps = rencCPs();
-  const warnaElemen = ['#8c74c8','#6b52a8','#a892dc','#4a4569','#10b981','#1d4ed8','#e05252','#8a4d12'];
-  const elemColor = {}; cps.forEach((c, i) => { elemColor[c.id] = warnaElemen[i % warnaElemen.length]; });
-  let bars = atp.map((a, i) => {
-    const t = tps.find(x => x.id === a.tpId);
-    if (!t || !a.minggu) return '';
-    const cp = cps.find(c => c.id === t.cpId);
-    const warna = elemColor[t.cpId] || '#999';
-    return '<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">' +
-      '<div style="width:80px;font-size:11px;font-weight:700;color:var(--text-heading)">' + esc(t.kodeTP || ('TP-' + (i+1))) + '</div>' +
-      '<div style="flex:1;height:24px;background:#f3f0f9;border-radius:6px;overflow:hidden;position:relative">' +
-      '<div style="height:100%;background:' + warna + ';transition:width .3s" title="' + esc(t.deskripsiTP || '') + ' (' + a.minggu + ' minggu)"></div>' +
-      '<div style="position:absolute;top:0;left:8px;font-size:10px;font-weight:700;color:#fff;line-height:24px">' + a.minggu + ' minggu</div></div>' +
-      '<div style="width:120px;font-size:10px;color:var(--text-muted)">' + esc((cp && cp.elemen) || '-') + '</div></div>';
-  }).join('');
-  return '<div class="card"><h2><span data-icon="file"></span> ATP (Info Grafis) — ' + esc(m.namaKurikuler) + '</h2>' +
-    '<div style="margin-bottom:12px;padding:10px 14px;background:var(--brand-soft);border-radius:10px;font-size:12px">' +
-    '<strong>Total: ' + atp.reduce((s,a)=>s+Number(a.minggu||0),0) + ' minggu</strong></div>' +
-    '<div style="padding:10px 0">' + (bars || '<p style="color:var(--text-muted)">Belum ada alokasi minggu. Isi di tab ATP (Info Tabel).</p>') + '</div>' +
-    '<div style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--border-light);font-size:11px;color:var(--text-muted)">' +
-    '<strong>Legenda Elemen:</strong> ' + cps.map(c => '<span style="display:inline-block;width:12px;height:12px;background:' + elemColor[c.id] + ';border-radius:3px;margin-right:4px;vertical-align:middle"></span>' + esc(c.elemen || '-')).join(' &nbsp; ') + '</div></div>';
+  if (!rencState.atp || !rencState.atp.length) rencState.atp = rencATPAuto();
+  const s = rencData.settings || {};
+  const cps = rencCPs().filter(c => c.id && (c.elemen || c.capaian));
+  const colors = ['#1d4ed8','#16a34a','#f59e0b','#7c3aed','#e05252','#0891b2','#c026d3','#65a30d'];
+  const cpIdx = {}; cps.forEach((c, i) => { cpIdx[c.id] = i; });
+  const byId = {}; tps.forEach(t => { byId[t.id] = t; });
+  // label NoElemen.NoTP (penomoran urut per elemen, mengikuti daftar TP)
+  const cnt = {};
+  tps.forEach(t => { const k = t.cpId; cnt[k] = (cnt[k] || 0) + 1; t._noTP = cnt[k]; });
+  const ordered = (rencState.atp || []).slice().sort((a, b) => (Number(a.urut) || 0) - (Number(b.urut) || 0));
+  const legend = cps.map((c, i) =>
+    '<span style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600">' +
+    '<span style="width:11px;height:11px;border-radius:50%;background:' + colors[i % colors.length] + '"></span>' +
+    (i + 1) + '. ' + esc(c.elemen || '-') + '</span>').join('');
+  let items = '';
+  ordered.forEach((a, idx) => {
+    const t = byId[a.tpId]; if (!t) return;
+    const ci = cpIdx[t.cpId]; if (ci === undefined) return;
+    const col = colors[ci % colors.length];
+    const c = cps[ci];
+    items += '<div class="atp-tl-item">' +
+      '<div class="atp-tl-node" style="background:' + col + '">' + (idx + 1) + '</div>' +
+      '<div class="atp-tl-card">' +
+      '<span class="atp-tp-badge" style="background:' + col + '">' + (ci + 1) + '.' + (t._noTP || 1) + '</span>' +
+      '<span class="atp-ting-chip">Tingkat ' + esc(a.tingkat || t.tingkat || '-') + '</span>' +
+      '<div class="atp-tp-desc">' + esc(t.deskripsiTP || t.kodeTP || '-') + '</div>' +
+      '<span class="atp-elem-badge" style="background:' + col + '">' + esc(c.elemen || '-') + '</span>' +
+      '</div></div>';
+  });
+  return '<div class="card"><h2 style="justify-content:center"><span data-icon="file"></span> INFO GRAFIS ALUR TUJUAN PEMBELAJARAN (ATP)</h2>' +
+    '<div style="display:flex;justify-content:flex-end;margin-bottom:8px" class="no-print">' +
+    '<button class="btn btn-white btn-sm" onclick="window.print()"><span data-icon="printer"></span> Cetak / PDF</button></div>' +
+    '<table class="jdw-print-info" style="width:100%;font-size:11.5px;border-collapse:collapse;margin-bottom:14px"><tr>' +
+    '<td>Satuan Pendidikan</td><td>: <strong>' + esc(s.NamaSekolah || '-') + '</strong></td>' +
+    '<td>Mata Pelajaran</td><td>: <strong>' + esc(m.namaKurikuler) + ' – FASE ' + esc(rencData.fase || '-') + '</strong></td></tr>' +
+    '<tr><td>Nama Guru</td><td>: <strong>' + esc(s.NamaGuru || '-') + '</strong></td><td>Fase</td><td>: <strong>' + esc(rencData.fase || '-') + '</strong></td></tr>' +
+    '<tr><td>NIP</td><td>: <strong>' + esc(s.NIP || '-') + '</strong></td><td>Tahun Ajaran</td><td>: <strong>' + esc(rencData.tahunAjaran || '-') + '</strong></td></tr></table>' +
+    '<div class="atp-legend">' + legend + '</div>' +
+    '<div class="atp-tl">' + (items || '<p style="color:var(--text-muted)">ATP kosong — klik "Regenerate dari TP" di tab ATP (Info Tabel).</p>') + '</div></div>';
 }
 
 /* ---------- Prompt generator ---------- */

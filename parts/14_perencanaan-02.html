@@ -1,0 +1,19 @@
+﻿function rencRefreshPrompt() { const t = el('rencPromptText'); if (t) t.value = rencBuildPrompt(); }
+function rencBuatUlangPrompt() { rencRefreshPrompt(); toast('Prompt diperbarui dari data terkini.', 'success'); }
+function rencSalinPrompt() {
+  const t = el('rencPromptText'); if (!t) return;
+  const txt = t.value || '';
+  const ok = () => toast('Prompt disalin ke clipboard.', 'success');
+  const fallback = () => {
+    const ta = document.createElement('textarea'); ta.value = txt;
+    ta.style.position = 'fixed'; ta.style.left = '-9999px'; document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); ok(); } catch (e) { toast('Clipboard diblokir — blok teks lalu Ctrl+C.', 'warn'); }
+    document.body.removeChild(ta);
+  };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok).catch(fallback);
+    else fallback();
+  } catch (e) { fallback(); }
+}
+</script>

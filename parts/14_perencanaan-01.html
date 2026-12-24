@@ -12,9 +12,8 @@ function loadPerencanaan() {
   rpc('getPerencanaanData', rencState.kelasId).then(res => {
     if (req !== rencState.req) return;
     rencData = res || { settings: {}, rombelList: [], mapelList: [], cpList: [], tpList: [] };
-    const list = rencData.rombelList || [];
-    rencState.kelasId = pilihKelasPrioritas_(rencState.kelasId, list, 'rencana',
-      String(rencData.settings.KelasAktif || '').trim());
+    const eff = String(rencData.kelasId || '');
+    if (eff && eff !== rencState.kelasId) { rencState.kelasId = eff; rencState.kurikulerId = ''; }
     if (!rencState.kurikulerId) rencState.kurikulerId = (rencData.mapelList[0] || {}).id || '';
     renderPerencanaan();
   }).catch(e => { if (req === rencState.req) setHTML('rencHost',
@@ -93,7 +92,8 @@ function rencTabCP() {
 function rencCPSet(i, f, v) { const c = rencCPs()[i]; if (!c) return; c[f] = v; rencMarkDirty(); }
 function rencCPAdd() {
   const all = rencData.cpList;
-  all.push({ id: '', kurikulerId: rencState.kurikulerId, elemen: '', capaian: '', urutan: rencCPs().length + 1 });
+  all.push({ id: 'CP-' + Date.now() + '-' + Math.floor(Math.random() * 1e4),
+    kurikulerId: rencState.kurikulerId, elemen: '', capaian: '', urutan: rencCPs().length + 1 });
   rencMarkDirty(); renderPerencanaan();
 }
 function rencCPDel(i) {
@@ -139,8 +139,9 @@ function rencTabTP() {
 }
 function rencTPSet(i, f, v) { const t = rencData.tpList[i]; if (!t) return; t[f] = v; rencMarkDirty(); }
 function rencTPAdd(cpId) {
-  rencData.tpList.push({ id: '', kurikulerId: rencState.kurikulerId, cpId: cpId, kodeTP: '', deskripsiTP: '',
-    urutan: rencTPs().length + 1 });
+  if (!cpId) { toast('Simpan CP dulu sebelum menambah TP pada elemen baru.', 'warn'); return; }
+  rencData.tpList.push({ id: 'TP-' + Date.now() + '-' + Math.floor(Math.random() * 1e4),
+    kurikulerId: rencState.kurikulerId, cpId: cpId, kodeTP: '', deskripsiTP: '', urutan: rencTPs().length + 1 });
   rencMarkDirty(); renderPerencanaan();
 }
 function rencTPDel(i) { rencData.tpList.splice(i, 1); rencMarkDirty(); renderPerencanaan(); }

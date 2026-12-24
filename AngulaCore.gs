@@ -2,12 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.4.1 24-12-2026: getPerencanaanData — kelasId fallback + mapelList.kelompok; (frontend 14: re-resolve, guard TP, id stabil).
  * v5.4.0 24-12-2026: R4.1 — sheet PerencanaanCP/TP/ATP/Prota/Promes + KKTPPerTP; RPC getPerencanaanData, savePerencanaanCP, savePerencanaanTP.
  * v5.3.17 24-12-2026: (tanpa perubahan — fix di 08).
- * v5.3.16 23-12-2026: saveKurikuler pertahankan Kelompok.
 ═════════════════════════════════════════════════════════════════
 */
-const STAMP_ANGULACORE = 'ANGULACORE v5.4.0 · 24-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.4.1 · 24-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -2805,11 +2805,19 @@ function saveNilaiEkskul(payload) {
 function getPerencanaanData(kelasId) {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
-  const kelasIdN = String(kelasId || '').trim();
   const settings = getSettingsMap_(ss);
+  const rombelList = getRombelList();
+  let kelasIdN = String(kelasId || '').trim();
+  if (!rombelList.some(r => r.id === kelasIdN)) {
+    const ka = String(settings.KelasAktif || '').trim();
+    const t = rombelList.find(r => r.namaKelas === ka);
+    kelasIdN = t ? t.id : (rombelList.length ? rombelList[0].id : '');
+  }
   const ta = String(settings.TahunAjaranAktif || '').trim();
   const sem = String(settings.SemesterAktif || 'Ganjil').trim();
-  const tersedia = getMapelTersediaUntukRombel(kelasIdN);
+  const tersedia = kelasIdN ? getMapelTersediaUntukRombel(kelasIdN) : { semua: [] };
+  const kelBy = {}; getMapelKelompokLangsung_(ss).forEach(k => { kelBy[k.id] = k.kelompok; });
+  const mapelList = (tersedia.semua || []).map(m => Object.assign({}, m, { kelompok: kelBy[m.id] || '' }));
   const cp = readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_CP)
     .filter(r => String(r.KelasID) === kelasIdN && String(r.TahunAjaran) === ta && String(r.Semester) === sem)
     .map(r => ({ id: String(r.ID), kurikulerId: String(r.KurikulerID), elemen: String(r.Elemen || ''),
@@ -2818,8 +2826,8 @@ function getPerencanaanData(kelasId) {
     .filter(r => String(r.KelasID) === kelasIdN && String(r.TahunAjaran) === ta && String(r.Semester) === sem)
     .map(r => ({ id: String(r.ID), kurikulerId: String(r.KurikulerID), cpId: String(r.CP_ID || ''),
       kodeTP: String(r.KodeTP || ''), deskripsiTP: String(r.DeskripsiTP || ''), urutan: Number(r.Urutan || 0) }));
-  return { success: true, settings: settings, tahunAjaran: ta, semester: sem,
-    rombelList: getRombelList(), mapelList: tersedia.semua, cpList: cp, tpList: tp };
+  return { success: true, settings: settings, kelasId: kelasIdN, tahunAjaran: ta, semester: sem,
+    rombelList: rombelList, mapelList: mapelList, cpList: cp, tpList: tp };
 }
 
 function _perencanaanTulis_(ss, sheetName, prefix, kelasId, ta, sem, kurikulerId, rows, cols) {

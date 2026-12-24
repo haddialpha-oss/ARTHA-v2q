@@ -3,7 +3,14 @@
    R4 PERENCANAAN PEMBELAJARAN — CP & TP manual (opsi B)
    PAI & PAKR punya rencana masing-masing (per KurikulerID)
    ============================================================ */
-const TINGKAT_BY_FASE_ = { A:'1', B:'2', C:'3', D:'4', E:'5', F:'6' };
+const TINGKAT_BY_FASE_ = { A:['I','II'], B:['III','IV'], C:['V','VI'], D:['VII','VIII','IX'], E:['X'], F:['XI','XII'] };
+/** Selalu kembalikan array tingkat utk fase aktif — kebal terhadap konstanta tersalin string. */
+function rencTingkatArr() {
+  const raw = (typeof TINGKAT_BY_FASE_ !== 'undefined') ? TINGKAT_BY_FASE_[rencData.fase] : null;
+  if (Array.isArray(raw)) return raw;
+  if (typeof raw === 'string' && raw.trim()) return raw.split(/[,;/–—\s]+/).filter(Boolean);
+  return [];
+}
 const MINGGU_KELAS_ = 32;
 let rencData = null;
 let rencState = { fase: '', kurikulerId: '', tab: 'cp', dirty: false, req: 0, atp: [] };
@@ -148,7 +155,7 @@ function rencTabAnalisis() {
   const m = rencMapel();
   const cps = rencCPs().filter(c => c.id || String(c.elemen || '').trim() || String(c.capaian || '').trim());
   if (!cps.length) return '<div class="card"><div class="empty-state"><p>Belum ada CP. Isi dulu di tab <b>1. Capaian Pembelajaran</b>.</p></div></div>';
-  const levels = TINGKAT_BY_FASE_[rencData.fase] || ['X'];
+  const levels = rencTingkatArr();
   const cnt = {};
   rencTPs().forEach(t => { const n = Number(t.urutTP) || 0; if (n > 0) cnt[n] = (cnt[n] || 0) + 1; });
   let html = '<div class="card"><h2><span data-icon="layers"></span> Analisis CP → TP — ' + esc(m.namaKurikuler) + '</h2>' +
@@ -189,7 +196,7 @@ function rencTPGhost(el) { rencMarkDirty(); }
 function rencTPAdd(cpId) {
   if (!cpId) { toast('Simpan CP dulu sebelum menambah TP pada elemen baru.', 'warn'); return; }
   const next = rencTPs().reduce((mx, x) => Math.max(mx, Number(x.urutTP) || 0), 0) + 1;
-  rencData.tpList.push({ id: '', kurikulerId: rencState.kurikulerId, cpId: cpId, kodeTP: '', deskripsiTP: '', lingkupMateri: '', urutTP: next, tingkat: (TINGKAT_BY_FASE_[rencData.fase] || [''])[0], urutan: 0 });
+  rencData.tpList.push({ id: '', kurikulerId: rencState.kurikulerId, cpId: cpId, kodeTP: '', deskripsiTP: '', lingkupMateri: '',     urutTP: next, tingkat: rencTingkatArr()[0] || '', urutan: 0 });
   rencMarkDirty(); renderPerencanaan();
 }
 function rencTPDel(i) { rencData.tpList.splice(i, 1); rencMarkDirty(); renderPerencanaan(); }
@@ -291,7 +298,7 @@ function rencBuildPrompt() {
   if (!cps.length) return 'Belum ada elemen & CP. Isi Elemen dan Capaian Pembelajaran di Bagian CP atas, lalu klik "Buat Ulang Prompt".';
   const s = rencData.settings || {};
   const slb = /luar biasa/i.test(String(s.JenisSekolah || ''));
-  const levels = (TINGKAT_BY_FASE_[rencData.fase] || []).join(', ');
+  const levels = rencTingkatArr().join(', ');
   let el = '';
   cps.forEach((c, i) => { el += (i + 1) + '. Elemen ' + (i + 1) + ': ' + (c.elemen || '-') + ' , dengan CP: ' + (c.capaian || '-') + '\n'; });
   return '"Kamu adalah seorang guru profesional dan ahli dalam mata pelajaran ' + m.namaKurikuler + ' - FASE ' + (rencData.fase || '-') + ' Tingkat: ' + levels +

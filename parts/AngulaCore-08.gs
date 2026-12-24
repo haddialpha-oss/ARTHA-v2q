@@ -194,6 +194,57 @@ function savePerencanaanTP(payload) {
   });
 }
 
+/** Simpan ATP (urutan TP + alokasi JP) untuk satu mapel di satu fase. */
+function savePerencanaanATP(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = ['ID','Fase','TahunAjaran','KurikulerID','ATPJson','UpdatedAt'];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_ATP, headers);
+    const fase = String(payload.fase || '').trim().toUpperCase();
+    const ta = String(payload.tahunAjaran || '').trim();
+    const kid = String(payload.kurikulerId || '').trim();
+    if (!fase || !kid) throw new Error('Fase/mapel belum dipilih.');
+    const nCol = Math.max(sh.getLastColumn(), headers.length);
+    const hdrs = sh.getRange(1, 1, 1, nCol).getValues()[0].map(x => String(x == null ? '' : x).trim());
+    const col = n => hdrs.indexOf(n);
+    const lama = {};
+    if (sh.getLastRow() > 1) {
+      sh.getRange(2, 1, sh.getLastRow() - 1, nCol).getValues().forEach((r, i) => {
+        if (String(r[col('Fase')] || '').trim().toUpperCase() !== fase) return;
+        if (String(r[col('TahunAjaran')] || '') !== ta || String(r[col('KurikulerID')] || '') !== kid) return;
+        const id = String(r[col('ID')] || '').trim(); if (id) lama[id] = i + 2;
+      });
+    }
+    const id = ['ATP', fase, ta, kid].join('|');
+    const atpJson = JSON.stringify(payload.atp || []);
+    const nowIso = new Date().toISOString();
+    const vals = [id, fase, ta, kid, atpJson, nowIso];
+    if (lama[id]) {
+      sh.getRange(lama[id], 1, 1, nCol).setValues([vals]);
+    } else {
+      sh.appendRow(vals);
+    }
+    return { success: true, id: id, count: (payload.atp || []).length };
+  });
+}
+
+/** Baca ATP untuk satu mapel di satu fase. */
+function getPerencanaanATP(fase, kurikulerId) {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const settings = getSettingsMap_(ss);
+  const ta = String(settings.TahunAjaranAktif || '').trim();
+  const f = String(fase || '').trim().toUpperCase();
+  const kid = String(kurikulerId || '').trim();
+  const rows = readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_ATP)
+    .filter(r => String(r.Fase || '').trim().toUpperCase() === f &&
+                 String(r.TahunAjaran || '') === ta &&
+                 String(r.KurikulerID || '') === kid);
+  const atp = rows.length ? parseJsonSafe_(rows[0].ATPJson, []) : [];
+  return { success: true, atp: atp, tahunAjaran: ta, fase: f, kurikulerId: kid };
+}
+
 /** Sekali-jalan (jalankan dari editor GAS): skema PerencanaanCP/TP dari KelasID → Fase.
  *  Data lama disimpan di sheet *_lama_v1 (aman dihapus manual nanti). Idempoten. */
 function migrasiPerencanaanFase() {

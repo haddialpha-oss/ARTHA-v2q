@@ -7,7 +7,7 @@
  * v5.4.4 24-12-2026: FIX — migrasi PerencanaanCP/TP→Fase otomatis per-tenant (bukan manual di DB developer), filter TA longgar, toast diagnostik.
  ═════════════════════════════════════════════════════════════════
 */
-const STAMP_CODE = 'CODE v5.4.10 · 24-12-2026';
+const STAMP_CODE = 'CODE v5.4.11 · 24-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

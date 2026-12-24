@@ -7,7 +7,7 @@
  * v5.4.4 24-12-2026: migrasi otomatis per-tenant (bug rekursi).
  ═════════════════════════════════════════════════════════════════
 */
-const STAMP_ANGULACORE = 'ANGULACORE v5.4.10 · 24-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.4.11 · 24-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -526,7 +526,7 @@ function ensureSheetsInitialized_() {
   globalThis.__ARTHA_INIT__ = true;
   try {
     const ss = _getSpreadsheet_();
-    const schemaKey = 'artha_schema_v4_' + ss.getId();
+    const schemaKey = 'artha_schema_v5_' + ss.getId();
   
   try {
     const ada = {};

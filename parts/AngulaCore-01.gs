@@ -7,7 +7,7 @@
  * v5.4.4 24-12-2026: migrasi otomatis per-tenant (bug rekursi).
  ═════════════════════════════════════════════════════════════════
 */
-const STAMP_ANGULACORE = 'ANGULACORE v5.4.9 · 24-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.4.11 · 24-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {

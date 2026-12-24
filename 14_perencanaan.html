@@ -17,6 +17,22 @@ function rencMingguArr(lv) {
   if (raw) return String(raw).split(/[,\/\s]+/).map(Number).filter(n => !isNaN(n));
   return [20, 16];
 }
+/* ---------- v5.4.13: blok tanda tangan dokumen Perencanaan (pola ARUNDA) ---------- */
+function rencSignHtml() {
+  const s = (rencData && rencData.settings) || {};
+  const kota = String(s.TempatTTD || '').trim();
+  const tgl = String(s.TanggalTTD || '').trim();
+  const penugasan = String(s.Penugasan || 'Guru').trim();
+  const sebutan = /wali/i.test(penugasan) ? 'Guru Kelas' : penugasan;
+  return '<div class="atp-sign" style="display:flex;justify-content:space-between;gap:40px;margin-top:26px;font-size:11.5px;color:#000">' +
+    '<div style="text-align:center;width:44%"><div>Mengetahui,</div><div>Kepala Sekolah</div><div style="height:56px"></div>' +
+    '<div><strong><u>' + esc(s.NamaKepsek || '....................................') + '</u></strong></div>' +
+    '<div>NIP. ' + esc(s.NIPKepsek || '-') + '</div></div>' +
+    '<div style="text-align:center;width:44%"><div>' + esc(kota ? kota + (tgl ? ', ' + tgl : '') : '.......................... 20....') + '</div>' +
+    '<div>' + esc(sebutan) + ',</div><div style="height:56px"></div>' +
+    '<div><strong><u>' + esc(s.NamaGuru || '....................................') + '</u></strong></div>' +
+    '<div>NIP. ' + esc(s.NIP || '-') + '</div></div></div>';
+}
 const MINGGU_KELAS_ = 32;
 let rencData = null;
 let rencState = { fase: '', kurikulerId: '', tab: 'cp', dirty: false, req: 0, atp: [] };
@@ -229,48 +245,46 @@ function rencTabATP() {
   const s = rencData.settings || {};
   const levels = rencTingkatArr();
   const cps = rencCPs().filter(c => c.id && (c.elemen || c.capaian));
-  const byId = {}; tps.forEach(t => byId[t.id] = t);
-  const atpByTp = {}; (rencState.atp || []).forEach(a => { atpByTp[a.tpId] = a; });
-  // urut global utk penomoran ATP
-  const urutSeq = {};
-  (rencState.atp || []).slice().sort((a,b)=>(a.urut||0)-(b.urut||0)).forEach((a,i)=>{ urutSeq[a.tpId]=i+1; });
-
+  const cpIdx = {}; cps.forEach((c, i) => { cpIdx[c.id] = i; });
+  const byId = {}; tps.forEach(t => { byId[t.id] = t; });
+  const cnt = {};
+  tps.forEach(t => { const k = t.cpId; cnt[k] = (cnt[k] || 0) + 1; t._noTP = cnt[k]; });
+  // v5.4.13: baris DIURUTKAN berdasarkan No ATP → kolom ATP berurutan 1,2,3,...
+  const ordered = (rencState.atp || []).filter(a => byId[a.tpId])
+    .sort((a, b) => (Number(a.urut) || 0) - (Number(b.urut) || 0));
   let rows = '';
-  cps.forEach((c, ci) => {
-    const ct = tps.filter(t => t.cpId === c.id);
-    if (!ct.length) return;
-    ct.forEach((t, ti) => {
-      const a = atpByTp[t.id] || {};
-      const noTP = (ci + 1) + '.' + (ti + 1);
-      const urut = urutSeq[t.id] || (Number(t.urutTP) || (ci*10+ti+1));
-      rows += '<tr>' +
-        (ti === 0 ? '<td rowspan="' + ct.length + '" style="text-align:center;font-weight:700;color:var(--text-muted)">' + (ci+1) + '</td>' +
-          '<td rowspan="' + ct.length + '" style="font-weight:700;vertical-align:top">' + esc(c.elemen || ('Elemen '+(ci+1))) + '</td>' +
-          '<td rowspan="' + ct.length + '" style="vertical-align:top;font-size:11.5px">' + esc(c.capaian || '-') + '</td>' : '') +
-        '<td style="font-size:11.5px"><strong>' + noTP + '.</strong> ' + esc(t.deskripsiTP || t.kodeTP || '-') + '</td>' +
-        '<td style="font-size:11.5px"><strong>' + urut + '.</strong> ' + esc(t.deskripsiTP || '-') +
-          ' <span class="badge badge-aktif" style="font-size:9px">' + esc(a.tingkat || (t.tingkat||'-')) + ' • ' + esc(a.semester || 'GANJIL') + '</span></td>' +
-        '<td><input class="form-input" style="padding:4px 6px;font-size:11px" value="' + esc(a.ket || '') + '" placeholder="Catatan" onchange="rencATPSetKet(\'' + esc(t.id) + '\',this.value)"></td>' +
-        '</tr>';
-    });
+  ordered.forEach((a, idx) => {
+    const t = byId[a.tpId];
+    const ci = cpIdx[t.cpId]; if (ci === undefined) return;
+    const c = cps[ci];
+    const noTP = (ci + 1) + '.' + (t._noTP || 1);
+    rows += '<tr>' +
+      '<td style="text-align:center;font-weight:700;color:var(--text-muted)">' + (idx + 1) + '</td>' +
+      '<td style="font-weight:700;vertical-align:top">' + esc(c.elemen || ('Elemen ' + (ci + 1))) + '</td>' +
+      '<td style="vertical-align:top;font-size:11.5px">' + esc(c.capaian || '-') + '</td>' +
+      '<td style="font-size:11.5px;vertical-align:top"><strong>' + noTP + '.</strong> ' + esc(t.deskripsiTP || t.kodeTP || '-') + '</td>' +
+      '<td style="font-size:11.5px;vertical-align:top"><strong>' + (idx + 1) + '.</strong> ' + esc(t.deskripsiTP || '-') +
+        ' <span class="badge badge-aktif" style="font-size:9px">' + esc(a.tingkat || t.tingkat || '-') + ' • ' + esc(a.semester || 'GANJIL') + '</span></td>' +
+      '<td><input class="form-input" style="padding:4px 6px;font-size:11px" value="' + esc(a.ket || '') + '" placeholder="Catatan" onchange="rencATPSetKet(\'' + esc(t.id) + '\',this.value)"></td>' +
+      '</tr>';
   });
-
   return '<div class="card"><div class="jdw-print-head" style="text-align:center;margin-bottom:12px">' +
     '<div class="jdw-print-title">ANALISIS CAPAIAN PEMBELAJARAN (CP) DAN PENJABARANNYA</div>' +
     '<div class="jdw-print-sub">KEDALAM TUJUAN PEMBELAJARAN (TP) DAN ALUR TUJUAN PEMBELAJARAN (ATP)</div></div>' +
     '<table class="jdw-print-info" style="width:100%;font-size:11.5px;border-collapse:collapse;margin-bottom:14px"><tr>' +
-    '<td>Satuan Pendidikan</td><td>: <strong>' + esc(s.NamaSekolah||'-') + '</strong></td>' +
-    '<td>Mata Pelajaran</td><td>: <strong>' + esc(m.namaKurikuler) + ' – FASE ' + esc(rencData.fase||'-') + '</strong></td></tr>' +
-    '<tr><td>Nama Guru</td><td>: <strong>' + esc(s.NamaGuru||'-') + '</strong></td><td>Fase</td><td>: <strong>' + esc(rencData.fase||'-') + '</strong></td></tr>' +
-    '<tr><td>NIP</td><td>: <strong>' + esc(s.NIP||'-') + '</strong></td><td>Tahun Ajaran</td><td>: <strong>' + esc(rencData.tahunAjaran||'-') + '</strong></td></tr></table>' +
-    '<div class="kpi-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">' +
+    '<td>Satuan Pendidikan</td><td>: <strong>' + esc(s.NamaSekolah || '-') + '</strong></td>' +
+    '<td>Mata Pelajaran</td><td>: <strong>' + esc(m.namaKurikuler) + ' – FASE ' + esc(rencData.fase || '-') + '</strong></td></tr>' +
+    '<tr><td>Nama Guru</td><td>: <strong>' + esc(s.NamaGuru || '-') + '</strong></td><td>Fase</td><td>: <strong>' + esc(rencData.fase || '-') + '</strong></td></tr>' +
+    '<tr><td>NIP</td><td>: <strong>' + esc(s.NIP || '-') + '</strong></td><td>Tahun Ajaran</td><td>: <strong>' + esc(rencData.tahunAjaran || '-') + '</strong></td></tr></table>' +
+    '<div class="kpi-grid no-print" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">' +
     '<div class="kpi-card"><div class="kpi-value" style="color:var(--brand-dark)">' + cps.length + '</div><div class="kpi-label">TOTAL ELEMEN</div></div>' +
     '<div class="kpi-card"><div class="kpi-value" style="color:var(--brand-dark)">' + tps.length + '</div><div class="kpi-label">TOTAL TP</div></div>' +
-    '<div class="kpi-card"><div class="kpi-value" style="color:var(--brand-dark)">' + esc(levels.join(', ')||'-') + '</div><div class="kpi-label">TINGKAT KELAS</div></div></div>' +
+    '<div class="kpi-card"><div class="kpi-value" style="color:var(--brand-dark)">' + esc(levels.join(', ') || '-') + '</div><div class="kpi-label">TINGKAT KELAS</div></div></div>' +
     '<div class="table-wrap" style="max-height:none"><table><thead><tr>' +
-    '<th style="width:44px">NO</th><th style="min-width:150px">ELEMEN</th><th style="min-width:180px">CP (CAPAIAN PEMBELAJARAN)</th>' +
-    '<th style="min-width:200px">TP (TUJUAN PEMBELAJARAN)</th><th style="min-width:200px">ATP (ALUR TUJUAN PEMBELAJARAN)</th><th style="min-width:120px">KET</th>' +
+    '<th style="width:44px">NO</th><th style="min-width:130px">ELEMEN</th><th style="min-width:170px">CP (CAPAIAN PEMBELAJARAN)</th>' +
+    '<th style="min-width:190px">TP (TUJUAN PEMBELAJARAN)</th><th style="min-width:190px">ATP (ALUR TUJUAN PEMBELAJARAN)</th><th style="min-width:110px">KET</th>' +
     '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    rencSignHtml() +
     '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px" class="no-print">' +
     '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
     '<button class="btn btn-white btn-sm" onclick="rencATPRegen()"><span data-icon="refresh"></span> Regenerate dari TP</button>' +
@@ -360,7 +374,8 @@ function rencTabATPGrafis() {
     '<tr><td>Nama Guru</td><td>: <strong>' + esc(s.NamaGuru || '-') + '</strong></td><td>Fase</td><td>: <strong>' + esc(rencData.fase || '-') + '</strong></td></tr>' +
     '<tr><td>NIP</td><td>: <strong>' + esc(s.NIP || '-') + '</strong></td><td>Tahun Ajaran</td><td>: <strong>' + esc(rencData.tahunAjaran || '-') + '</strong></td></tr></table>' +
     '<div class="atp-legend">' + legend + '</div>' +
-    '<div class="atp-tl">' + (items || '<p style="color:var(--text-muted)">ATP kosong — klik "Regenerate dari TP" di tab ATP (Info Tabel).</p>') + '</div></div>';
+    '<div class="atp-tl">' + (items || '<p style="color:var(--text-muted)">ATP kosong — klik "Regenerate dari TP" di tab ATP (Info Tabel).</p>') + '</div>' +
+    rencSignHtml() + '</div>';
 }
 
 /* ---------- Prompt generator ---------- */

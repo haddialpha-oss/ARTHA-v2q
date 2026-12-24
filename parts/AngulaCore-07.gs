@@ -1,4 +1,21 @@
-﻿    const n = Number(String(v).replace(',', '.'));
+﻿    return { success: true, deleted: true };
+  });
+}
+
+/** Save nilai intrakurikuler. Kunci unik: ID = N|intra|kelasId|TA|semester|kurikulerId|muridId.
+ *  Upsert via kecocokan ID (kolom A) — tidak pernah duplikat baris. */
+function saveNilaiIntraV2(payload) {
+  const kurikulerId = String((payload && payload.kurikulerId) || '').trim();
+  if (!kurikulerId) throw new Error('Mata pelajaran belum dipilih.');
+  const kelasId = String(payload.kelasId || '').trim();
+  const tahunAjaran = String(payload.tahunAjaran || '').trim();
+  const semester = String(payload.semester || 'Ganjil').trim();
+  const muridId = String(payload.muridId || '').trim();
+  if (!kelasId || !muridId) throw new Error('Rombel/murid belum dipilih.');
+  const idUnik = ['N', 'intra', kelasId, tahunAjaran, semester, kurikulerId, muridId].join('|');
+  const angka = v => {
+    if (v === '' || v === null || v === undefined) return '';
+    const n = Number(String(v).replace(',', '.'));
     return (isNaN(n) || n < 0 || n > 100) ? '' : Math.round(n * 100) / 100;
   };
   return _withLock_(function() {
@@ -381,20 +398,3 @@ function saveNilaiEkskul(payload) {
         if (String(row[1]) !== kelasId || String(row[2]) !== tahunAjaran || String(row[3]) !== semester) return;
         index[String(row[4])] = i + 2;
       });
-    }
-    const tambahan = [];
-    rows.forEach(r => {
-      const mid = String(r.muridId || '').trim();
-      if (!mid) return;
-      const id = ['K', 'ekskul', kelasId, tahunAjaran, semester, mid].join('|');
-      const values = [id, kelasId, tahunAjaran, semester, mid, JSON.stringify(r.nilai || {}), nowIso];
-      const tr = index[mid];
-      if (tr) sh.getRange(tr, 1, 1, headers.length).setValues([values]);
-      else tambahan.push(values);
-    });
-    if (tambahan.length > 0) {
-      const start = sh.getLastRow() + 1;
-      sh.getRange(start, 1, tambahan.length, headers.length).setValues(tambahan);
-    }
-    return { success: true, count: rows.length };
-  });

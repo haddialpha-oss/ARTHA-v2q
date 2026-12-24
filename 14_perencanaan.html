@@ -4,17 +4,17 @@
    PAI & PAKR punya rencana masing-masing (per KurikulerID)
    ============================================================ */
 let rencData = null;
-let rencState = { kelasId: '', kurikulerId: '', tab: 'cp', dirty: false, req: 0 };
+let rencState = { fase: '', kurikulerId: '', tab: 'cp', dirty: false, req: 0 };
 
 function loadPerencanaan() {
   const req = ++rencState.req;
   setHTML('rencHost', '<div class="loading"><span class="spinner"></span>Memuat data perencanaan...</div>');
-  rpc('getPerencanaanData', rencState.kelasId).then(res => {
+  rpc('getPerencanaanData', rencState.fase).then(res => {
     if (req !== rencState.req) return;
-    rencData = res || { settings: {}, rombelList: [], mapelList: [], cpList: [], tpList: [] };
-    const eff = String(rencData.kelasId || '');
-    if (eff && eff !== rencState.kelasId) { rencState.kelasId = eff; rencState.kurikulerId = ''; }
-    if (!rencState.kurikulerId) rencState.kurikulerId = (rencData.mapelList[0] || {}).id || '';
+    rencData = res || { settings: {}, mapelList: [], cpList: [], tpList: [] };
+    rencState.fase = String(rencData.fase || 'F');
+    if (!rencData.mapelList.some(m => m.id === rencState.kurikulerId))
+      rencState.kurikulerId = (rencData.mapelList[0] || {}).id || '';
     renderPerencanaan();
   }).catch(e => { if (req === rencState.req) setHTML('rencHost',
     '<div class="empty-state"><p style="color:var(--danger)">' + esc(e.message) + '</p></div>'); });
@@ -28,11 +28,11 @@ function rencTPs() { return (rencData.tpList || []).filter(x => x.kurikulerId ==
 
 function renderPerencanaan() {
   const host = el('rencHost'); if (!host || !rencData) return;
-  const rm = (rencData.rombelList || []).find(r => r.id === rencState.kelasId);
-  if (!rm) { host.innerHTML = '<div class="empty-state"><p>Belum ada rombel. Tambahkan di menu <b>Data Rombel</b>.</p></div>'; return; }
   const mapelOpts = (rencData.mapelList || []).map(m =>
     '<option value="' + esc(m.id) + '"' + (m.id === rencState.kurikulerId ? ' selected' : '') + '>' +
     esc(m.namaKurikuler) + (m.kode ? ' (' + esc(m.kode) + ')' : '') + (m.kelompok ? ' ★' + m.kelompok : '') + '</option>').join('');
+  const faseOpts = ['A','B','C','D','E','F'].map(x =>
+    '<option value="' + x + '"' + (x === rencData.fase ? ' selected' : '') + '>Fase ' + x + '</option>').join('');
   const tabs = [['cp','1. Capaian Pembelajaran (CP)','book'],['tp','2. Analisis CP → TP','layers'],
     ['atp','3. ATP','file'],['prota','4. Prota','calendar'],['promes','5. Promes','calendar'],
     ['kktp','6. KKTP','target']];
@@ -46,14 +46,11 @@ function renderPerencanaan() {
     '<p>CP → TP → ATP → Prota → Promes → KKTP, per mata pelajaran (termasuk mapel paralel seperti PAI/PAKR)</p></div></div>' +
     '<div class="card no-print" style="padding:16px 20px">' +
     '<div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">' +
-    '<div class="form-group" style="margin:0;min-width:200px"><label class="form-label">Rombel (penentu Fase)</label>' +
-    '<select class="form-input" onchange="rencKelasChange(this.value)">' +
-    (rencData.rombelList || []).map(r => '<option value="' + esc(r.id) + '"' + (r.id === rm.id ? ' selected' : '') + '>' +
-      esc(r.namaKelas) + ' (' + esc(r.jenisSekolah === 'Sekolah Luar Biasa' ? 'SLB' : 'Reguler') + ' • Fase ' + esc(r.fase || '-') + ')</option>').join('') +
-    '</select></div>' +
+    '<div class="form-group" style="margin:0;min-width:150px"><label class="form-label">Fase</label>' +
+    '<select class="form-input" onchange="rencGantiFase(this.value)">' + faseOpts + '</select></div>' +
     '<div class="form-group" style="margin:0;min-width:260px"><label class="form-label">Mata Pelajaran</label>' +
     '<select class="form-input" onchange="rencGantiMapel(this.value)">' + (mapelOpts || '<option value="">-- belum ada mapel --</option>') + '</select></div>' +
-    '<span class="badge badge-aktif" style="padding:8px 14px;font-size:12px">Fase ' + esc(rencData.fase || '-') + ' • TA ' + esc(rencData.tahunAjaran || '-') + ' • berlaku setahun (lintas semester)</span>' +
+    '<span class="badge badge-aktif" style="padding:8px 14px;font-size:12px">Fase ' + esc(rencData.fase || '-') + ' • TA ' + esc(rencData.tahunAjaran || '-') + ' • berlaku untuk semua rombel se-fase</span>' +
     (rencState.dirty ? '<span class="badge badge-warm" style="padding:8px 14px;font-size:12px">◝ Belum disimpan</span>' : '') +
     '</div></div>' +
     '<div class="tabs">' + tabs.map(t => '<button class="tab-btn' + (rencState.tab === t[0] ? ' active' : '') +
@@ -62,11 +59,7 @@ function renderPerencanaan() {
   hydrateIcons(host);
 }
 
-function rencKelasChange(v) {
-  const terapkan = () => { rencState.kelasId = v; rencState.kurikulerId = ''; simpanKelasLokal_('rencana', v); loadPerencanaan(); };
-  if (rencState.dirty) confirmDialog('Perubahan belum disimpan','Buang perubahan perencanaan yang belum disimpan?','Buang & lanjut').then(ok => { if (ok) terapkan(); else renderPerencanaan(); });
-  else terapkan();
-}
+function rencGantiFase(v) { rencState.fase = v; rencState.kurikulerId = ''; loadPerencanaan(); }
 function rencGantiTab(t) { rencState.tab = t; renderPerencanaan(); }
 function rencGantiMapel(v) { rencState.kurikulerId = v; renderPerencanaan(); }
 function rencMarkDirty() { rencState.dirty = true; const b = document.querySelector('#rencHost .badge-warm'); if (b) b.style.display = ''; }
@@ -172,9 +165,10 @@ function rencTabSegera(t) {
 }
 /* ---------- Prompt generator AI (pola ARUNDA) ---------- */
 function rencBuildPrompt() {
-  const m = rencMapel(); if (!m) return '';
+  const m = rencMapel(); if (!m) return 'Pilih mata pelajaran terlebih dahulu.';
   const s = rencData.settings || {};
   const cps = rencCPs().filter(c => String(c.elemen || '').trim() || String(c.capaian || '').trim());
+  if (!cps.length) return 'Belum ada elemen & CP untuk mapel ini. Isi Elemen dan Capaian Pembelajaran pada Bagian CP di atas, lalu klik "Buat Ulang Prompt".';
   const kelas = m.tingkat ? ' Kelas ' + m.tingkat : '';
   let out = '"Kamu adalah seorang guru profesional dan ahli dalam mata pelajaran ' + m.namaKurikuler +
     ' - FASE ' + (m.fase || rencData.fase || '-') + kelas + ' di ' + (s.NamaSekolah || 'Sekolah') +

@@ -292,6 +292,23 @@ function getMapelTersediaUntukRombel(kelasId) {
   });
 }
 
+/** Daftar mapel Intrakurikuler untuk satu FASE (Perencanaan fase-based, tanpa rombel). */
+function getMapelTersediaUntukFase(fase) {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const f = String(fase || '').trim().toUpperCase();
+  const items = getKurikulerItemsMapped_(ss, getRombelList());
+  const kelBy = {}; getMapelKelompokLangsung_(ss).forEach(k => { kelBy[k.id] = k.kelompok; });
+  return items.filter(it => {
+    if (_normStr_(it.jenis) !== 'intrakurikuler') return false;
+    const itF = String(it.fase || '').trim().toUpperCase();
+    return !f || !itF || itF === f;
+  }).map(m => Object.assign({}, m, {
+    kelompok: kelBy[m.id] || '',
+    isPilihan: /agama|seni|keterampilan|muatan lokal|mulok|pilihan|khusus/i.test(String(m.namaKurikuler || ''))
+  }));
+}
+
 /** Batch assign mapel ke semua murid aktif di rombel (baris baru hanya yang belum ada). */
 function batchAssignMapelKeMurid(payload) {
   return _withLock_(function() {
@@ -381,20 +398,3 @@ function unassignMapelDariMurid(payload) {
       throw new Error('Mapel ini sudah memiliki nilai. Hapus manual dari menu Nilai Intrakurikuler.');
     }
     sh.deleteRow(targetRowIdx + 2);
-    return { success: true, deleted: true };
-  });
-}
-
-/** Save nilai intrakurikuler. Kunci unik: ID = N|intra|kelasId|TA|semester|kurikulerId|muridId.
- *  Upsert via kecocokan ID (kolom A) — tidak pernah duplikat baris. */
-function saveNilaiIntraV2(payload) {
-  const kurikulerId = String((payload && payload.kurikulerId) || '').trim();
-  if (!kurikulerId) throw new Error('Mata pelajaran belum dipilih.');
-  const kelasId = String(payload.kelasId || '').trim();
-  const tahunAjaran = String(payload.tahunAjaran || '').trim();
-  const semester = String(payload.semester || 'Ganjil').trim();
-  const muridId = String(payload.muridId || '').trim();
-  if (!kelasId || !muridId) throw new Error('Rombel/murid belum dipilih.');
-  const idUnik = ['N', 'intra', kelasId, tahunAjaran, semester, kurikulerId, muridId].join('|');
-  const angka = v => {
-    if (v === '' || v === null || v === undefined) return '';

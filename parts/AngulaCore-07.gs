@@ -1,4 +1,25 @@
-﻿    return { success: true, count: count, muridCount: muridList.length, mapelCount: kurikulerIds.length };
+﻿      kurikulerIds.forEach(kid => {
+        const key = m.id + '|' + kid;
+        if (existingMap[key]) return;
+        const rowObj = {
+          ID: ['N', 'intra', kelasId, tahunAjaran, semester, kid, m.id].join('|'),
+          KelasID: kelasId, TahunAjaran: tahunAjaran, Semester: semester,
+          MuridID: m.id, KurikulerID: kid, KKTP: '', NilaiTPJson: '{}',
+          STS: '', SAS: '', DeskripsiTP: '', NilaiMapel: '', DeskripsiMapel: '', UpdatedAt: nowIso
+        };
+        tambahan.push(headers.map(h => (rowObj[h] === undefined ? '' : String(rowObj[h]))));
+        count++;
+      });
+    });
+    if (tambahan.length > 0) {
+      const start = sh.getLastRow() + 1;
+      const butuh = start + tambahan.length - 1;
+      if (sh.getMaxRows() < butuh) sh.insertRowsAfter(sh.getMaxRows(), butuh - sh.getMaxRows());
+      const rng = sh.getRange(start, 1, tambahan.length, headers.length);
+      rng.setNumberFormat('@');
+      rng.setValues(tambahan);
+    }
+    return { success: true, count: count, muridCount: muridList.length, mapelCount: kurikulerIds.length };
   });
 }
 
@@ -377,24 +398,3 @@ function autoSeedMapelMurid(payload) {
     }
     if (seeds.length) {
       saveMapelMurid({ kelasId: kelasId, tahunAjaran: ta, semester: sem, rows: seeds });
-    }
-    return { success: true, dryRun: false, seeded: seeds.length, skipped: conflicts.length, conflicts: conflicts };
-  });
-}
-/** Simpan nilai kokurikuler (capaian per subdimensi). Upsert via ID K|koku|kelas|TA|sem|murid. */
-function saveNilaiKokurikuler(payload) {
-  return _withLock_(function() {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const headers = ['ID','KelasID','TahunAjaran','Semester','MuridID','CapaianJson','UpdatedAt'];
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.NILAI_KOKU, headers);
-    const kelasId = String(payload.kelasId || '').trim();
-    const tahunAjaran = String(payload.tahunAjaran || '').trim();
-    const semester = String(payload.semester || 'Ganjil').trim();
-    const rows = Array.isArray(payload.rows) ? payload.rows : [];
-    if (!kelasId) throw new Error('Rombel belum dipilih.');
-    const nowIso = new Date().toISOString();
-    const lastRow = sh.getLastRow();
-    const index = {};
-    if (lastRow > 1) {
-      sh.getRange(2, 1, lastRow - 1, headers.length).getValues().forEach((row, i) => {

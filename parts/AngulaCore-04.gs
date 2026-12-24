@@ -1,4 +1,25 @@
-﻿      masterMapel: getMasterMapelList_(ss)
+﻿    return {
+      success: true,
+      masterMapel: getMasterMapelList_(ss)
+    };
+  });
+}
+
+/** Hapus mapel custom dari database master */
+function deleteMasterMapel(id) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = ['ID', 'NamaMapel', 'Kategori', 'Sumber'];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.MASTER_MAPEL, headers);
+    const item = getMasterMapelList_(ss).find(m => m.id === id);
+    if (item && item.sumber === 'Custom') {
+      const row = _findRowById_(sh, id);
+      if (row > 1) sh.deleteRow(row);
+    }
+    return {
+      success: true,
+      masterMapel: getMasterMapelList_(ss)
     };
   });
 }
@@ -377,24 +398,3 @@ function savePresensiMatrix(payload) {
     const headers = [
       'ID', 'KelasID', 'TahunAjaran', 'Semester', 'SesiID',
       'Tanggal', 'Label', 'MuridID', 'Status', 'Catatan', 'UpdatedAt'
-    ];
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.PRESENSI, headers);
-    pastikanKolom_(sh, 'Catatan');
-    const nCol = Math.max(sh.getLastColumn(), headers.length);
-    const hdrs = sh.getRange(1, 1, 1, nCol).getValues()[0].map(h => String(h || '').trim());
-    const col = name => hdrs.indexOf(name);
-    const kolTanggal = col('Tanggal');
-    const kelasId = String(payload.kelasId || '').trim();
-    const tahunAjaran = String(payload.tahunAjaran || '').trim();
-    const semester = String(payload.semester || 'Ganjil').trim();
-    const sesiList = Array.isArray(payload.sesiList) ? payload.sesiList : [];
-    const records = payload.records || {};
-    const catatan = payload.catatan || {};
-    const nowIso = new Date().toISOString();
-
-    const lastRow = sh.getLastRow();
-    const periodeRows = {};
-    if (lastRow > 1) {
-      sh.getRange(2, 1, lastRow - 1, nCol).getValues().forEach((row, i) => {
-        if (row.every(c => String(c === null || c === undefined ? '' : c).trim() === '')) return;
-        if (String(row[col('KelasID')]) !== kelasId) return;

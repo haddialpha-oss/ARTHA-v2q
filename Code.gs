@@ -2,12 +2,12 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.4.5 24-12-2026: FIX — rekursi ensureSheetsInitialized_ (migrasi panggil getRombelList) → guard re-entry + baca sheet langsung + repair _tmp.
  * v5.4.4 24-12-2026: FIX — migrasi PerencanaanCP/TP→Fase otomatis per-tenant (bukan manual di DB developer), filter TA longgar, toast diagnostik.
  * v5.4.3 24-12-2026: Perencanaan fase-based murni (dropdown Fase), prompt guard data-kosong, sidebar Perencanaan dipindah.
- * v5.4.2 24-12-2026: skema Fase + prompt generator AI.
-═════════════════════════════════════════════════════════════════
+ ═════════════════════════════════════════════════════════════════
 */
-const STAMP_CODE = 'CODE v5.4.4 · 24-12-2026';
+const STAMP_CODE = 'CODE v5.4.5 · 24-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

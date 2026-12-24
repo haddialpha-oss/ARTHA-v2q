@@ -1,4 +1,25 @@
-﻿        if (String(row[col('Semester')] || 'Ganjil') !== semester) return;
+﻿    ];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.PRESENSI, headers);
+    pastikanKolom_(sh, 'Catatan');
+    const nCol = Math.max(sh.getLastColumn(), headers.length);
+    const hdrs = sh.getRange(1, 1, 1, nCol).getValues()[0].map(h => String(h || '').trim());
+    const col = name => hdrs.indexOf(name);
+    const kolTanggal = col('Tanggal');
+    const kelasId = String(payload.kelasId || '').trim();
+    const tahunAjaran = String(payload.tahunAjaran || '').trim();
+    const semester = String(payload.semester || 'Ganjil').trim();
+    const sesiList = Array.isArray(payload.sesiList) ? payload.sesiList : [];
+    const records = payload.records || {};
+    const catatan = payload.catatan || {};
+    const nowIso = new Date().toISOString();
+
+    const lastRow = sh.getLastRow();
+    const periodeRows = {};
+    if (lastRow > 1) {
+      sh.getRange(2, 1, lastRow - 1, nCol).getValues().forEach((row, i) => {
+        if (row.every(c => String(c === null || c === undefined ? '' : c).trim() === '')) return;
+        if (String(row[col('KelasID')]) !== kelasId) return;
+        if (String(row[col('Semester')] || 'Ganjil') !== semester) return;
         const taRow = String(row[col('TahunAjaran')] || '');
         if (taRow && tahunAjaran && taRow !== tahunAjaran) return;
         periodeRows[String(row[col('ID')])] = { row: i + 2, values: row };
@@ -377,24 +398,3 @@ function getDefaultMingguEfektif(kelasId) {
 }
 
 function getPengorganisasianListMapped_(ss) {
-  const rows = readSheetObjects_(ss, SHEET_NAMES.PENGORGANISASIAN);
-  return rows.map(r => ({
-    id: String(r.ID || ''),
-    kelasId: String(r.KelasID || ''),
-    tahunAjaran: String(r.TahunAjaran || ''),
-    mingguSem1: _numOr_(r.MingguSem1, 20),
-    mingguSem2: _numOr_(r.MingguSem2, 16),
-    intraSem1: _numOr_(r.IntraSem1, 20),
-    intraSem2: _numOr_(r.IntraSem2, 16),
-    matrixRows: parseJsonSafe_(r.MatrixJson, []),
-    ekskulRows: parseJsonSafe_(r.EkskulJson, []),
-    catatan: String(r.Catatan || ''),
-    updatedAt: String(r.UpdatedAt || '')
-  }));
-}
-
-function getPengorganisasianData() {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  return {
-    success: true,

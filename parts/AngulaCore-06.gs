@@ -1,4 +1,25 @@
-﻿    settings: getSettingsMap_(ss),
+﻿  const rows = readSheetObjects_(ss, SHEET_NAMES.PENGORGANISASIAN);
+  return rows.map(r => ({
+    id: String(r.ID || ''),
+    kelasId: String(r.KelasID || ''),
+    tahunAjaran: String(r.TahunAjaran || ''),
+    mingguSem1: _numOr_(r.MingguSem1, 20),
+    mingguSem2: _numOr_(r.MingguSem2, 16),
+    intraSem1: _numOr_(r.IntraSem1, 20),
+    intraSem2: _numOr_(r.IntraSem2, 16),
+    matrixRows: parseJsonSafe_(r.MatrixJson, []),
+    ekskulRows: parseJsonSafe_(r.EkskulJson, []),
+    catatan: String(r.Catatan || ''),
+    updatedAt: String(r.UpdatedAt || '')
+  }));
+}
+
+function getPengorganisasianData() {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  return {
+    success: true,
+    settings: getSettingsMap_(ss),
     rombelList: getRombelList(),
     kurikulerItems: getKurikulerItemsMapped_(ss),
     mapelKelompok: getMapelKelompokLangsung_(ss),
@@ -377,24 +398,3 @@ function batchAssignMapelKeMurid(payload) {
     const tambahan = [];
     let count = 0;
     muridList.forEach(m => {
-      kurikulerIds.forEach(kid => {
-        const key = m.id + '|' + kid;
-        if (existingMap[key]) return;
-        const rowObj = {
-          ID: ['N', 'intra', kelasId, tahunAjaran, semester, kid, m.id].join('|'),
-          KelasID: kelasId, TahunAjaran: tahunAjaran, Semester: semester,
-          MuridID: m.id, KurikulerID: kid, KKTP: '', NilaiTPJson: '{}',
-          STS: '', SAS: '', DeskripsiTP: '', NilaiMapel: '', DeskripsiMapel: '', UpdatedAt: nowIso
-        };
-        tambahan.push(headers.map(h => (rowObj[h] === undefined ? '' : String(rowObj[h]))));
-        count++;
-      });
-    });
-    if (tambahan.length > 0) {
-      const start = sh.getLastRow() + 1;
-      const butuh = start + tambahan.length - 1;
-      if (sh.getMaxRows() < butuh) sh.insertRowsAfter(sh.getMaxRows(), butuh - sh.getMaxRows());
-      const rng = sh.getRange(start, 1, tambahan.length, headers.length);
-      rng.setNumberFormat('@');
-      rng.setValues(tambahan);
-    }

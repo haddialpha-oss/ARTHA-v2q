@@ -1,4 +1,25 @@
-﻿        if (row.every(c => String(c === null || c === undefined ? '' : c).trim() === '')) return;
+﻿    }
+    return { success: true, dryRun: false, seeded: seeds.length, skipped: conflicts.length, conflicts: conflicts };
+  });
+}
+/** Simpan nilai kokurikuler (capaian per subdimensi). Upsert via ID K|koku|kelas|TA|sem|murid. */
+function saveNilaiKokurikuler(payload) {
+  return _withLock_(function() {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = ['ID','KelasID','TahunAjaran','Semester','MuridID','CapaianJson','UpdatedAt'];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.NILAI_KOKU, headers);
+    const kelasId = String(payload.kelasId || '').trim();
+    const tahunAjaran = String(payload.tahunAjaran || '').trim();
+    const semester = String(payload.semester || 'Ganjil').trim();
+    const rows = Array.isArray(payload.rows) ? payload.rows : [];
+    if (!kelasId) throw new Error('Rombel belum dipilih.');
+    const nowIso = new Date().toISOString();
+    const lastRow = sh.getLastRow();
+    const index = {};
+    if (lastRow > 1) {
+      sh.getRange(2, 1, lastRow - 1, headers.length).getValues().forEach((row, i) => {
+        if (row.every(c => String(c === null || c === undefined ? '' : c).trim() === '')) return;
         if (String(row[1]) !== kelasId || String(row[2]) !== tahunAjaran || String(row[3]) !== semester) return;
         index[String(row[4])] = i + 2;
       });

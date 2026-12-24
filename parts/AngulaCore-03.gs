@@ -1,4 +1,25 @@
-﻿    sh.getRange(2, 1, rows.length, 2).setValues(rows);
+﻿  const map = {};
+  if (sh.getLastRow() > 1) {
+    const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues();
+    rows.forEach(r => {
+      const k = String(r[0] || '').trim();
+      if (k) map[k] = r[1] === undefined || r[1] === null ? '' : String(r[1]);
+    });
+  }
+  return map;
+}
+
+function saveSettingsMap_(ss, map) {
+  const sh = _getOrCreateSheet_(ss, SHEET_NAMES.SETTINGS, ['Key', 'Value']);
+  const keys = Object.keys(map);
+  const rows = keys.map(k => {
+    let v = map[k] === undefined || map[k] === null ? '' : String(map[k]);
+    if (v.length > 45000 || v.indexOf('data:') === 0) v = '';
+    return [k, v];
+  });
+  const oldLast = sh.getLastRow();
+  if (rows.length > 0) {
+    sh.getRange(2, 1, rows.length, 2).setValues(rows);
   }
   if (oldLast > rows.length + 1) {
     sh.getRange(rows.length + 2, 1, oldLast - rows.length - 1, 2).clearContent();
@@ -377,24 +398,3 @@ function addMasterMapel(payload) {
         'Custom'
       ]);
     }
-    return {
-      success: true,
-      masterMapel: getMasterMapelList_(ss)
-    };
-  });
-}
-
-/** Hapus mapel custom dari database master */
-function deleteMasterMapel(id) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const headers = ['ID', 'NamaMapel', 'Kategori', 'Sumber'];
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.MASTER_MAPEL, headers);
-    const item = getMasterMapelList_(ss).find(m => m.id === id);
-    if (item && item.sumber === 'Custom') {
-      const row = _findRowById_(sh, id);
-      if (row > 1) sh.deleteRow(row);
-    }
-    return {
-      success: true,

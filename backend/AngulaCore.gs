@@ -2,12 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.4.4 24-12-2026: ensureSheets: migrasi otomatis CP/TP fase-based + pindahkan data lama via KelasID→Fase; getPerencanaanData TA longgar; save kembalikan diagnostik.
- * v5.4.3 24-12-2026: getMapelTersediaUntukFase + getPerencanaanData(fase).
- * v5.4.2 24-12-2026: skema Fase + migrasiPerencanaanFase manual.
-═════════════════════════════════════════════════════════════════
+ * v5.4.5 24-12-2026: ensureSheets: guard __ARTHA_INIT__ + migrasi tanpa getRombelList + hapus sheet _tmp sisa.
+ * v5.4.4 24-12-2026: migrasi otomatis per-tenant (bug rekursi).
+ * v5.4.3 24-12-2026: getMapelTersediaUntukFase.
+ ═════════════════════════════════════════════════════════════════
 */
-const STAMP_ANGULACORE = 'ANGULACORE v5.4.4 · 24-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.4.5 · 24-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -522,8 +522,11 @@ function deleteMurid(id) {
 
 // === HELPER FUNCTIONS (Ported from ANGULA) ===
 function ensureSheetsInitialized_() {
-  const ss = _getSpreadsheet_();
-  const schemaKey = 'artha_schema_v4_' + ss.getId();
+  if (globalThis.__ARTHA_INIT__) return;
+  globalThis.__ARTHA_INIT__ = true;
+  try {
+    const ss = _getSpreadsheet_();
+    const schemaKey = 'artha_schema_v4_' + ss.getId();
   
   try {
     const ada = {};
@@ -690,6 +693,10 @@ function ensureSheetsInitialized_() {
     'ID','Fase','TahunAjaran','KurikulerID','Elemen','Capaian','Urutan','UpdatedAt']);
   _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_TP, [
     'ID','Fase','TahunAjaran','KurikulerID','CP_ID','KodeTP','DeskripsiTP','Urutan','UpdatedAt']);
+  // ===== REPAIR: hapus sheet sisa migrasi yang menggantung =====
+  ['PerencanaanCP', 'PerencanaanTP'].forEach(nm => {
+    try { const t = ss.getSheetByName(nm + '_tmp'); if (t) ss.deleteSheet(t); } catch (e) {}
+  });
   // ===== MIGRASI OTOMATIS PER-TENANT: PerencanaanCP/TP KelasID-based → Fase-based =====
   [['PerencanaanCP', ['ID','Fase','TahunAjaran','KurikulerID','Elemen','Capaian','Urutan','UpdatedAt']],
    ['PerencanaanTP', ['ID','Fase','TahunAjaran','KurikulerID','CP_ID','KodeTP','DeskripsiTP','Urutan','UpdatedAt']]].forEach(pair => {
@@ -702,36 +709,47 @@ function ensureSheetsInitialized_() {
     const lamaNm = nm + '_lama_v1';
     try { const lama = ss.getSheetByName(lamaNm); if (lama) ss.deleteSheet(lama); } catch (e) {}
     try {
+      let migrated = [];
       if (sh.getLastRow() > 1) {
         const col = n => hdr.indexOf(n);
-        const rombels = getRombelList(); const fByKelas = {};
-        rombels.forEach(r => { fByKelas[r.id] = String(r.fase || '').trim().toUpperCase(); });
+        const fByKelas = {};
+        const shR = ss.getSheetByName(SHEET_NAMES.ROMBEL);
+        if (shR && shR.getLastRow() > 1) {
+          const hR = shR.getRange(1, 1, 1, shR.getLastColumn()).getValues()[0]
+            .map(x => String(x == null ? '' : x).trim());
+          const iK = hR.indexOf('ID'), iF = hR.indexOf('Fase');
+          if (iK >= 0 && iF >= 0) {
+            shR.getRange(2, 1, shR.getLastRow() - 1, Math.max(iK, iF) + 1).getValues().forEach(r => {
+              fByKelas[String(r[iK])] = String(r[iF] || '').trim().toUpperCase();
+            });
+          }
+        }
         const old = sh.getRange(2, 1, sh.getLastRow() - 1, hdr.length).getValues();
-        const migrated = [];
         old.forEach(r => {
           const kelasId = col('KelasID') >= 0 ? String(r[col('KelasID')] || '').trim() : '';
-          const f = fByKelas[kelasId] || 'F';
-          const ta = col('TahunAjaran') >= 0 ? String(r[col('TahunAjaran')] || '').trim() : '';
-          const kid = col('KurikulerID') >= 0 ? String(r[col('KurikulerID')] || '').trim() : '';
-          const eid = col('ID') >= 0 ? String(r[col('ID')] || '') : '';
-          const rec = { ID: eid.replace('CP', 'CPM').replace('TP', 'TPM'), Fase: f, TahunAjaran: ta, KurikulerID: kid };
+          const rec = {
+            ID: String(r[col('ID') >= 0 ? col('ID') : 0] || '').replace('CP', 'CPM').replace('TP', 'TPM'),
+            Fase: fByKelas[kelasId] || 'F',
+            TahunAjaran: col('TahunAjaran') >= 0 ? String(r[col('TahunAjaran')] || '') : '',
+            KurikulerID: col('KurikulerID') >= 0 ? String(r[col('KurikulerID')] || '') : ''
+          };
           hdrNew.forEach(h => { if (rec[h] === undefined) rec[h] = col(h) >= 0 ? String(r[col(h)] || '') : ''; });
           migrated.push(hdrNew.map(h => rec[h]));
         });
-        if (migrated.length) {
-          const tmp = ss.insertSheet(nm + '_tmp');
-          tmp.getRange(1, 1, 1, hdrNew.length).setValues([hdrNew]);
-          tmp.getRange(2, 1, migrated.length, hdrNew.length).setValues(migrated);
-          sh.setName(lamaNm);
-          tmp.setName(nm);
-          Logger.log('✅ ' + nm + ': ' + migrated.length + ' baris dimigrasi ke skema Fase.');
-          return;
-        }
       }
-      sh.setName(lamaNm);
-      const baru = ss.insertSheet(nm);
-      baru.getRange(1, 1, 1, hdrNew.length).setValues([hdrNew]);
-      Logger.log('✅ ' + nm + ': sheet baru fase-based dibuat (lama → ' + lamaNm + ').');
+      if (migrated.length) {
+        const tmp = ss.insertSheet(nm + '_tmp');
+        tmp.getRange(1, 1, 1, hdrNew.length).setValues([hdrNew]);
+        tmp.getRange(2, 1, migrated.length, hdrNew.length).setValues(migrated);
+        sh.setName(lamaNm);
+        tmp.setName(nm);
+        Logger.log('✅ ' + nm + ': ' + migrated.length + ' baris dimigrasi ke skema Fase.');
+      } else {
+        sh.setName(lamaNm);
+        const baru = ss.insertSheet(nm);
+        baru.getRange(1, 1, 1, hdrNew.length).setValues([hdrNew]);
+        Logger.log('✅ ' + nm + ': sheet baru fase-based dibuat.');
+      }
     } catch (e) { Logger.log('⚠ migrasi ' + nm + ' gagal: ' + e.message); }
   });
   _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_ATP, [
@@ -750,6 +768,9 @@ function ensureSheetsInitialized_() {
   try {
     CacheService.getUserCache().put(schemaKey, '1', 21600);
   } catch (e) {}
+  } finally {
+    globalThis.__ARTHA_INIT__ = false;
+  }
 }
 
 function readSheetObjects_(ss, sheetName, headers) {

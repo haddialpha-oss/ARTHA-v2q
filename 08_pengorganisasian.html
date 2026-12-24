@@ -143,6 +143,12 @@ function loadOrgForSelectedRombel() {
       w1: Array.isArray(r.w1) ? r.w1.slice(0, 20) : Array(20).fill(0),
       w2: Array.isArray(r.w2) ? r.w2.slice(0, 20) : Array(20).fill(0)
     }));
+    // auto-heal: nama/kode ikut sumber Kurikuler live (cegah nama basi dari MatrixJson)
+    const liveK = {}; (orgData.kurikulerItems || []).forEach(it => { liveK[String(it.id)] = it; });
+    orgState.matrixRows.forEach(r => {
+      const src = liveK[String(r.kurikulerId || '')];
+      if (src) { r.nama = src.namaKurikuler || r.nama; r.kode = src.kode || r.kode; }
+    });
     orgState.ekskulRows = saved.ekskulRows || []; orgState.catatan = saved.catatan || '';
     const kosong = orgState.matrixRows.every(r => r.w1.every(v => !v) && r.w2.every(v => !v));
     if (kosong) autoDistributeJP(true);

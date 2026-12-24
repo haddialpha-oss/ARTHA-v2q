@@ -1,4 +1,10 @@
-﻿    if (!orgState.tahunAjaran) orgState.tahunAjaran = String(orgData.settings.TahunAjaranAktif || '2026/2027');
+﻿          String(orgData.settings.SemesterAktif || 'Ganjil'))
+        .then(m => { if (m && Array.isArray(m.mapelKelompok) && m.mapelKelompok.length) {
+          orgData.mapelKelompok = m.mapelKelompok;
+          if (typeof renderOrgMatriks === 'function') renderOrgMatriks();
+        } }).catch(() => {});
+    }
+    if (!orgState.tahunAjaran) orgState.tahunAjaran = String(orgData.settings.TahunAjaranAktif || '2026/2027');
     const taInp = el('orgTA'); if (taInp) taInp.value = orgState.tahunAjaran;
     fillOrgKelas();
     orgKelasChange();

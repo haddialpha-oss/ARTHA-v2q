@@ -2,12 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.3.16 23-12-2026: FIX saveKurikuler — headers 15 kolom, Kelompok dipertahankan saat payload tanpa kelompok.
- * v5.3.15 23-12-2026: getPengorganisasianData & getPenjadwalanData: sisip mapelKelompok: getMapelKelompokLangsung_(ss).
- * v5.3.14 23-12-2026: getMapelMuridData kirim muridList; autoSeed kelompok tunggal (AUTO_KELOMPOK).
+ * v5.3.17 24-12-2026: (tanpa perubahan — fix di 08).
+ * v5.3.16 23-12-2026: saveKurikuler pertahankan Kelompok.
+ * v5.3.15 23-12-2026: getPengorganisasianData/getPenjadwalanData kirim mapelKelompok.
 ═════════════════════════════════════════════════════════════════
 */
-const STAMP_ANGULACORE = 'ANGULACORE v5.3.16 · 23-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.3.17 · 24-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {

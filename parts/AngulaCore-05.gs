@@ -1,4 +1,16 @@
-﻿    ];
+﻿Hanya baris milik periode itu yang disentuh; periode lain utuh.
+payload: { kelasId, tahunAjaran, semester, sesiList:[{id,tanggal,label}],
+           records: { sesiId: { muridId: 'H'|'S'|'I'|'A' } },
+           catatan: { sesiId: { muridId: 'catatan...' } } }
+*/
+function savePresensiMatrix(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = [
+      'ID', 'KelasID', 'TahunAjaran', 'Semester', 'SesiID',
+      'Tanggal', 'Label', 'MuridID', 'Status', 'Catatan', 'UpdatedAt'
+    ];
     const sh = _getOrCreateSheet_(ss, SHEET_NAMES.PRESENSI, headers);
     pastikanKolom_(sh, 'Catatan');
     const nCol = Math.max(sh.getLastColumn(), headers.length);
@@ -386,15 +398,3 @@ function getDefaultMingguEfektif(kelasId) {
   const js = String(rm.jenisSekolah || settings.JenisSekolah || '').trim().toLowerCase();
   const isSLB = js.indexOf('luar biasa') !== -1 || js.indexOf('slb') !== -1;
   const isKelasAkhir = (t === 'VI' || t === '6' || t === 'IX' || t === '9' || t === 'XII' || t === '12');
-  const isTingkatAtas = (
-    t === 'VII' || t === '7' || t === 'VIII' || t === '8' || t === 'IX' || t === '9' ||
-    t === 'X' || t === '10' || t === 'XI' || t === '11' || t === 'XII' || t === '12'
-  );
-  const mingguSem1 = 20;
-  const mingguSem2 = isKelasAkhir ? 12 : 16;
-  const intraSem1 = (isSLB && isTingkatAtas) ? 15 : mingguSem1;
-  const intraSem2 = (isSLB && isTingkatAtas) ? (isKelasAkhir ? 9 : 12) : mingguSem2;
-  return { mingguSem1: mingguSem1, mingguSem2: mingguSem2, intraSem1: intraSem1, intraSem2: intraSem2 };
-}
-
-function getPengorganisasianListMapped_(ss) {

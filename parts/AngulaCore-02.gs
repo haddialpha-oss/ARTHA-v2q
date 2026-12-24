@@ -292,7 +292,19 @@ function ensureSheetsInitialized_() {
   _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_CP, [
     'ID','Fase','TahunAjaran','KurikulerID','Elemen','Capaian','Urutan','UpdatedAt']);
   _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_TP, [
-    'ID','Fase','TahunAjaran','KurikulerID','CP_ID','KodeTP','DeskripsiTP','Urutan','UpdatedAt']);
+    'ID','Fase','TahunAjaran','KurikulerID','CP_ID','KodeTP','DeskripsiTP','LingkupMateri','UrutTP','Tingkat','Urutan','UpdatedAt']);
+  // Aditif: kolom baru TP (LingkupMateri/UrutTP/Tingkat) untuk sheet fase-based lama
+  try {
+    const shTP = ss.getSheetByName(SHEET_NAMES.PERENCANAAN_TP);
+    if (shTP && shTP.getLastRow() >= 1) {
+      const hTP = shTP.getRange(1, 1, 1, Math.max(1, shTP.getLastColumn())).getValues()[0]
+        .map(x => String(x == null ? '' : x).trim());
+      let at = hTP.length;
+      ['LingkupMateri','UrutTP','Tingkat'].forEach(w => {
+        if (hTP.indexOf(w) === -1) { at++; shTP.getRange(1, at).setValue(w).setFontWeight('bold'); }
+      });
+    }
+  } catch (e) {}
   // ===== REPAIR: hapus sheet sisa migrasi yang menggantung =====
   ['PerencanaanCP', 'PerencanaanTP'].forEach(nm => {
     try { const t = ss.getSheetByName(nm + '_tmp'); if (t) ss.deleteSheet(t); } catch (e) {}
@@ -386,15 +398,3 @@ function readSheetObjects_(ss, sheetName, headers) {
       const obj = {};
       hdrs.forEach((h, idx) => {
         if (!h) return;
-        let v = row[idx];
-        if (Object.prototype.toString.call(v) === '[object Date]') {
-          v = isNaN(v.getTime()) ? '' : Utilities.formatDate(v, 'Asia/Jakarta', 'yyyy-MM-dd');
-        }
-        obj[h] = v === undefined || v === null ? '' : v;
-      });
-      return obj;
-    });
-}
-
-function getSettingsMap_(ss) {
-  const sh = _getOrCreateSheet_(ss, SHEET_NAMES.SETTINGS, ['Key', 'Value']);

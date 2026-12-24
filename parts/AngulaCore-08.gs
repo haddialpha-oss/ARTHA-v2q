@@ -1,4 +1,16 @@
-﻿    }
+﻿        }
+        if (!ikut) return;
+        const key = m.id + '|' + mp.id;
+        if (existing[key]) { conflicts.push({ muridId: m.id, kurikulerId: mp.id, reason: 'sudah ada' }); return; }
+        seeds.push({ muridId: m.id, kurikulerId: mp.id, kelompok: kel, sumber: sumber });
+      });
+    });
+    if (dryRun) {
+      return { success: true, dryRun: true, seeded: seeds.length, skipped: conflicts.length, conflicts: conflicts, preview: seeds };
+    }
+    if (seeds.length) {
+      saveMapelMurid({ kelasId: kelasId, tahunAjaran: ta, semester: sem, rows: seeds });
+    }
     return { success: true, dryRun: false, seeded: seeds.length, skipped: conflicts.length, conflicts: conflicts };
   });
 }
@@ -104,7 +116,9 @@ function getPerencanaanData(fase) {
     .filter(r => String(r.Fase || '').trim().toUpperCase() === f &&
       (!ta || !String(r.TahunAjaran || '').trim() || String(r.TahunAjaran || '').trim() === ta))
     .map(r => ({ id: String(r.ID), kurikulerId: String(r.KurikulerID || ''), cpId: String(r.CP_ID || ''),
-      kodeTP: String(r.KodeTP || ''), deskripsiTP: String(r.DeskripsiTP || ''), urutan: Number(r.Urutan || 0) }));
+      kodeTP: String(r.KodeTP || ''), deskripsiTP: String(r.DeskripsiTP || ''),
+      lingkupMateri: String(r.LingkupMateri || ''), urutTP: Number(r.UrutTP || 0), tingkat: String(r.Tingkat || ''),
+      urutan: Number(r.Urutan || 0) }));
   return { success: true, settings: settings, fase: f, tahunAjaran: ta,
     semester: String(settings.SemesterAktif || 'Ganjil').trim(),
     rombelList: getRombelList(), mapelList: mapelList, cpList: cp, tpList: tp };
@@ -156,7 +170,7 @@ function savePerencanaanTP(payload) {
   return _withLock_(() => {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
-    const headers = ['ID','Fase','TahunAjaran','KurikulerID','CP_ID','KodeTP','DeskripsiTP','Urutan','UpdatedAt'];
+    const headers = ['ID','Fase','TahunAjaran','KurikulerID','CP_ID','KodeTP','DeskripsiTP','LingkupMateri','UrutTP','Tingkat','Urutan','UpdatedAt'];
     const sh = _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_TP, headers);
     const fase = String(payload.fase || '').trim().toUpperCase();
     const ta = String(payload.tahunAjaran || '').trim();
@@ -177,7 +191,8 @@ function savePerencanaanTP(payload) {
     (payload.rows || []).forEach((row, idx) => {
       const id = String(row.id || '').trim() || ['TP', fase, ta, kid, idx + 1].join('|');
       dipakai[id] = true;
-      const src = [id, fase, ta, kid, String(row.cpId || ''), String(row.kodeTP || ''), String(row.deskripsiTP || ''), idx + 1, new Date().toISOString()];
+      const src = [id, fase, ta, kid, String(row.cpId || ''), String(row.kodeTP || ''), String(row.deskripsiTP || ''),
+        String(row.lingkupMateri || ''), Number(row.urutTP || 0), String(row.tingkat || ''), idx + 1, new Date().toISOString()];
       const vals = hdrs.map(h => { const i = headers.indexOf(h); return i === -1 ? '' : src[i]; });
       if (lama[id]) sh.getRange(lama[id], 1, 1, nCol).setValues([vals]); else tambahan.push(vals);
     });

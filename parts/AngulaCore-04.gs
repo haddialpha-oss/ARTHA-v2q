@@ -1,4 +1,16 @@
-﻿    return {
+﻿    const namaMapel = String(payload.namaMapel || '').trim();
+    if (!namaMapel) throw new Error('Nama mata pelajaran wajib diisi.');
+    const existing = getMasterMapelList_(ss);
+    const dup = existing.find(m => m.namaMapel.toLowerCase() === namaMapel.toLowerCase());
+    if (!dup) {
+      sh.appendRow([
+        'MP-CST-' + Date.now(),
+        namaMapel,
+        String(payload.kategori || 'Muatan Lokal').trim(),
+        'Custom'
+      ]);
+    }
+    return {
       success: true,
       masterMapel: getMasterMapelList_(ss)
     };
@@ -386,15 +398,3 @@ function getPresensiData() {
 
 /**
 Simpan matriks presensi satu rombel+TA+semester.
-Hanya baris milik periode itu yang disentuh; periode lain utuh.
-payload: { kelasId, tahunAjaran, semester, sesiList:[{id,tanggal,label}],
-           records: { sesiId: { muridId: 'H'|'S'|'I'|'A' } },
-           catatan: { sesiId: { muridId: 'catatan...' } } }
-*/
-function savePresensiMatrix(payload) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const headers = [
-      'ID', 'KelasID', 'TahunAjaran', 'Semester', 'SesiID',
-      'Tanggal', 'Label', 'MuridID', 'Status', 'Catatan', 'UpdatedAt'

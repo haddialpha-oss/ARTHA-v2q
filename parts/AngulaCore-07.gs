@@ -1,4 +1,16 @@
-﻿      kurikulerIds.forEach(kid => {
+﻿      String(m.kelasId) === kelasId && (m.statusMurid || 'Aktif') === 'Aktif'
+    );
+    if (!muridList.length) throw new Error('Tidak ada murid aktif di rombel ini.');
+    const existing = getNilaiIntraRows_(ss, kelasId, tahunAjaran, semester);
+    const existingMap = {};
+    existing.forEach(r => { existingMap[r.muridId + '|' + r.kurikulerId] = true; });
+    const headers = NILAI_HEADERS_INTRA_;
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.NILAI_INTRA, headers);
+    const nowIso = new Date().toISOString();
+    const tambahan = [];
+    let count = 0;
+    muridList.forEach(m => {
+      kurikulerIds.forEach(kid => {
         const key = m.id + '|' + kid;
         if (existingMap[key]) return;
         const rowObj = {
@@ -386,15 +398,3 @@ function autoSeedMapelMurid(payload) {
         } else if (kel === 'KETERAMPILAN') {
           ikut = !!(jk && jk !== 'tidak ada' && nama.split(' ').some(w => w.length > 3 && jk.indexOf(w) !== -1));
           if (ikut) sumber = 'AUTO_KETERAMPILAN';
-        }
-        if (!ikut) return;
-        const key = m.id + '|' + mp.id;
-        if (existing[key]) { conflicts.push({ muridId: m.id, kurikulerId: mp.id, reason: 'sudah ada' }); return; }
-        seeds.push({ muridId: m.id, kurikulerId: mp.id, kelompok: kel, sumber: sumber });
-      });
-    });
-    if (dryRun) {
-      return { success: true, dryRun: true, seeded: seeds.length, skipped: conflicts.length, conflicts: conflicts, preview: seeds };
-    }
-    if (seeds.length) {
-      saveMapelMurid({ kelasId: kelasId, tahunAjaran: ta, semester: sem, rows: seeds });

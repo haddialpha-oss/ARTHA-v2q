@@ -1,4 +1,16 @@
-﻿  const rows = readSheetObjects_(ss, SHEET_NAMES.PENGORGANISASIAN);
+﻿  const isTingkatAtas = (
+    t === 'VII' || t === '7' || t === 'VIII' || t === '8' || t === 'IX' || t === '9' ||
+    t === 'X' || t === '10' || t === 'XI' || t === '11' || t === 'XII' || t === '12'
+  );
+  const mingguSem1 = 20;
+  const mingguSem2 = isKelasAkhir ? 12 : 16;
+  const intraSem1 = (isSLB && isTingkatAtas) ? 15 : mingguSem1;
+  const intraSem2 = (isSLB && isTingkatAtas) ? (isKelasAkhir ? 9 : 12) : mingguSem2;
+  return { mingguSem1: mingguSem1, mingguSem2: mingguSem2, intraSem1: intraSem1, intraSem2: intraSem2 };
+}
+
+function getPengorganisasianListMapped_(ss) {
+  const rows = readSheetObjects_(ss, SHEET_NAMES.PENGORGANISASIAN);
   return rows.map(r => ({
     id: String(r.ID || ''),
     kelasId: String(r.KelasID || ''),
@@ -386,15 +398,3 @@ function batchAssignMapelKeMurid(payload) {
     if (!kelasId) throw new Error('Rombel belum dipilih.');
     if (!kurikulerIds.length) throw new Error('Tidak ada mapel yang dipilih.');
     const muridList = getMuridListMapped_(ss, true).filter(m =>
-      String(m.kelasId) === kelasId && (m.statusMurid || 'Aktif') === 'Aktif'
-    );
-    if (!muridList.length) throw new Error('Tidak ada murid aktif di rombel ini.');
-    const existing = getNilaiIntraRows_(ss, kelasId, tahunAjaran, semester);
-    const existingMap = {};
-    existing.forEach(r => { existingMap[r.muridId + '|' + r.kurikulerId] = true; });
-    const headers = NILAI_HEADERS_INTRA_;
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.NILAI_INTRA, headers);
-    const nowIso = new Date().toISOString();
-    const tambahan = [];
-    let count = 0;
-    muridList.forEach(m => {

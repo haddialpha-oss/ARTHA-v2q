@@ -1,4 +1,16 @@
-﻿  const map = {};
+﻿        let v = row[idx];
+        if (Object.prototype.toString.call(v) === '[object Date]') {
+          v = isNaN(v.getTime()) ? '' : Utilities.formatDate(v, 'Asia/Jakarta', 'yyyy-MM-dd');
+        }
+        obj[h] = v === undefined || v === null ? '' : v;
+      });
+      return obj;
+    });
+}
+
+function getSettingsMap_(ss) {
+  const sh = _getOrCreateSheet_(ss, SHEET_NAMES.SETTINGS, ['Key', 'Value']);
+  const map = {};
   if (sh.getLastRow() > 1) {
     const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues();
     rows.forEach(r => {
@@ -386,15 +398,3 @@ function addMasterMapel(payload) {
     const ss = _getSpreadsheet_();
     const headers = ['ID', 'NamaMapel', 'Kategori', 'Sumber'];
     const sh = _getOrCreateSheet_(ss, SHEET_NAMES.MASTER_MAPEL, headers);
-    const namaMapel = String(payload.namaMapel || '').trim();
-    if (!namaMapel) throw new Error('Nama mata pelajaran wajib diisi.');
-    const existing = getMasterMapelList_(ss);
-    const dup = existing.find(m => m.namaMapel.toLowerCase() === namaMapel.toLowerCase());
-    if (!dup) {
-      sh.appendRow([
-        'MP-CST-' + Date.now(),
-        namaMapel,
-        String(payload.kategori || 'Muatan Lokal').trim(),
-        'Custom'
-      ]);
-    }

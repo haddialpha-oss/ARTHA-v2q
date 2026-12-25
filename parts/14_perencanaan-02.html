@@ -1,4 +1,169 @@
-﻿  '7. Buat Alur Tujuan Pembelajaran (ATP) tampilkan dengan penomoran TP (NoElemen.NoTP)\n' +
+﻿  const rows = (rencState.atp || []).slice().sort((a, b) => (a.urut || 0) - (b.urut || 0))
+    .map((a, i) => ({ urut: i + 1, tpId: a.tpId, elemenIdx: cpIdx[byId[a.tpId] ? byId[a.tpId].cpId : ''] ?? -1,
+      semester: a.semester, minggu: Number(a.minggu) || 0, tingkat: a.tingkat || '' }));
+  rpc('savePerencanaanProta', { fase: rencData.fase, tahunAjaran: rencData.tahunAjaran, kurikulerId: rencState.kurikulerId, rows: rows })
+    .then(r => toast('Prota tersimpan (' + r.count + ' TP).', 'success'))
+    .catch(e => toast('Gagal: ' + e.message, 'error'));
+}
+/* ---------- TAB 3b: ATP (Info Grafis) ---------- */
+/* ---------- TAB 3b: ATP (Info Grafis) — timeline vertikal pola ARUNDA ---------- */
+function rencTabATPGrafis() {
+  const m = rencMapel();
+  const tps = rencTPs().filter(t => t.kodeTP || t.deskripsiTP || t.lingkupMateri);
+  if (!tps.length) return '<div class="card"><div class="empty-state"><p>Belum ada TP. Isi dulu di tab <b>2. Analisis CP→TP</b>.</p></div></div>';
+  if (!rencState.atp || !rencState.atp.length) rencState.atp = rencATPAuto();
+  const s = rencData.settings || {};
+  const cps = rencCPs().filter(c => c.id && (c.elemen || c.capaian));
+  const colors = ['#1d4ed8','#16a34a','#f59e0b','#7c3aed','#e05252','#0891b2','#c026d3','#65a30d'];
+  const cpIdx = {}; cps.forEach((c, i) => { cpIdx[c.id] = i; });
+  const byId = {}; tps.forEach(t => { byId[t.id] = t; });
+  // label NoElemen.NoTP (penomoran urut per elemen, mengikuti daftar TP)
+  const cnt = {};
+  tps.forEach(t => { const k = t.cpId; cnt[k] = (cnt[k] || 0) + 1; t._noTP = cnt[k]; });
+  const ordered = (rencState.atp || []).slice().sort((a, b) => (Number(a.urut) || 0) - (Number(b.urut) || 0));
+  const legend = cps.map((c, i) =>
+    '<span style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600">' +
+    '<span style="width:11px;height:11px;border-radius:50%;background:' + colors[i % colors.length] + '"></span>' +
+    (i + 1) + '. ' + esc(c.elemen || '-') + '</span>').join('');
+  let items = '';
+  ordered.forEach((a, idx) => {
+    const t = byId[a.tpId]; if (!t) return;
+    const ci = cpIdx[t.cpId]; if (ci === undefined) return;
+    const col = colors[ci % colors.length];
+    const c = cps[ci];
+    items += '<div class="atp-tl-item">' +
+      '<div class="atp-tl-node" style="background:' + col + '">' + (idx + 1) + '</div>' +
+      '<div class="atp-tl-card">' +
+      '<span class="atp-tp-badge" style="background:' + col + '">' + (ci + 1) + '.' + (t._noTP || 1) + '</span>' +
+      '<span class="atp-ting-chip">Tingkat ' + esc(a.tingkat || t.tingkat || '-') + '</span>' +
+      '<div class="atp-tp-desc">' + esc(t.deskripsiTP || t.kodeTP || '-') + '</div>' +
+      '<span class="atp-elem-badge" style="background:' + col + '">' + esc(c.elemen || '-') + '</span>' +
+      '</div></div>';
+  });
+  return '<div class="card"><h2 style="justify-content:center"><span data-icon="file"></span> INFO GRAFIS ALUR TUJUAN PEMBELAJARAN (ATP)</h2>' +
+    '<div style="display:flex;justify-content:flex-end;margin-bottom:8px" class="no-print">' +
+    '<button class="btn btn-white btn-sm" onclick="window.print()"><span data-icon="printer"></span> Cetak / PDF</button></div>' +
+    '<table class="jdw-print-info" style="width:100%;font-size:11.5px;border-collapse:collapse;margin-bottom:14px"><tr>' +
+    '<td>Satuan Pendidikan</td><td>: <strong>' + esc(s.NamaSekolah || '-') + '</strong></td>' +
+    '<td>Mata Pelajaran</td><td>: <strong>' + esc(m.namaKurikuler) + ' – FASE ' + esc(rencData.fase || '-') + '</strong></td></tr>' +
+    '<tr><td>Nama Guru</td><td>: <strong>' + esc(s.NamaGuru || '-') + '</strong></td><td>Fase</td><td>: <strong>' + esc(rencData.fase || '-') + '</strong></td></tr>' +
+    '<tr><td>NIP</td><td>: <strong>' + esc(s.NIP || '-') + '</strong></td><td>Tahun Ajaran</td><td>: <strong>' + esc(rencData.tahunAjaran || '-') + '</strong></td></tr></table>' +
+    '<div class="atp-legend">' + legend + '</div>' +
+    '<div class="atp-tl">' + (items || '<p style="color:var(--text-muted)">ATP kosong — klik "Regenerate dari TP" di tab ATP (Info Tabel).</p>') + '</div>' +
+    rencSignHtml() + '</div>';
+}
+function rencTabPromes() {
+  const m = rencMapel();
+  const tps = rencTPs().filter(t => t.kodeTP || t.deskripsiTP || t.lingkupMateri);
+  if (!tps.length) return '<div class="card"><div class="empty-state"><p>Belum ada TP. Isi tab <b>2. Analisis CP→TP</b> dulu.</p></div></div>';
+  if (!rencState.atp || !rencState.atp.length) rencState.atp = rencATPAuto();
+  const s = rencData.settings || {};
+  const rombels = rencData.rombelList || [];
+  const rm = rombels.find(r => r.id === rencState.promesKelas) || rombels[0] || {};
+  const sem = rencState.promesSem || 'Ganjil';
+  const cps = rencCPs().filter(c => c.id && (c.elemen || c.capaian));
+  const cpIdx = {}; cps.forEach((c, i) => { cpIdx[c.id] = i; });
+  const byId = {}; tps.forEach(t => { byId[t.id] = t; });
+  let n = rencState.promesMinggu || 0;
+  if (!n) { const wk = rencMingguArr(rm.tingkat || 'XII'); n = sem === 'Genap' ? wk[1] : wk[0]; }
+  if (!rencState.promesMap) rencState.promesMap = {};
+  const map = rencState.promesMap;
+  const tpsSem = rencState.atp.filter(a => (a.semester || 'GANJIL') === sem.toUpperCase() && byId[a.tpId])
+    .sort((a, b) => (a.urut || 0) - (b.urut || 0));
+  let head = '<th style="min-width:150px">TP</th><th style="width:50px">JP</th>';
+  for (let w = 1; w <= n; w++) head += '<th class="prm-wk">M' + w + '</th>';
+  let rows = '';
+  tpsSem.forEach((a, ri) => {
+    const t = byId[a.tpId]; const ci = cpIdx[t.cpId];
+    const col = rencElemColor(ci || 0);
+    const weeks = map[t.id] || [];
+    let cells = '';
+    for (let w = 1; w <= n; w++) {
+      const on = weeks.indexOf(w) !== -1;
+      cells += '<td class="prm-cell' + (on ? ' on' : '') + '" style="' + (on ? 'background:' + col + ';color:#fff;font-weight:800' : '') + '" ' +
+        'onclick="prmToggle(\'' + esc(t.id) + '\',' + w + ')" title="' + esc(t.deskripsiTP || '') + '">' + (on ? (ri + 1) : '') + '</td>';
+    }
+    rows += '<tr><td style="font-size:11px"><strong>' + ((ci || 0) + 1) + '.' + (ri + 1) + '</strong> ' + esc((t.deskripsiTP || '').slice(0, 70)) + '</td>' +
+      '<td style="text-align:center;font-weight:700">' + (Number(a.minggu) || 0) + '</td>' + cells + '</tr>';
+  });
+  [['STS', rencState.promesSts], ['SAS', rencState.promesSas]].forEach(([label, wk]) => {
+    let cells = '';
+    for (let w = 1; w <= n; w++) cells += '<td class="prm-cell' + (w === wk ? ' on' : '') + '" style="' + (w === wk ? 'background:#8a4d12;color:#fff;font-weight:800' : '') + '" onclick="prmToggle(\'' + label + '\',' + w + ')">' + (w === wk ? label : '') + '</td>';
+    rows += '<tr><td style="font-size:11px;font-weight:800;color:#8a4d12">' + label + ' (Penilaian ' + (label === 'STS' ? 'Tengah Semester' : 'Akhir Semester') + ')</td><td></td>' + cells + '</tr>';
+  });
+  return '<div class="card"><div class="jdw-print-head" style="text-align:center;margin-bottom:12px">' +
+    '<div class="jdw-print-title">PROGRAM SEMESTER (PROMES)</div>' +
+    '<div class="jdw-print-sub">' + esc(rm.namaKelas || '-') + ' • SEMESTER ' + esc(sem.toUpperCase()) + ' • ' + n + ' MINGGU EFEKTIF</div></div>' +
+    '<table class="jdw-print-info" style="width:100%;font-size:11.5px;border-collapse:collapse;margin-bottom:12px"><tr>' +
+    '<td>Satuan Pendidikan</td><td>: <strong>' + esc(s.NamaSekolah || '-') + '</strong></td>' +
+    '<td>Mata Pelajaran</td><td>: <strong>' + esc(m.namaKurikuler) + '</strong></td></tr>' +
+    '<tr><td>Nama Guru</td><td>: <strong>' + esc(s.NamaGuru || '-') + '</strong></td><td>NIP</td><td>: <strong>' + esc(s.NIP || '-') + '</strong></td></tr></table>' +
+    '<div class="no-print" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px">' +
+    '<div class="form-group" style="margin:0;min-width:180px"><label class="form-label">Rombel</label>' +
+    '<select class="form-input" onchange="prmKelas(this.value)">' + rombels.map(r => '<option value="' + esc(r.id) + '"' + (r.id === rm.id ? ' selected' : '') + '>' + esc(r.namaKelas) + '</option>').join('') + '</select></div>' +
+    '<div class="form-group" style="margin:0;min-width:130px"><label class="form-label">Semester</label>' +
+    '<select class="form-input" onchange="prmSemester(this.value)"><option' + (sem === 'Ganjil' ? ' selected' : '') + '>Ganjil</option><option' + (sem === 'Genap' ? ' selected' : '') + '>Genap</option></select></div>' +
+    '<button class="btn btn-white btn-sm" onclick="prmAuto()"><span data-icon="layers"></span> Auto-distribusi</button>' +
+    '<button class="btn btn-slate btn-sm" onclick="simpanPromes()"><span data-icon="save"></span> Simpan Promes</button>' +
+    '<button class="btn btn-white btn-sm" onclick="window.print()"><span data-icon="printer"></span> Cetak / PDF</button></div>' +
+    '<div class="table-wrap" style="max-height:none;overflow-x:auto"><table class="prm-table"><thead><tr>' + head + '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<p style="font-size:11px;color:var(--text-muted);margin-top:8px">Klik sel untuk menaruh/melepas TP pada minggu. JP = alokasi minggu per TP dari ATP.</p>' +
+    rencSignHtml() + '</div>';
+}
+function prmKelas(v) { rencState.promesKelas = v; rencState.promesMap = null; rencState.promesMinggu = 0;
+  rpc('getPromesData', v, rencState.promesSem, rencState.kurikulerId).then(r => { rencState.promesMap = (r && r.map) || {}; rencState.promesMinggu = (r && r.mingguTotal) || 0; rencState.promesSts = (r && r.stsWeek) || 0; rencState.promesSas = (r && r.sasWeek) || 0; renderPerencanaan(); }); }
+function prmSemester(v) { rencState.promesSem = v; prmKelas(rencState.promesKelas); }
+function prmToggle(tpId, w) {
+  const map = rencState.promesMap = rencState.promesMap || {};
+  if (tpId === 'STS') { rencState.promesSts = rencState.promesSts === w ? 0 : w; rencMarkDirty(); renderPerencanaan(); return; }
+  if (tpId === 'SAS') { rencState.promesSas = rencState.promesSas === w ? 0 : w; rencMarkDirty(); renderPerencanaan(); return; }
+  const arr = map[tpId] || (map[tpId] = []);
+  const i = arr.indexOf(w); if (i === -1) arr.push(w); else arr.splice(i, 1);
+  rencMarkDirty(); renderPerencanaan();
+}
+function prmAuto() {
+  const sem = (rencState.promesSem || 'Ganjil').toUpperCase();
+  let n = rencState.promesMinggu || 0;
+  if (!n) { const rm = (rencData.rombelList || []).find(r => r.id === rencState.promesKelas) || {}; const wk = rencMingguArr(rm.tingkat || 'XII'); n = sem === 'GENAP' ? wk[1] : wk[0]; }
+  const sts = Math.max(1, Math.round(n * 0.5)), sas = n;
+  const used = {}; used[sts] = 'STS'; used[sas] = 'SAS';
+  const map = {};
+  (rencState.atp || []).filter(a => (a.semester || 'GANJIL') === sem).sort((a, b) => (a.urut || 0) - (b.urut || 0)).forEach(a => {
+    const arr = []; let need = Number(a.minggu) || 1; let w = 1;
+    while (need > 0 && w <= n) { if (!used[w]) { arr.push(w); used[w] = a.tpId; need--; } w++; }
+    map[a.tpId] = arr;
+  });
+  rencState.promesMap = map; rencState.promesSts = sts; rencState.promesSas = sas;
+  rencMarkDirty(); renderPerencanaan(); toast('Distribusi otomatis: STS minggu ' + sts + ', SAS minggu ' + sas + '.', 'success');
+}
+function simpanPromes() {
+  rpc('savePerencanaanPromes', { kelasId: rencState.promesKelas, tahunAjaran: rencData.tahunAjaran,
+    semester: rencState.promesSem, kurikulerId: rencState.kurikulerId,
+    map: rencState.promesMap || {}, stsWeek: rencState.promesSts, sasWeek: rencState.promesSas })
+    .then(() => { rencState.dirty = false; toast('Promes tersimpan.', 'success'); })
+    .catch(e => toast('Gagal: ' + e.message, 'error'));
+}
+/* ---------- Prompt generator ---------- */
+function rencBuildPrompt() {
+  const m = rencMapel(); if (!m) return 'Pilih mata pelajaran terlebih dahulu.';
+  const cps = rencCPs().filter(c => String(c.elemen || '').trim() || String(c.capaian || '').trim());
+  if (!cps.length) return 'Belum ada elemen & CP. Isi Elemen dan Capaian Pembelajaran di Bagian CP atas, lalu klik "Buat Ulang Prompt".';
+  const s = rencData.settings || {};
+  const slb = /luar biasa/i.test(String(s.JenisSekolah || ''));
+  const levels = rencTingkatArr().join(', ');
+  let el = '';
+  cps.forEach((c, i) => { el += (i + 1) + '. Elemen ' + (i + 1) + ': ' + (c.elemen || '-') + ' , dengan CP: ' + (c.capaian || '-') + '\n'; });
+  return '"Kamu adalah seorang guru profesional dan ahli dalam mata pelajaran ' + m.namaKurikuler + ' - FASE ' + (rencData.fase || '-') + ' Tingkat: ' + levels +
+  '\ndi ' + (slb ? 'Sekolah Luar Biasa (' : 'Sekolah Reguler (') + (s.NamaSekolah || 'Sekolah') + '), berdasarkan informasi elemen dan Capaian Pembelajaran (CP) berikut:\n' + el +
+  '\nTugas kamu adalah:\n' +
+  '1. Buatkan tujuan pembelajaran (TP) untuk masing-masing CP dengan cara menganalisis jumlah Konten atau materi pada CP tersebut dan jumlah kompetensi (ditandai dengan kata kerja operasional) pada CP tersebut, usahakan minimal TP dalam 1 CP adalah 3 TP\n' +
+  '2. Tujuan Pembelajaran dibuat langsung dimulai dengan kata kerja operasional yang ada pada CP tanpa menggunakan kata \'siswa mampu ...\' (Pisahkan TP jika ada kata \'dan\')\n' +
+  '>>Contoh:\nKalimat CP: Melakukan proses penyelidikan statistika untuk mengidentifikasi dan menjelaskan asosiasi antara dua variabel kategorikal (kualitatif) dan antara dua variabel numerikal (kuantitatif)\nTP1: Melakukan proses penyelidikan statistika untuk mengidentifikasi asosiasi antara dua variabel kategorikal (kualitatif)\nTP2: Melakukan proses penyelidikan statistika untuk menjelaskan asosiasi antara dua variabel kategorikal (kualitatif)\nTP3: Melakukan proses penyelidikan statistika untuk mengidentifikasi asosiasi antara dua variabel numerikal (kuantitatif)\nTP4: Melakukan proses penyelidikan statistika untuk menjelaskan asosiasi antara dua variabel numerikal (kuantitatif)<<\n' +
+  '3. Buat Lingkup materi dimana setiap Tujuan Pembelajaran memiliki 1 lingkup materi\n' +
+  '4. Buat materi pelajaran yang sesuai dengan tujuan pembelajaran tersebut\n' +
+  '5. Buat Alur Tujuan Pembelajaran (ATP): Alur tujuan pembelajaran merupakan tujuan pembelajaran yang diurutkan, bukan turunan atau rincian dari tujuan pembelajaran. Buat dalam bentuk nomor urut dengan ketentuan: Pengurutan dari yang Konkret ke yang Abstrak/Pengurutan Deduktif/Pengurutan dari Mudah ke yang lebih Sulit/Pengurutan Hierarki/Pengurutan Prosedural/Scaffolding\n' +
+  '6. Buat dalam bentuk table dengan format (Tabel 1)\nNo; Elemen (HARUS berurut); CP; Tujuan Pembelajaran (Tanpa Penomoran) ; Lingkup materi (Konten); No pengurutan ATP [berdasarkan tugas 5] (Nomor Saja: bisa acak sesuai hasil pengurutan setelah diurutkan dari yang Konkret ke yang Abstrak/Pengurutan Deduktif/Pengurutan dari Mudah ke yang lebih Sulit/Pengurutan Hierarki/Pengurutan Prosedural/Scaffolding); Tingkat/Kelas (1 tp per Tingkat/Kelas sesuai dengan urutan ATP, buat tingkat saja tanpa ada kata \'Kelas\')\n' +
+  '7. Buat Alur Tujuan Pembelajaran (ATP) tampilkan dengan penomoran TP (NoElemen.NoTP)\n' +
   '8. Buat Tabel ATP dengan Format (Tabel 2)\nNo; ATP (Lengkap dengan Nomor dan TP); Tingkat/Kelas (1 tp per Tingkat/Kelas dan TIDAK ADA PENGULANGAN TP); Semester (pelaksanaan TP: GANJIL atau GENAP menggunakan huruf kapital); Jumlah Minggu [Angka saja] Pelaksanaan TP (dengan ketentuan harus sebagai berikut:\n' +
   'Untuk Sekolah Reguler:\nKelas I memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas II memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas III memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas IV memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas V memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas VI memiliki total 32 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 12 minggu pada semester genap.\nKelas VII memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas VIII memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas IX memiliki total 32 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 12 minggu pada semester genap.\nKelas X memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas XI memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas XII memiliki total 32 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 12 minggu pada semester genap.\n' +
   'Sehingga Jumlah Minggu Efektif Berdasarkan Fase adalah sebagai berikut:\nFase A (Kelas I–II) memiliki total 72 minggu efektif.\nFase B (Kelas III–IV) memiliki total 72 minggu efektif.\nFase C (Kelas V–VI) memiliki total 68 minggu efektif.\nFase D (Kelas VII–VIII–IX) memiliki total 104 minggu efektif.\nFase E (Kelas X) memiliki total 36 minggu efektif.\nFase F (Kelas XI–XII) memiliki total 68 minggu efektif.\n' +

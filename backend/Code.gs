@@ -1,16 +1,16 @@
-/**
- * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
- * ════════════════════════════════════════════════════
+﻿/**
+ * ARTHA v.2 â€” Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
+ * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.4.25 25-12-2026: Prota "Terjadwal (G/E)" hijau saat <= alokasi; prmAuto distribusi blok berurutan; border Promes dipaksa tercetak.
+ * v5.4.26 26-12-2026: FIX Promes — prmAuto tulis ulang minggu ATP (tidak ada sel kosong/sisa), kolom JUMLAH MINGGU = jumlah ✓.
  * v5.4.24 25-12-2026: Prota card = Total Minggu Efektif + kolom info Alokasi Intrakurikuler SLB.
  * v5.4.23 25-12-2026: Prota card alokasi otomatis + editable + Hitung Ulang.
- ══════════════════════════════════════════════════════════════════════
+ â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  */
-const STAMP_CODE = 'CODE v5.4.25 · 25-12-2026';
+const STAMP_CODE = 'CODE v5.4.26 · 26-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
-const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
+const PARENT_FOLDER_NAME = 'ðŸ’_WISNU_untuk_GURU_INDONESIA';
 const APP_FOLDER_NAME = 'ARTHA';
 const DB_NAME = 'Artha_database';
 
@@ -86,7 +86,7 @@ function _ensureFolder_(parent, name) {
   return it.hasNext() ? it.next() : parent.createFolder(name);
 }
 
-/** Helper: pastikan folder 💝_WISNU.../ARTHA ada di Drive guru ini. */
+/** Helper: pastikan folder ðŸ’_WISNU.../ARTHA ada di Drive guru ini. */
 function _getAppFolder_() {
   const root = DriveApp.getRootFolder();
   const master = _ensureFolder_(root, PARENT_FOLDER_NAME);
@@ -224,7 +224,7 @@ function _findRowById_(sh, id) {
 }
 
 /**
- * DIAGNOSTIK — laporkan versi tiap file backend yang TERPASANG di GAS.
+ * DIAGNOSTIK â€” laporkan versi tiap file backend yang TERPASANG di GAS.
  * Panggil dari Console browser:
  *   google.script.run.withSuccessHandler(console.log).getBuildInfo();
  */
@@ -232,11 +232,11 @@ function getBuildInfo() {
   return {
     app: APP_NAME,
     dicekPada: Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss'),
-    code:          (typeof STAMP_CODE !== 'undefined')          ? STAMP_CODE          : '❌ TIDAK TERPUSH',
-    wisnuLib:      (typeof STAMP_WISNULIB !== 'undefined')      ? STAMP_WISNULIB      : '❌ TIDAK TERPUSH',
-    angulaCore:    (typeof STAMP_ANGULACORE !== 'undefined')    ? STAMP_ANGULACORE    : '❌ TIDAK TERPUSH',
-    dashboard:     (typeof STAMP_DASHBOARD !== 'undefined')     ? STAMP_DASHBOARD     : '❌ TIDAK TERPUSH',
-    arundaModules: (typeof STAMP_ARUNDAMODULES !== 'undefined') ? STAMP_ARUNDAMODULES : '❌ TIDAK TERPUSH',
-    backup:        (typeof STAMP_BACKUP !== 'undefined')        ? STAMP_BACKUP        : '❌ TIDAK TERPUSH'
+    code:          (typeof STAMP_CODE !== 'undefined')          ? STAMP_CODE          : 'âŒ TIDAK TERPUSH',
+    wisnuLib:      (typeof STAMP_WISNULIB !== 'undefined')      ? STAMP_WISNULIB      : 'âŒ TIDAK TERPUSH',
+    angulaCore:    (typeof STAMP_ANGULACORE !== 'undefined')    ? STAMP_ANGULACORE    : 'âŒ TIDAK TERPUSH',
+    dashboard:     (typeof STAMP_DASHBOARD !== 'undefined')     ? STAMP_DASHBOARD     : 'âŒ TIDAK TERPUSH',
+    arundaModules: (typeof STAMP_ARUNDAMODULES !== 'undefined') ? STAMP_ARUNDAMODULES : 'âŒ TIDAK TERPUSH',
+    backup:        (typeof STAMP_BACKUP !== 'undefined')        ? STAMP_BACKUP        : 'âŒ TIDAK TERPUSH'
   };
 }

@@ -1,4 +1,15 @@
-﻿      String(m.kelasId) === kelasId && (m.statusMurid || 'Aktif') === 'Aktif'
+﻿function batchAssignMapelKeMurid(payload) {
+  return _withLock_(function() {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const kelasId = String(payload.kelasId || '').trim();
+    const tahunAjaran = String(payload.tahunAjaran || '').trim();
+    const semester = String(payload.semester || 'Ganjil').trim();
+    const kurikulerIds = Array.isArray(payload.kurikulerIds) ? payload.kurikulerIds : [];
+    if (!kelasId) throw new Error('Rombel belum dipilih.');
+    if (!kurikulerIds.length) throw new Error('Tidak ada mapel yang dipilih.');
+    const muridList = getMuridListMapped_(ss, true).filter(m =>
+      String(m.kelasId) === kelasId && (m.statusMurid || 'Aktif') === 'Aktif'
     );
     if (!muridList.length) throw new Error('Tidak ada murid aktif di rombel ini.');
     const existing = getNilaiIntraRows_(ss, kelasId, tahunAjaran, semester);
@@ -387,14 +398,3 @@ function autoSeedMapelMurid(payload) {
       mapelKelompok.forEach(mp => {
         const kel = String(mp.kelompok || '').trim();
         const anggota = mapelKelompok.filter(x => String(x.kelompok || '').trim() === kel);
-        const nama = _normStr_(mp.namaKurikuler || '');
-        let ikut = false, sumber = 'AUTO_KELOMPOK';
-        if (anggota.length === 1) {
-          ikut = true;                       // kelompok berisi 1 mapel → semua murid ikut (PAI/SDB/KK generik)
-        } else if (kel === 'AGAMA') {
-          const kata = AGAMA_KATA_[agama] || [];
-          ikut = kata.some(w => w.length > 2 && nama.indexOf(w) !== -1);
-          if (ikut) sumber = 'AUTO_AGAMA';
-        } else if (kel === 'KETERAMPILAN') {
-          ikut = !!(jk && jk !== 'tidak ada' && nama.split(' ').some(w => w.length > 3 && jk.indexOf(w) !== -1));
-          if (ikut) sumber = 'AUTO_KETERAMPILAN';

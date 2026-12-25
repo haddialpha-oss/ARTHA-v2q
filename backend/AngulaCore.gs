@@ -2,12 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.4.15 25-12-2026: (tanpa perubahan — fix frontend 14).
- * v5.4.14 25-12-2026: get/save Prota (fase) + get/save Promes (minggu dari matrix org).
+ * v5.4.16 25-12-2026: getPromesData kembalikan acts; savePerencanaanPromes simpan acts.
+ * v5.4.14 25-12-2026: 4 RPC Prota/Promes.
  * v5.4.11 24-12-2026: schemaKey v5 + aditif kolom TP.
  ══════════════════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.4.15 · 25-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.4.16 · 25-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -3148,7 +3148,8 @@ function getPromesData(kelasId, semester, kurikulerId) {
     .filter(r => String(r.KelasID || '') === kelasIdN && String(r.TahunAjaran || '') === ta &&
                  String(r.Semester || '') === sem && String(r.KurikulerID || '') === kid);
   const saved = rows.length ? parseJsonSafe_(rows[0].PromesJson, {}) : {};
-  return { success: true, mingguTotal: mingguTotal, map: saved.map || {}, stsWeek: Number(saved.stsWeek || 0), sasWeek: Number(saved.sasWeek || 0) };
+  return { success: true, mingguTotal: mingguTotal, map: saved.map || {},
+    stsWeek: Number(saved.stsWeek || 0), sasWeek: Number(saved.sasWeek || 0), acts: saved.acts || [] };
 }
 
 function savePerencanaanPromes(payload) {
@@ -3164,7 +3165,8 @@ function savePerencanaanPromes(payload) {
     if (!kelasId || !kid) throw new Error('Rombel/mapel belum dipilih.');
     const id = ['PROMES', kelasId, ta, sem, kid].join('|');
     const obj = { ID: id, KelasID: kelasId, TahunAjaran: ta, Semester: sem, KurikulerID: kid,
-      PromesJson: JSON.stringify({ map: payload.map || {}, stsWeek: payload.stsWeek || 0, sasWeek: payload.sasWeek || 0 }),
+      PromesJson: JSON.stringify({ map: payload.map || {}, stsWeek: payload.stsWeek || 0,
+        sasWeek: payload.sasWeek || 0, acts: payload.acts || [] }),
       UpdatedAt: new Date().toISOString() };
     const nCol = Math.max(sh.getLastColumn(), headers.length);
     const hdrs = sh.getRange(1, 1, 1, nCol).getValues()[0].map(x => String(x == null ? '' : x).trim());

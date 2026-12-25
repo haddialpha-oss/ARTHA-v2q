@@ -2,12 +2,13 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.4.16 25-12-2026: R4.3 — Prota tampil per ATP (urut, tingkat/semester/minggu/ket editable, filter tingkat, cetak per/semua), Promes baris kegiatan bebas + acts tersimpan.
  * v5.4.15 25-12-2026: FIX R4.3 — kode TP otomatis, TP yatim dicegah (id stabil + guard), ATP natural-order, Prota editable+total, prmAuto proporsional.
  * v5.4.14 25-12-2026: R4.3 — schemaKey v6 + kolom Fase di Prota + 4 RPC (get/save Prota, get/save Promes).
  * v5.4.13 25-12-2026: ATP urut per No ATP + TTD.
  ══════════════════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v5.4.15 · 25-12-2026';
+const STAMP_CODE = 'CODE v5.4.16 · 25-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

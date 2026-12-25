@@ -1,4 +1,15 @@
-﻿Hanya baris milik periode itu yang disentuh; periode lain utuh.
+﻿  return {
+    success: true,
+    settings: getSettingsMap_(ss),
+    rombelList: getRombelList(),
+    muridList: getMuridListMapped_(ss, true),
+    presensiList: getPresensiListMapped_(ss)
+  };
+}
+
+/**
+Simpan matriks presensi satu rombel+TA+semester.
+Hanya baris milik periode itu yang disentuh; periode lain utuh.
 payload: { kelasId, tahunAjaran, semester, sesiList:[{id,tanggal,label}],
            records: { sesiId: { muridId: 'H'|'S'|'I'|'A' } },
            catatan: { sesiId: { muridId: 'catatan...' } } }
@@ -387,14 +398,3 @@ function ujiKaihBackend() {
   const baca = getKaihRowsMapped_(ss, rombel.id).filter(r => r.tanggal === tgl);
   Logger.log('📖 BACA ULANG (' + baca.length + ' baris): ' + JSON.stringify(baca));
 }
-
-/* ================= PENGORGANISASIAN (M5.1) — pola ANGULA ================= */
-function getDefaultMingguEfektif(kelasId) {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  const settings = getSettingsMap_(ss);
-  const rm = getRombelList().find(r => r.id === kelasId) || {};
-  const t = String(rm.tingkat || '').trim().toUpperCase();
-  const js = String(rm.jenisSekolah || settings.JenisSekolah || '').trim().toLowerCase();
-  const isSLB = js.indexOf('luar biasa') !== -1 || js.indexOf('slb') !== -1;
-  const isKelasAkhir = (t === 'VI' || t === '6' || t === 'IX' || t === '9' || t === 'XII' || t === '12');

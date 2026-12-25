@@ -1,8 +1,83 @@
-﻿    '<td style="text-align:center;font-weight:800">' + (gG + gE) + '</td></tr></tfoot></table></div>' +
+﻿  const rows = items.filter(x => lvAll || lvOf(x.a) === lvSel || tLv(x.t) === lvSel || lvOf(x.a) === '');
+  let gG = 0, gE = 0;
+  const byLv = {};
+  const body = rows.map((x, i) => {
+    const a = x.a, t = x.t;
+    const lv = lvOf(a) || tLv(t);
+    const sem = a.semester || 'GANJIL';
+    if (sem === 'GANJIL') gG += Number(a.minggu) || 0; else gE += Number(a.minggu) || 0;
+    byLv[lv] = (byLv[lv] || 0) + (Number(a.minggu) || 0);
+    const selOpts = lvOpts.concat(lv.indexOf(lv) === -1 ? [lv] : []).map(v =>
+      '<option value="' + esc(v) + '"' + (lv === v ? ' selected' : '') + '>' + esc(v) + '</option>').join('');
+    return '<tr class="prm-row" data-lv="' + esc(lv) + '">' +
+      '<td style="text-align:center;font-weight:700;color:var(--text-muted)">' + (i + 1) + '</td>' +
+      '<td style="font-weight:700;vertical-align:top"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + rencElemColor(x.ci) + ';margin-right:6px"></span>' + esc(x.c.elemen) + '</td>' +
+      '<td style="vertical-align:top;font-size:11px">' + esc(x.c.capaian || '-') + '</td>' +
+      '<td style="font-size:11.5px;vertical-align:top"><strong>' + (Number(a.urut) || i + 1) + '. ' + (x.ci + 1) + '.' + (x.ti + 1) + '.</strong> ' + esc(t.deskripsiTP || '-') + '</td>' +
+      '<td style="font-size:11px;vertical-align:top">' + esc(t.lingkupMateri || '-') + '</td>' +
+      '<td style="text-align:center"><select class="form-input" style="padding:4px 6px;font-size:11px;width:88px" onchange="rencATPSet(\'' + esc(t.id) + '\',\'tingkat\',this.value)">' + selOpts + '</select></td>' +
+      '<td style="text-align:center"><select class="form-input prm-sem" style="padding:4px 6px;font-size:11px;width:96px;color:' + (sem === 'GANJIL' ? '#1d4ed8' : '#b45309') + '" onchange="rencATPSet(\'' + esc(t.id) + '\',\'semester\',this.value)">' +
+      ['GANJIL', 'GENAP'].map(x2 => '<option' + (sem === x2 ? ' selected' : '') + '>' + x2 + '</option>').join('') + '</select></td>' +
+      '<td style="text-align:center"><input type="number" min="0" max="40" class="form-input" style="width:56px;padding:4px 6px;text-align:center" value="' + (Number(a.minggu) || 0) + '" onchange="rencATPSet(\'' + esc(t.id) + '\',\'minggu\',this.value)"></td>' +
+      '<td style="font-size:11px"><input class="form-input" style="padding:4px 6px;font-size:11px" value="' + esc(a.ket || '') + '" placeholder="Catatan" onchange="rencATPSet(\'' + esc(t.id) + '\',\'ket\',this.value)"></td>' +
+      '</tr>';
+  }).join('');
+  const alok = Object.keys(byLv).sort().map(lv => {
+    const av = rencAlokasiTingkat(lv);
+    return '<span style="display:inline-block;margin-right:14px"><b>' + esc(lv) + '</b> ' + byLv[lv] + ' / ' + (av[0] + av[1]) + ' minggu</span>';
+  }).join('');
+  return '<div class="card"><div class="jdw-print-head" style="text-align:center;margin-bottom:12px">' +
+    '<div class="jdw-print-title">PROGRAM TAHUNAN (PROTA)</div>' +
+    '<div class="jdw-print-sub">PEMETAAN TUJUAN PEMBELAJARAN KE SEMESTER &amp; MINGGU EFEKTIF</div></div>' +
+    '<table class="jdw-print-info" style="width:100%;font-size:11.5px;border-collapse:collapse;margin-bottom:14px"><tr>' +
+    '<td>Satuan Pendidikan</td><td>: <strong>' + esc(s.NamaSekolah || '-') + '</strong></td>' +
+    '<td>Mata Pelajaran</td><td>: <strong>' + esc(m.namaKurikuler) + ' – FASE ' + esc(rencData.fase || '-') + '</strong></td></tr>' +
+    '<tr><td>Nama Guru</td><td>: <strong>' + esc(s.NamaGuru || '-') + '</strong></td><td>Fase</td><td>: <strong>' + esc(rencData.fase || '-') + '</strong></td></tr>' +
+    '<tr><td>NIP</td><td>: <strong>' + esc(s.NIP || '-') + '</strong></td><td>Tahun Ajaran</td><td>: <strong>' + esc(rencData.tahunAjaran || '-') + '</strong></td></tr></table>' +
+    '<div class="no-print" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px">' +
+    '<div class="form-group" style="margin:0;min-width:150px"><label class="form-label">Filter Tingkat</label>' +
+    '<select class="form-input" onchange="rencState.protaTingkat=this.value; renderPerencanaan();">' +
+    '<option value="SEMUA"' + (lvAll ? ' selected' : '') + '>SEMUA</option>' +
+    lvOpts.map(v => '<option value="' + esc(v) + '"' + (!lvAll && lvSel === String(v).toUpperCase() ? ' selected' : '') + '>' + esc(v) + '</option>').join('') +
+    '</select></div>' +
+    '<div style="font-size:11.5px;color:var(--text-muted);padding-bottom:7px">Menampilkan: <strong>' + (lvAll ? 'SEMUA TINGKAT' : esc(lvSel)) + '</strong></div>' +
+    '<div style="flex:1"></div>' +
+    '<button class="btn btn-white btn-sm" onclick="prmProtaCetak(false)"><span data-icon="printer"></span> Cetak (filter)</button>' +
+    '<button class="btn btn-white btn-sm" onclick="prmProtaCetak(true)"><span data-icon="printer"></span> Cetak Semua</button>' +
+    '<button class="btn btn-slate btn-sm" onclick="simpanProta()"><span data-icon="save"></span> Simpan Prota</button></div>' +
+    '<div class="no-print" style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:11.5px">' +
+    '<b style="color:var(--brand-dark)">Alokasi Minggu:</b>' + (alok || '<span style="color:var(--text-muted)">Belum ada data</span>') +
+    '<span style="margin-left:auto;color:var(--text-muted)">Total terisi: <b>' + (gG + gE) + '</b> minggu</span></div>' +
+    '<div class="kpi-grid no-print" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:12px">' +
+    '<div class="kpi-card"><div class="kpi-value" style="color:var(--brand-dark)">' + rows.length + '</div><div class="kpi-label">TP (TERFILTER)</div></div>' +
+    '<div class="kpi-card"><div class="kpi-value" style="color:var(--brand-dark)">' + gG + '</div><div class="kpi-label">MINGGU • GANJIL</div></div>' +
+    '<div class="kpi-card"><div class="kpi-value" style="color:var(--brand-dark)">' + gE + '</div><div class="kpi-label">MINGGU • GENAP</div></div></div>' +
+    '<div id="protaPrintHost"><div class="table-wrap" style="max-height:none"><table><thead><tr>' +
+    '<th style="width:44px">NO</th><th style="min-width:120px">ELEMEN</th><th style="min-width:140px">CP</th>' +
+    '<th style="min-width:190px">TP (TUJUAN PEMBELAJARAN)</th><th style="min-width:140px">LINGKUP MATERI</th>' +
+    '<th style="width:96px;text-align:center">TINGKAT</th><th style="width:104px;text-align:center">SEMESTER</th>' +
+    '<th style="width:76px;text-align:center">MINGGU</th><th style="min-width:110px">KET</th>' +
+    '</tr></thead><tbody>' + (body || '<tr><td colspan="9" style="text-align:center;color:var(--text-muted);padding:16px">Tidak ada TP untuk tingkat ini.</td></tr>') + '</tbody>' +
+    '<tfoot><tr><td colspan="7" style="text-align:right;font-weight:800">JUMLAH MINGGU</td>' +
+    '<td style="text-align:center;font-weight:800">G:' + gG + ' / E:' + gE + '</td>' +
+    '<td style="text-align:center;font-weight:800">' + (gG + gE) + '</td><td></td></tr></tfoot></table></div></div>' +
+    '<p style="font-size:11px;color:var(--text-muted);margin-top:8px">Klik TINGKAT/SEMESTER/MINGGU/KET untuk mengedit — data tersimpan saat "Simpan Prota". Urut mengikuti urut ATP.</p>' +
     rencSignHtml() +
-    '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px" class="no-print">' +
-    '<button class="btn btn-slate btn-sm" onclick="simpanProta()"><span data-icon="save"></span> Simpan Prota</button>' +
-    '<button class="btn btn-white btn-sm" onclick="window.print()"><span data-icon="printer"></span> Cetak / PDF</button></div></div>';
+    '</div>';
+}
+function prmProtaCetak(all) {
+  const lv = all ? 'SEMUA' : String(rencState.protaTingkat || 'SEMUA').toUpperCase();
+  document.body.classList.add('prm-print-only');
+  document.querySelectorAll('#protaPrintHost tr.prm-row').forEach(r => {
+    const rlv = String(r.getAttribute('data-lv') || '').toUpperCase();
+    const show = lv === 'SEMUA' || rlv === lv || rlv === '';
+    r.classList.toggle('prm-off', !show);
+  });
+  window.print();
+  setTimeout(() => {
+    document.body.classList.remove('prm-print-only');
+    document.querySelectorAll('#protaPrintHost tr.prm-row.prm-off').forEach(r => r.classList.remove('prm-off'));
+  }, 120000);
 }
 function simpanProta() {
   const tps = rencTPs().filter(t => t.kodeTP || t.deskripsiTP);
@@ -78,7 +153,9 @@ function rencTabPromes() {
   let n = rencState.promesMinggu || 0;
   if (!n) { const wk = rencMingguArr(rm.tingkat || 'XII'); n = sem === 'Genap' ? wk[1] : wk[0]; }
   if (!rencState.promesMap) rencState.promesMap = {};
+  if (!rencState.promesActs) rencState.promesActs = [];
   const map = rencState.promesMap;
+  const acts = rencState.promesActs;
   const tpsSem = rencState.atp.filter(a => (a.semester || 'GANJIL') === sem.toUpperCase() && byId[a.tpId])
     .sort((a, b) => (a.urut || 0) - (b.urut || 0));
   let head = '<th style="min-width:150px">TP</th><th style="width:50px">JP</th>';
@@ -102,6 +179,16 @@ function rencTabPromes() {
     for (let w = 1; w <= n; w++) cells += '<td class="prm-cell' + (w === wk ? ' on' : '') + '" style="' + (w === wk ? 'background:#8a4d12;color:#fff;font-weight:800' : '') + '" onclick="prmToggle(\'' + label + '\',' + w + ')">' + (w === wk ? label : '') + '</td>';
     rows += '<tr><td style="font-size:11px;font-weight:800;color:#8a4d12">' + label + ' (Penilaian ' + (label === 'STS' ? 'Tengah Semester' : 'Akhir Semester') + ')</td><td></td>' + cells + '</tr>';
   });
+  acts.forEach(act => {
+    const weeks = act.minggu || [];
+    let cells = '';
+    for (let w = 1; w <= n; w++) {
+      const on = weeks.indexOf(w) !== -1;
+      cells += '<td class="prm-cell' + (on ? ' on' : '') + '" style="' + (on ? 'background:#6d28d9;color:#fff;font-weight:800' : '') + '" onclick="prmActToggle(\'' + esc(act.id) + '\',' + w + ')">' + (on ? '•' : '') + '</td>';
+    }
+    rows += '<tr class="prm-row"><td style="font-size:11px"><input class="form-input" style="padding:3px 6px;font-size:11px" value="' + esc(act.label || '') + '" placeholder="Kegiatan..." onchange="prmActSet(\'' + esc(act.id) + '\',\'label\',this.value)"> <button class="btn btn-sm btn-danger btn-icon" title="Hapus kegiatan" onclick="prmActDel(\'' + esc(act.id) + '\')"><span data-icon="trash"></span></button></td>' +
+      '<td style="text-align:center;font-weight:700">' + weeks.length + '</td>' + cells + '</tr>';
+  });
   return '<div class="card"><div class="jdw-print-head" style="text-align:center;margin-bottom:12px">' +
     '<div class="jdw-print-title">PROGRAM SEMESTER (PROMES)</div>' +
     '<div class="jdw-print-sub">' + esc(rm.namaKelas || '-') + ' • SEMESTER ' + esc(sem.toUpperCase()) + ' • ' + n + ' MINGGU EFEKTIF</div></div>' +
@@ -115,15 +202,48 @@ function rencTabPromes() {
     '<div class="form-group" style="margin:0;min-width:130px"><label class="form-label">Semester</label>' +
     '<select class="form-input" onchange="prmSemester(this.value)"><option' + (sem === 'Ganjil' ? ' selected' : '') + '>Ganjil</option><option' + (sem === 'Genap' ? ' selected' : '') + '>Genap</option></select></div>' +
     '<button class="btn btn-white btn-sm" onclick="prmAuto()"><span data-icon="layers"></span> Auto-distribusi</button>' +
+    '<button class="btn btn-white btn-sm" onclick="prmActAdd()"><span data-icon="plus"></span> Tambah Kegiatan</button>' +
     '<button class="btn btn-slate btn-sm" onclick="simpanPromes()"><span data-icon="save"></span> Simpan Promes</button>' +
     '<button class="btn btn-white btn-sm" onclick="window.print()"><span data-icon="printer"></span> Cetak / PDF</button></div>' +
     '<div class="table-wrap" style="max-height:none;overflow-x:auto"><table class="prm-table"><thead><tr>' + head + '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
-    '<p style="font-size:11px;color:var(--text-muted);margin-top:8px">Klik sel untuk menaruh/melepas TP pada minggu. JP = alokasi minggu per TP dari ATP.</p>' +
+    '<p style="font-size:11px;color:var(--text-muted);margin-top:8px">Klik sel untuk menaruh/melepas TP pada minggu. "Tambah Kegiatan" menambah baris kegiatan bebas (rapikan di "Simpan Promes").</p>' +
     rencSignHtml() + '</div>';
 }
-function prmKelas(v) { rencState.promesKelas = v; rencState.promesMap = null; rencState.promesMinggu = 0;
-  rpc('getPromesData', v, rencState.promesSem, rencState.kurikulerId).then(r => { rencState.promesMap = (r && r.map) || {}; rencState.promesMinggu = (r && r.mingguTotal) || 0; rencState.promesSts = (r && r.stsWeek) || 0; rencState.promesSas = (r && r.sasWeek) || 0; renderPerencanaan(); }); }
-function prmSemester(v) { rencState.promesSem = v; prmKelas(rencState.promesKelas); }
+function prmActAdd() {
+  if (!rencState.promesActs) rencState.promesActs = [];
+  rencState.promesActs.push({ id: 'act' + Date.now() + Math.floor(Math.random() * 1000), label: '', minggu: [] });
+  rencMarkDirty(); renderPerencanaan();
+}
+function prmActDel(id) {
+  rencState.promesActs = (rencState.promesActs || []).filter(a => a.id !== id);
+  rencMarkDirty(); renderPerencanaan();
+}
+function prmActSet(id, f, v) {
+  const a = (rencState.promesActs || []).find(x => x.id === id);
+  if (!a) return;
+  a[f] = v;
+  rencMarkDirty(); renderPerencanaan();
+}
+function prmActToggle(id, w) {
+  const a = (rencState.promesActs || []).find(x => x.id === id);
+  if (!a) return;
+  a.minggu = a.minggu || [];
+  const i = a.minggu.indexOf(w); if (i === -1) a.minggu.push(w); else a.minggu.splice(i, 1);
+  rencMarkDirty(); renderPerencanaan();
+}
+function prmKelas(v, keepActs) {
+  rencState.promesKelas = v; rencState.promesMap = null; rencState.promesMinggu = 0;
+  if (!keepActs) rencState.promesActs = [];
+  rpc('getPromesData', v, rencState.promesSem, rencState.kurikulerId).then(r => {
+    rencState.promesMap = (r && r.map) || {};
+    rencState.promesMinggu = (r && r.mingguTotal) || 0;
+    rencState.promesSts = (r && r.stsWeek) || 0;
+    rencState.promesSas = (r && r.sasWeek) || 0;
+    rencState.promesActs = (r && r.acts) || [];
+    renderPerencanaan();
+  });
+}
+function prmSemester(v) { rencState.promesSem = v; prmKelas(rencState.promesKelas, true); }
 function prmToggle(tpId, w) {
   const map = rencState.promesMap = rencState.promesMap || {};
   if (tpId === 'STS') { rencState.promesSts = rencState.promesSts === w ? 0 : w; rencMarkDirty(); renderPerencanaan(); return; }
@@ -137,13 +257,16 @@ function prmAuto() {
   let n = rencState.promesMinggu || 0;
   if (!n) { const rm = (rencData.rombelList || []).find(r => r.id === rencState.promesKelas) || {};
     const wk = rencMingguArr(rm.tingkat || 'XII'); n = sem === 'GENAP' ? wk[1] : wk[0]; }
+  const rmLv = String((rencData.rombelList || []).find(r => r.id === rencState.promesKelas) || {}).tingkat || '';
+  const lvU = String(rmLv || '').trim().toUpperCase();
+  const lvOf = a => String((a && a.tingkat) || '').trim().toUpperCase();
   const sts = Math.max(1, Math.round(n * 0.5)), sas = n;
   const reserved = {}; reserved[sts] = 1; if (sas !== sts) reserved[sas] = 1;
   const avail = Math.max(1, n - Object.keys(reserved).length);
   const byId = {}; rencTPs().forEach(t => { byId[t.id] = t; });
-  const list = (rencState.atp || []).filter(a => (a.semester || 'GANJIL') === sem && byId[a.tpId])
+  const list = (rencState.atp || []).filter(a => (a.semester || 'GANJIL') === sem && byId[a.tpId] && (lvU === '' || lvOf(a) === lvU || lvOf(a) === ''))
     .sort((a, b) => (Number(a.urut) || 0) - (Number(b.urut) || 0));
-  if (!list.length) { toast('Tidak ada TP untuk semester ' + sem + '.', 'warn'); return; }
+  if (!list.length) { toast('Tidak ada TP untuk ' + (lvU || 'tingkat ini') + ' semester ' + sem + '.', 'warn'); return; }
   const need = list.map(a => Math.max(1, Number(a.minggu) || 1));
   const total = need.reduce((s, x) => s + x, 0);
   let alloc = need.map(x => Math.max(1, Math.round(x * avail / total)));
@@ -164,7 +287,8 @@ function prmAuto() {
 function simpanPromes() {
   rpc('savePerencanaanPromes', { kelasId: rencState.promesKelas, tahunAjaran: rencData.tahunAjaran,
     semester: rencState.promesSem, kurikulerId: rencState.kurikulerId,
-    map: rencState.promesMap || {}, stsWeek: rencState.promesSts, sasWeek: rencState.promesSas })
+    map: rencState.promesMap || {}, stsWeek: rencState.promesSts, sasWeek: rencState.promesSas,
+    acts: rencState.promesActs || [] })
     .then(() => { rencState.dirty = false; toast('Promes tersimpan.', 'success'); })
     .catch(e => toast('Gagal: ' + e.message, 'error'));
 }

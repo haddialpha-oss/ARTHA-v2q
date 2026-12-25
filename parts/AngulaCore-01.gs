@@ -2,12 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.4.6 24-12-2026: R4.2 — savePerencanaanATP + getPerencanaanATP.
- * v5.4.5 24-12-2026: ensureSheets: guard __ARTHA_INIT__ + migrasi tanpa getRombelList + hapus sheet _tmp sisa.
- * v5.4.4 24-12-2026: migrasi otomatis per-tenant (bug rekursi).
- ═════════════════════════════════════════════════════════════════
-*/
-const STAMP_ANGULACORE = 'ANGULACORE v5.4.11 · 24-12-2026';
+ * v5.4.16 25-12-2026: getPromesData kembalikan acts; savePerencanaanPromes simpan acts.
+ * v5.4.14 25-12-2026: 4 RPC Prota/Promes.
+ * v5.4.11 24-12-2026: schemaKey v5 + aditif kolom TP.
+ ══════════════════════════════════════════════════════════════════
+ */
+const STAMP_ANGULACORE = 'ANGULACORE v5.4.16 · 25-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {

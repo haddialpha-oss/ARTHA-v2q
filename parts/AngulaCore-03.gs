@@ -1,4 +1,15 @@
-﻿        let v = row[idx];
+﻿  const lastRow = sh.getLastRow();
+  if (lastRow <= 1) return [];
+  const lastCol = sh.getLastColumn();
+  const hdrs = sh.getRange(1, 1, 1, lastCol).getValues()[0];
+  const data = sh.getRange(2, 1, lastRow - 1, lastCol).getValues();
+  return data
+    .filter(row => row.some(cell => String(cell || '').trim() !== ''))
+    .map(row => {
+      const obj = {};
+      hdrs.forEach((h, idx) => {
+        if (!h) return;
+        let v = row[idx];
         if (Object.prototype.toString.call(v) === '[object Date]') {
           v = isNaN(v.getTime()) ? '' : Utilities.formatDate(v, 'Asia/Jakarta', 'yyyy-MM-dd');
         }
@@ -387,14 +398,3 @@ function deleteKurikuler(id) {
     return {
       success: true,
       items: getKurikulerItemsMapped_(ss)
-    };
-  });
-}
-
-/** Tambah mapel baru ke database master */
-function addMasterMapel(payload) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const headers = ['ID', 'NamaMapel', 'Kategori', 'Sumber'];
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.MASTER_MAPEL, headers);

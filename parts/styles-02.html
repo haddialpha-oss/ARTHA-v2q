@@ -152,3 +152,11 @@
   .prm-cell{height:20px!important}
   #page-perencanaan .prm-table th,#page-perencanaan .prm-table td{border-color:#334155!important}
 }
+/* ===== v5.4.16: Prota filter/print + Promes aktivitas ===== */
+.prm-sem{font-weight:800}
+#protaPrintHost tr.prm-row{page-break-inside:avoid}
+@media print{
+  body.prm-print-only #protaPrintHost tr.prm-row.prm-off{display:none!important}
+  #protaPrintHost thead{display:table-header-group}
+  #protaPrintHost tfoot{display:table-row-group}
+}

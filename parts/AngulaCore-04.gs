@@ -1,4 +1,15 @@
-﻿    const namaMapel = String(payload.namaMapel || '').trim();
+﻿    };
+  });
+}
+
+/** Tambah mapel baru ke database master */
+function addMasterMapel(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = ['ID', 'NamaMapel', 'Kategori', 'Sumber'];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.MASTER_MAPEL, headers);
+    const namaMapel = String(payload.namaMapel || '').trim();
     if (!namaMapel) throw new Error('Nama mata pelajaran wajib diisi.');
     const existing = getMasterMapelList_(ss);
     const dup = existing.find(m => m.namaMapel.toLowerCase() === namaMapel.toLowerCase());
@@ -387,14 +398,3 @@ function getPresensiListMapped_(ss) {
 function getPresensiData() {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
-  return {
-    success: true,
-    settings: getSettingsMap_(ss),
-    rombelList: getRombelList(),
-    muridList: getMuridListMapped_(ss, true),
-    presensiList: getPresensiListMapped_(ss)
-  };
-}
-
-/**
-Simpan matriks presensi satu rombel+TA+semester.

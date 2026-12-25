@@ -1,4 +1,15 @@
-﻿  const isTingkatAtas = (
+﻿
+/* ================= PENGORGANISASIAN (M5.1) — pola ANGULA ================= */
+function getDefaultMingguEfektif(kelasId) {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const settings = getSettingsMap_(ss);
+  const rm = getRombelList().find(r => r.id === kelasId) || {};
+  const t = String(rm.tingkat || '').trim().toUpperCase();
+  const js = String(rm.jenisSekolah || settings.JenisSekolah || '').trim().toLowerCase();
+  const isSLB = js.indexOf('luar biasa') !== -1 || js.indexOf('slb') !== -1;
+  const isKelasAkhir = (t === 'VI' || t === '6' || t === 'IX' || t === '9' || t === 'XII' || t === '12');
+  const isTingkatAtas = (
     t === 'VII' || t === '7' || t === 'VIII' || t === '8' || t === 'IX' || t === '9' ||
     t === 'X' || t === '10' || t === 'XI' || t === '11' || t === 'XII' || t === '12'
   );
@@ -387,14 +398,3 @@ function getMapelTersediaUntukFase(fase) {
 }
 
 /** Batch assign mapel ke semua murid aktif di rombel (baris baru hanya yang belum ada). */
-function batchAssignMapelKeMurid(payload) {
-  return _withLock_(function() {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const kelasId = String(payload.kelasId || '').trim();
-    const tahunAjaran = String(payload.tahunAjaran || '').trim();
-    const semester = String(payload.semester || 'Ganjil').trim();
-    const kurikulerIds = Array.isArray(payload.kurikulerIds) ? payload.kurikulerIds : [];
-    if (!kelasId) throw new Error('Rombel belum dipilih.');
-    if (!kurikulerIds.length) throw new Error('Tidak ada mapel yang dipilih.');
-    const muridList = getMuridListMapped_(ss, true).filter(m =>

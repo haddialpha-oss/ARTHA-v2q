@@ -126,7 +126,7 @@ function ensureSheetsInitialized_() {
   globalThis.__ARTHA_INIT__ = true;
   try {
     const ss = _getSpreadsheet_();
-    const schemaKey = 'artha_schema_v5_' + ss.getId();
+    const schemaKey = 'artha_schema_v6_' + ss.getId();
   
   try {
     const ada = {};
@@ -304,6 +304,17 @@ function ensureSheetsInitialized_() {
         if (hTP.indexOf(w) === -1) { at++; shTP.getRange(1, at).setValue(w).setFontWeight('bold'); }
       });
     }
+    } catch (e) {}
+  // ===== ADITIF: kolom Fase di PerencanaanProta (fase-based) =====
+  try {
+    const shPT = ss.getSheetByName(SHEET_NAMES.PERENCANAAN_PROTA);
+    if (shPT && shPT.getLastRow() >= 1) {
+      const hPT = shPT.getRange(1, 1, 1, Math.max(1, shPT.getLastColumn())).getValues()[0]
+        .map(x => String(x == null ? '' : x).trim());
+      if (hPT.indexOf('Fase') === -1) {
+        shPT.getRange(1, hPT.length + 1).setValue('Fase').setFontWeight('bold');
+      }
+    }
   } catch (e) {}
   // ===== REPAIR: hapus sheet sisa migrasi yang menggantung =====
   ['PerencanaanCP', 'PerencanaanTP'].forEach(nm => {
@@ -387,14 +398,3 @@ function ensureSheetsInitialized_() {
 
 function readSheetObjects_(ss, sheetName, headers) {
   const sh = _getOrCreateSheet_(ss, sheetName, headers);
-  const lastRow = sh.getLastRow();
-  if (lastRow <= 1) return [];
-  const lastCol = sh.getLastColumn();
-  const hdrs = sh.getRange(1, 1, 1, lastCol).getValues()[0];
-  const data = sh.getRange(2, 1, lastRow - 1, lastCol).getValues();
-  return data
-    .filter(row => row.some(cell => String(cell || '').trim() !== ''))
-    .map(row => {
-      const obj = {};
-      hdrs.forEach((h, idx) => {
-        if (!h) return;

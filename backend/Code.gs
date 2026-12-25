@@ -2,12 +2,12 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.4.22 25-12-2026: Tab3 ATP Opsi C — sel ATP "k. <TP ke-k No Urut guru>", baris natural dipertahankan, kolom lain tidak diubah.
- * v5.4.21 25-12-2026: ATP rollback natural (Opsi A) + Prota SLB-auto + Promes clickable + mojibake.
- * v5.4.20 25-12-2026: Promes crash w->wk.
+ * v5.4.23 25-12-2026: Prota card alokasi minggu otomatis (SLB/Reguler) + editable + tombol Hitung Ulang + no-print.
+ * v5.4.22 25-12-2026: Tab3 ATP Opsi C.
+ * v5.4.21 25-12-2026: ATP natural + Prota SLB + Promes clickable.
  ══════════════════════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v5.4.22 · 25-12-2026';
+const STAMP_CODE = 'CODE v5.4.23 · 25-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

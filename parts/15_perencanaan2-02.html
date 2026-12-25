@@ -1,3 +1,35 @@
+    '<tr><td>Nama Guru</td><td>: <strong>' + esc(s.NamaGuru || '-') + '</strong></td><td>Fase</td><td>: <strong>' + esc(rencData.fase || '-') + '</strong></td></tr>' +
+    '<tr><td>NIP</td><td>: <strong>' + esc(s.NIP || '-') + '</strong></td><td>Tahun Ajaran</td><td>: <strong>' + esc(rencData.tahunAjaran || '-') + '</strong></td></tr></table>' +
+    '<div class="atp-legend">' + legend + '</div>' +
+    '<div class="atp-tl">' + (items || '<p style="color:var(--text-muted)">ATP kosong  -  klik "Regenerate dari TP" di tab ATP (Info Tabel).</p>') + '</div>' +
+    rencSignHtml() + '</div>';
+}
+function rencTabPromes() {
+  const m = rencMapel();
+  const tps = rencTPs().filter(t => t.kodeTP || t.deskripsiTP || t.lingkupMateri);
+  if (!tps.length) return '<div class="card"><div class="empty-state"><p>Belum ada TP. Isi tab <b>2. Analisis CP->TP</b> dulu.</p></div></div>';
+  if (!rencState.atp || !rencState.atp.length) rencState.atp = rencATPAuto();
+  const s = rencData.settings || {};
+  const rombels = rencData.rombelList || [];
+  const rm = rombels.find(r => r.id === rencState.promesKelas) || rombels[0] || {};
+  const sem = rencState.promesSem || 'Ganjil';
+  const lv = prmTingkatNow() || 'XII';
+  const cps = rencCPs().filter(c => c.id);
+  const cpById = {}; cps.forEach((c, i) => { cpById[c.id] = i; });
+  const byId = {}; tps.forEach(t => { byId[t.id] = t; });
+  const cnt = {}; tps.forEach(t => { const k = t.cpId; cnt[k] = (cnt[k] || 0) + 1; t._noTP = cnt[k]; });
+  let n = rencState.promesMinggu || 0;
+  if (!n) { const av = rencAlokasiTingkat(lv); n = sem === 'Genap' ? av[1] : av[0]; }
+  if (!rencState.promesMap) rencState.promesMap = {};
+  if (!rencState.promesActs) rencState.promesActs = [];
+  const map = rencState.promesMap;
+  const tpsSem = rencState.atp.filter(a => (a.semester || 'GANJIL') === sem.toUpperCase() &&
+      String(a.tingkat || '').toUpperCase() === lv && byId[a.tpId] && cpById[byId[a.tpId].cpId] !== undefined)
+    .sort((a, b) => (Number(a.urut) || 0) - (Number(b.urut) || 0));
+  const bulan = prmBulanDist(sem, n);
+  let head1 = '<th rowspan="2" style="width:40px">NO</th><th rowspan="2" style="min-width:200px">TP</th><th rowspan="2" style="width:80px">JUMLAH MINGGU</th>';
+  let head2 = '';
+  bulan.forEach(b => { head1 += '<th colspan="5" style="text-align:center;border-left:2px solid #334155">' + b.nm + '</th>';
     b.weeks.forEach((w, i) => head2 += '<th class="prm-wk">M' + (i + 1) + '</th>'); });
   let rows = '';
   tpsSem.forEach((a, ri) => {

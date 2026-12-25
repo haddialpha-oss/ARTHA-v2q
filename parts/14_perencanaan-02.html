@@ -135,7 +135,7 @@ function rencATPAuto() {
   const levels = rencTingkatArr();
   const tps = rencTPs().filter(t => t.kodeTP || t.deskripsiTP)
     .slice().sort((a, b) => (Number(a.urutTP) || 9999) - (Number(b.urutTP) || 9999));
-  const groups = {}; levels.forEach(lv => groups[lv] = []);
+  const groups = {}; levels.forEach(l => groups[l] = []);
   tps.forEach((t, i) => {
     let lv = String(t.tingkat || '').trim().toUpperCase();
     if (!groups[lv]) lv = levels[Math.min(levels.length - 1, Math.floor(i * levels.length / tps.length))];

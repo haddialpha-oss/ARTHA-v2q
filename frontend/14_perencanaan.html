@@ -35,7 +35,7 @@ function rencSignHtml() {
 }
 const MINGGU_KELAS_ = 32;
 let rencData = null;
-let rencState = { fase: '', kurikulerId: '', tab: 'cp', dirty: false, req: 0, atp: [], protaTingkat: 'SEMUA', promesKelas: '', promesSem: '', promesMap: null, promesSts: 0, promesSas: 0, promesActs: [] };
+let rencState = { fase: '', kurikulerId: '', tab: 'cp', dirty: false, req: 0, atp: [], protaTingkat: 'SEMUA', alokasiCustom: null, promesKelas: '', promesSem: '', promesMap: null, promesSts: 0, promesSas: 0, promesActs: [] };
 
 function loadPerencanaan() {
   const req = ++rencState.req;
@@ -335,7 +335,7 @@ function rencATPAuto() {
   const levels = rencTingkatArr();
   const tps = rencTPs().filter(t => t.kodeTP || t.deskripsiTP)
     .slice().sort((a, b) => (Number(a.urutTP) || 9999) - (Number(b.urutTP) || 9999));
-  const groups = {}; levels.forEach(lv => groups[lv] = []);
+  const groups = {}; levels.forEach(l => groups[l] = []);
   tps.forEach((t, i) => {
     let lv = String(t.tingkat || '').trim().toUpperCase();
     if (!groups[lv]) lv = levels[Math.min(levels.length - 1, Math.floor(i * levels.length / tps.length))];

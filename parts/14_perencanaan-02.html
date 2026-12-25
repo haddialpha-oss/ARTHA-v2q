@@ -1,4 +1,15 @@
-﻿  const rows = (rencState.atp || []).slice().sort((a, b) => (a.urut || 0) - (b.urut || 0))
+﻿    '<td style="text-align:center;font-weight:800">' + (gG + gE) + '</td></tr></tfoot></table></div>' +
+    rencSignHtml() +
+    '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px" class="no-print">' +
+    '<button class="btn btn-slate btn-sm" onclick="simpanProta()"><span data-icon="save"></span> Simpan Prota</button>' +
+    '<button class="btn btn-white btn-sm" onclick="window.print()"><span data-icon="printer"></span> Cetak / PDF</button></div></div>';
+}
+function simpanProta() {
+  const tps = rencTPs().filter(t => t.kodeTP || t.deskripsiTP);
+  const byId = {}; tps.forEach(t => { byId[t.id] = t; });
+  const cps = rencCPs().filter(c => c.id);
+  const cpIdx = {}; cps.forEach((c, i) => { cpIdx[c.id] = i; });
+  const rows = (rencState.atp || []).slice().sort((a, b) => (a.urut || 0) - (b.urut || 0))
     .map((a, i) => ({ urut: i + 1, tpId: a.tpId, elemenIdx: cpIdx[byId[a.tpId] ? byId[a.tpId].cpId : ''] ?? -1,
       semester: a.semester, minggu: Number(a.minggu) || 0, tingkat: a.tingkat || '' }));
   rpc('savePerencanaanProta', { fase: rencData.fase, tahunAjaran: rencData.tahunAjaran, kurikulerId: rencState.kurikulerId, rows: rows })
@@ -124,17 +135,31 @@ function prmToggle(tpId, w) {
 function prmAuto() {
   const sem = (rencState.promesSem || 'Ganjil').toUpperCase();
   let n = rencState.promesMinggu || 0;
-  if (!n) { const rm = (rencData.rombelList || []).find(r => r.id === rencState.promesKelas) || {}; const wk = rencMingguArr(rm.tingkat || 'XII'); n = sem === 'GENAP' ? wk[1] : wk[0]; }
+  if (!n) { const rm = (rencData.rombelList || []).find(r => r.id === rencState.promesKelas) || {};
+    const wk = rencMingguArr(rm.tingkat || 'XII'); n = sem === 'GENAP' ? wk[1] : wk[0]; }
   const sts = Math.max(1, Math.round(n * 0.5)), sas = n;
-  const used = {}; used[sts] = 'STS'; used[sas] = 'SAS';
+  const reserved = {}; reserved[sts] = 1; if (sas !== sts) reserved[sas] = 1;
+  const avail = Math.max(1, n - Object.keys(reserved).length);
+  const byId = {}; rencTPs().forEach(t => { byId[t.id] = t; });
+  const list = (rencState.atp || []).filter(a => (a.semester || 'GANJIL') === sem && byId[a.tpId])
+    .sort((a, b) => (Number(a.urut) || 0) - (Number(b.urut) || 0));
+  if (!list.length) { toast('Tidak ada TP untuk semester ' + sem + '.', 'warn'); return; }
+  const need = list.map(a => Math.max(1, Number(a.minggu) || 1));
+  const total = need.reduce((s, x) => s + x, 0);
+  let alloc = need.map(x => Math.max(1, Math.round(x * avail / total)));
+  let diff = avail - alloc.reduce((s, x) => s + x, 0), i = 0;
+  while (diff > 0) { alloc[i % alloc.length]++; diff--; i++; }
+  while (diff < 0) { const j = alloc.indexOf(Math.max.apply(null, alloc)); if (alloc[j] > 1) { alloc[j]--; diff++; } else break; }
+  const used = Object.assign({}, reserved);
   const map = {};
-  (rencState.atp || []).filter(a => (a.semester || 'GANJIL') === sem).sort((a, b) => (a.urut || 0) - (b.urut || 0)).forEach(a => {
-    const arr = []; let need = Number(a.minggu) || 1; let w = 1;
-    while (need > 0 && w <= n) { if (!used[w]) { arr.push(w); used[w] = a.tpId; need--; } w++; }
+  list.forEach((a, k) => {
+    const arr = []; let w = 1;
+    while (arr.length < alloc[k] && w <= n) { if (!used[w]) { arr.push(w); used[w] = a.tpId; } w++; }
     map[a.tpId] = arr;
   });
   rencState.promesMap = map; rencState.promesSts = sts; rencState.promesSas = sas;
-  rencMarkDirty(); renderPerencanaan(); toast('Distribusi otomatis: STS minggu ' + sts + ', SAS minggu ' + sas + '.', 'success');
+  rencMarkDirty(); renderPerencanaan();
+  toast('Distribusi otomatis: ' + list.length + ' TP dalam ' + avail + ' minggu (STS M' + sts + ', SAS M' + sas + ').', 'success');
 }
 function simpanPromes() {
   rpc('savePerencanaanPromes', { kelasId: rencState.promesKelas, tahunAjaran: rencData.tahunAjaran,

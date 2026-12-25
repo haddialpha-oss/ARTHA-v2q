@@ -2,12 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.4.14 25-12-2026: R4.3 — getProtaData/savePerencanaanProta (fase-based) + getPromesData/savePerencanaanPromes (minggu dari matrix org, fallback tingkat).
- * v5.4.13 25-12-2026: (tanpa perubahan — fix frontend).
+ * v5.4.15 25-12-2026: (tanpa perubahan — fix frontend 14).
+ * v5.4.14 25-12-2026: get/save Prota (fase) + get/save Promes (minggu dari matrix org).
  * v5.4.11 24-12-2026: schemaKey v5 + aditif kolom TP.
  ══════════════════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.4.14 · 25-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.4.15 · 25-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {

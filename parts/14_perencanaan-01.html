@@ -382,19 +382,19 @@ function rencTabProta() {
   if (!tps.length) return '<div class="card"><div class="empty-state"><p>Belum ada TP. Isi tab <b>2. Analisis CP→TP</b> dulu — Prota otomatis terbentuk.</p></div></div>';
   if (!rencState.atp || !rencState.atp.length) rencState.atp = rencATPAuto();
   const s = rencData.settings || {};
-  const cps = rencCPs().filter(c => c.id && (c.elemen || c.capaian));
-  const cpIdx = {}; cps.forEach((c, i) => { cpIdx[c.id] = i; });
+  const levels = rencTingkatArr();
+  const cps = rencCPs().filter(c => c.id);
+  const cpById = {}; cps.forEach((c, i) => { cpById[c.id] = { c: c, ci: i }; });
   const byId = {}; tps.forEach(t => { byId[t.id] = t; });
-  const lvSel = String(rencState.protaTingkat || 'SEMUA').toUpperCase();
-  const lvAll = lvSel === 'SEMUA';
-  const lvOpts = rencTingkatArr();
-  const lvOf = a => String((a && a.tingkat) || '').trim().toUpperCase();
-  const tLv = t => String((t && t.tingkat) || '').trim().toUpperCase();
-  const items = (rencState.atp || []).slice().sort((a, b) => (Number(a.urut) || 0) - (Number(b.urut) || 0))
-    .map(a => {
-      const t = byId[a.tpId]; if (!t) return null;
-      const ci = cpIdx[t.cpId];
-      if (ci === undefined) return null;
-      const ct = tps.filter(x => x.cpId === t.cpId); const ti = ct.indexOf(t);
-      return { a: a, t: t, ci: ci, ti: ti };
-    }).filter(Boolean);
+  const cnt = {}; tps.forEach(t => { const k = t.cpId; cnt[k] = (cnt[k] || 0) + 1; t._noTP = cnt[k]; });
+  const ft = rencState.protaTingkat || 'SEMUA';
+  const ordered = rencState.atp.slice()
+    .filter(a => a && a.tpId && byId[a.tpId] && cpById[byId[a.tpId].cpId])
+    .sort((a, b) => (Number(a.urut) || 0) - (Number(b.urut) || 0))
+    .filter(a => ft === 'SEMUA' || String(a.tingkat || '').toUpperCase() === ft);
+  let rows = '', gG = 0, gE = 0;
+  ordered.forEach((a, idx) => {
+    const t = byId[a.tpId]; if (!t) return;
+    const ref = cpById[t.cpId]; if (!ref) return;
+    const c = ref.c, ci = ref.ci;
+    if (a.semester === 'GENAP') gE += Number(a.minggu) || 0; else gG += Number(a.minggu) || 0;

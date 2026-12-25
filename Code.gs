@@ -2,12 +2,12 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.4.23 25-12-2026: Prota card alokasi minggu otomatis (SLB/Reguler) + editable + tombol Hitung Ulang + no-print.
+ * v5.4.24 25-12-2026: Prota card = Total Minggu Efektif (20/16 untuk XI SLB) + kolom info Alokasi Intrakurikuler SLB (15/12).
+ * v5.4.23 25-12-2026: Prota card alokasi otomatis + editable + Hitung Ulang.
  * v5.4.22 25-12-2026: Tab3 ATP Opsi C.
- * v5.4.21 25-12-2026: ATP natural + Prota SLB + Promes clickable.
  ══════════════════════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v5.4.23 · 25-12-2026';
+const STAMP_CODE = 'CODE v5.4.24 · 25-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

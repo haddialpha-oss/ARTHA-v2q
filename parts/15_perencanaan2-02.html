@@ -1,19 +1,27 @@
-﻿      '<td style="font-size:10.5px;text-align:left"><strong>' + (ci + 1) + '.' + (t._noTP || 1) + '.</strong> ' + esc((t.deskripsiTP || '').slice(0, 80)) + '</td>' +
+﻿    bulan.forEach(b => b.weeks.forEach((s) => {
+      const on = s.active && weeks.indexOf(s.w) !== -1;
+      cells += '<td class="prm-cell' + (on ? ' on' : '') + '" style="' + (on ? 'background:' + rencElemColor(ci) + ';color:#fff;font-weight:800' : (s.active ? '' : 'background:#f8fafc')) + '" ' +
+        (s.active ? 'onclick="prmToggle(\'' + esc(t.id) + '\',' + s.w + ')" title="' + esc(t.deskripsiTP || '') + '"' : '') + '>' + (on ? '✓' : '') + '</td>';
+    }));
+    rows += '<tr><td style="text-align:center;font-weight:700;color:var(--text-muted)">' + (ri + 1) + '</td>' +
+      '<td style="font-size:10.5px;text-align:left"><strong>' + (ci + 1) + '.' + (t._noTP || 1) + '.</strong> ' + esc((t.deskripsiTP || '').slice(0, 80)) + '</td>' +
       '<td style="text-align:center;font-weight:700">' + (Number(a.minggu) || 0) + '</td>' + cells + '</tr>';
   });
   [['STS', rencState.promesSts], ['SAS', rencState.promesSas]].forEach(([label, wk]) => {
     let cells = '';
-    bulan.forEach(b => b.weeks.forEach((w) => {
-      const on = w === wk;
-      cells += '<td class="prm-cell' + (on ? ' on' : '') + '" style="' + (on ? 'background:#8a4d12;color:#fff;font-weight:800' : '') + '" onclick="prmToggle(\'' + label + '\',' + w + ')">' + (on ? label : '') + '</td>';
+    bulan.forEach(b => b.weeks.forEach((s) => {
+      const on = s.active && w === s.w;
+      cells += '<td class="prm-cell' + (on ? ' on' : '') + '" style="' + (on ? 'background:#8a4d12;color:#fff;font-weight:800' : (s.active ? '' : 'background:#f8fafc')) + '" ' +
+        (s.active ? 'onclick="prmToggle(\'' + label + '\',' + s.w + ')"' : '') + '>' + (on ? '✓' : '') + '</td>';
     }));
     rows += '<tr><td></td><td style="font-size:10.5px;font-weight:800;color:#8a4d12;text-align:left">' + label + ' (Penilaian ' + (label === 'STS' ? 'Tengah' : 'Akhir') + ' Semester)</td><td></td>' + cells + '</tr>';
   });
   (rencState.promesActs || []).forEach((act, ai) => {
     let cells = '';
-    bulan.forEach(b => b.weeks.forEach((w) => {
-      const on = (act.weeks || []).indexOf(w) !== -1;
-      cells += '<td class="prm-cell' + (on ? ' on' : '') + '" style="' + (on ? 'background:#7c3aed;color:#fff;font-weight:800' : '') + '" onclick="prmActToggle(' + ai + ',' + w + ')">' + (on ? '✓' : '') + '</td>';
+    bulan.forEach(b => b.weeks.forEach((s) => {
+      const on = s.active && (act.weeks || []).indexOf(s.w) !== -1;
+      cells += '<td class="prm-cell' + (on ? ' on' : '') + '" style="' + (on ? 'background:#7c3aed;color:#fff;font-weight:800' : (s.active ? '' : 'background:#f8fafc')) + '" ' +
+        (s.active ? 'onclick="prmActToggle(' + ai + ',' + s.w + ')"' : '') + '>' + (on ? '✓' : '') + '</td>';
     }));
     rows += '<tr><td style="text-align:center;color:var(--text-muted)">' + (tpsSem.length + 2 + ai + 1) + '</td>' +
       '<td style="text-align:left"><div style="display:flex;gap:4px;align-items:center">' +
@@ -26,8 +34,10 @@
     '<table class="jdw-print-info" style="width:100%;font-size:11.5px;border-collapse:collapse;margin-bottom:12px"><tr>' +
     '<td>Satuan Pendidikan</td><td>: <strong>' + esc(s.NamaSekolah || '-') + '</strong></td>' +
     '<td>Mata Pelajaran</td><td>: <strong>' + esc(m.namaKurikuler) + '</strong></td></tr>' +
-    '<tr><td>Nama Guru</td><td>: <strong>' + esc(s.NamaGuru || '-') + '</strong></td><td>NIP</td><td>: <strong>' + esc(s.NIP || '-') + '</strong></td></tr>' +
-    '<tr><td>Tingkat</td><td>: <strong>' + esc(lv) + '</strong></td><td>Semester</td><td>: <strong>' + esc(sem.toUpperCase()) + ' (' + n + ' Minggu Efektif)</strong></td></tr></table>' +
+    '<tr><td>Nama Guru</td><td>: <strong>' + esc(s.NamaGuru || '-') + '</strong></td>' +
+    '<td>Tingkat</td><td>: <strong>' + esc(lv) + '</strong></td></tr>' +
+    '<tr><td>NIP</td><td>: <strong>' + esc(s.NIP || '-') + '</strong></td>' +
+    '<td>Semester</td><td>: <strong>' + esc(sem.toUpperCase()) + ' (' + n + ' Minggu Efektif)</strong></td></tr></table>' +
     '<div class="no-print" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px">' +
     '<div class="form-group" style="margin:0;min-width:150px"><label class="form-label">Rombel</label>' +
     '<select class="form-input" onchange="prmKelas(this.value)">' + rombels.map(r => '<option value="' + esc(r.id) + '"' + (r.id === rm.id ? ' selected' : '') + '>' + esc(r.namaKelas) + '</option>').join('') + '</select></div>' +

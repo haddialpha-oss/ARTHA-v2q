@@ -1,4 +1,7 @@
-﻿    ta.select();
+﻿  const fallback = () => {
+    const ta = document.createElement('textarea'); ta.value = txt;
+    ta.style.position = 'fixed'; ta.style.left = '-9999px'; document.body.appendChild(ta);
+    ta.select();
     try { document.execCommand('copy'); ok(); } catch (e) { toast('Clipboard diblokir â€” blok teks lalu Ctrl+C.', 'warn'); }
     document.body.removeChild(ta);
   };

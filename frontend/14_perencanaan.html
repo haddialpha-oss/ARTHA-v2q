@@ -264,15 +264,18 @@ function rencTabATP() {
   const levels = rencTingkatArr();
   const cps = rencCPs().filter(c => c.id && (c.elemen || c.capaian));
   const atpByTp = {}; (rencState.atp || []).forEach(a => { atpByTp[a.tpId] = a; });
-  const seqByTp = {}; (rencState.atp || []).slice().sort((a, b) => (Number(a.urut) || 0) - (Number(b.urut) || 0))
-    .forEach((a, i) => { seqByTp[a.tpId] = i + 1; });
+  const cnt = {}; tps.forEach((t, i) => { const k = t.cpId; cnt[k] = (cnt[k] || 0) + 1; t._noTP = cnt[k]; });
+  const rankByTp = {}; tps.slice().sort((a, b) => {
+    const ua = Number(a.urutTP) || 9999, ub = Number(b.urutTP) || 9999;
+    return ua - ub || (a._noTP || 0) - (b._noTP || 0);
+  }).forEach((t, i) => { rankByTp[t.id] = i + 1; });
   let rows = '', no = 0;
   cps.forEach((c, ci) => {
     const ct = tps.filter(t => t.cpId === c.id);
     ct.forEach((t, ti) => {
       no++;
       const a = atpByTp[t.id] || {};
-      const urut = seqByTp[t.id] || no;
+      const urut = rankByTp[t.id] || no;
       rows += '<tr>' +
         '<td style="text-align:center;font-weight:700;color:var(--text-muted)">' + no + '</td>' +
         '<td style="font-weight:700;vertical-align:top">' + esc(c.elemen) + '</td>' +

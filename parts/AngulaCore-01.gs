@@ -2,12 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.4.18 25-12-2026: (tanpa perubahan — fix frontend 14/15).
- * v5.4.17 25-12-2026: (tanpa perubahan — verifikasi blok acts v5.4.16).
+ * v5.4.19 25-12-2026: (tanpa perubahan — fix frontend 14/15).
+ * v5.4.18 25-12-2026: (tanpa perubahan — verifikasi blok acts v5.4.16).
  * v5.4.16 25-12-2026: Promes acts tersimpan.
  ══════════════════════════════════════════════════════════════════
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.4.18 · 25-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.4.19 · 25-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {

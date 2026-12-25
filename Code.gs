@@ -2,12 +2,12 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.4.18 25-12-2026: R4.3 final — pemisahan file 15_perencanaan2; ATP/Prota nomor urut 1..n; rencATPAuto pakai alokasi SLB; Promes lengkap.
+ * v5.4.19 25-12-2026: ATP/Prota nomor rank-padat dari No Urut guru; Prota meta samakan ATP + rencATPAuto SLB-aware; Promes meta baru, 5 kolom/bulan, sel ✓.
+ * v5.4.18 25-12-2026: pecah 15_perencanaan2; ATP/Prota nomor urut 1..n; rencATPAuto pakai alokasi SLB; Promes lengkap.
  * v5.4.17 25-12-2026: Prota anti-crash (cpById).
- * v5.4.16 25-12-2026: ATP nomor ganda, Prota urut-ATP, Promes kop.
  ═════════════════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v5.4.18 · 25-12-2026';
+const STAMP_CODE = 'CODE v5.4.19 · 25-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

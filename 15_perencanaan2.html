@@ -210,7 +210,7 @@ function rencTabPromes() {
   [['STS', rencState.promesSts], ['SAS', rencState.promesSas]].forEach(([label, wk]) => {
     let cells = '';
     bulan.forEach(b => b.weeks.forEach((s) => {
-      const on = s.active && w === s.w;
+      const on = s.active && wk === s.w;   // FIX: wk, bukan w
       cells += '<td class="prm-cell' + (on ? ' on' : '') + '" style="' + (on ? 'background:#8a4d12;color:#fff;font-weight:800' : (s.active ? '' : 'background:#f8fafc')) + '" ' +
         (s.active ? 'onclick="prmToggle(\'' + label + '\',' + s.w + ')"' : '') + '>' + (on ? '✓' : '') + '</td>';
     }));

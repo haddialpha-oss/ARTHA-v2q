@@ -1,4 +1,9 @@
-﻿  const fallback = () => {
+﻿function rencBuatUlangPrompt() { rencRefreshPrompt(); toast('Prompt diperbarui dari data terkini.', 'success'); }
+function rencSalinPrompt() {
+  const t = el('rencPromptText'); if (!t) return;
+  const txt = t.value || '';
+  const ok = () => toast('Prompt disalin ke clipboard.', 'success');
+  const fallback = () => {
     const ta = document.createElement('textarea'); ta.value = txt;
     ta.style.position = 'fixed'; ta.style.left = '-9999px'; document.body.appendChild(ta);
     ta.select();

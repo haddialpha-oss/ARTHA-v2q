@@ -1,6 +1,6 @@
-﻿<script>
+<script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.4.19 · 25-12-2026'; // LOG: ATP rank padat 1..n; Prota meta=ATP + alokasi SLB akurat; Promes meta baru + 5 kolom/bulan + checklist ✓
+window.ARTHA_UI_VERSION = '5.4.19 � 25-12-2026'; // LOG: ATP rank padat 1..n; Prota meta=ATP + alokasi SLB akurat; Promes meta baru + 5 kolom/bulan + checklist ?
 function el(id){ return document.getElementById(id); }
 function setText(id,v){ const n=el(id); if(n) n.textContent=(v===undefined||v===null)?'':String(v); }
 function setHTML(id,v){ const n=el(id); if(n) n.innerHTML=v; }
@@ -58,7 +58,7 @@ function izinBuang_(adaDirty, aksi, batal){
 /* ---------- persist pilihan rombel per halaman ---------- */
 function simpanKelasLokal_(page, id){ try{ localStorage.setItem('ARTHA_KLS_'+page, id||''); }catch(e){} }
 function bacaKelasLokal_(page){ try{ return localStorage.getItem('ARTHA_KLS_'+page)||''; }catch(e){ return ''; } }
-/** Prioritas: state saat ini → localStorage → KelasAktif → rombel pertama pool. */
+/** Prioritas: state saat ini ? localStorage ? KelasAktif ? rombel pertama pool. */
 function pilihKelasPrioritas_(curId, pool, page, kelasAktif){
   if (curId && pool.some(r => r.id === curId)) return curId;
   const s = bacaKelasLokal_(page);

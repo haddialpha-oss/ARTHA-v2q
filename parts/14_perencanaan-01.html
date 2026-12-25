@@ -118,7 +118,10 @@ function renderPerencanaan() {
 
 function rencGantiFase(v) { rencState.fase = v; rencState.kurikulerId = ''; loadPerencanaan(); }
 function rencGantiTab(t) {
-  if ((t === 'prota' || t === 'promes') && (!rencState.atp || !rencState.atp.length)) rencState.atp = rencATPAuto();
+  if (t === 'prota' || t === 'atp') {
+    const tpsN = rencTPs().filter(x => x.kodeTP || x.deskripsiTP).length;
+    if (!rencState.atp || !rencState.atp.length || rencState.atp.length !== tpsN) rencState.atp = rencATPAuto();
+  }
   if (t === 'promes') {
     if (!rencState.promesKelas) rencState.promesKelas = rencState.kelasId || ((rencData.rombelList[0] || {}).id) || '';
     if (!rencState.promesSem) rencState.promesSem = String(rencData.semester || 'Ganjil');
@@ -195,6 +198,3 @@ function rencTabAnalisis() {
   rencTPs().forEach(t => { const n = Number(t.urutTP) || 0; if (n > 0) cnt[n] = (cnt[n] || 0) + 1; });
   let html = '<div class="card"><h2><span data-icon="layers"></span> Analisis CP â†’ TP â€” ' + esc(m.namaKurikuler) + '</h2>' +
     '<p style="font-size:12px;color:var(--text-muted);margin-bottom:12px">No Urut TP <b>unik untuk seluruh mapel</b> (tidak diulang dari 1 tiap elemen) â€” <span style="color:var(--danger);font-weight:700">merah bila duplikat</span>. Tingkat otomatis sesuai Fase: A (Iâ€“II) â€¢ B (IIIâ€“IV) â€¢ C (Vâ€“VI) â€¢ D (VIIâ€“VIIIâ€“IX) â€¢ E (X) â€¢ F (XIâ€“XII).</p>';
-  cps.forEach((c, ci) => {
-    const tps = rencTPs().filter(t => t.cpId === c.id);
-    const rows = tps.map(t => {

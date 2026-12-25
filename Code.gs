@@ -2,12 +2,12 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.4.19 25-12-2026: ATP/Prota nomor rank-padat dari No Urut guru; Prota meta samakan ATP + rencATPAuto SLB-aware; Promes meta baru, 5 kolom/bulan, sel ✓.
- * v5.4.18 25-12-2026: pecah 15_perencanaan2; ATP/Prota nomor urut 1..n; rencATPAuto pakai alokasi SLB; Promes lengkap.
- * v5.4.17 25-12-2026: Prota anti-crash (cpById).
- ═════════════════════════════════════════════════════════════════
+ * v5.4.20 25-12-2026: FIX — Promes ReferenceError w→wk (tab crash), meta Tingkat/Semester, 5 sub-kolom M1–M5, sel ✓; ATP baris terurut rank; Prota auto-regen TP berubah.
+ * v5.4.19 25-12-2026: rank-padat ATP/Prota; pemisahan file 15.
+ * v5.4.18 25-12-2026: Promes kop+bulan.
+ ══════════════════════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v5.4.19 · 25-12-2026';
+const STAMP_CODE = 'CODE v5.4.20 · 25-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

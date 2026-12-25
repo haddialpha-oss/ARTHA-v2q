@@ -1,3 +1,4 @@
+﻿      '<div class="atp-tp-desc">' + esc(t.deskripsiTP || t.kodeTP || '-') + '</div>' +
       '<span class="atp-elem-badge" style="background:' + col + '">' + esc(c.elemen || '-') + '</span>' +
       '</div></div>';
   });
@@ -146,12 +147,12 @@ function prmAuto() {
   const lv = prmTingkatNow() || 'XII';
   let n = rencState.promesMinggu || 0;
   if (!n) { const av = rencAlokasiTingkat(lv); n = sem === 'GENAP' ? av[1] : av[0]; }
+  const sts = Math.max(1, Math.round(n * 0.5)), sas = n;
   const byId = {}; rencTPs().forEach(t => { byId[t.id] = t; });
   const list = (rencState.atp || []).filter(a => (a.semester || 'GANJIL') === sem &&
       String(a.tingkat || '').toUpperCase() === lv && byId[a.tpId])
     .sort((a, b) => (Number(a.urut) || 0) - (Number(b.urut) || 0));
-  if (!list.length) { toast('Tidak ada TP untuk Tingkat ' + lv + ' ' + sem + '  -  cek kolom Tingkat/Semester di Prota.', 'warn'); return; }
-  const sts = Math.max(1, Math.round(n * 0.5)), sas = n;
+  if (!list.length) { toast('Tidak ada TP untuk Tingkat ' + lv + ' ' + sem + ' — cek kolom Tingkat/Semester di Prota.', 'warn'); return; }
   const reserved = {}; reserved[sts] = 1; if (sas !== sts) reserved[sas] = 1;
   const avail = Math.max(1, n - Object.keys(reserved).length);
   const need = list.map(a => Math.max(1, Number(a.minggu) || 1));
@@ -160,16 +161,15 @@ function prmAuto() {
   let diff = avail - alloc.reduce((s, x) => s + x, 0), i = 0;
   while (diff > 0) { alloc[i % alloc.length]++; diff--; i++; }
   while (diff < 0) { const j = alloc.indexOf(Math.max.apply(null, alloc)); if (alloc[j] > 1) { alloc[j]--; diff++; } else break; }
-  const used = Object.assign({}, reserved);
-  const map = {};
+  const map = {}; let w = 1;
   list.forEach((a, k) => {
-    const arr = []; let w = 1;
-    while (arr.length < alloc[k] && w <= n) { if (!used[w]) { arr.push(w); used[w] = a.tpId; } w++; }
+    const arr = [];
+    while (arr.length < alloc[k] && w <= n) { if (!reserved[w]) arr.push(w); w++; }
     map[a.tpId] = arr;
   });
   rencState.promesMap = map; rencState.promesSts = sts; rencState.promesSas = sas;
   rencMarkDirty(); renderPerencanaan();
-  toast('Distribusi otomatis: ' + list.length + ' TP (Tingkat ' + lv + ' ' + sem + ') dalam ' + avail + ' minggu.', 'success');
+  toast('Distribusi otomatis: ' + list.length + ' TP mengisi ' + avail + ' minggu (STS M' + sts + ', SAS M' + sas + ').', 'success');
 }
 function simpanPromes() {
   rpc('savePerencanaanPromes', { kelasId: rencState.promesKelas, tahunAjaran: rencData.tahunAjaran,

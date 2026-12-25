@@ -1,4 +1,4 @@
-<script>
+﻿<script>
 /* ============ R4.3: PROTA & PROMES (dipisah dari 14_perencanaan) ============ */
 function prmTingkatNow() {
   const rm = (rencData.rombelList || []).find(r => r.id === rencState.promesKelas) || {};
@@ -59,22 +59,23 @@ function rencTabProta() {
   const cnt = {}; tps.forEach(t => { const k = t.cpId; cnt[k] = (cnt[k] || 0) + 1; t._noTP = cnt[k]; });
   const ft = rencState.protaTingkat || 'SEMUA';
 
-  // Card alokasi minggu efektif (Total Minggu Efektif, Permendikdasmen)
+  // Card alokasi minggu efektif (label: Terjadwal; warna: <= hijau, > merah)
   let alokRows = '';
   levels.forEach(lv => {
-    const av = rencAlokasiTingkat(lv); // Total minggu efektif
-    const intra = rencAlokasiIntrakurikuler(lv); // Alokasi intrakurikuler (SLB saja)
+    const av = rencAlokasiTingkat(lv);
+    const intra = rencAlokasiIntrakurikuler(lv);
     const u = rencState.atp.filter(a => String(a.tingkat || '').toUpperCase() === lv);
     const d = [0, 0];
     u.forEach(a => { if (a.semester === 'GENAP') d[1] += Number(a.minggu) || 0; else d[0] += Number(a.minggu) || 0; });
-    const ok = d[0] <= av[0] && d[1] <= av[1];
+    const okG = d[0] <= av[0], okE = d[1] <= av[1];
+    const sisaG = av[0] - d[0], sisaE = av[1] - d[1];
     alokRows += '<tr>' +
       '<td style="text-align:center;font-weight:700">' + lv + '</td>' +
       '<td style="text-align:center"><input type="number" min="1" max="40" class="form-input" style="width:70px;padding:4px 6px;text-align:center" value="' + av[0] + '" onchange="rencAlokasiSet(\'' + lv + '\',0,this.value)"></td>' +
       '<td style="text-align:center"><input type="number" min="1" max="40" class="form-input" style="width:70px;padding:4px 6px;text-align:center" value="' + av[1] + '" onchange="rencAlokasiSet(\'' + lv + '\',1,this.value)"></td>' +
-      '<td style="text-align:center;font-weight:700;color:' + (d[0] > av[0] ? 'var(--danger)' : 'var(--success)') + '">' + d[0] + '</td>' +
-      '<td style="text-align:center;font-weight:700;color:' + (d[1] > av[1] ? 'var(--danger)' : 'var(--success)') + '">' + d[1] + '</td>' +
-      '<td style="text-align:center">' + (ok ? '<span style="color:var(--success);font-weight:800">OK</span>' : '<span style="color:var(--danger);font-weight:800">!</span>') + '</td>' +
+      '<td style="text-align:center;font-weight:700;color:' + (okG ? 'var(--success)' : 'var(--danger)') + '">' + d[0] + (sisaG > 0 ? ' <span style="font-weight:600;color:var(--text-muted);font-size:10px">(sisa ' + sisaG + ')</span>' : '') + '</td>' +
+      '<td style="text-align:center;font-weight:700;color:' + (okE ? 'var(--success)' : 'var(--danger)') + '">' + d[1] + (sisaE > 0 ? ' <span style="font-weight:600;color:var(--text-muted);font-size:10px">(sisa ' + sisaE + ')</span>' : '') + '</td>' +
+      '<td style="text-align:center">' + (okG && okE ? '<span style="color:var(--success);font-weight:800">OK</span>' : '<span style="color:var(--danger);font-weight:800">!</span>') + '</td>' +
       (intra ? '<td style="font-size:10px;color:var(--text-muted)">Intra: ' + intra[0] + '/' + intra[1] + '</td>' : '<td></td>') +
       '</tr>';
   });
@@ -115,8 +116,8 @@ function rencTabProta() {
     '<strong style="font-size:13px">Alokasi Minggu Efektif (' + (slb ? 'Sekolah Luar Biasa' : 'Sekolah Reguler') + ')</strong>' +
     '<button class="btn btn-white btn-sm" onclick="protaHitungUlang()"><span data-icon="refresh"></span> Hitung Ulang Minggu</button></div>' +
     '<table style="width:100%;font-size:11.5px;border-collapse:collapse"><thead><tr>' +
-    '<th style="width:60px">Tingkat</th><th style="width:90px">Ganjil</th><th style="width:90px">Genap</th>' +
-    '<th style="width:90px">Terpakai G</th><th style="width:90px">Terpakai E</th><th style="width:60px">Status</th>' +
+    '<th style="width:60px">Tingkat</th><th style="width:90px">Alokasi G</th><th style="width:90px">Alokasi E</th>' +
+    '<th style="width:120px">Terjadwal G</th><th style="width:120px">Terjadwal E</th><th style="width:60px">Status</th>' +
     '<th style="width:100px">Intra SLB</th>' +
     '</tr></thead><tbody>' + alokRows + '</tbody></table>' +
     '<p style="font-size:10px;color:var(--text-muted);margin-top:6px">Edit minggu Ganjil/Genap sesuai kebutuhan sekolah. Klik "Hitung Ulang Minggu" untuk mendistribusi ulang TP.</p></div>' +
@@ -197,4 +198,3 @@ function rencTabATPGrafis() {
       '<div class="atp-tl-card">' +
       '<span class="atp-tp-badge" style="background:' + col + '">' + (ci + 1) + '.' + (t._noTP || 1) + '</span>' +
       '<span class="atp-ting-chip">Tingkat ' + esc(a.tingkat || t.tingkat || '-') + '</span>' +
-      '<div class="atp-tp-desc">' + esc(t.deskripsiTP || t.kodeTP || '-') + '</div>' +

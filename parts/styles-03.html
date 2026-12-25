@@ -160,3 +160,10 @@
   #protaPrintHost thead{display:table-header-group}
   #protaPrintHost tfoot{display:table-row-group}
 }
+@media print{
+  .prm-table, .prm-table th, .prm-table td{
+    border:1px solid #334155 !important;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;
+  }
+  .prm-table{border-collapse:collapse}
+}

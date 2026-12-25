@@ -1,14 +1,14 @@
-﻿<script>
+<script>
 /* ============================================================
-   R4 PERENCANAAN PEMBELAJARAN â€” CP & TP manual (opsi B)
+   R4 PERENCANAAN PEMBELAJARAN  -  CP & TP manual (opsi B)
    PAI & PAKR punya rencana masing-masing (per KurikulerID)
    ============================================================ */
 const TINGKAT_BY_FASE_ = { A:['I','II'], B:['III','IV'], C:['V','VI'], D:['VII','VIII','IX'], E:['X'], F:['XI','XII'] };
-/** Selalu kembalikan array tingkat utk fase aktif â€” kebal terhadap konstanta tersalin string. */
+/** Selalu kembalikan array tingkat utk fase aktif  -  kebal terhadap konstanta tersalin string. */
 function rencTingkatArr() {
   const raw = (typeof TINGKAT_BY_FASE_ !== 'undefined') ? TINGKAT_BY_FASE_[rencData.fase] : null;
   if (Array.isArray(raw)) return raw;
-  if (typeof raw === 'string' && raw.trim()) return raw.split(/[,;/â€“â€”\s]+/).filter(Boolean);
+  if (typeof raw === 'string' && raw.trim()) return raw.split(/[,;/\-\u2013\u2014\s]+/).filter(Boolean);
   return [];
 }
 function rencMingguArr(lv) {
@@ -79,11 +79,11 @@ function renderPerencanaan() {
   const host = el('rencHost'); if (!host || !rencData) return;
   const mapelOpts = (rencData.mapelList || []).map(m =>
     '<option value="' + esc(m.id) + '"' + (m.id === rencState.kurikulerId ? ' selected' : '') + '>' +
-    esc(m.namaKurikuler) + (m.kode ? ' (' + esc(m.kode) + ')' : '') + (m.kelompok ? ' â˜…' + m.kelompok : '') + '</option>').join('');
+    esc(m.namaKurikuler) + (m.kode ? ' (' + esc(m.kode) + ')' : '') + (m.kelompok ? ' *' + m.kelompok : '') + '</option>').join('');
   const faseOpts = ['A','B','C','D','E','F'].map(x =>
     '<option value="' + x + '"' + (x === rencData.fase ? ' selected' : '') + '>Fase ' + x + '</option>').join('');
   const tabs = [['cp','1. Capaian Pembelajaran (CP)','book'],
-    ['tp','2. Analisis CP â†’ TP','layers'],
+    ['tp','2. Analisis CP -> TP','layers'],
     ['atp','3. ATP (Info Tabel)','file'],
     ['atpgrafis','3b. ATP (Info Grafis)','file'],
     ['prota','4. Prota','calendar'],
@@ -100,15 +100,15 @@ function renderPerencanaan() {
 
   host.innerHTML =
     '<div class="header"><div><h1>Perencanaan Pembelajaran</h1>' +
-    '<p>CP â†’ TP â†’ ATP â†’ Prota â†’ Promes â†’ KKTP, per mata pelajaran (termasuk mapel paralel seperti PAI/PAKR)</p></div></div>' +
+    '<p>CP -> TP -> ATP -> Prota -> Promes -> KKTP, per mata pelajaran (termasuk mapel paralel seperti PAI/PAKR)</p></div></div>' +
     '<div class="card no-print" style="padding:16px 20px">' +
     '<div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">' +
     '<div class="form-group" style="margin:0;min-width:150px"><label class="form-label">Fase</label>' +
     '<select class="form-input" onchange="rencGantiFase(this.value)">' + faseOpts + '</select></div>' +
     '<div class="form-group" style="margin:0;min-width:260px"><label class="form-label">Mata Pelajaran</label>' +
     '<select class="form-input" onchange="rencGantiMapel(this.value)">' + (mapelOpts || '<option value="">-- belum ada mapel --</option>') + '</select></div>' +
-    '<span class="badge badge-aktif" style="padding:8px 14px;font-size:12px">Fase ' + esc(rencData.fase || '-') + ' â€¢ TA ' + esc(rencData.tahunAjaran || '-') + ' â€¢ berlaku untuk semua rombel se-fase</span>' +
-    (rencState.dirty ? '<span class="badge badge-warm" style="padding:8px 14px;font-size:12px">â— Belum disimpan</span>' : '') +
+    '<span class="badge badge-aktif" style="padding:8px 14px;font-size:12px">Fase ' + esc(rencData.fase || '-') + '  |  TA ' + esc(rencData.tahunAjaran || '-') + '  |  berlaku untuk semua rombel se-fase</span>' +
+    (rencState.dirty ? '<span class="badge badge-warm" style="padding:8px 14px;font-size:12px">* Belum disimpan</span>' : '') +
     '</div></div>' +
     '<div class="tabs">' + tabs.map(t => '<button class="tab-btn' + (rencState.tab === t[0] ? ' active' : '') +
       '" onclick="rencGantiTab(\'' + t[0] + '\')"><span data-icon="' + t[2] + '"></span> ' + t[1] + '</button>').join('') + '</div>' +
@@ -148,7 +148,7 @@ function rencTabCP() {
       '<td style="text-align:center"><button class="btn btn-sm btn-danger btn-icon" title="Hapus" onclick="rencCPDel(' + i + ')"><span data-icon="trash" data-size="12"></span></button></td></tr>';
   }).join('');
   return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">' +
-    '<h2 style="margin:0"><span data-icon="book"></span> Elemen &amp; Capaian Pembelajaran â€” ' + esc(m.namaKurikuler) + '</h2></div>' +
+    '<h2 style="margin:0"><span data-icon="book"></span> Elemen &amp; Capaian Pembelajaran  -  ' + esc(m.namaKurikuler) + '</h2></div>' +
     '<p style="font-size:12px;color:var(--text-muted);margin-bottom:12px">Isi CP per elemen sesuai fase rombel (' + esc(m.fase || '-') + '). CP menjadi dasar penurunan TP di tab berikutnya.</p>' +
     '<div class="table-wrap" style="max-height:none"><table><thead><tr><th style="width:44px">No</th><th style="width:220px">Elemen</th><th>Capaian Pembelajaran</th><th style="width:56px"></th></tr></thead>' +
     '<tbody>' + rows + '</tbody></table></div>' +
@@ -188,7 +188,7 @@ function simpanCP() {
   }).catch(e => toast('Gagal: ' + e.message, 'error'));
 }
 
-/* ---------- TAB 2: Analisis CP â†’ TP ---------- */
+/* ---------- TAB 2: Analisis CP -> TP ---------- */
 function rencTabAnalisis() {
   const m = rencMapel();
   const cps = rencCPs().filter(c => c.id || String(c.elemen || '').trim() || String(c.capaian || '').trim());
@@ -196,5 +196,5 @@ function rencTabAnalisis() {
   const levels = rencTingkatArr();
   const cnt = {};
   rencTPs().forEach(t => { const n = Number(t.urutTP) || 0; if (n > 0) cnt[n] = (cnt[n] || 0) + 1; });
-  let html = '<div class="card"><h2><span data-icon="layers"></span> Analisis CP â†’ TP â€” ' + esc(m.namaKurikuler) + '</h2>' +
-    '<p style="font-size:12px;color:var(--text-muted);margin-bottom:12px">No Urut TP <b>unik untuk seluruh mapel</b> (tidak diulang dari 1 tiap elemen) â€” <span style="color:var(--danger);font-weight:700">merah bila duplikat</span>. Tingkat otomatis sesuai Fase: A (Iâ€“II) â€¢ B (IIIâ€“IV) â€¢ C (Vâ€“VI) â€¢ D (VIIâ€“VIIIâ€“IX) â€¢ E (X) â€¢ F (XIâ€“XII).</p>';
+  let html = '<div class="card"><h2><span data-icon="layers"></span> Analisis CP -> TP  -  ' + esc(m.namaKurikuler) + '</h2>' +
+    '<p style="font-size:12px;color:var(--text-muted);margin-bottom:12px">No Urut TP <b>unik untuk seluruh mapel</b> (tidak diulang dari 1 tiap elemen)  -  <span style="color:var(--danger);font-weight:700">merah bila duplikat</span>. Tingkat otomatis sesuai Fase: A (I-II)  |  B (III-IV)  |  C (V-VI)  |  D (VII-VIII-IX)  |  E (X)  |  F (XI-XII).</p>';

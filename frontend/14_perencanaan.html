@@ -1,14 +1,14 @@
-﻿<script>
+<script>
 /* ============================================================
-   R4 PERENCANAAN PEMBELAJARAN â€” CP & TP manual (opsi B)
+   R4 PERENCANAAN PEMBELAJARAN  -  CP & TP manual (opsi B)
    PAI & PAKR punya rencana masing-masing (per KurikulerID)
    ============================================================ */
 const TINGKAT_BY_FASE_ = { A:['I','II'], B:['III','IV'], C:['V','VI'], D:['VII','VIII','IX'], E:['X'], F:['XI','XII'] };
-/** Selalu kembalikan array tingkat utk fase aktif â€” kebal terhadap konstanta tersalin string. */
+/** Selalu kembalikan array tingkat utk fase aktif  -  kebal terhadap konstanta tersalin string. */
 function rencTingkatArr() {
   const raw = (typeof TINGKAT_BY_FASE_ !== 'undefined') ? TINGKAT_BY_FASE_[rencData.fase] : null;
   if (Array.isArray(raw)) return raw;
-  if (typeof raw === 'string' && raw.trim()) return raw.split(/[,;/â€“â€”\s]+/).filter(Boolean);
+  if (typeof raw === 'string' && raw.trim()) return raw.split(/[,;/\-\u2013\u2014\s]+/).filter(Boolean);
   return [];
 }
 function rencMingguArr(lv) {
@@ -79,11 +79,11 @@ function renderPerencanaan() {
   const host = el('rencHost'); if (!host || !rencData) return;
   const mapelOpts = (rencData.mapelList || []).map(m =>
     '<option value="' + esc(m.id) + '"' + (m.id === rencState.kurikulerId ? ' selected' : '') + '>' +
-    esc(m.namaKurikuler) + (m.kode ? ' (' + esc(m.kode) + ')' : '') + (m.kelompok ? ' â˜…' + m.kelompok : '') + '</option>').join('');
+    esc(m.namaKurikuler) + (m.kode ? ' (' + esc(m.kode) + ')' : '') + (m.kelompok ? ' *' + m.kelompok : '') + '</option>').join('');
   const faseOpts = ['A','B','C','D','E','F'].map(x =>
     '<option value="' + x + '"' + (x === rencData.fase ? ' selected' : '') + '>Fase ' + x + '</option>').join('');
   const tabs = [['cp','1. Capaian Pembelajaran (CP)','book'],
-    ['tp','2. Analisis CP â†’ TP','layers'],
+    ['tp','2. Analisis CP -> TP','layers'],
     ['atp','3. ATP (Info Tabel)','file'],
     ['atpgrafis','3b. ATP (Info Grafis)','file'],
     ['prota','4. Prota','calendar'],
@@ -100,15 +100,15 @@ function renderPerencanaan() {
 
   host.innerHTML =
     '<div class="header"><div><h1>Perencanaan Pembelajaran</h1>' +
-    '<p>CP â†’ TP â†’ ATP â†’ Prota â†’ Promes â†’ KKTP, per mata pelajaran (termasuk mapel paralel seperti PAI/PAKR)</p></div></div>' +
+    '<p>CP -> TP -> ATP -> Prota -> Promes -> KKTP, per mata pelajaran (termasuk mapel paralel seperti PAI/PAKR)</p></div></div>' +
     '<div class="card no-print" style="padding:16px 20px">' +
     '<div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">' +
     '<div class="form-group" style="margin:0;min-width:150px"><label class="form-label">Fase</label>' +
     '<select class="form-input" onchange="rencGantiFase(this.value)">' + faseOpts + '</select></div>' +
     '<div class="form-group" style="margin:0;min-width:260px"><label class="form-label">Mata Pelajaran</label>' +
     '<select class="form-input" onchange="rencGantiMapel(this.value)">' + (mapelOpts || '<option value="">-- belum ada mapel --</option>') + '</select></div>' +
-    '<span class="badge badge-aktif" style="padding:8px 14px;font-size:12px">Fase ' + esc(rencData.fase || '-') + ' â€¢ TA ' + esc(rencData.tahunAjaran || '-') + ' â€¢ berlaku untuk semua rombel se-fase</span>' +
-    (rencState.dirty ? '<span class="badge badge-warm" style="padding:8px 14px;font-size:12px">â— Belum disimpan</span>' : '') +
+    '<span class="badge badge-aktif" style="padding:8px 14px;font-size:12px">Fase ' + esc(rencData.fase || '-') + '  |  TA ' + esc(rencData.tahunAjaran || '-') + '  |  berlaku untuk semua rombel se-fase</span>' +
+    (rencState.dirty ? '<span class="badge badge-warm" style="padding:8px 14px;font-size:12px">* Belum disimpan</span>' : '') +
     '</div></div>' +
     '<div class="tabs">' + tabs.map(t => '<button class="tab-btn' + (rencState.tab === t[0] ? ' active' : '') +
       '" onclick="rencGantiTab(\'' + t[0] + '\')"><span data-icon="' + t[2] + '"></span> ' + t[1] + '</button>').join('') + '</div>' +
@@ -148,7 +148,7 @@ function rencTabCP() {
       '<td style="text-align:center"><button class="btn btn-sm btn-danger btn-icon" title="Hapus" onclick="rencCPDel(' + i + ')"><span data-icon="trash" data-size="12"></span></button></td></tr>';
   }).join('');
   return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">' +
-    '<h2 style="margin:0"><span data-icon="book"></span> Elemen &amp; Capaian Pembelajaran â€” ' + esc(m.namaKurikuler) + '</h2></div>' +
+    '<h2 style="margin:0"><span data-icon="book"></span> Elemen &amp; Capaian Pembelajaran  -  ' + esc(m.namaKurikuler) + '</h2></div>' +
     '<p style="font-size:12px;color:var(--text-muted);margin-bottom:12px">Isi CP per elemen sesuai fase rombel (' + esc(m.fase || '-') + '). CP menjadi dasar penurunan TP di tab berikutnya.</p>' +
     '<div class="table-wrap" style="max-height:none"><table><thead><tr><th style="width:44px">No</th><th style="width:220px">Elemen</th><th>Capaian Pembelajaran</th><th style="width:56px"></th></tr></thead>' +
     '<tbody>' + rows + '</tbody></table></div>' +
@@ -188,7 +188,7 @@ function simpanCP() {
   }).catch(e => toast('Gagal: ' + e.message, 'error'));
 }
 
-/* ---------- TAB 2: Analisis CP â†’ TP ---------- */
+/* ---------- TAB 2: Analisis CP -> TP ---------- */
 function rencTabAnalisis() {
   const m = rencMapel();
   const cps = rencCPs().filter(c => c.id || String(c.elemen || '').trim() || String(c.capaian || '').trim());
@@ -196,8 +196,8 @@ function rencTabAnalisis() {
   const levels = rencTingkatArr();
   const cnt = {};
   rencTPs().forEach(t => { const n = Number(t.urutTP) || 0; if (n > 0) cnt[n] = (cnt[n] || 0) + 1; });
-  let html = '<div class="card"><h2><span data-icon="layers"></span> Analisis CP â†’ TP â€” ' + esc(m.namaKurikuler) + '</h2>' +
-    '<p style="font-size:12px;color:var(--text-muted);margin-bottom:12px">No Urut TP <b>unik untuk seluruh mapel</b> (tidak diulang dari 1 tiap elemen) â€” <span style="color:var(--danger);font-weight:700">merah bila duplikat</span>. Tingkat otomatis sesuai Fase: A (Iâ€“II) â€¢ B (IIIâ€“IV) â€¢ C (Vâ€“VI) â€¢ D (VIIâ€“VIIIâ€“IX) â€¢ E (X) â€¢ F (XIâ€“XII).</p>';
+  let html = '<div class="card"><h2><span data-icon="layers"></span> Analisis CP -> TP  -  ' + esc(m.namaKurikuler) + '</h2>' +
+    '<p style="font-size:12px;color:var(--text-muted);margin-bottom:12px">No Urut TP <b>unik untuk seluruh mapel</b> (tidak diulang dari 1 tiap elemen)  -  <span style="color:var(--danger);font-weight:700">merah bila duplikat</span>. Tingkat otomatis sesuai Fase: A (I-II)  |  B (III-IV)  |  C (V-VI)  |  D (VII-VIII-IX)  |  E (X)  |  F (XI-XII).</p>';
   cps.forEach((c, ci) => {
     const tps = rencTPs().filter(t => t.cpId === c.id);
     const rows = tps.map(t => {
@@ -249,7 +249,7 @@ function simpanTP() {
   const cnt = {};
   filled.forEach(t => { const n = Number(t.urutTP) || 0; if (n > 0) cnt[n] = (cnt[n] || 0) + 1; });
   const dups = Object.keys(cnt).filter(n => cnt[n] > 1);
-  if (dups.length) { toast('No Urut TP duplikat: ' + dups.join(', ') + ' â€” perbaiki yang merah sebelum simpan.', 'error'); return; }
+  if (dups.length) { toast('No Urut TP duplikat: ' + dups.join(', ') + '  -  perbaiki yang merah sebelum simpan.', 'error'); return; }
   const rows = filled.map((t, i) => ({ id: t.id, cpId: t.cpId, kodeTP: t.kodeTP, deskripsiTP: t.deskripsiTP,
     lingkupMateri: t.lingkupMateri, urutTP: t.urutTP, tingkat: t.tingkat, urutan: i + 1 }));
   rpc('savePerencanaanTP', { fase: rencData.fase, tahunAjaran: rencData.tahunAjaran, kurikulerId: rencState.kurikulerId, rows: rows })
@@ -261,7 +261,7 @@ function simpanTP() {
 function rencTabATP() {
   const m = rencMapel();
   const tps = rencTPs().filter(t => t.kodeTP || t.deskripsiTP || t.lingkupMateri);
-  if (!tps.length) return '<div class="card"><div class="empty-state"><p>Belum ada TP. Isi dulu di tab <b>2. Analisis CPâ†’TP</b> â€” ATP otomatis terbentuk dari sana.</p></div></div>';
+  if (!tps.length) return '<div class="card"><div class="empty-state"><p>Belum ada TP. Isi dulu di tab <b>2. Analisis CP->TP</b>  -  ATP otomatis terbentuk dari sana.</p></div></div>';
   if (!rencState.atp || !rencState.atp.length) rencState.atp = rencATPAuto();
   const s = rencData.settings || {};
   const levels = rencTingkatArr();
@@ -272,32 +272,30 @@ function rencTabATP() {
     const ua = Number(a.urutTP) || 9999, ub = Number(b.urutTP) || 9999;
     return ua - ub || (a._noTP || 0) - (b._noTP || 0);
   }).forEach((t, i) => { rankByTp[t.id] = i + 1; });
-  // baris DIURUTKAN sesuai No Urut guru -> kolom ATP = 1,2,3,... berurutan (sama seperti Prota)
-  const seq = [];
-  tps.forEach(t => {
-    const c = cps.find(x => x.id === t.cpId); if (!c) return;
-    seq.push({ t: t, c: c, ci: cps.indexOf(c), ti: tps.filter(x => x.cpId === c.id).indexOf(t) + 1 });
-  });
-  seq.sort((a, b) => (rankByTp[a.t.id] || 9999) - (rankByTp[b.t.id] || 9999));
-  let rows = '';
-  seq.forEach((it, idx) => {
-    const t = it.t, a = atpByTp[t.id] || {};
-    rows += '<tr>' +
-      '<td style="text-align:center;font-weight:700;color:var(--text-muted)">' + (idx + 1) + '</td>' +
-      '<td style="font-weight:700;vertical-align:top">' + esc(it.c.elemen) + '</td>' +
-      '<td style="vertical-align:top;font-size:11.5px">' + esc(it.c.capaian || '-') + '</td>' +
-      '<td style="font-size:11.5px;vertical-align:top"><strong>' + (it.ci + 1) + '.' + it.ti + '.</strong> ' + esc(t.deskripsiTP || t.kodeTP || '-') + '</td>' +
-      '<td style="font-size:11.5px;vertical-align:top"><strong>' + (idx + 1) + '.</strong> ' + esc(t.deskripsiTP || '-') +
-        ' <span class="badge badge-aktif" style="font-size:9px">' + esc(a.tingkat || t.tingkat || '-') + '</span></td>' +
-      '<td><input class="form-input" style="padding:4px 6px;font-size:11px" value="' + esc(a.ket || '') + '" placeholder="Catatan" onchange="rencATPSetKet(\'' + esc(t.id) + '\',this.value)"></td>' +
-      '</tr>';
+  let rows = '', no = 0;
+  cps.forEach((c, ci) => {
+    const ct = tps.filter(t => t.cpId === c.id);
+    ct.forEach((t, ti) => {
+      no++;
+      const a = atpByTp[t.id] || {};
+      const urut = rankByTp[t.id] || no;
+      rows += '<tr>' +
+        '<td style="text-align:center;font-weight:700;color:var(--text-muted)">' + no + '</td>' +
+        '<td style="font-weight:700;vertical-align:top">' + esc(c.elemen) + '</td>' +
+        '<td style="vertical-align:top;font-size:11.5px">' + esc(c.capaian || '-') + '</td>' +
+        '<td style="font-size:11.5px;vertical-align:top"><strong>' + (ci + 1) + '.' + (ti + 1) + '.</strong> ' + esc(t.deskripsiTP || t.kodeTP || '-') + '</td>' +
+        '<td style="font-size:11.5px;vertical-align:top"><strong>' + urut + '.</strong> ' + esc(t.deskripsiTP || '-') +
+          ' <span class="badge badge-aktif" style="font-size:9px">' + esc(a.tingkat || t.tingkat || '-') + '</span></td>' +
+        '<td><input class="form-input" style="padding:4px 6px;font-size:11px" value="' + esc(a.ket || '') + '" placeholder="Catatan" onchange="rencATPSetKet(\'' + esc(t.id) + '\',this.value)"></td>' +
+        '</tr>';
+    });
   });
   return '<div class="card"><div class="jdw-print-head" style="text-align:center;margin-bottom:12px">' +
     '<div class="jdw-print-title">ANALISIS CAPAIAN PEMBELAJARAN (CP) DAN PENJABARANNYA</div>' +
     '<div class="jdw-print-sub">KEDALAM TUJUAN PEMBELAJARAN (TP) DAN ALUR TUJUAN PEMBELAJARAN (ATP)</div></div>' +
     '<table class="jdw-print-info" style="width:100%;font-size:11.5px;border-collapse:collapse;margin-bottom:14px"><tr>' +
     '<td>Satuan Pendidikan</td><td>: <strong>' + esc(s.NamaSekolah || '-') + '</strong></td>' +
-    '<td>Mata Pelajaran</td><td>: <strong>' + esc(m.namaKurikuler) + ' â€“ FASE ' + esc(rencData.fase || '-') + '</strong></td></tr>' +
+    '<td>Mata Pelajaran</td><td>: <strong>' + esc(m.namaKurikuler) + ' - FASE ' + esc(rencData.fase || '-') + '</strong></td></tr>' +
     '<tr><td>Nama Guru</td><td>: <strong>' + esc(s.NamaGuru || '-') + '</strong></td><td>Fase</td><td>: <strong>' + esc(rencData.fase || '-') + '</strong></td></tr>' +
     '<tr><td>NIP</td><td>: <strong>' + esc(s.NIP || '-') + '</strong></td><td>Tahun Ajaran</td><td>: <strong>' + esc(rencData.tahunAjaran || '-') + '</strong></td></tr></table>' +
     '<div class="kpi-grid no-print" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">' +
@@ -323,7 +321,7 @@ function rencATPSetKet(tpId, v) {
 function rencATPAuto() {
   const levels = rencTingkatArr();
   const tps = rencTPs().filter(t => t.kodeTP || t.deskripsiTP)
-    .slice().sort((a, b) => (Number(a.urutTP) || 999) - (Number(b.urutTP) || 999) || String(a.kodeTP).localeCompare(String(b.kodeTP)));
+    .slice().sort((a, b) => (Number(a.urutTP) || 9999) - (Number(b.urutTP) || 9999));
   const groups = {}; levels.forEach(lv => groups[lv] = []);
   tps.forEach((t, i) => {
     let lv = String(t.tingkat || '').trim().toUpperCase();
@@ -385,9 +383,9 @@ function rencBuildPrompt() {
   '7. Buat Alur Tujuan Pembelajaran (ATP) tampilkan dengan penomoran TP (NoElemen.NoTP)\n' +
   '8. Buat Tabel ATP dengan Format (Tabel 2)\nNo; ATP (Lengkap dengan Nomor dan TP); Tingkat/Kelas (1 tp per Tingkat/Kelas dan TIDAK ADA PENGULANGAN TP); Semester (pelaksanaan TP: GANJIL atau GENAP menggunakan huruf kapital); Jumlah Minggu [Angka saja] Pelaksanaan TP (dengan ketentuan harus sebagai berikut:\n' +
   'Untuk Sekolah Reguler:\nKelas I memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas II memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas III memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas IV memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas V memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas VI memiliki total 32 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 12 minggu pada semester genap.\nKelas VII memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas VIII memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas IX memiliki total 32 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 12 minggu pada semester genap.\nKelas X memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas XI memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas XII memiliki total 32 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 12 minggu pada semester genap.\n' +
-  'Sehingga Jumlah Minggu Efektif Berdasarkan Fase adalah sebagai berikut:\nFase A (Kelas Iâ€“II) memiliki total 72 minggu efektif.\nFase B (Kelas IIIâ€“IV) memiliki total 72 minggu efektif.\nFase C (Kelas Vâ€“VI) memiliki total 68 minggu efektif.\nFase D (Kelas VIIâ€“VIIIâ€“IX) memiliki total 104 minggu efektif.\nFase E (Kelas X) memiliki total 36 minggu efektif.\nFase F (Kelas XIâ€“XII) memiliki total 68 minggu efektif.\n' +
+  'Sehingga Jumlah Minggu Efektif Berdasarkan Fase adalah sebagai berikut:\nFase A (Kelas I-II) memiliki total 72 minggu efektif.\nFase B (Kelas III-IV) memiliki total 72 minggu efektif.\nFase C (Kelas V-VI) memiliki total 68 minggu efektif.\nFase D (Kelas VII-VIII-IX) memiliki total 104 minggu efektif.\nFase E (Kelas X) memiliki total 36 minggu efektif.\nFase F (Kelas XI-XII) memiliki total 68 minggu efektif.\n' +
   'Untuk Sekolah Luar Biasa:\nKelas I memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas II memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas III memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas IV memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas V memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas VI memiliki total 32 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 12 minggu pada semester genap.\nKelas VII memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap, pembelajaran tidak penuh 36 (tiga puluh enam) minggu untuk memenuhi alokasi Kokurikuler, Intrakurikuler dialokasikan 27 (dua puluh tujuh) minggu (15 minggu semester ganjil dan 12 minggu semester genap) untuk Pendidikan Agama dan Budi Pekerti, Pendidikan Pancasila, Bahasa Indonesia, Matematika, Ilmu Pengetahuan Alam, Ilmu Pengetahuan Sosial, Bahasa Inggris, Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK), dan Seni dan Budaya\nKelas VIII memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap, pembelajaran tidak penuh 36 (tiga puluh enam) minggu untuk memenuhi alokasi Kokurikuler, Intrakurikuler dialokasikan 27 (dua puluh tujuh) minggu (15 minggu semester ganjil dan 12 minggu semester genap) untuk Pendidikan Agama dan Budi Pekerti, Pendidikan Pancasila, Bahasa Indonesia, Matematika, Ilmu Pengetahuan Alam, Ilmu Pengetahuan Sosial, Bahasa Inggris, Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK), dan Seni dan Budaya\nKelas IX memiliki total 32 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 12 minggu pada semester genap, pembelajaran tidak penuh 32 (tiga puluh dua) minggu untuk memenuhi alokasi Kokurikuler, Intrakurikuler dialokasikan 24 (dua puluh empat) minggu (15 minggu semester ganjil dan 9 minggu semester genap) untuk Pendidikan Agama dan Budi Pekerti, Pendidikan Pancasila, Bahasa Indonesia, Matematika, Ilmu Pengetahuan Alam, Ilmu Pengetahuan Sosial, Bahasa Inggris, Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK), dan Seni dan Budaya\nKelas X memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap, pembelajaran tidak penuh 36 (tiga puluh enam) minggu untuk memenuhi alokasi Kokurikuler, Intrakurikuler dialokasikan 27 (dua puluh tujuh) minggu (15 minggu semester ganjil dan 12 minggu semester genap) untuk Pendidikan Agama dan Budi Pekerti, Pendidikan Pancasila, Bahasa Indonesia, Matematika, Ilmu Pengetahuan Alam, Ilmu Pengetahuan Sosial, Bahasa Inggris, Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK), dan Seni dan Budaya\nKelas XI memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap, pembelajaran tidak penuh 36 (tiga puluh enam) minggu untuk memenuhi alokasi Kokurikuler, Intrakurikuler dialokasikan 27 (dua puluh tujuh) minggu (15 minggu semester ganjil dan 12 minggu semester genap) untuk Pendidikan Agama dan Budi Pekerti, Pendidikan Pancasila, Bahasa Indonesia, Matematika, Ilmu Pengetahuan Alam, Ilmu Pengetahuan Sosial, Bahasa Inggris, Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK), dan Seni dan Budaya\nKelas XII memiliki total 32 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 12 minggu pada semester genap, pembelajaran tidak penuh 32 (tiga puluh dua) minggu untuk memenuhi alokasi Kokurikuler, Intrakurikuler dialokasikan 24 (dua puluh empat) minggu (15 minggu semester ganjil dan 9 minggu semester genap) untuk Pendidikan Agama dan Budi Pekerti, Pendidikan Pancasila, Bahasa Indonesia, Matematika, Ilmu Pengetahuan Alam, Ilmu Pengetahuan Sosial, Bahasa Inggris, Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK), dan Seni dan Budaya\n' +
-  'Sehingga Jumlah Minggu Efektif Berdasarkan Fase adalah sebagai berikut:\nFase A (Kelas Iâ€“II) memiliki total 72 minggu efektif.\nFase B (Kelas IIIâ€“IV) memiliki total 72 minggu efektif.\nFase C (Kelas Vâ€“VI) memiliki total 68 minggu efektif.\nFase D (Kelas VIIâ€“VIIIâ€“IX) memiliki total 104 minggu efektif.\nFase E (Kelas X) memiliki total 36 minggu efektif.\nFase F (Kelas XIâ€“XII) memiliki total 68 minggu efektif.\n' +
+  'Sehingga Jumlah Minggu Efektif Berdasarkan Fase adalah sebagai berikut:\nFase A (Kelas I-II) memiliki total 72 minggu efektif.\nFase B (Kelas III-IV) memiliki total 72 minggu efektif.\nFase C (Kelas V-VI) memiliki total 68 minggu efektif.\nFase D (Kelas VII-VIII-IX) memiliki total 104 minggu efektif.\nFase E (Kelas X) memiliki total 36 minggu efektif.\nFase F (Kelas XI-XII) memiliki total 68 minggu efektif.\n' +
   'Catatan: Tidak ada Alokasi minggu efektif untuk kegiatan lainya dan jangan sampai ada sisa minggu, dan TIDAK ADA PENGULANGAN TP\nSelaraskan Tingkat/Kelas antara Tabel 1 dan Tabel 2, pastikan bahwa penentuan Tingkat/Kelas untuk setiap Tujuan Pembelajaran (TP) konsisten di kedua tabel.)\n' +
   '9. Buatkan Indikator tujuan pembelajaran (Tabel 3) pastikan Tabel 3 ini selaras dengan Tabel 1 dan Tabel 2\nNo; Elemen; CP; TP (Selaraskan dengan table 1); Indikator TP [Tanpa Nomor] (6 per Indikator [6 X Jumlah TP pada Tabel 1] menggunakan KKO dari Taksoomi SOLO berurut mulai dari level Prestructural ke Extended Abstract); Tingkatan Taksonomi Solo (per indikator)\n' +
   'KKO Lima tingkatan Taksonomi SOLO:\nBerikut adalah tingkatan kata kerja dalam Taksonomi SOLO:\n' +
@@ -407,7 +405,7 @@ function rencSalinPrompt() {
     const ta = document.createElement('textarea'); ta.value = txt;
     ta.style.position = 'fixed'; ta.style.left = '-9999px'; document.body.appendChild(ta);
     ta.select();
-    try { document.execCommand('copy'); ok(); } catch (e) { toast('Clipboard diblokir â€” blok teks lalu Ctrl+C.', 'warn'); }
+    try { document.execCommand('copy'); ok(); } catch (e) { toast('Clipboard diblokir  -  blok teks lalu Ctrl+C.', 'warn'); }
     document.body.removeChild(ta);
   };
   try {

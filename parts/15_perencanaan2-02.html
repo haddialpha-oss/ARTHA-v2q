@@ -1,7 +1,13 @@
-﻿    bulan.forEach(b => b.weeks.forEach((s) => {
-      const on = s.active && weeks.indexOf(s.w) !== -1;
-      cells += '<td class="prm-cell' + (on ? ' on' : '') + '" style="' + (on ? 'background:' + rencElemColor(ci) + ';color:#fff;font-weight:800' : (s.active ? '' : 'background:#f8fafc')) + '" ' +
-        (s.active ? 'onclick="prmToggle(\'' + esc(t.id) + '\',' + s.w + ')" title="' + esc(t.deskripsiTP || '') + '"' : '') + '>' + (on ? '✓' : '') + '</td>';
+    b.weeks.forEach((w, i) => head2 += '<th class="prm-wk">M' + (i + 1) + '</th>'); });
+  let rows = '';
+  tpsSem.forEach((a, ri) => {
+    const t = byId[a.tpId]; const ci = cpById[t.cpId];
+    const weeks = map[t.id] || [];
+    let cells = '';
+    bulan.forEach(b => b.weeks.forEach((w) => {
+      const on = weeks.indexOf(w) !== -1;
+      cells += '<td class="prm-cell' + (on ? ' on' : '') + '" style="' + (on ? 'background:' + rencElemColor(ci) + ';color:#fff;font-weight:800' : '') + '" ' +
+        'onclick="prmToggle(\'' + esc(t.id) + '\',' + w + ')" title="' + esc(t.deskripsiTP || '') + '">' + (on ? '&#10003;' : '') + '</td>';
     }));
     rows += '<tr><td style="text-align:center;font-weight:700;color:var(--text-muted)">' + (ri + 1) + '</td>' +
       '<td style="font-size:10.5px;text-align:left"><strong>' + (ci + 1) + '.' + (t._noTP || 1) + '.</strong> ' + esc((t.deskripsiTP || '').slice(0, 80)) + '</td>' +
@@ -9,19 +15,19 @@
   });
   [['STS', rencState.promesSts], ['SAS', rencState.promesSas]].forEach(([label, wk]) => {
     let cells = '';
-    bulan.forEach(b => b.weeks.forEach((s) => {
-      const on = s.active && wk === s.w;   // FIX: wk, bukan w
-      cells += '<td class="prm-cell' + (on ? ' on' : '') + '" style="' + (on ? 'background:#8a4d12;color:#fff;font-weight:800' : (s.active ? '' : 'background:#f8fafc')) + '" ' +
-        (s.active ? 'onclick="prmToggle(\'' + label + '\',' + s.w + ')"' : '') + '>' + (on ? '✓' : '') + '</td>';
+    bulan.forEach(b => b.weeks.forEach((w) => {
+      const on = wk === w;
+      cells += '<td class="prm-cell' + (on ? ' on' : '') + '" style="' + (on ? 'background:#8a4d12;color:#fff;font-weight:800' : '') + '" ' +
+        'onclick="prmToggle(\'' + label + '\',' + w + ')">' + (on ? '&#10003;' : '') + '</td>';
     }));
     rows += '<tr><td></td><td style="font-size:10.5px;font-weight:800;color:#8a4d12;text-align:left">' + label + ' (Penilaian ' + (label === 'STS' ? 'Tengah' : 'Akhir') + ' Semester)</td><td></td>' + cells + '</tr>';
   });
   (rencState.promesActs || []).forEach((act, ai) => {
     let cells = '';
-    bulan.forEach(b => b.weeks.forEach((s) => {
-      const on = s.active && (act.weeks || []).indexOf(s.w) !== -1;
-      cells += '<td class="prm-cell' + (on ? ' on' : '') + '" style="' + (on ? 'background:#7c3aed;color:#fff;font-weight:800' : (s.active ? '' : 'background:#f8fafc')) + '" ' +
-        (s.active ? 'onclick="prmActToggle(' + ai + ',' + s.w + ')"' : '') + '>' + (on ? '✓' : '') + '</td>';
+    bulan.forEach(b => b.weeks.forEach((w) => {
+      const on = (act.weeks || []).indexOf(w) !== -1;
+      cells += '<td class="prm-cell' + (on ? ' on' : '') + '" style="' + (on ? 'background:#7c3aed;color:#fff;font-weight:800' : '') + '" ' +
+        'onclick="prmActToggle(' + ai + ',' + w + ')">' + (on ? '&#10003;' : '') + '</td>';
     }));
     rows += '<tr><td style="text-align:center;color:var(--text-muted)">' + (tpsSem.length + 2 + ai + 1) + '</td>' +
       '<td style="text-align:left"><div style="display:flex;gap:4px;align-items:center">' +
@@ -103,7 +109,7 @@ function prmAuto() {
   const list = (rencState.atp || []).filter(a => (a.semester || 'GANJIL') === sem &&
       String(a.tingkat || '').toUpperCase() === lv && byId[a.tpId])
     .sort((a, b) => (Number(a.urut) || 0) - (Number(b.urut) || 0));
-  if (!list.length) { toast('Tidak ada TP untuk Tingkat ' + lv + ' ' + sem + ' — cek kolom Tingkat/Semester di Prota.', 'warn'); return; }
+  if (!list.length) { toast('Tidak ada TP untuk Tingkat ' + lv + ' ' + sem + '  -  cek kolom Tingkat/Semester di Prota.', 'warn'); return; }
   const sts = Math.max(1, Math.round(n * 0.5)), sas = n;
   const reserved = {}; reserved[sts] = 1; if (sas !== sts) reserved[sas] = 1;
   const avail = Math.max(1, n - Object.keys(reserved).length);

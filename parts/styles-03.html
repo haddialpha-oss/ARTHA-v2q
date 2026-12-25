@@ -1,0 +1,162 @@
+﻿.kaih-semua{border:1px solid var(--border-light);background:#fff;color:var(--brand-dark);font:600 10px inherit;padding:2px 8px;border-radius:20px;cursor:pointer;transition:all .15s}
+.kaih-semua:hover{background:var(--brand-soft);border-color:var(--brand-frame)}
+.jad-slot{min-height:54px;border:1px dashed var(--border-light);border-radius:10px;padding:6px;text-align:center;position:relative;transition:all .15s;background:#fbfaff}
+.jad-slot:hover{border-color:var(--brand-frame);background:var(--brand-soft)}
+.jad-slot.terisi{border-style:solid;background:#fff}
+.jad-slot-nama{font-size:11.5px;font-weight:700;color:var(--text-heading);line-height:1.3}
+.jad-slot-kode{font-size:10px;color:var(--brand-dark);font-family:ui-monospace,monospace}
+.jad-slot-kosong{color:#c4bdd6;font-size:16px;font-weight:700}
+.jad-slot-lock{position:absolute;top:3px;right:6px;font-size:10px}
+
+/* ====== PRINT: Pengorganisasian — pola ANGULA (HANYA saat cetak) ====== */
+@media print{
+  @page{size:A4 landscape;margin:8mm}
+  .main-shell{zoom:0.62!important}
+  #page-pengorganisasian .print-only-header{display:block!important;margin-bottom:8px}
+  #page-pengorganisasian .print-only-signatures{display:flex!important;justify-content:space-between;gap:40px;margin-top:16px;font-size:11px;page-break-inside:avoid}
+  #page-pengorganisasian .print-only-signatures > div{text-align:center;width:44%}
+  #page-pengorganisasian .table-wrap{overflow:visible!important;max-height:none!important;border:none!important}
+  #page-pengorganisasian > .card{overflow:visible!important}
+  #page-pengorganisasian .kpi-grid{display:none!important}
+  #orgMatrixTable{min-width:0!important;width:100%!important;font-size:9px!important;table-layout:auto!important}
+  #orgMatrixTable th,#orgMatrixTable td{padding:2px 3px!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+  #orgMatrixTable .sticky-col{position:static!important;min-width:150px!important;max-width:180px!important;text-align:left!important;font-weight:700}
+  #orgMatrixTable thead th{position:static!important}
+  #orgMatrixTable input{display:none!important}
+  #orgEkskulTbody select,#orgEkskulTbody input{border:none!important;background:transparent!important;-webkit-appearance:none;appearance:none;padding:0!important;color:#000!important;font-weight:600!important;width:auto!important;max-width:170px!important}
+  #orgEkskulTableWrap thead th:last-child,#orgEkskulTbody td:last-child{display:none!important}
+  #orgMatrixTable .print-wk-val{display:inline!important;font-size:9px;font-weight:800;color:#000}
+}
+/* ====== LAYAR: matriks selalu kompak (pengaman anti-bocor) ====== */
+@media screen{
+  #orgMatrixTable{min-width:2000px}
+  #orgMatrixTable th,#orgMatrixTable td{white-space:nowrap}
+  #orgMatrixTable input[type="number"]{width:38px;min-width:38px}
+  #orgMatrixTable .print-wk-val{display:none}
+}
+/* ====== DASAR (pola referensi ANGULA): blok khusus cetak & angka teks = tersembunyi di layar ====== */
+.print-only-header, .print-only-signatures{display:none}
+.print-wk-val{display:none;font-weight:700;color:#0f172a}
+/* ====== R2 PENJADWALAN — slot grid (pola ANGULA) ====== */
+.jadwal-slot-btn{width:100%;min-height:52px;border-radius:9px;border:1px dashed #cbd5e1;background:#fbfaff;padding:6px 8px;text-align:left;cursor:pointer;transition:all .15s;display:flex;flex-direction:column;justify-content:space-between;gap:3px;position:relative;font-family:inherit}
+.jadwal-slot-btn:hover{border-color:var(--brand-frame);background:var(--brand-soft)}
+.jadwal-slot-btn.filled-mapel{border:1px solid #b7dfc4;background:#edf7f0}
+.jadwal-slot-btn.filled-koku{border:1px solid #fed7aa;background:#fff7ed}
+.jadwal-slot-btn.filled-kegiatan{border:1px solid #bfdbfe;background:#eff6ff}
+.jadwal-slot-btn.slot-locked{border-color:var(--danger)!important;background:#fdecea!important}
+.slot-title{font-size:11.5px;font-weight:700;color:var(--text-heading);line-height:1.25}
+.slot-sub{font-size:10px;color:var(--text-muted);font-weight:600}
+.jadwal-slot-btn[class*="filled-"] .slot-title{padding-right:40px}
+.slot-lock{position:absolute;top:6px;right:8px;width:15px;height:15px;font-size:11px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:rgba(0,0,0,.06);color:#64748b;cursor:pointer;opacity:.85}
+.slot-lock.locked{background:var(--danger);color:#fff;font-weight:800}
+.slot-lock:hover{background:var(--brand-dark);color:#fff;opacity:1}
+.slot-del{position:absolute;top:6px;right:27px;width:15px;height:15px;display:inline-flex;align-items:center;justify-content:center;border-radius:4px;background:rgba(0,0,0,.06);color:#64748b;cursor:pointer;opacity:.85}
+.slot-del:hover{background:var(--danger);color:#fff;opacity:1}
+.slot-istirahat{background:#f1f5f9;color:#475569;font-weight:700;font-size:11px;text-align:center;padding:7px;border-radius:8px}
+.jdw-cell{padding:5px!important}
+.jdw-table{width:100%;border-collapse:collapse;font-size:12px}
+.jdw-table th,.jdw-table td{border:1px solid var(--border-light);padding:4px 6px;text-align:center;vertical-align:middle}
+.jdw-table thead th{background:#f3f0f9;color:var(--text-heading);font-weight:800}
+.kode-pill{display:inline-block;background:var(--brand-soft);color:var(--brand-dark);padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700;font-family:ui-monospace,monospace}
+.status-ok{display:inline-block;background:#dcfce7;color:#166534;font-weight:800;font-size:10.5px;padding:2px 8px;border-radius:6px}
+.status-warn{display:inline-block;background:#fef3c7;color:#92400e;font-weight:800;font-size:10.5px;padding:2px 8px;border-radius:6px}
+/* ====== Cetak jadwal (pola ANGULA) ====== */
+@media print{
+  .jdw-print-root{zoom:1.3!important}
+  .jdw-print-head{margin-bottom:10px!important}
+  .jdw-print-title{text-align:center;font-weight:800;font-size:17px;letter-spacing:1px;color:#0f172a}
+  .jdw-print-sub{text-align:center;font-weight:600;font-size:11px;color:#334155;margin:2px 0 8px;padding-bottom:6px;border-bottom:2px solid #0f172a}
+  .jdw-print-info{width:100%!important;font-size:10.5px!important;border-collapse:collapse}
+  .jdw-print-info td{border:none!important;padding:1px 4px!important;white-space:nowrap}
+  .jdw-print-card{padding:0!important;margin:0!important;page-break-inside:avoid}
+  .jdw-table{width:100%!important;table-layout:fixed;border-collapse:collapse!important;font-size:10px!important}
+  .jdw-table th,.jdw-table td{border:1px solid #334155!important;padding:0!important;text-align:center!important;vertical-align:middle!important}
+  .jdw-table thead th{background:#dbe7e0!important;color:#0f172a!important;padding:5px 3px!important;min-width:0!important;font-size:10.5px!important}
+  .jdw-table tbody tr>td:first-child{background:#f1f5f9!important;padding:3px 4px!important;font-size:10px!important}
+  .jdw-table .jadwal-slot-btn{border:none!important;border-radius:0!important;min-height:34px!important;padding:3px 4px!important;gap:1px!important;align-items:center!important;justify-content:center!important;text-align:center!important}
+  .jdw-table .jadwal-slot-btn.filled-mapel{background:#edf7f0!important}
+  .jdw-table .jadwal-slot-btn.filled-koku{background:#fff7ed!important}
+  .jdw-table .jadwal-slot-btn.filled-kegiatan{background:#eff6ff!important}
+  .jdw-table .slot-lock,.jdw-table .slot-del,.jdw-table .slot-empty *{display:none!important}
+  .jdw-table .slot-empty{background:#fff!important}
+  .jdw-table .slot-title{font-size:10.5px!important;padding-right:0!important}
+  .jdw-table .slot-sub{font-size:8.5px!important}
+  .jdw-table .slot-istirahat{background:#e2e8e0!important;border-radius:0!important;padding:4px!important;letter-spacing:1px;text-transform:uppercase;font-size:9.5px!important}
+  .jdw-table tr{page-break-inside:avoid}
+  .jdw-print-root .print-only-signatures{margin-top:18px!important;font-size:10.5px!important}
+}
+/* ====== v5.2.1: kop + TTD ikut tercetak di Penjadwalan (tambalan pola referensi) ====== */
+@media print{
+  #page-penjadwalan .print-only-header{display:block!important}
+  #page-penjadwalan .print-only-signatures{display:flex!important;justify-content:space-between;gap:40px}
+  #page-penjadwalan .print-only-signatures > div{text-align:center;width:44%}
+}
+/* ====== v5.3.2: R3 Penilaian — tabel nilai, mode, print (kop+TTD) ====== */
+.nilai-host{min-height:300px}
+.nilai-tab-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.nilai-mode-toggle{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.nilai-mapel-select{min-width:220px}
+.nilai-tp-col{min-width:64px;text-align:center}
+.nilai-desk-textarea{width:100%;min-height:48px;padding:6px 8px;font-size:12px;resize:vertical}
+.nilai-badge-mapel{display:inline-block;background:var(--brand-soft);color:var(--brand-dark);padding:2px 8px;border-radius:6px;font-size:10.5px;font-weight:700;font-family:ui-monospace,monospace;margin-left:6px}
+.nilai-khusus-star{color:var(--brand-dark);font-weight:800;margin-left:4px}
+#page-penilaian .table-wrap{max-height:none!important}
+#page-penilaian table{min-width:100%}
+#page-penilaian .form-input{height:30px;padding:4px 8px;font-size:12.5px}
+@media print{
+  .no-print{display:none!important}
+  #page-penilaian .print-only-header{display:block!important}
+  #page-penilaian .print-only-signatures{display:flex!important;justify-content:space-between;gap:40px}
+  #page-penilaian .print-only-signatures > div{text-align:center;width:44%}
+  #page-penilaian .table-wrap{overflow:visible!important;max-height:none!important;border:none!important}
+  #page-penilaian table{font-size:10px!important}
+  #page-penilaian input,#page-penilaian select,#page-penilaian textarea{border:none!important;background:transparent!important;padding:0!important;font-size:10px!important}
+}
+
+/* ====== R3.5-c: print-only subrows for collapsed kelompok ====== */
+@media print {
+  .print-only-subrow { display: table-row !important; }
+}
+
+/* ===== ATP Info Grafis — timeline vertikal (pola ARUNDA) ===== */
+.atp-tl{position:relative;padding-left:46px;margin-top:18px}
+.atp-tl::before{content:'';position:absolute;left:19px;top:18px;bottom:18px;width:2px;background:#e9e4f3}
+.atp-tl-item{position:relative;margin-bottom:14px}
+.atp-tl-node{position:absolute;left:-46px;top:12px;width:38px;height:38px;border-radius:50%;color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 0 0 2px #e9e4f3;z-index:1}
+.atp-tl-card{background:#fff;border:1px solid var(--border-light);border-radius:12px;padding:12px 16px;position:relative}
+.atp-tp-badge{display:inline-block;color:#fff;font-weight:800;font-size:11px;padding:3px 9px;border-radius:7px;margin-bottom:6px}
+.atp-tp-desc{font-size:12.5px;color:var(--text-main);line-height:1.55;margin-bottom:8px;padding-right:96px}
+.atp-elem-badge{display:inline-block;color:#fff;font-weight:700;font-size:10px;padding:3px 9px;border-radius:6px}
+.atp-ting-chip{position:absolute;right:12px;top:12px;font-size:10px;font-weight:700;color:var(--brand-dark);background:var(--brand-soft);border:1px solid #ddd2f2;padding:3px 9px;border-radius:7px}
+.atp-legend{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;padding:12px;border:1px solid var(--border-light);border-radius:10px;background:var(--canvas-bg);margin-bottom:14px}
+@media print{
+  #page-perencanaan{zoom:1.3}
+  #page-perencanaan .no-print{display:none!important}
+  #page-perencanaan .table-wrap{overflow:visible!important;max-height:none!important;border:none!important}
+  #page-perencanaan .atp-tl-item,#page-perencanaan tr{page-break-inside:avoid}
+}
+
+/* ===== v5.4.13: blok tanda tangan dokumen Perencanaan ===== */
+.atp-sign{page-break-inside:avoid}
+@media print{ .atp-sign{margin-top:28px!important} }
+/* ===== R4.3 Promes grid ===== */
+.prm-table{font-size:10.5px;min-width:900px}
+.prm-table th,.prm-table td{border:1px solid var(--border-light);padding:3px 4px;text-align:center;vertical-align:middle}
+.prm-table thead th{background:#f3f0f9;font-size:9.5px;font-weight:800}
+.prm-wk{min-width:26px}
+.prm-cell{cursor:pointer;min-width:26px;height:26px;background:#fff}
+.prm-cell:hover{background:var(--brand-soft)}
+.prm-cell.on{border-color:#334155}
+@media print{
+  .prm-table{font-size:8.5px!important}
+  .prm-cell{height:20px!important}
+  #page-perencanaan .prm-table th,#page-perencanaan .prm-table td{border-color:#334155!important}
+}
+/* ===== v5.4.16: Prota filter/print + Promes aktivitas ===== */
+.prm-sem{font-weight:800}
+#protaPrintHost tr.prm-row{page-break-inside:avoid}
+@media print{
+  body.prm-print-only #protaPrintHost tr.prm-row.prm-off{display:none!important}
+  #protaPrintHost thead{display:table-header-group}
+  #protaPrintHost tfoot{display:table-row-group}
+}

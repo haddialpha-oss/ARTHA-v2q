@@ -1,0 +1,73 @@
+﻿          String(orgData.settings.SemesterAktif || 'Ganjil'))
+        .then(m => { if (m && Array.isArray(m.mapelKelompok) && m.mapelKelompok.length) {
+          orgData.mapelKelompok = m.mapelKelompok;
+          if (typeof renderOrgMatriks === 'function') renderOrgMatriks();
+        } }).catch(() => {});
+    }
+    if (!orgState.tahunAjaran) orgState.tahunAjaran = String(orgData.settings.TahunAjaranAktif || '2026/2027');
+    const taInp = el('orgTA'); if (taInp) taInp.value = orgState.tahunAjaran;
+    fillOrgKelas();
+    orgKelasChange();
+  }).catch(e => setHTML('orgMatrixTbody', '<tr><td colspan="49" style="text-align:center;color:var(--danger);padding:20px">' + esc(e.message) + '</td></tr>'));
+}
+function fillOrgKelas() {
+  const sel = el('orgKelas'); if (!sel) return;
+  const list = orgData.rombelList || [];
+  sel.innerHTML = '<option value="">-- Pilih --</option>' +
+    list.map(r => '<option value="' + esc(r.id) + '">' + esc(r.namaKelas) + ' (' + esc(r.jenisSekolah === 'Sekolah Luar Biasa' ? 'SLB' : 'Reguler') + ' • Fase ' + esc(r.fase) + ')</option>').join('');
+  orgState.kelasId = pilihKelasPrioritas_(orgState.kelasId, list, 'org', String(orgData.settings.KelasAktif || '').trim());
+  sel.value = orgState.kelasId;
+}
+function orgKelasChange() {
+  orgState.kelasId = String((el('orgKelas') || {}).value || '');
+  simpanKelasLokal_('org', orgState.kelasId);
+  const rm = (orgData.rombelList || []).find(r => r.id === orgState.kelasId);
+  if (rm && rm.tahunAjaran) { orgState.tahunAjaran = rm.tahunAjaran; const t = el('orgTA'); if (t) t.value = rm.tahunAjaran; }
+  loadOrgForSelectedRombel();
+  renderOrgMatriks();
+}
+function onChangeOrgRombel(id) { const s = el('orgKelas'); if (s) s.value = id; orgKelasChange(); }
+function orgTAChange() {
+  orgState.tahunAjaran = String((el('orgTA') || {}).value || '').trim();
+  loadOrgForSelectedRombel(); renderOrgMatriks();
+}
+function orgMingguChange() {
+  orgState.mingguSem1 = Number((el('orgMingguSem1') || {}).value || 20);
+  orgState.mingguSem2 = Number((el('orgMingguSem2') || {}).value || 16);
+  orgState.intraSem1  = Number((el('orgIntraSem1')  || {}).value || orgState.mingguSem1);
+  orgState.intraSem2  = Number((el('orgIntraSem2')  || {}).value || orgState.mingguSem2);
+  orgState.dirty = true; autoDistributeJP(true); renderOrgMatriks();
+}
+function orgSinkronMapel() { syncMatrixWithKurikuler(); }
+function orgRatakanOtomatis() { autoDistributeJP(false); }
+function orgTerapkanPolaSLB() { applySLBPattern(); }
+function tambahEkskulOrg() { addOrgEkskulRow(); }
+function simpanPengorganisasian() {
+  if (!orgState.kelasId) { toast('Pilih rombel dulu', 'error'); return; }
+  orgState.mingguSem1 = Number((el('orgMingguSem1') || {}).value || orgState.mingguSem1);
+  orgState.mingguSem2 = Number((el('orgMingguSem2') || {}).value || orgState.mingguSem2);
+  orgState.intraSem1 = Number((el('orgIntraSem1') || {}).value || orgState.intraSem1);
+  orgState.intraSem2 = Number((el('orgIntraSem2') || {}).value || orgState.intraSem2);
+  // paralel: anggota kelompok mengikuti sel representatifnya
+  const kelMapS = {}; ((orgData && orgData.mapelKelompok) || []).forEach(it => { if (it.kelompok) kelMapS[String(it.id)] = String(it.kelompok).trim().toUpperCase(); });
+  const byKelS = {};
+  (orgState.matrixRows || []).forEach(r => { const k = kelMapS[String(r.kurikulerId || '')] || ''; if (k) (byKelS[k] = byKelS[k] || []).push(r); });
+  Object.keys(byKelS).forEach(k => { const a = byKelS[k]; for (let i = 1; i < a.length; i++) { a[i].w1 = a[0].w1.slice(); a[i].w2 = a[0].w2.slice(); } });
+  rpc('savePengorganisasian', {
+    kelasId: orgState.kelasId, tahunAjaran: orgState.tahunAjaran,
+    mingguSem1: orgState.mingguSem1, mingguSem2: orgState.mingguSem2,
+    intraSem1: orgState.intraSem1, intraSem2: orgState.intraSem2,
+    matrixRows: orgState.matrixRows,
+    ekskulRows: (orgState.ekskulRows || []).filter(r => String(r.nama || '').trim() !== ''),
+    catatan: orgState.catatan
+  }).then(res => {
+    if (res && res.savedList) orgData.savedList = res.savedList;
+    orgState.dirty = false;
+    toast('Pengorganisasian tersimpan', 'success');
+  }).catch(e => toast('Gagal: ' + e.message, 'error'));
+}
+function savePengorganisasianForm() { simpanPengorganisasian(); }
+
+
+
+</script>

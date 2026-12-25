@@ -1,42 +1,200 @@
-﻿          deskripsiTP: d.deskripsiTP || nilaiDeskripsiOtomatis_(m.namaPesertaDidik, d,
-            (nilaiData.tpList||[]).filter(t => t.kurikulerId === ns.mapelId && nilaiPeriode_(t)), ns.kktp),
-          nilaiMapel: d.nilaiMapel, deskripsiMapel: d.deskripsiMapel,
-          kktp: ns.kktp
-        }));
-      });
-    } else {
-      // Mode per murid: kirim semua baris yang ada di nilaiData.nilaiIntra (sudah di-mutasi via setter)
-      (nilaiData.nilaiIntra || []).filter(r => nilaiPeriode_(r) && String(r.kelasId) === String(ns.kelasId)).forEach(r => {
-        janji.push(rpc('saveNilaiIntraV2', {
-          kelasId: ns.kelasId, tahunAjaran: nilaiTA_(), semester: ns.semester,
-          muridId: r.muridId, kurikulerId: r.kurikulerId,
-          tp: {}, sts: '', sas: '', deskripsiTP: '',
-          nilaiMapel: r.nilaiMapel, deskripsiMapel: r.deskripsiMapel || '',
-          kktp: r.kktp
-        }));
-      });
-    }
-  } else if (ns.tab === 'koku') {
-    janji.push(rpc('saveNilaiKokurikuler', {
-      kelasId: ns.kelasId, tahunAjaran: nilaiTA_(), semester: ns.semester,
-      rows: murid.map(m => ({ muridId: m.id, capaian: ns.draftKoku[m.id]?.capaian || {} }))
-    }));
-  } else if (ns.tab === 'ekskul') {
-    janji.push(rpc('saveNilaiEkskul', {
-      kelasId: ns.kelasId, tahunAjaran: nilaiTA_(), semester: ns.semester,
-      rows: murid.map(m => ({ muridId: m.id, nilai: ns.draftEkskul[m.id]?.nilai || {} }))
-    }));
-  }
+﻿  html += '</tr></thead><tbody>';
 
-  ns.saving = true;
-  toast('Menyimpan nilai...', 'info');
-  Promise.all(janji).then(() => {
-    ns.saving = false; ns.dirty = false;
-    toast('Nilai berhasil disimpan.', 'success');
-    loadPenilaian();
-  }).catch(e => {
-    ns.saving = false;
-    toast('Gagal: ' + e.message, 'error');
+  murid.forEach((m, i) => {
+    const d = ns.draftEkskul[m.id] || { nilai: {} };
+    html += '<tr><td style="text-align:center;color:var(--text-muted)">' + (i+1) + '</td>' +
+      '<td><strong>' + esc(m.namaPesertaDidik) + '</strong></td>';
+    ekskul.forEach(e => {
+      const v = d.nilai[e.key] || '';
+      html += '<td style="text-align:center"><select class="form-input" style="padding:4px 6px;font-size:11.5px" ' +
+        'onchange="nilaiSetEkskul(\'' + esc(m.id) + '\',\'' + esc(e.key) + '\',this.value)">' +
+        '<option value="">Tidak ikut</option>' +
+        NILAI_EKSKUL.map(c => '<option' + (v === c ? ' selected' : '') + '>' + c + ' (' +
+          ({A:'Amat Baik',B:'Baik',C:'Cukup'}[c]) + ')</option>').join('') +
+        '</select></td>';
+    });
+    html += '</tr>';
   });
+  html += '</tbody></table></div></div>';
+  return html;
 }
-</script>
+
+/* ---------- Tab Rekap ---------- */
+function renderNilaiRekap(murid, s) {
+  const ns = nilaiState;
+  const rm = nilaiRombel_();
+  const subTab = ns.rekapSubTab || 'intra';
+  const tabs = [['intra','Intrakurikuler'],['koku','Kokurikuler'],['ekskul','Ekstrakurikuler'],['murid','Per Murid']];
+
+  let html = '<div class="tabs" style="margin-bottom:14px">' +
+    tabs.map(t => '<button class="tab-btn' + (subTab === t[0] ? ' active' : '') +
+      '" onclick="nilaiState.rekapSubTab=\'' + t[0] + '\';renderPenilaian()">' + t[1] + '</button>').join('') + '</div>';
+
+  html += '<div class="print-only-header" style="display:none;text-align:center;margin-bottom:12px">' +
+    '<div style="font-weight:800;font-size:16px">REKAP NILAI</div>' +
+    '<div style="font-size:12px">' + esc(s.NamaSekolah||'-') + ' • ' + esc(rm.namaKelas) +
+    ' • TA ' + esc(nilaiTA_()) + ' • Semester ' + esc(ns.semester) + '</div></div>';
+
+  if (subTab === 'intra') html += rekapIntra_(murid);
+  else if (subTab === 'koku') html += rekapKoku_(murid);
+  else if (subTab === 'ekskul') html += rekapEkskul_(murid);
+  else html += rekapMurid_(murid, s);
+
+  html += '<div class="print-only-signatures" style="display:none;margin-top:20px">' +
+    '<div><div>Mengetahui,</div><div>Kepala Sekolah</div><div style="height:55px"></div>' +
+    '<div><strong><u>' + esc(s.NamaKepsek||'................................') + '</u></strong></div>' +
+    '<div>NIP. ' + esc(s.NIPKepsek||'-') + '</div></div>' +
+    '<div><div>' + esc(s.TempatTTD||'....................') + ', ' +
+    esc(s.TanggalTTD||'.......................... 20....') + '</div><div>Guru Kelas,</div>' +
+    '<div style="height:55px"></div><div><strong><u>' + esc(s.NamaGuru||'................................') +
+    '</u></strong></div><div>NIP. ' + esc(s.NIP||'-') + '</div></div></div>';
+  return html;
+}
+
+function rekapIntra_(murid) {
+  const all = nilaiMapelTersedia().semua || [];
+  if (!all.length) return '<div class="empty-state">Belum ada mata pelajaran.</div>';
+  let html = '<div class="card" style="padding:16px 20px"><div class="table-wrap" style="max-height:none"><table>' +
+    '<thead><tr><th style="width:40px">No</th><th>Nama Murid</th>';
+  all.forEach(m => html += '<th style="min-width:70px;text-align:center;font-size:10.5px">' + esc(m.namaKurikuler) + '</th>');
+  html += '<th style="width:70px;text-align:center">Rata²</th></tr></thead><tbody>';
+  murid.forEach((m, i) => {
+    html += '<tr><td style="text-align:center;color:var(--text-muted)">' + (i+1) + '</td>' +
+      '<td><strong>' + esc(m.namaPesertaDidik) + '</strong></td>';
+    let total = 0, count = 0;
+    all.forEach(mp => {
+      const rec = nilaiRec_(nilaiData.nilaiIntra, m.id, mp.id);
+      const na = rec ? nilaiNum_(rec.nilaiMapel) : null;
+      if (na !== null) { total += na; count++; }
+      html += '<td style="text-align:center;font-weight:700">' + (na === null ? '-' : na) + '</td>';
+    });
+    html += '<td style="text-align:center;font-weight:800;color:var(--brand-dark)">' +
+      (count ? Math.round(total/count) : '-') + '</td></tr>';
+  });
+  html += '</tbody></table></div></div>';
+  return html;
+}
+function rekapKoku_(murid) {
+  const subs = [];
+  const found = (nilaiData.dplList || []).find(x => nilaiPeriode_(x));
+  if (found && Array.isArray(found.dplItems)) {
+    found.dplItems.forEach(d => (d.subdimensi||[]).forEach(s => subs.push({ key: d.kode+'|'+s.kode, nama: s.nama })));
+  }
+  if (!subs.length) return '<div class="empty-state">Belum ada capaian DPL.</div>';
+  let html = '<div class="card" style="padding:16px 20px"><div class="table-wrap" style="max-height:none"><table>' +
+    '<thead><tr><th style="width:40px">No</th><th>Nama Murid</th>';
+  subs.forEach(s => html += '<th style="min-width:90px;text-align:center;font-size:10px">' + esc(s.nama) + '</th>');
+  html += '</tr></thead><tbody>';
+  murid.forEach((m, i) => {
+    const rec = nilaiRec_(nilaiData.nilaiKoku, m.id);
+    const cap = (rec && rec.capaian) || {};
+    html += '<tr><td style="text-align:center;color:var(--text-muted)">' + (i+1) + '</td>' +
+      '<td><strong>' + esc(m.namaPesertaDidik) + '</strong></td>';
+    subs.forEach(s => {
+      const v = cap[s.key] || '-';
+      const cls = v === 'MAHIR' ? 'badge-ok' : (v === 'CAKAP' ? 'badge-aktif' : (v === 'BERKEMBANG' ? 'badge-warm' : ''));
+      html += '<td style="text-align:center">' + (cls ? '<span class="badge ' + cls + '">' + v + '</span>' : v) + '</td>';
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table></div></div>';
+  return html;
+}
+function rekapEkskul_(murid) {
+  const eks = [];
+  (nilaiData.ekskulKompList || []).filter(x => nilaiPeriode_(x)).forEach(e => {
+    if (e.namaEkskul && !eks.find(x => x.nama === e.namaEkskul)) eks.push({ nama: e.namaEkskul });
+  });
+  if (!eks.length) return '<div class="empty-state">Belum ada nilai ekskul.</div>';
+  let html = '<div class="card" style="padding:16px 20px"><div class="table-wrap" style="max-height:none"><table>' +
+    '<thead><tr><th style="width:40px">No</th><th>Nama Murid</th>';
+  eks.forEach(e => html += '<th style="min-width:90px;text-align:center">' + esc(e.nama) + '</th>');
+  html += '</tr></thead><tbody>';
+  murid.forEach((m, i) => {
+    const rec = nilaiRec_(nilaiData.nilaiEkskul, m.id);
+    const n = (rec && rec.nilai) || {};
+    html += '<tr><td style="text-align:center;color:var(--text-muted)">' + (i+1) + '</td>' +
+      '<td><strong>' + esc(m.namaPesertaDidik) + '</strong></td>';
+    eks.forEach(e => {
+      const v = n[e.nama] || '-';
+      const cls = v === 'A' ? 'badge-ok' : (v === 'B' ? 'badge-aktif' : (v === 'C' ? 'badge-warm' : ''));
+      html += '<td style="text-align:center">' + (cls ? '<span class="badge ' + cls + '">' + v + '</span>' : v) + '</td>';
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table></div></div>';
+  return html;
+}
+function rekapMurid_(murid, s) {
+  const ns = nilaiState;
+  const mid = ns.rekapMuridId || (murid[0] && murid[0].id) || '';
+  const m = murid.find(x => x.id === mid) || murid[0];
+  if (!m) return '<div class="empty-state">Belum ada murid.</div>';
+  const all = nilaiMapelTersedia().semua || [];
+  const kokuRec = nilaiRec_(nilaiData.nilaiKoku, m.id);
+  const eksRec = nilaiRec_(nilaiData.nilaiEkskul, m.id);
+
+  let html = '<div class="card" style="padding:16px 20px">' +
+    '<div class="form-group" style="margin:0 0 14px;min-width:260px"><label class="form-label">Pilih Murid</label>' +
+    '<select class="form-input" onchange="nilaiState.rekapMuridId=this.value;renderPenilaian()">' +
+    murid.map(x => '<option value="' + esc(x.id) + '"' + (x.id === m.id ? ' selected' : '') + '>' +
+      esc(x.namaPesertaDidik) + '</option>').join('') + '</select></div>';
+
+  html += '<h3 style="font-size:14px;font-weight:800;margin:14px 0 8px">A. Intrakurikuler</h3>' +
+    '<div class="table-wrap" style="max-height:none"><table><thead><tr>' +
+    '<th style="width:40px">No</th><th>Mata Pelajaran</th><th style="width:70px;text-align:center">KKTP</th>' +
+    '<th style="width:70px;text-align:center">Nilai</th><th>Deskripsi</th></tr></thead><tbody>';
+  all.forEach((mp, i) => {
+    const rec = nilaiRec_(nilaiData.nilaiIntra, m.id, mp.id);
+    const na = rec ? nilaiNum_(rec.nilaiMapel) : null;
+    html += '<tr><td style="text-align:center">' + (i+1) + '</td><td>' + esc(mp.namaKurikuler) + '</td>' +
+      '<td style="text-align:center">' + esc(mp.kktp || '-') + '</td>' +
+      '<td style="text-align:center;font-weight:700">' + (na === null ? '-' : na) + '</td>' +
+      '<td>' + esc((rec && rec.deskripsiMapel) || '-') + '</td></tr>';
+  });
+  html += '</tbody></table></div>';
+
+  html += '<h3 style="font-size:14px;font-weight:800;margin:14px 0 8px">B. Kokurikuler</h3>' +
+    '<div class="table-wrap" style="max-height:none"><table><thead><tr>' +
+    '<th>Dimensi / Subdimensi</th><th style="width:110px;text-align:center">Capaian</th></tr></thead><tbody>';
+  const found = (nilaiData.dplList || []).find(x => nilaiPeriode_(x));
+  if (found && Array.isArray(found.dplItems)) {
+    found.dplItems.forEach(d => (d.subdimensi||[]).forEach(s => {
+      const key = d.kode + '|' + s.kode;
+      const v = (kokuRec && kokuRec.capaian && kokuRec.capaian[key]) || '-';
+      html += '<tr><td><strong>' + esc(d.nama) + '</strong><br><span style="font-size:11px;color:var(--text-muted)">' +
+        esc(s.nama) + ' (' + esc(s.kode) + ')</span></td>' +
+        '<td style="text-align:center"><span class="badge badge-aktif">' + esc(v) + '</span></td></tr>';
+    }));
+  } else html += '<tr><td colspan="2" style="text-align:center;color:var(--text-muted)">Belum ada capaian.</td></tr>';
+  html += '</tbody></table></div>';
+
+  html += '<h3 style="font-size:14px;font-weight:800;margin:14px 0 8px">C. Ekstrakurikuler</h3>' +
+    '<div class="table-wrap" style="max-height:none"><table><thead><tr>' +
+    '<th>Kegiatan</th><th style="width:110px;text-align:center">Predikat</th></tr></thead><tbody>';
+  const eksList = [];
+  (nilaiData.ekskulKompList || []).filter(x => nilaiPeriode_(x)).forEach(e => {
+    if (e.namaEkskul && !eksList.find(x => x.nama === e.namaEkskul)) eksList.push({ nama: e.namaEkskul });
+  });
+  if (eksList.length) {
+    eksList.forEach(e => {
+      const v = (eksRec && eksRec.nilai && eksRec.nilai[e.nama]) || '-';
+      html += '<tr><td>' + esc(e.nama) + '</td><td style="text-align:center"><span class="badge badge-ok">' + esc(v) + '</span></td></tr>';
+    });
+  } else html += '<tr><td colspan="2" style="text-align:center;color:var(--text-muted)">Belum ada nilai ekskul.</td></tr>';
+  html += '</tbody></table></div></div>';
+  return html;
+}
+
+/* ---------- helper: nilai akhir & deskripsi otomatis (pola ANGULA) ---------- */
+function nilaiAkhirTP_(d, tps) {
+  const arr = tps.map(t => nilaiNum_((d.tp || {})[t.id])).concat([nilaiNum_(d.sts), nilaiNum_(d.sas)]).filter(v => v !== null);
+  return arr.length ? Math.round(arr.reduce((a,b) => a+b, 0) / arr.length) : null;
+}
+function nilaiFrasaTP_(teks) {
+  let s = String(teks || '').trim().replace(/[.;,\s]+$/, '');
+  if (/^[A-Z][a-z]/.test(s)) s = s.charAt(0).toLowerCase() + s.slice(1);
+  return s;
+}
+function nilaiDeskripsiOtomatis_(nama, d, tps, kktp) {
+  const isi = tps.map(t => ({ n: nilaiNum_((d.tp||{})[t.id]), teks: nilaiFrasaTP_(t.deskripsiTP) }))

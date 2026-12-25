@@ -1,0 +1,10 @@
+﻿    ta.select();
+    try { document.execCommand('copy'); ok(); } catch (e) { toast('Clipboard diblokir â€” blok teks lalu Ctrl+C.', 'warn'); }
+    document.body.removeChild(ta);
+  };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok).catch(fallback);
+    else fallback();
+  } catch (e) { fallback(); }
+}
+</script>

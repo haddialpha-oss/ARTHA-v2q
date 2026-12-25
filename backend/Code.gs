@@ -2,12 +2,12 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.4.17 25-12-2026: FIX — Prota anti-crash (peta cpById) + nomor ATP berurutan 1..n mengikuti No Urut guru; Promes (B5) & acts backend diverifikasi terpasang.
- * v5.4.16 25-12-2026: R4.3 — Prota tampil per ATP (urut, semester/minggu editable, filter tingkat, cetak per/semua), Promes kegiatan bebas (acts), AngulaCore acts passthrough.
- * v5.4.15 25-12-2026: FIX R4.3 — kode TP otomatis, TP yatim dicegah (id stabil + guard), ATP natural-order, Prota editable+total, prmAuto proporsional.
- ══════════════════════════════════════════════════════════════════
+ * v5.4.18 25-12-2026: R4.3 final — pemisahan file 15_perencanaan2; ATP/Prota nomor urut 1..n; rencATPAuto pakai alokasi SLB; Promes lengkap.
+ * v5.4.17 25-12-2026: Prota anti-crash (cpById).
+ * v5.4.16 25-12-2026: ATP nomor ganda, Prota urut-ATP, Promes kop.
+ ═════════════════════════════════════════════════════════════════
  */
-const STAMP_CODE = 'CODE v5.4.17 · 25-12-2026';
+const STAMP_CODE = 'CODE v5.4.18 · 25-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';

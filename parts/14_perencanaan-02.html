@@ -72,23 +72,36 @@ function rencTabATP() {
     const ua = Number(a.urutTP) || 9999, ub = Number(b.urutTP) || 9999;
     return ua - ub || (a._noTP || 0) - (b._noTP || 0);
   }).forEach((t, i) => { rankByTp[t.id] = i + 1; });
-  let rows = '', no = 0;
+  // bangun daftar natural (baris) + daftar alur (seq) TANPA mengubah urutan baris
+  const allRows = [];
   cps.forEach((c, ci) => {
     const ct = tps.filter(t => t.cpId === c.id);
-    ct.forEach((t, ti) => {
-      no++;
-      const a = atpByTp[t.id] || {};
-      const urut = rankByTp[t.id] || no;
-      rows += '<tr>' +
-        '<td style="text-align:center;font-weight:700;color:var(--text-muted)">' + no + '</td>' +
-        '<td style="font-weight:700;vertical-align:top">' + esc(c.elemen) + '</td>' +
-        '<td style="vertical-align:top;font-size:11.5px">' + esc(c.capaian || '-') + '</td>' +
-        '<td style="font-size:11.5px;vertical-align:top"><strong>' + (ci + 1) + '.' + (ti + 1) + '.</strong> ' + esc(t.deskripsiTP || t.kodeTP || '-') + '</td>' +
-        '<td style="font-size:11.5px;vertical-align:top"><strong>' + urut + '.</strong> ' + esc(t.deskripsiTP || '-') +
-          ' <span class="badge badge-aktif" style="font-size:9px">' + esc(a.tingkat || t.tingkat || '-') + '</span></td>' +
-        '<td><input class="form-input" style="padding:4px 6px;font-size:11px" value="' + esc(a.ket || '') + '" placeholder="Catatan" onchange="rencATPSetKet(\'' + esc(t.id) + '\',this.value)"></td>' +
-        '</tr>';
-    });
+    ct.forEach((t, ti) => { allRows.push({ t: t, c: c, ci: ci, ti: ti + 1, label: (ci + 1) + '.' + (ti + 1) }); });
+  });
+  const seq = allRows.slice().sort((a, b) => {
+    const ua = Number(a.t.urutTP) || 9999, ub = Number(b.t.urutTP) || 9999;
+    if (ua !== ub) return ua - ub;
+    return String(a.t.kodeTP).localeCompare(String(b.t.kodeTP));
+  }).map(r => ({
+    label: (r.ci + 1) + '.' + r.ti,
+    text: r.t.deskripsiTP || r.t.kodeTP || '-',
+    tingkat: (atpByTp[r.t.id] && atpByTp[r.t.id].tingkat) || r.t.tingkat || ''
+  }));
+
+  let rows = '';
+  allRows.forEach((r, idx) => {
+    const no = idx + 1;
+    const s = seq[idx] || {};
+    const a = atpByTp[r.t.id] || {};
+    rows += '<tr>' +
+      '<td style="text-align:center;font-weight:700;color:var(--text-muted)">' + no + '</td>' +
+      '<td style="font-weight:700;vertical-align:top">' + esc(r.c.elemen) + '</td>' +
+      '<td style="vertical-align:top;font-size:11.5px">' + esc(r.c.capaian || '-') + '</td>' +
+      '<td style="font-size:11.5px;vertical-align:top"><strong>' + r.label + '.</strong> ' + esc(r.t.deskripsiTP || r.t.kodeTP || '-') + '</td>' +
+      '<td style="font-size:11.5px;vertical-align:top"><strong>' + no + '. ' + (s.label || '-') + '.</strong> ' + esc(s.text || '-') +
+        ' <span class="badge badge-aktif" style="font-size:9px">' + esc(s.tingkat || '-') + '</span></td>' +
+      '<td><input class="form-input" style="padding:4px 6px;font-size:11px" value="' + esc(a.ket || '') + '" placeholder="Catatan" onchange="rencATPSetKet(\'' + esc(r.t.id) + '\',this.value)"></td>' +
+      '</tr>';
   });
   return '<div class="card"><div class="jdw-print-head" style="text-align:center;margin-bottom:12px">' +
     '<div class="jdw-print-title">ANALISIS CAPAIAN PEMBELAJARAN (CP) DAN PENJABARANNYA</div>' +
@@ -185,16 +198,3 @@ function rencBuildPrompt() {
   'Untuk Sekolah Reguler:\nKelas I memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas II memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas III memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas IV memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas V memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas VI memiliki total 32 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 12 minggu pada semester genap.\nKelas VII memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas VIII memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas IX memiliki total 32 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 12 minggu pada semester genap.\nKelas X memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas XI memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas XII memiliki total 32 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 12 minggu pada semester genap.\n' +
   'Sehingga Jumlah Minggu Efektif Berdasarkan Fase adalah sebagai berikut:\nFase A (Kelas I-II) memiliki total 72 minggu efektif.\nFase B (Kelas III-IV) memiliki total 72 minggu efektif.\nFase C (Kelas V-VI) memiliki total 68 minggu efektif.\nFase D (Kelas VII-VIII-IX) memiliki total 104 minggu efektif.\nFase E (Kelas X) memiliki total 36 minggu efektif.\nFase F (Kelas XI-XII) memiliki total 68 minggu efektif.\n' +
   'Untuk Sekolah Luar Biasa:\nKelas I memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas II memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas III memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas IV memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas V memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap.\nKelas VI memiliki total 32 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 12 minggu pada semester genap.\nKelas VII memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap, pembelajaran tidak penuh 36 (tiga puluh enam) minggu untuk memenuhi alokasi Kokurikuler, Intrakurikuler dialokasikan 27 (dua puluh tujuh) minggu (15 minggu semester ganjil dan 12 minggu semester genap) untuk Pendidikan Agama dan Budi Pekerti, Pendidikan Pancasila, Bahasa Indonesia, Matematika, Ilmu Pengetahuan Alam, Ilmu Pengetahuan Sosial, Bahasa Inggris, Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK), dan Seni dan Budaya\nKelas VIII memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap, pembelajaran tidak penuh 36 (tiga puluh enam) minggu untuk memenuhi alokasi Kokurikuler, Intrakurikuler dialokasikan 27 (dua puluh tujuh) minggu (15 minggu semester ganjil dan 12 minggu semester genap) untuk Pendidikan Agama dan Budi Pekerti, Pendidikan Pancasila, Bahasa Indonesia, Matematika, Ilmu Pengetahuan Alam, Ilmu Pengetahuan Sosial, Bahasa Inggris, Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK), dan Seni dan Budaya\nKelas IX memiliki total 32 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 12 minggu pada semester genap, pembelajaran tidak penuh 32 (tiga puluh dua) minggu untuk memenuhi alokasi Kokurikuler, Intrakurikuler dialokasikan 24 (dua puluh empat) minggu (15 minggu semester ganjil dan 9 minggu semester genap) untuk Pendidikan Agama dan Budi Pekerti, Pendidikan Pancasila, Bahasa Indonesia, Matematika, Ilmu Pengetahuan Alam, Ilmu Pengetahuan Sosial, Bahasa Inggris, Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK), dan Seni dan Budaya\nKelas X memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap, pembelajaran tidak penuh 36 (tiga puluh enam) minggu untuk memenuhi alokasi Kokurikuler, Intrakurikuler dialokasikan 27 (dua puluh tujuh) minggu (15 minggu semester ganjil dan 12 minggu semester genap) untuk Pendidikan Agama dan Budi Pekerti, Pendidikan Pancasila, Bahasa Indonesia, Matematika, Ilmu Pengetahuan Alam, Ilmu Pengetahuan Sosial, Bahasa Inggris, Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK), dan Seni dan Budaya\nKelas XI memiliki total 36 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 16 minggu pada semester genap, pembelajaran tidak penuh 36 (tiga puluh enam) minggu untuk memenuhi alokasi Kokurikuler, Intrakurikuler dialokasikan 27 (dua puluh tujuh) minggu (15 minggu semester ganjil dan 12 minggu semester genap) untuk Pendidikan Agama dan Budi Pekerti, Pendidikan Pancasila, Bahasa Indonesia, Matematika, Ilmu Pengetahuan Alam, Ilmu Pengetahuan Sosial, Bahasa Inggris, Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK), dan Seni dan Budaya\nKelas XII memiliki total 32 minggu efektif, terdiri atas 20 minggu pada semester ganjil dan 12 minggu pada semester genap, pembelajaran tidak penuh 32 (tiga puluh dua) minggu untuk memenuhi alokasi Kokurikuler, Intrakurikuler dialokasikan 24 (dua puluh empat) minggu (15 minggu semester ganjil dan 9 minggu semester genap) untuk Pendidikan Agama dan Budi Pekerti, Pendidikan Pancasila, Bahasa Indonesia, Matematika, Ilmu Pengetahuan Alam, Ilmu Pengetahuan Sosial, Bahasa Inggris, Pendidikan Jasmani, Olahraga, dan Kesehatan (PJOK), dan Seni dan Budaya\n' +
-  'Sehingga Jumlah Minggu Efektif Berdasarkan Fase adalah sebagai berikut:\nFase A (Kelas I-II) memiliki total 72 minggu efektif.\nFase B (Kelas III-IV) memiliki total 72 minggu efektif.\nFase C (Kelas V-VI) memiliki total 68 minggu efektif.\nFase D (Kelas VII-VIII-IX) memiliki total 104 minggu efektif.\nFase E (Kelas X) memiliki total 36 minggu efektif.\nFase F (Kelas XI-XII) memiliki total 68 minggu efektif.\n' +
-  'Catatan: Tidak ada Alokasi minggu efektif untuk kegiatan lainya dan jangan sampai ada sisa minggu, dan TIDAK ADA PENGULANGAN TP\nSelaraskan Tingkat/Kelas antara Tabel 1 dan Tabel 2, pastikan bahwa penentuan Tingkat/Kelas untuk setiap Tujuan Pembelajaran (TP) konsisten di kedua tabel.)\n' +
-  '9. Buatkan Indikator tujuan pembelajaran (Tabel 3) pastikan Tabel 3 ini selaras dengan Tabel 1 dan Tabel 2\nNo; Elemen; CP; TP (Selaraskan dengan table 1); Indikator TP [Tanpa Nomor] (6 per Indikator [6 X Jumlah TP pada Tabel 1] menggunakan KKO dari Taksoomi SOLO berurut mulai dari level Prestructural ke Extended Abstract); Tingkatan Taksonomi Solo (per indikator)\n' +
-  'KKO Lima tingkatan Taksonomi SOLO:\nBerikut adalah tingkatan kata kerja dalam Taksonomi SOLO:\n' +
-  '1. Prestructural: Peserta didik belum memahami konsep sama sekali atau hanya memberikan respons yang tidak relevan.\n' +
-  '2. Unistructural: Peserta didik mampu mengenali atau melakukan satu aspek sederhana dari konsep, seperti menghafal, mengidentifikasi, mengenali, menghitung, mendefinisikan, menggambar, menemukan, memberi label, mencocokkan, menyebutkan, mengutip, mengingat, membacakan, mengurutkan, memberi tahu, menulis, atau meniru.\n' +
-  '3. Multistructural: Peserta didik dapat menyebutkan atau melakukan beberapa aspek terpisah dari konsep tanpa menghubungkannya, misalnya mengklassifikasikan, menjelaskan, mendaftar, melaporkan, mendiskusikan, mengilustrasikan, memilih, menceritakan, menghitung, mengurutkan, membuat garis besar, atau memisahkan.\n' +
-  '4. Relasional: Peserta didik mampu menghubungkan berbagai aspek menjadi satu kesatuan yang bermakna, seperti menerapkan, memadukan, menganalisis, menjelaskan sebab-akibat, memprediksi, menyimpulkan, meringkas, meninjau, mendebat, mentransfer, membuat rencana, mencirikan, membandingkan, mengontraskan, membedakan, mengatur, memperdebatkan, membuat kasus, menyusun, meninjau dan menulis ulang, memeriksa, menerjemahkan, memparafrasekan, atau memecahkan masalah.\n' +
-  '5. Extended Abstract: Peserta didik dapat mengembangkan pemikiran ke tingkat abstrak dan orisinal, seperti berteori, berhipotesis, menggeneralisasi, merefleksikan, menghasilkan ide baru, menciptakan, menyusun, menemukan, mengawali, membuktikan dengan prinsip dasar, membuat kasus orisinal, atau memecahkan masalah dengan prinsip dasar.';
-}
-function rencRefreshPrompt() { const t = el('rencPromptText'); if (t) t.value = rencBuildPrompt(); }
-function rencBuatUlangPrompt() { rencRefreshPrompt(); toast('Prompt diperbarui dari data terkini.', 'success'); }
-function rencSalinPrompt() {

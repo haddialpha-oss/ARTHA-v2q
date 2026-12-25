@@ -272,23 +272,36 @@ function rencTabATP() {
     const ua = Number(a.urutTP) || 9999, ub = Number(b.urutTP) || 9999;
     return ua - ub || (a._noTP || 0) - (b._noTP || 0);
   }).forEach((t, i) => { rankByTp[t.id] = i + 1; });
-  let rows = '', no = 0;
+  // bangun daftar natural (baris) + daftar alur (seq) TANPA mengubah urutan baris
+  const allRows = [];
   cps.forEach((c, ci) => {
     const ct = tps.filter(t => t.cpId === c.id);
-    ct.forEach((t, ti) => {
-      no++;
-      const a = atpByTp[t.id] || {};
-      const urut = rankByTp[t.id] || no;
-      rows += '<tr>' +
-        '<td style="text-align:center;font-weight:700;color:var(--text-muted)">' + no + '</td>' +
-        '<td style="font-weight:700;vertical-align:top">' + esc(c.elemen) + '</td>' +
-        '<td style="vertical-align:top;font-size:11.5px">' + esc(c.capaian || '-') + '</td>' +
-        '<td style="font-size:11.5px;vertical-align:top"><strong>' + (ci + 1) + '.' + (ti + 1) + '.</strong> ' + esc(t.deskripsiTP || t.kodeTP || '-') + '</td>' +
-        '<td style="font-size:11.5px;vertical-align:top"><strong>' + urut + '.</strong> ' + esc(t.deskripsiTP || '-') +
-          ' <span class="badge badge-aktif" style="font-size:9px">' + esc(a.tingkat || t.tingkat || '-') + '</span></td>' +
-        '<td><input class="form-input" style="padding:4px 6px;font-size:11px" value="' + esc(a.ket || '') + '" placeholder="Catatan" onchange="rencATPSetKet(\'' + esc(t.id) + '\',this.value)"></td>' +
-        '</tr>';
-    });
+    ct.forEach((t, ti) => { allRows.push({ t: t, c: c, ci: ci, ti: ti + 1, label: (ci + 1) + '.' + (ti + 1) }); });
+  });
+  const seq = allRows.slice().sort((a, b) => {
+    const ua = Number(a.t.urutTP) || 9999, ub = Number(b.t.urutTP) || 9999;
+    if (ua !== ub) return ua - ub;
+    return String(a.t.kodeTP).localeCompare(String(b.t.kodeTP));
+  }).map(r => ({
+    label: (r.ci + 1) + '.' + r.ti,
+    text: r.t.deskripsiTP || r.t.kodeTP || '-',
+    tingkat: (atpByTp[r.t.id] && atpByTp[r.t.id].tingkat) || r.t.tingkat || ''
+  }));
+
+  let rows = '';
+  allRows.forEach((r, idx) => {
+    const no = idx + 1;
+    const s = seq[idx] || {};
+    const a = atpByTp[r.t.id] || {};
+    rows += '<tr>' +
+      '<td style="text-align:center;font-weight:700;color:var(--text-muted)">' + no + '</td>' +
+      '<td style="font-weight:700;vertical-align:top">' + esc(r.c.elemen) + '</td>' +
+      '<td style="vertical-align:top;font-size:11.5px">' + esc(r.c.capaian || '-') + '</td>' +
+      '<td style="font-size:11.5px;vertical-align:top"><strong>' + r.label + '.</strong> ' + esc(r.t.deskripsiTP || r.t.kodeTP || '-') + '</td>' +
+      '<td style="font-size:11.5px;vertical-align:top"><strong>' + no + '. ' + (s.label || '-') + '.</strong> ' + esc(s.text || '-') +
+        ' <span class="badge badge-aktif" style="font-size:9px">' + esc(s.tingkat || '-') + '</span></td>' +
+      '<td><input class="form-input" style="padding:4px 6px;font-size:11px" value="' + esc(a.ket || '') + '" placeholder="Catatan" onchange="rencATPSetKet(\'' + esc(r.t.id) + '\',this.value)"></td>' +
+      '</tr>';
   });
   return '<div class="card"><div class="jdw-print-head" style="text-align:center;margin-bottom:12px">' +
     '<div class="jdw-print-title">ANALISIS CAPAIAN PEMBELAJARAN (CP) DAN PENJABARANNYA</div>' +

@@ -1,3 +1,16 @@
+  'Sehingga Jumlah Minggu Efektif Berdasarkan Fase adalah sebagai berikut:\nFase A (Kelas I-II) memiliki total 72 minggu efektif.\nFase B (Kelas III-IV) memiliki total 72 minggu efektif.\nFase C (Kelas V-VI) memiliki total 68 minggu efektif.\nFase D (Kelas VII-VIII-IX) memiliki total 104 minggu efektif.\nFase E (Kelas X) memiliki total 36 minggu efektif.\nFase F (Kelas XI-XII) memiliki total 68 minggu efektif.\n' +
+  'Catatan: Tidak ada Alokasi minggu efektif untuk kegiatan lainya dan jangan sampai ada sisa minggu, dan TIDAK ADA PENGULANGAN TP\nSelaraskan Tingkat/Kelas antara Tabel 1 dan Tabel 2, pastikan bahwa penentuan Tingkat/Kelas untuk setiap Tujuan Pembelajaran (TP) konsisten di kedua tabel.)\n' +
+  '9. Buatkan Indikator tujuan pembelajaran (Tabel 3) pastikan Tabel 3 ini selaras dengan Tabel 1 dan Tabel 2\nNo; Elemen; CP; TP (Selaraskan dengan table 1); Indikator TP [Tanpa Nomor] (6 per Indikator [6 X Jumlah TP pada Tabel 1] menggunakan KKO dari Taksoomi SOLO berurut mulai dari level Prestructural ke Extended Abstract); Tingkatan Taksonomi Solo (per indikator)\n' +
+  'KKO Lima tingkatan Taksonomi SOLO:\nBerikut adalah tingkatan kata kerja dalam Taksonomi SOLO:\n' +
+  '1. Prestructural: Peserta didik belum memahami konsep sama sekali atau hanya memberikan respons yang tidak relevan.\n' +
+  '2. Unistructural: Peserta didik mampu mengenali atau melakukan satu aspek sederhana dari konsep, seperti menghafal, mengidentifikasi, mengenali, menghitung, mendefinisikan, menggambar, menemukan, memberi label, mencocokkan, menyebutkan, mengutip, mengingat, membacakan, mengurutkan, memberi tahu, menulis, atau meniru.\n' +
+  '3. Multistructural: Peserta didik dapat menyebutkan atau melakukan beberapa aspek terpisah dari konsep tanpa menghubungkannya, misalnya mengklassifikasikan, menjelaskan, mendaftar, melaporkan, mendiskusikan, mengilustrasikan, memilih, menceritakan, menghitung, mengurutkan, membuat garis besar, atau memisahkan.\n' +
+  '4. Relasional: Peserta didik mampu menghubungkan berbagai aspek menjadi satu kesatuan yang bermakna, seperti menerapkan, memadukan, menganalisis, menjelaskan sebab-akibat, memprediksi, menyimpulkan, meringkas, meninjau, mendebat, mentransfer, membuat rencana, mencirikan, membandingkan, mengontraskan, membedakan, mengatur, memperdebatkan, membuat kasus, menyusun, meninjau dan menulis ulang, memeriksa, menerjemahkan, memparafrasekan, atau memecahkan masalah.\n' +
+  '5. Extended Abstract: Peserta didik dapat mengembangkan pemikiran ke tingkat abstrak dan orisinal, seperti berteori, berhipotesis, menggeneralisasi, merefleksikan, menghasilkan ide baru, menciptakan, menyusun, menemukan, mengawali, membuktikan dengan prinsip dasar, membuat kasus orisinal, atau memecahkan masalah dengan prinsip dasar.';
+}
+function rencRefreshPrompt() { const t = el('rencPromptText'); if (t) t.value = rencBuildPrompt(); }
+function rencBuatUlangPrompt() { rencRefreshPrompt(); toast('Prompt diperbarui dari data terkini.', 'success'); }
+function rencSalinPrompt() {
   const t = el('rencPromptText'); if (!t) return;
   const txt = t.value || '';
   const ok = () => toast('Prompt disalin ke clipboard.', 'success');

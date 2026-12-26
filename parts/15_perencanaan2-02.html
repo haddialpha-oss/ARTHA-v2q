@@ -173,4 +173,28 @@ function simpanPromes() {
     .then(() => { rencState.dirty = false; toast('Promes tersimpan.', 'success'); })
     .catch(e => toast('Gagal: ' + e.message, 'error'));
 }
-</script>
+/* ================= TAB 6: KKTP DUAL-MODE ================= */
+function rencTabKKTP() {
+  const m = rencMapel();
+  const tps = rencTPs().filter(t => t.kodeTP || t.deskripsiTP);
+  if (!tps.length) return '<div class="card"><div class="empty-state"><p>Belum ada TP. Isi tab <b>2. Analisis CP→TP</b> dulu.</p></div></div>';
+  const k = rencState.kktp || { mapel: '', overrides: {} };
+  const def = String(k.mapel || '').trim();
+  const cps = rencCPs().filter(c => c.id);
+  const cpById = {}; cps.forEach((c, i) => { cpById[c.id] = { c: c, ci: i }; });
+  const cnt = {}; tps.forEach(t => { const x = t.cpId; cnt[x] = (cnt[x] || 0) + 1; t._noTP = cnt[x]; });
+  const s = rencData.settings || {};
+  let rows = '';
+  tps.forEach((t, i) => {
+    const ref = cpById[t.cpId]; if (!ref) return;
+    const ov = k.overrides[t.id];
+    const hasOv = ov !== undefined && ov !== '';
+    const eff = hasOv ? Number(ov) : (def !== '' ? Number(def) : null);
+    rows += '<tr>' +
+      '<td style="text-align:center;color:var(--text-muted)">' + (i + 1) + '</td>' +
+      '<td style="font-weight:700;vertical-align:top">' + esc(ref.c.elemen || '-') + '</td>' +
+      '<td style="font-size:11.5px;vertical-align:top"><strong>' + (ref.ci + 1) + '.' + (t._noTP || 1) + '.</strong> ' + esc(t.deskripsiTP || t.kodeTP || '-') + '</td>' +
+      '<td style="text-align:center;font-weight:700">' + (Number(t.urutTP) || '-') + '</td>' +
+      '<td style="text-align:center"><input type="number" min="0" max="100" class="form-input" style="width:84px;padding:5px 8px;text-align:center' + (hasOv ? ';border-color:var(--brand);font-weight:800' : '') + '" value="' + esc(hasOv ? ov : '') + '" placeholder="' + esc(def || '—') + '" onchange="rencKKTPSet(\'' + esc(t.id) + '\',this.value)"></td>' +
+      '<td style="text-align:center">' + (hasOv ? '<span class="badge badge-aktif">Override</span>' : (def !== '' ? '<span class="badge badge-warm">Ikut Mapel</span>' : '<span style="color:var(--text-muted);font-size:10px">—</span>')) + '</td>' +
+      '<td style="text-align:center;font-weight:800;color:var(--brand-dark)">' + (eff === null ? '—' : eff) + '</td></tr>';

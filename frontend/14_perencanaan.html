@@ -47,6 +47,7 @@ function loadPerencanaan() {
     if (!rencData.mapelList.some(m => m.id === rencState.kurikulerId))
       rencState.kurikulerId = (rencData.mapelList[0] || {}).id || '';
     rencState.atp = [];
+    rencState.kktp = null;
     if (rencState.kurikulerId) {
       rencEnsureGhosts();
       rpc('getPerencanaanATP', rencData.fase, rencState.kurikulerId).then(r => {
@@ -96,6 +97,7 @@ function renderPerencanaan() {
   else if (rencState.tab === 'atpgrafis') body = rencTabATPGrafis();
   else if (rencState.tab === 'prota') body = rencTabProta();
   else if (rencState.tab === 'promes') body = rencTabPromes();
+  else if (rencState.tab === 'kktp') body = rencTabKKTP();
   else body = rencTabSegera(rencState.tab);
 
   host.innerHTML =
@@ -116,7 +118,7 @@ function renderPerencanaan() {
   hydrateIcons(host);
 }
 
-function rencGantiFase(v) { rencState.fase = v; rencState.kurikulerId = ''; loadPerencanaan(); }
+function rencGantiFase(v) { rencState.fase = v; rencState.kurikulerId = ''; rencState.kktp = null; loadPerencanaan(); }
 function rencGantiTab(t) {
   if (t === 'prota' || t === 'atp') {
     const tpsN = rencTPs().filter(x => x.kodeTP || x.deskripsiTP).length;
@@ -131,9 +133,16 @@ function rencGantiTab(t) {
       if (rencState.tab === 'promes') renderPerencanaan();
     }).catch(() => { rencState.promesMap = {}; });
   }
+  if (t === 'kktp' && !rencState.kktp) {
+    rpc('getKKTPData', rencData.fase, rencState.kurikulerId).then(r => {
+      const ov = {}; (r.overrides || []).forEach(o => { ov[o.tpId] = o.kktp; });
+      rencState.kktp = { mapel: r.mapel || '', overrides: ov };
+      if (rencState.tab === 'kktp') renderPerencanaan();
+    }).catch(() => {});
+  }
   rencState.tab = t; renderPerencanaan();
 }
-function rencGantiMapel(v) { rencState.kurikulerId = v; rencEnsureGhosts(); renderPerencanaan(); }
+function rencGantiMapel(v) { rencState.kurikulerId = v; rencState.kktp = null; rencEnsureGhosts(); renderPerencanaan(); }
 function rencMarkDirty() { rencState.dirty = true; const b = document.querySelector('#rencHost .badge-warm'); if (b) b.style.display = ''; }
 
 /* ---------- TAB CP ---------- */

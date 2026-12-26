@@ -373,4 +373,69 @@ function simpanPromes() {
     .then(() => { rencState.dirty = false; toast('Promes tersimpan.', 'success'); })
     .catch(e => toast('Gagal: ' + e.message, 'error'));
 }
+/* ================= TAB 6: KKTP DUAL-MODE ================= */
+function rencTabKKTP() {
+  const m = rencMapel();
+  const tps = rencTPs().filter(t => t.kodeTP || t.deskripsiTP);
+  if (!tps.length) return '<div class="card"><div class="empty-state"><p>Belum ada TP. Isi tab <b>2. Analisis CP→TP</b> dulu.</p></div></div>';
+  const k = rencState.kktp || { mapel: '', overrides: {} };
+  const def = String(k.mapel || '').trim();
+  const cps = rencCPs().filter(c => c.id);
+  const cpById = {}; cps.forEach((c, i) => { cpById[c.id] = { c: c, ci: i }; });
+  const cnt = {}; tps.forEach(t => { const x = t.cpId; cnt[x] = (cnt[x] || 0) + 1; t._noTP = cnt[x]; });
+  const s = rencData.settings || {};
+  let rows = '';
+  tps.forEach((t, i) => {
+    const ref = cpById[t.cpId]; if (!ref) return;
+    const ov = k.overrides[t.id];
+    const hasOv = ov !== undefined && ov !== '';
+    const eff = hasOv ? Number(ov) : (def !== '' ? Number(def) : null);
+    rows += '<tr>' +
+      '<td style="text-align:center;color:var(--text-muted)">' + (i + 1) + '</td>' +
+      '<td style="font-weight:700;vertical-align:top">' + esc(ref.c.elemen || '-') + '</td>' +
+      '<td style="font-size:11.5px;vertical-align:top"><strong>' + (ref.ci + 1) + '.' + (t._noTP || 1) + '.</strong> ' + esc(t.deskripsiTP || t.kodeTP || '-') + '</td>' +
+      '<td style="text-align:center;font-weight:700">' + (Number(t.urutTP) || '-') + '</td>' +
+      '<td style="text-align:center"><input type="number" min="0" max="100" class="form-input" style="width:84px;padding:5px 8px;text-align:center' + (hasOv ? ';border-color:var(--brand);font-weight:800' : '') + '" value="' + esc(hasOv ? ov : '') + '" placeholder="' + esc(def || '—') + '" onchange="rencKKTPSet(\'' + esc(t.id) + '\',this.value)"></td>' +
+      '<td style="text-align:center">' + (hasOv ? '<span class="badge badge-aktif">Override</span>' : (def !== '' ? '<span class="badge badge-warm">Ikut Mapel</span>' : '<span style="color:var(--text-muted);font-size:10px">—</span>')) + '</td>' +
+      '<td style="text-align:center;font-weight:800;color:var(--brand-dark)">' + (eff === null ? '—' : eff) + '</td></tr>';
+  });
+  return '<div class="card"><div class="jdw-print-head" style="text-align:center;margin-bottom:12px">' +
+    '<div class="jdw-print-title">KRITERIA KETERCAPIAN TUJUAN PEMBELAJARAN (KKTP)</div></div>' +
+    '<table class="jdw-print-info" style="width:100%;font-size:11.5px;border-collapse:collapse;margin-bottom:14px"><tr>' +
+    '<td>Satuan Pendidikan</td><td>: <strong>' + esc(s.NamaSekolah || '-') + '</strong></td>' +
+    '<td>Mata Pelajaran</td><td>: <strong>' + esc(m.namaKurikuler) + ' – FASE ' + esc(rencData.fase || '-') + '</strong></td></tr>' +
+    '<tr><td>Nama Guru</td><td>: <strong>' + esc(s.NamaGuru || '-') + '</strong></td><td>Fase</td><td>: <strong>' + esc(rencData.fase || '-') + '</strong></td></tr>' +
+    '<tr><td>NIP</td><td>: <strong>' + esc(s.NIP || '-') + '</strong></td><td>Tahun Ajaran</td><td>: <strong>' + esc(rencData.tahunAjaran || '-') + '</strong></td></tr></table>' +
+    '<div style="background:#f8fafc;border:1px solid var(--border-light);border-radius:10px;padding:12px 16px;margin-bottom:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap">' +
+    '<label style="font-size:12.5px;font-weight:800;color:var(--text-heading)">KKTP Default Mata Pelajaran</label>' +
+    '<input type="number" min="0" max="100" class="form-input" style="width:90px;text-align:center;font-weight:800" value="' + esc(def) + '" placeholder="mis. 75" onchange="rencKKTPSetMapel(this.value)">' +
+    '<span style="font-size:11.5px;color:var(--text-muted)">Berlaku untuk semua TP tanpa override. Kosongkan bila belum menentukan.</span></div>' +
+    '<div class="table-wrap" style="max-height:none"><table><thead><tr>' +
+    '<th style="width:40px">No</th><th style="min-width:120px">Elemen</th><th style="min-width:220px">Tujuan Pembelajaran</th>' +
+    '<th style="width:70px">No Urut</th><th style="width:96px">KKTP Override</th><th style="width:96px">Sumber</th><th style="width:90px">KKTP Efektif</th>' +
+    '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    rencSignHtml() +
+    '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px" class="no-print">' +
+    '<button class="btn btn-slate btn-sm" onclick="simpanKKTP()"><span data-icon="save"></span> Simpan KKTP</button>' +
+    '<button class="btn btn-white btn-sm" onclick="window.print()"><span data-icon="printer"></span> Cetak / PDF</button></div></div>';
+}
+function rencKKTPSetMapel(v) {
+  if (!rencState.kktp) rencState.kktp = { mapel: '', overrides: {} };
+  rencState.kktp.mapel = (v === '' || v === null) ? '' : String(Math.max(0, Math.min(100, Number(v) || 0)));
+  rencMarkDirty(); renderPerencanaan();
+}
+function rencKKTPSet(tpId, v) {
+  if (!rencState.kktp) rencState.kktp = { mapel: '', overrides: {} };
+  if (v === '' || v === null || v === undefined) delete rencState.kktp.overrides[tpId];
+  else rencState.kktp.overrides[tpId] = String(Math.max(0, Math.min(100, Number(v) || 0)));
+  rencMarkDirty(); renderPerencanaan();
+}
+function simpanKKTP() {
+  const k = rencState.kktp || { mapel: '', overrides: {} };
+  const overrides = Object.keys(k.overrides).map(tpId => ({ tpId: tpId, kktp: k.overrides[tpId] }));
+  rpc('saveKKTP', { fase: rencData.fase, tahunAjaran: rencData.tahunAjaran, kurikulerId: rencState.kurikulerId,
+    mapel: k.mapel, overrides: overrides })
+    .then(r => { rencState.dirty = false; toast('KKTP tersimpan (default ' + (k.mapel || '-') + ', ' + overrides.length + ' override).', 'success'); })
+    .catch(e => toast('Gagal: ' + e.message, 'error'));
+}
 </script>

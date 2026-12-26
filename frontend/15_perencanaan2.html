@@ -233,6 +233,7 @@ function rencTabPromes() {
   if (!rencState.promesMap) rencState.promesMap = {};
   if (!rencState.promesActs) rencState.promesActs = [];
   const map = rencState.promesMap;
+  const map2 = prmEnsureMap();
   const tpsSem = rencState.atp.filter(a => (a.semester || 'GANJIL') === sem.toUpperCase() &&
       String(a.tingkat || '').toUpperCase() === lv && byId[a.tpId] && cpById[byId[a.tpId].cpId] !== undefined)
     .sort((a, b) => (Number(a.urut) || 0) - (Number(b.urut) || 0));
@@ -244,7 +245,7 @@ function rencTabPromes() {
   let rows = '';
   tpsSem.forEach((a, ri) => {
     const t = byId[a.tpId]; const ci = cpById[t.cpId];
-    const weeks = map[t.id] || [];
+    const weeks = map2[t.id] || [];
     let cells = '';
     bulan.forEach(b => b.weeks.forEach((w) => {
       const on = weeks.indexOf(w) !== -1;
@@ -342,43 +343,47 @@ function prmToggle(tpId, w) {
   const i = arr.indexOf(w); if (i === -1) arr.push(w); else arr.splice(i, 1);
   rencMarkDirty(); renderPerencanaan();
 }
+function prmDistribusi(n, sts, sas, list) {
+  const reserved = {}; reserved[sts] = 1; if (sas !== sts) reserved[sas] = 1;
+  const free = []; for (let w = 1; w <= n; w++) if (!reserved[w]) free.push(w);
+  let alloc = list.map(a => Math.max(1, Number(a.minggu) || 1));
+  let sum = alloc.reduce((s, x) => s + x, 0);
+  while (sum > free.length) { const j = alloc.indexOf(Math.max.apply(null, alloc)); if (alloc[j] <= 1) break; alloc[j]--; sum--; list[j].minggu = alloc[j]; }
+  while (sum < free.length) { const j = alloc.length - 1; alloc[j]++; sum++; list[j].minggu = alloc[j]; }
+  const map = {}; let idx = 0;
+  list.forEach((a, k) => { const arr = []; for (let c = 0; c < alloc[k] && idx < free.length; c++) arr.push(free[idx++]); map[a.tpId] = arr; });
+  return map;
+}
+function prmEnsureMap() {
+  if (Object.keys(rencState.promesMap || {}).length) return rencState.promesMap;
+  const n = rencState.promesMinggu || 0;
+  const stsD = rencState.promesSts || Math.max(1, Math.round(n * 0.5));
+  const sasD = rencState.promesSas || n;
+  const lv = prmTingkatNow() || 'XII';
+  const byIdS = {}; rencTPs().forEach(t => { byIdS[t.id] = t; });
+  const listS = (rencState.atp || []).filter(a => (a.semester || 'GANJIL') === (rencState.promesSem || 'Ganjil').toUpperCase() &&
+    String(a.tingkat || '').toUpperCase() === lv && byIdS[a.tpId])
+    .sort((a, b) => (Number(a.urut) || 0) - (Number(b.urut) || 0));
+  if (!listS.length) return rencState.promesMap || {};
+  rencState.promesMap = prmDistribusi(n, stsD, sasD, listS);
+  rencState.promesSts = stsD; rencState.promesSas = sasD;
+  return rencState.promesMap;
+}
 function prmAuto() {
   const sem = (rencState.promesSem || 'Ganjil').toUpperCase();
   const lv = prmTingkatNow() || 'XII';
   let n = rencState.promesMinggu || 0;
   if (!n) { const av = rencAlokasiTingkat(lv); n = sem === 'GENAP' ? av[1] : av[0]; }
-  const sts = Math.max(1, Math.round(n * 0.5)), sas = n;
   const byId = {}; rencTPs().forEach(t => { byId[t.id] = t; });
   const list = (rencState.atp || []).filter(a => (a.semester || 'GANJIL') === sem &&
       String(a.tingkat || '').toUpperCase() === lv && byId[a.tpId])
     .sort((a, b) => (Number(a.urut) || 0) - (Number(b.urut) || 0));
   if (!list.length) { toast('Tidak ada TP untuk Tingkat ' + lv + ' ' + sem + ' — cek kolom Tingkat/Semester di Prota.', 'warn'); return; }
-  // minggu belajar = semua minggu kecuali STS/SAS
-  const reserved = {}; reserved[sts] = 1; reserved[sas] = 1;
-  const free = []; for (let w = 1; w <= n; w++) if (!reserved[w]) free.push(w);
-  // alokasi awal = minggu ATP
-  let alloc = list.map(a => Math.max(1, Number(a.minggu) || 1));
-  let sum = alloc.reduce((s, x) => s + x, 0);
-  // lebih dari tersedia -> kurangi dari TP berminggu terbesar (sinkron a.minggu)
-  while (sum > free.length) {
-    const j = alloc.indexOf(Math.max.apply(null, alloc));
-    if (alloc[j] <= 1) break;
-    alloc[j]--; sum--; list[j].minggu = alloc[j];
-  }
-  // kurang dari tersedia -> tambah ke TP terakhir (tidak ada minggu sisa)
-  while (sum < free.length) {
-    const j = alloc.length - 1; alloc[j]++; sum++; list[j].minggu = alloc[j];
-  }
-  // tempatkan blok berurutan di minggu belajar
-  const map = {}; let idx = 0;
-  list.forEach((a, k) => {
-    const arr = [];
-    for (let c = 0; c < alloc[k] && idx < free.length; c++) arr.push(free[idx++]);
-    map[a.tpId] = arr;
-  });
-  rencState.promesMap = map; rencState.promesSts = sts; rencState.promesSas = sas;
+  const sts = Math.max(1, Math.round(n * 0.5)), sas = n;
+  rencState.promesMap = prmDistribusi(n, sts, sas, list);
+  rencState.promesSts = sts; rencState.promesSas = sas;
   rencMarkDirty(); renderPerencanaan();
-  toast('Distribusi: ' + list.length + ' TP mengisi ' + free.length + ' minggu belajar (STS M' + sts + ', SAS M' + sas + '). Minggu ATP disesuaikan otomatis.', 'success');
+  toast('Distribusi: ' + list.length + ' TP mengisi ' + (n - 2) + ' minggu belajar (STS M' + sts + ', SAS M' + sas + ').', 'success');
 }
 function simpanPromes() {
   rpc('savePerencanaanPromes', { kelasId: rencState.promesKelas, tahunAjaran: rencData.tahunAjaran,

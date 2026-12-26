@@ -1,3 +1,17 @@
+      AlokasiKoku: koku,
+      TotalJP: intra + koku,
+      KKTP: String(payload.kktp || '').trim(),
+      RombelTerkait: String(payload.rombelTerkait || '').trim(),
+      Kelompok: kelompokVal,
+      Catatan: String(payload.catatan || '').trim(),
+      UpdatedAt: new Date().toISOString()
+    };
+    if (idx >= 0) {
+      sh.getRange(_findRowById_(sh, id), 1, 1, headers.length).setValues([headers.map(h => rowObj[h])]);
+    } else {
+      sh.appendRow(headers.map(h => rowObj[h]));
+    }
+    return { items: getKurikulerItemsMapped_(ss), masterMapel: getMasterMapelList_(ss) };
   });
 }
 
@@ -384,17 +398,3 @@ function barisBerbeda_(lama, baru, skipIdx, kolomTanggal) {
     a = String(a === null || a === undefined ? '' : a).trim();
     const b = String(baru[j] === null || baru[j] === undefined ? '' : baru[j]).trim();
     if (a !== b) return true;
-  }
-  return false;
-}
-
-/** Pastikan kolom ada di header sheet; tambahkan di kanan bila belum ada. */
-function pastikanKolom_(sh, nama) {
-  const lastCol = Math.max(sh.getLastColumn(), 1);
-  const hdrs = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h || '').trim());
-  if (hdrs.indexOf(nama) !== -1) return;
-  let lastUsed = 0;
-  hdrs.forEach((h, i) => { if (h !== '') lastUsed = i + 1; });
-  sh.getRange(1, lastUsed + 1).setValue(nama);
-}
-

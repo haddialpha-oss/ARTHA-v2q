@@ -1,3 +1,17 @@
+          kode: '', jenis: 'Intrakurikuler', alokasiIntra: 0, alokasiKoku: 0,
+          kktp: '', rombelTerkait: '', isKhusus: true
+        };
+      }
+    });
+    const khusus = Object.values(khususMap);
+    const semua = reguler.concat(khusus).map(m => {
+      const nama = _normStr_(m.namaKurikuler);
+      const isPilihan = /agama|seni|keterampilan|muatan lokal|mulok|pilihan|khusus/i.test(nama);
+      return Object.assign({}, m, { isPilihan: isPilihan });
+    });
+    return { reguler: reguler, khusus: khusus, semua: semua };
+  });
+}
 
 /** Daftar mapel Intrakurikuler untuk satu FASE (Perencanaan fase-based, tanpa rombel). */
 function getMapelTersediaUntukFase(fase) {
@@ -384,17 +398,3 @@ function autoSeedMapelMurid(payload) {
     const ta = String(payload && payload.tahunAjaran || '').trim();
     const sem = String(payload && payload.semester || 'Ganjil').trim();
     const dryRun = !!(payload && payload.dryRun);
-    if (!kelasId) throw new Error('Rombel belum dipilih.');
-    const rombelList = getRombelList();
-    const rm = rombelList.find(r => r.id === kelasId);
-    const rmName = rm ? _normStr_(rm.namaKelas) : '';
-    const muridList = getMuridListMapped_(ss, true, rombelList).filter(m =>
-      String(m.kelasId) === kelasId && (m.statusMurid || 'Aktif') === 'Aktif');
-    const mapelKelompok = getMapelKelompokLangsung_(ss).filter(it => {
-      if (!it.rombelTerkait) return true;
-      return _normStr_(it.rombelTerkait).indexOf(rmName) !== -1;
-    });
-    const existing = {};
-    const sh = ss.getSheetByName(SHEET_NAMES.MAPEL_MURID);
-    if (sh && sh.getLastRow() > 1) {
-      const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]

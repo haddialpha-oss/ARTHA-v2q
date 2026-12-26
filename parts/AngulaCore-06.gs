@@ -1,3 +1,17 @@
+      rng.setNumberFormat('@');
+      rng.setValues(tambahan);
+    }
+    return {
+      success: true,
+      kelasId: kelasId,
+      tanggal: tanggal,
+      jumlahTersimpan: tersimpan,
+      kaihList: getKaihRowsMapped_(ss, kelasId)
+    };
+  });
+}
+
+/** DIAGNOSTIK 7KAIH â€” jalankan dari editor GAS (bukan browser). Pilih ujiKaihBackend â†’ Run. */
 function ujiKaihBackend() {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
@@ -384,17 +398,3 @@ function getMapelTersediaUntukRombel(kelasId) {
           kktp: found.kktp, rombelTerkait: found.rombelTerkait, isKhusus: true
         } : {
           id: kid, namaKurikuler: 'Mapel Khusus #' + kid.slice(-6),
-          kode: '', jenis: 'Intrakurikuler', alokasiIntra: 0, alokasiKoku: 0,
-          kktp: '', rombelTerkait: '', isKhusus: true
-        };
-      }
-    });
-    const khusus = Object.values(khususMap);
-    const semua = reguler.concat(khusus).map(m => {
-      const nama = _normStr_(m.namaKurikuler);
-      const isPilihan = /agama|seni|keterampilan|muatan lokal|mulok|pilihan|khusus/i.test(nama);
-      return Object.assign({}, m, { isPilihan: isPilihan });
-    });
-    return { reguler: reguler, khusus: khusus, semua: semua };
-  });
-}

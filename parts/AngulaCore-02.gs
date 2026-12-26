@@ -1,3 +1,8 @@
+        'TahunAjaran', 'Semester', 'TanggalMulai', 'Status', 'Catatan', 'CreatedAt'
+      ]);
+      shRiw.appendRow([
+        'RWY-' + Date.now(), id, 'Masuk / Terdaftar', rowObj.KelasID,
+        rm ? rm.namaKelas : '', rowObj.TahunAjaran, rowObj.Semester,
         formatDateYMD_(new Date()), rowObj.StatusMurid, 'Pendaftaran awal murid', new Date().toISOString()
       ]);
     }
@@ -127,7 +132,7 @@ function ensureSheetsInitialized_() {
   globalThis.__ARTHA_INIT__ = true;
   try {
     const ss = _getSpreadsheet_();
-    const schemaKey = 'artha_schema_v8_' + ss.getId();
+    const schemaKey = 'artha_schema_v9_' + ss.getId();
   
   try {
     const ada = {};
@@ -306,6 +311,15 @@ function ensureSheetsInitialized_() {
       });
     }
     } catch (e) {}
+  // ===== ADITIF: kolom Fase di PerencanaanATP (fase-based) =====
+  try {
+    const shATP = ss.getSheetByName(SHEET_NAMES.PERENCANAAN_ATP);
+    if (shATP && shATP.getLastRow() >= 1) {
+      const hA = shATP.getRange(1, 1, 1, Math.max(1, shATP.getLastColumn())).getValues()[0]
+        .map(x => String(x == null ? '' : x).trim());
+      if (hA.indexOf('Fase') === -1) shATP.getRange(1, hA.length + 1).setValue('Fase').setFontWeight('bold');
+    }
+  } catch (e) {}
   // ===== ADITIF: kolom Fase di KKTPPerTP (fase-based) =====
   try {
     const shKTP = ss.getSheetByName(SHEET_NAMES.KKTP_PER_TP);
@@ -384,17 +398,3 @@ function ensureSheetsInitialized_() {
         tmp.getRange(1, 1, 1, hdrNew.length).setValues([hdrNew]);
         tmp.getRange(2, 1, migrated.length, hdrNew.length).setValues(migrated);
         sh.setName(lamaNm);
-        tmp.setName(nm);
-        Logger.log('âœ… ' + nm + ': ' + migrated.length + ' baris dimigrasi ke skema Fase.');
-      } else {
-        sh.setName(lamaNm);
-        const baru = ss.insertSheet(nm);
-        baru.getRange(1, 1, 1, hdrNew.length).setValues([hdrNew]);
-        Logger.log('âœ… ' + nm + ': sheet baru fase-based dibuat.');
-      }
-    } catch (e) { Logger.log('âš  migrasi ' + nm + ' gagal: ' + e.message); }
-  });
-  _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_ATP, [
-    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'ATPJson', 'UpdatedAt'
-  ]);
-  _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_PROTA, [

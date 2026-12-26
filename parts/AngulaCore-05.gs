@@ -1,3 +1,17 @@
+  }
+  return false;
+}
+
+/** Pastikan kolom ada di header sheet; tambahkan di kanan bila belum ada. */
+function pastikanKolom_(sh, nama) {
+  const lastCol = Math.max(sh.getLastColumn(), 1);
+  const hdrs = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h || '').trim());
+  if (hdrs.indexOf(nama) !== -1) return;
+  let lastUsed = 0;
+  hdrs.forEach((h, i) => { if (h !== '') lastUsed = i + 1; });
+  sh.getRange(1, lastUsed + 1).setValue(nama);
+}
+
 function getPresensiListMapped_(ss) {
   const rows = readSheetObjects_(ss, SHEET_NAMES.PRESENSI);
   return rows.map(r => ({
@@ -384,17 +398,3 @@ function saveKaihHarian(payload) {
       const butuh = start + tambahan.length - 1;
       if (sh.getMaxRows() < butuh) sh.insertRowsAfter(sh.getMaxRows(), butuh - sh.getMaxRows());
       const rng = sh.getRange(start, 1, tambahan.length, nCol);
-      rng.setNumberFormat('@');
-      rng.setValues(tambahan);
-    }
-    return {
-      success: true,
-      kelasId: kelasId,
-      tanggal: tanggal,
-      jumlahTersimpan: tersimpan,
-      kaihList: getKaihRowsMapped_(ss, kelasId)
-    };
-  });
-}
-
-/** DIAGNOSTIK 7KAIH â€” jalankan dari editor GAS (bukan browser). Pilih ujiKaihBackend â†’ Run. */

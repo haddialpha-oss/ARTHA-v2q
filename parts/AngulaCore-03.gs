@@ -1,3 +1,17 @@
+        tmp.setName(nm);
+        Logger.log('âœ… ' + nm + ': ' + migrated.length + ' baris dimigrasi ke skema Fase.');
+      } else {
+        sh.setName(lamaNm);
+        const baru = ss.insertSheet(nm);
+        baru.getRange(1, 1, 1, hdrNew.length).setValues([hdrNew]);
+        Logger.log('âœ… ' + nm + ': sheet baru fase-based dibuat.');
+      }
+    } catch (e) { Logger.log('âš  migrasi ' + nm + ' gagal: ' + e.message); }
+  });
+  _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_ATP, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'ATPJson', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_PROTA, [
     'ID', 'KelasID', 'TahunAjaran', 'KurikulerID', 'ProtaJson', 'UpdatedAt'
   ]);
   _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_PROMES, [
@@ -384,17 +398,3 @@ function saveKurikuler(payload) {
       Kode: String(payload.kode || '').trim(),
       GuruMapel: String(payload.guruMapel || '').trim(),
       AlokasiIntra: intra,
-      AlokasiKoku: koku,
-      TotalJP: intra + koku,
-      KKTP: String(payload.kktp || '').trim(),
-      RombelTerkait: String(payload.rombelTerkait || '').trim(),
-      Kelompok: kelompokVal,
-      Catatan: String(payload.catatan || '').trim(),
-      UpdatedAt: new Date().toISOString()
-    };
-    if (idx >= 0) {
-      sh.getRange(_findRowById_(sh, id), 1, 1, headers.length).setValues([headers.map(h => rowObj[h])]);
-    } else {
-      sh.appendRow(headers.map(h => rowObj[h]));
-    }
-    return { items: getKurikulerItemsMapped_(ss), masterMapel: getMasterMapelList_(ss) };

@@ -1,0 +1,200 @@
+    </div>
+  </div>
+</div>
+
+  <!-- ===== PENJADWALAN (R2 — port penuh ANGULA) ===== -->
+  <div id="page-penjadwalan" class="page">
+    <div id="jdwWorkspace" class="loading"><span class="spinner"></span>Memuat data penjadwalan...</div>
+  </div>
+
+  <!-- Modal Atur Slot Jadwal -->
+<?!= include('modal-slot-jadwal') ?>
+  <!-- ===== PERENCANAAN (R4 — CP/TP/ATP/Prota/Promes/KKTP) ===== -->
+  <div id="page-perencanaan" class="page">
+    <div id="rencHost"><div class="loading"><span class="spinner"></span>Memuat...</div></div>
+  </div>
+
+  <!-- ===== PRESENSI (M4.1 — pola ANGULA) ===== -->
+  <div id="page-presensi" class="page">
+    <div class="header">
+      <div><h1>Presensi</h1><p>Catat kehadiran murid per sesi, lihat rekap &amp; predikat</p></div>
+    </div>
+
+    <div class="card no-print" style="padding:16px 20px">
+      <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+        <div class="form-group" style="margin:0;min-width:220px">
+          <label class="form-label">Rombel / Kelas</label>
+          <select class="form-input" id="presKelas" onchange="presKelasChange()"><option value="">-- Pilih Rombel --</option></select>
+        </div>
+        <div class="form-group" style="margin:0;min-width:140px">
+          <label class="form-label">Semester</label>
+          <select class="form-input" id="presSmt" onchange="presKelasChange()"><option>Ganjil</option><option>Genap</option></select>
+        </div>
+        <span class="badge badge-aktif" id="presInfoPill" style="padding:8px 14px;font-size:12px">TA: - • 0 sesi</span>
+        <span class="badge badge-warm" id="presDirtyBadge" style="display:none;padding:8px 14px;font-size:12px">◝ Belum disimpan</span>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="setPresTab('harian',this)"><span data-icon="edit"></span> Input Harian</button>
+      <button class="tab-btn" onclick="setPresTab('rekap',this)"><span data-icon="layers"></span> Rekap &amp; Predikat</button>
+    </div>
+
+    <div class="tab-panel active" id="presTabHarian">
+      <div class="pres-print-head" style="display:none;text-align:center;margin-bottom:16px">
+        <h2 id="presPrintTitle" style="margin:0 0 4px;font-size:20px"></h2>
+        <div id="presPrintSub" style="font-size:12px;color:#334;margin-bottom:12px"></div>
+      </div>
+        <div class="card">
+        <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
+          <button class="btn btn-white btn-sm" onclick="presShiftTanggal(-1)">‹</button>
+          <input type="date" class="form-input" style="width:auto" id="presTanggal" onchange="presGantiTanggal(this.value)">
+          <button class="btn btn-white btn-sm" onclick="presShiftTanggal(1)">›</button>
+          <button class="btn btn-white btn-sm" onclick="presGantiTanggal(presToday_())">Hari Ini</button>
+          <span style="font-size:12.5px;color:var(--text-muted)" id="presTanggalLabel">-</span>
+          <button class="btn btn-primary btn-sm" style="margin-left:auto" onclick="tambahSesiPresensi()"><span data-icon="plus"></span> Tambah Sesi</button>
+          <button class="btn btn-slate btn-sm" onclick="simpanPresensi()"><span data-icon="save"></span> Simpan Presensi</button>
+        </div>
+        <div id="presSesiStrip" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px"></div>
+        <div id="presStatus"><div class="loading"><span class="spinner"></span>Memuat data...</div></div>
+        <div class="table-wrap" id="presTableWrap" style="display:none">
+          <table>
+            <thead><tr>
+              <th style="width:44px">No</th><th>Nama Murid</th>
+              <th style="width:92px;text-align:center"><div style="font-weight:800;color:var(--text-heading)">H</div><div style="font-size:10.5px;color:var(--text-muted);font-weight:600;margin:2px 0 4px">Hadir</div><button class="kaih-semua no-print" onclick="presFillKolom_('H')">Semua</button></th>
+              <th style="width:92px;text-align:center"><div style="font-weight:800;color:var(--text-heading)">S</div><div style="font-size:10.5px;color:var(--text-muted);font-weight:600;margin:2px 0 4px">Sakit</div><button class="kaih-semua no-print" onclick="presFillKolom_('S')">Semua</button></th>
+              <th style="width:92px;text-align:center"><div style="font-weight:800;color:var(--text-heading)">I</div><div style="font-size:10.5px;color:var(--text-muted);font-weight:600;margin:2px 0 4px">Izin</div><button class="kaih-semua no-print" onclick="presFillKolom_('I')">Semua</button></th>
+              <th style="width:92px;text-align:center"><div style="font-weight:800;color:var(--text-heading)">A</div><div style="font-size:10.5px;color:var(--text-muted);font-weight:600;margin:2px 0 4px">Alpa</div><button class="kaih-semua no-print" onclick="presFillKolom_('A')">Semua</button></th>
+              <th style="min-width:160px">Catatan</th>
+              <th style="width:80px;text-align:center">% Hadir</th>
+            </tr></thead>
+            <tbody id="presTbody"></tbody>
+            <tfoot><tr>
+              <td></td><td>Jumlah hari ini</td>
+              <td style="text-align:center" id="presFoot_H">0</td>
+              <td style="text-align:center" id="presFoot_S">0</td>
+              <td style="text-align:center" id="presFoot_I">0</td>
+              <td style="text-align:center" id="presFoot_A">0</td>
+              <td></td>
+              <td></td>
+            </tr></tfoot>
+          </table>
+        </div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:11.5px;color:var(--text-muted)">
+          <span><span class="pres-cell pres-cell-H">H</span> Hadir</span>
+          <span><span class="pres-cell pres-cell-S">S</span> Sakit</span>
+          <span><span class="pres-cell pres-cell-I">I</span> Izin</span>
+          <span><span class="pres-cell pres-cell-A">A</span> Alpa</span>
+          <span><span class="pres-cell pres-cell-x">·</span> Belum diisi</span>
+          <span style="margin-left:auto">Klik sel untuk memilih; klik lagi untuk mengosongkan.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-panel" id="presTabRekap">
+      <div class="pres-print-kop">
+        <div class="ppk-title">REKAP KEHADIRAN</div>
+        <div class="ppk-card">
+          <div class="ppk-grid">
+            <div class="ppk-item"><span class="ppk-k">Satuan Pendidikan</span><span class="ppk-sep">:</span><span class="ppk-v" id="ppkSatuan">-</span></div>
+            <div class="ppk-item"><span class="ppk-k">Kelas / Rombel</span><span class="ppk-sep">:</span><span class="ppk-v" id="ppkKelas">-</span></div>
+            <div class="ppk-item"><span class="ppk-k" id="ppkGuruLabel">Nama Guru</span><span class="ppk-sep">:</span><span class="ppk-v" id="ppkGuru">-</span></div>
+            <div class="ppk-item"><span class="ppk-k">Tahun Ajaran</span><span class="ppk-sep">:</span><span class="ppk-v" id="ppkTa">-</span></div>
+            <div class="ppk-item"><span class="ppk-k">NIP</span><span class="ppk-sep">:</span><span class="ppk-v" id="ppkNip">-</span></div>
+            <div class="ppk-item"><span class="ppk-k">Semester</span><span class="ppk-sep">:</span><span class="ppk-v" id="ppkSmt">-</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div id="presRekapControls" class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
+          <select class="form-input" style="width:auto" id="presRekapMode" onchange="renderPresRekap()">
+            <option value="bulan">Per Bulan</option>
+            <option value="semester">Per Semester</option>
+          </select>
+          <input type="month" class="form-input" style="width:auto" id="presRekapBulan" onchange="renderPresRekap()">
+          <button class="btn btn-white btn-sm" onclick="window.print()"><span data-icon="printer"></span> Cetak</button>
+        </div>
+        <div id="presBars" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th style="width:44px">No</th><th>Nama Murid</th>
+              <th style="width:60px;text-align:center">H</th>
+              <th style="width:60px;text-align:center">S</th>
+              <th style="width:60px;text-align:center">I</th>
+              <th style="width:60px;text-align:center">A</th>
+              <th style="width:80px;text-align:center">Total</th>
+              <th style="width:80px;text-align:center">% Hadir</th>
+              <th style="width:120px">Predikat</th>
+            </tr></thead>
+            <tbody id="presRekapTbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="pres-print-sign">
+        <div class="pp-sign">
+          <div id="presPrintKota">-</div>
+          <div id="presPrintLabel">Wali Kelas,</div>
+          <div class="pp-sign-space"></div>
+          <div class="pp-sign-name" id="presPrintGuru">-</div>
+          <div class="pp-sign-nip">NIP. <span id="presPrintNip">-</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PENILAIAN (R3 — 4 menu: Intra/Koku/Ekskul/Rekap) ===== -->
+  <div id="page-penilaian" class="page">
+    <div id="nilaiHost"><div class="loading"><span class="spinner"></span>Memuat...</div></div>
+  </div>
+
+  <!-- ===== KELENGKAPAN KURIKULER (pola ANGULA: filter + 3 tab + kartu inline) ===== -->
+  <div id="page-kelengkapan" class="page">
+    <div class="header">
+      <div><h1>Kelengkapan Kurikuler</h1><p>TP Intrakurikuler, DPL Kokurikuler, dan Kompetensi Ekstrakurikuler</p></div>
+    </div>
+
+    <div class="card" style="padding:16px 20px">
+      <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+        <div class="form-group" style="margin:0;min-width:230px">
+          <label class="form-label">Rombel / Kelas</label>
+          <select class="form-input" id="kelengkapanKelas" onchange="kkKelasChange()"><option value="">-- Pilih Rombel --</option></select>
+        </div>
+        <div class="form-group" style="margin:0;min-width:150px">
+          <label class="form-label">Semester</label>
+          <select class="form-input" id="kelengkapanSmt" onchange="kkSmtChange()"><option>Ganjil</option><option>Genap</option></select>
+        </div>
+        <span class="badge badge-aktif" id="kkInfoPill" style="padding:8px 14px;font-size:12px">TA: - • Jenjang: - • Fase/Tingkat: -</span>
+        <button class="btn btn-white" style="margin-left:auto" onclick="loadKelengkapan()"><span data-icon="refresh"></span> Muat Ulang</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showKelengkapanTab('tp',this)"><span data-icon="book"></span> 1. Intrakurikuler (TP per Mapel)</button>
+      <button class="tab-btn" onclick="showKelengkapanTab('dpl',this)"><span data-icon="star"></span> 2. Kokurikuler (8 Profil Lulusan)</button>
+      <button class="tab-btn" onclick="showKelengkapanTab('ekskul',this)"><span data-icon="award"></span> 3. Ekstrakurikuler (Kompetensi / Tema)</button>
+      <button class="tab-btn" onclick="showKelengkapanTab('paralel',this)"><span data-icon="users"></span> 4. Kelompok Paralel (Mapel per Murid)</button>
+    </div>
+
+    <div class="tab-panel active" id="kelengkapanTabTp">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+        <p style="font-size:12.5px;color:var(--text-muted)" id="kkTpHint">Pilih rombel untuk mulai mengisi.</p>
+        <button class="btn btn-white btn-sm" onclick="ambilTPDariAnalisis()"><span data-icon="refresh"></span> Ambil TP dari Analisis</button>
+        <button class="btn btn-primary" onclick="simpanSemuaTP()"><span data-icon="save"></span> Simpan Semua TP Intrakurikuler</button>
+      </div>
+      <div id="kkTpCards"><div class="empty-state"><span data-icon="book" data-size="44"></span><h3>Memuat...</h3></div></div>
+    </div>
+
+    <div class="tab-panel" id="kelengkapanTabDpl">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+        <p style="font-size:12.5px;color:var(--text-muted)" id="kkDplHint">Pilih rombel untuk mengisi DPL.</p>
+        <button class="btn btn-primary" onclick="simpanSemuaDPL()"><span data-icon="save"></span> Simpan Pilihan DPL &amp; Subdimensi</button>
+      </div>
+      <div id="kkDplCards"><div class="empty-state"><span data-icon="layers" data-size="44"></span><h3>Memuat...</h3></div></div>
+    </div>
+
+    <div class="tab-panel" id="kelengkapanTabEkskul">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+        <p style="font-size:12.5px;color:var(--text-muted)">Kompetensi/tema tiap kegiatan ekstrakurikuler rombel ini.</p>
+        <button class="btn btn-primary" onclick="simpanSemuaEkskul()"><span data-icon="save"></span> Simpan Semua Ekskul</button>
+      </div>

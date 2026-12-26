@@ -1,0 +1,200 @@
+      <div class="card">
+        <h2><span data-icon="info"></span> Status Build Backend</h2>
+        <div class="build-grid" id="buildGridDash"><div class="loading"><span class="spinner"></span>Memuat...</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PROFIL SEKOLAH & GURU (pola ANGULA: 2 tab, layout 2 kolom) ===== -->
+  <div id="page-profil" class="page">
+    <div class="header">
+      <div>
+        <h1>Profil Sekolah &amp; Guru</h1>
+        <p>Identitas resmi untuk kop dokumen, laporan administrasi, dan tanda tangan rapor.</p>
+      </div>
+    </div>
+
+    <!-- Banner Periode Aktif -->
+    <div class="banner">
+      <div class="banner-icon" data-icon="calendar" data-size="22"></div>
+      <div class="banner-body">
+        <div class="banner-label">Status Periode Aktif</div>
+        <div class="banner-value" id="bannerPeriode">Tahun Ajaran - — Semester -</div>
+        <div class="banner-meta">
+          <span>Kurikulum Operasional</span>
+          <span class="chip-light" id="bannerKurikulum">Kurikulum Merdeka</span>
+          <span class="chip-light" id="bannerKelas">Kelas Aktif: -</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab -->
+    <div class="tabs">
+      <button class="tab-btn active" id="tabBtnSekolah" onclick="showProfilTab('sekolah')">
+        <span data-icon="school"></span> Profil Sekolah
+      </button>
+      <button class="tab-btn" id="tabBtnGuru" onclick="showProfilTab('guru')">
+        <span data-icon="user"></span> Profil Guru
+      </button>
+    </div>
+
+    <form id="form-profil" onsubmit="return false">
+
+      <!-- ===== TAB PROFIL SEKOLAH ===== -->
+      <div class="tab-panel active" id="profilTabSekolah">
+        <div class="workspace-grid">
+          <!-- Panel Kiri: Upload Logo -->
+          <div class="panel-left">
+            <div class="card">
+              <h2><span data-icon="image"></span> Logo</h2>
+              <div class="upload-box" style="margin-bottom:14px">
+                <div class="media-preview" id="prev-logo">L</div>
+                <div class="media-name">Logo Sekolah</div>
+                <div class="media-desc">PNG, JPG, WEBP • Maks 5 MB</div>
+                <div class="upload-actions">
+                  <label class="btn btn-sm btn-white" style="cursor:pointer">Ganti File
+                    <input type="file" accept="image/*" style="display:none" onchange="pilihFileProfil('logo',this)">
+                  </label>
+                  <button type="button" class="btn btn-sm btn-danger" onclick="hapusProfilFile('logo')">Hapus</button>
+                </div>
+              </div>
+              <div class="upload-box" style="margin-bottom:14px">
+                <div class="media-preview" id="prev-logoDinas">D</div>
+                <div class="media-name">Logo Dinas Pendidikan Daerah</div>
+                <div class="media-desc">PNG, JPG, WEBP • Maks 5 MB</div>
+                <div class="upload-actions">
+                  <label class="btn btn-sm btn-white" style="cursor:pointer">Ganti File
+                    <input type="file" accept="image/*" style="display:none" onchange="pilihFileProfil('logoDinas',this)">
+                  </label>
+                  <button type="button" class="btn btn-sm btn-danger" onclick="hapusProfilFile('logoDinas')">Hapus</button>
+                </div>
+              </div>
+              <div class="upload-box">
+                <div class="media-preview" id="prev-logoTutWuri">T</div>
+                <div class="media-name">Logo Tut Wuri Handayani</div>
+                <div class="media-desc">Dipakai di cover rapor • PNG, JPG, WEBP • Maks 5 MB</div>
+                <div class="upload-actions">
+                  <label class="btn btn-sm btn-white" style="cursor:pointer">Ganti File
+                    <input type="file" accept="image/*" style="display:none" onchange="pilihFileProfil('logoTutWuri',this)">
+                  </label>
+                  <button type="button" class="btn btn-sm btn-danger" onclick="hapusProfilFile('logoTutWuri')">Hapus</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel Kanan: Form Identitas Sekolah -->
+          <div class="panel-right">
+            <div class="card">
+              <h2><span data-icon="school"></span> Identitas &amp; Alamat Sekolah</h2>
+              <div class="form-group">
+                <label class="form-label">Nama Sekolah / Satuan Pendidikan</label>
+                <input class="form-input" name="NamaSekolah" placeholder="Contoh: SLBN 1 Lubuk Basung">
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">NPSN</label>
+                  <input class="form-input" name="NPSN" placeholder="8 digit">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">NSS / NSM</label>
+                  <input class="form-input" name="NSS">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Jenjang Pendidikan</label>
+                  <select class="form-input" name="Jenjang">
+                    <option value="">-- Pilih --</option>
+                    <option>PAUD</option><option>SD</option><option>SMP</option>
+                    <option>SMA</option><option>SMK</option><option>SLB</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Jenis Sekolah</label>
+                  <select class="form-input" name="JenisSekolah">
+                    <option>Sekolah Reguler</option>
+                    <option>Sekolah Luar Biasa</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Alamat Jalan / Lingkungan</label>
+                <textarea class="form-input" name="AlamatSekolah" rows="2"></textarea>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Desa / Kelurahan</label>
+                  <input class="form-input" name="Desa">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Kecamatan</label>
+                  <input class="form-input" name="Kecamatan">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Kabupaten / Kota</label>
+                  <input class="form-input" name="Kabupaten">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Provinsi</label>
+                  <input class="form-input" name="Provinsi">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Kode Pos</label>
+                  <input class="form-input" name="KodePos">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Email Resmi Sekolah</label>
+                  <input type="email" class="form-input" name="EmailSekolah">
+                </div>
+              </div>
+
+              <div class="form-section-title"><span data-icon="award"></span> Kepala Sekolah</div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Nama Kepala Sekolah</label>
+                  <input class="form-input" name="NamaKepsek">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">NIP Kepala Sekolah</label>
+                  <input class="form-input" name="NIPKepsek">
+                </div>
+              </div>
+
+              <div style="display:flex;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--border-light)">
+                <button type="button" class="btn btn-primary" onclick="simpanProfil('sekolah')">
+                  <span data-icon="save"></span> Simpan Profil Sekolah
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== TAB PROFIL GURU ===== -->
+      <div class="tab-panel" id="profilTabGuru">
+        <div class="workspace-grid">
+          <!-- Panel Kiri: Upload Foto & TTD -->
+          <div class="panel-left">
+            <div class="card">
+              <h2><span data-icon="camera"></span> Foto &amp; Tanda Tangan</h2>
+              <div class="upload-box" style="margin-bottom:14px">
+                <div class="media-preview round" id="prev-fotoGuru">G</div>
+                <div class="media-name">Foto Profil Guru</div>
+                <div class="media-desc">PNG, JPG, WEBP • Maks 5 MB</div>
+                <div class="upload-actions">
+                  <label class="btn btn-sm btn-white" style="cursor:pointer">Ganti File
+                    <input type="file" accept="image/*" style="display:none" onchange="pilihFileProfil('fotoGuru',this)">
+                  </label>
+                  <button type="button" class="btn btn-sm btn-danger" onclick="hapusProfilFile('fotoGuru')">Hapus</button>
+                </div>
+              </div>
+              <div class="upload-box">
+                <div class="media-preview" id="prev-ttdGuru">T</div>
+                <div class="media-name">Tanda Tangan Digital</div>
+                <div class="media-desc">Wajib PNG transparan • Maks 5 MB</div>
+                <div class="upload-actions">

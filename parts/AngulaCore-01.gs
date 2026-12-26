@@ -2,13 +2,18 @@
  * ANGULA CORE â€” TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.4.32 26-12-2026: getKKTPData kembali skala per TP; saveKKTP simpan skala di IntervalJson.
- * v5.4.31 26-12-2026: schema v8 + kolom IntervalJson KKTPPerTP; getKKTPData (skala+names+ket); saveKKTP (names/ket); saveKKTPSkala.
+ * v5.4.37 26-12-2026: savePerencanaanATP/getPerencanaanATP header-safe + aditif Fase di PerencanaanATP (schema v9); ambilTPDariAnalisis id-prefix + pesan error bertahap.
+ * v5.4.36 26-12-2026: ambilTPDariAnalisis — baca ATP (tingkat+semester) → filter TP → replace TPIntrakurikuler rombel.
+ * v5.4.35 26-12-2026: R4.5 RPC sinkronTPKeKelengkapan (fase->rombel TP) + menu Kelengkapan ke PERENCANAAN.
+ * v5.4.34 26-12-2026: saveKKTP filter || Array.isArray(o.skala) — skala per TP tidak lagi terbuang.
+ * v5.4.33 26-12-2026: (tanpa perubahan — fix frontend 15).
+ * v5.4.32 26-12-2026: getKKTPData/saveKKTP skala per TP.
+ * v5.4.31 26-12-2026: IntervalJson + saveKKTPSkala.
  * v5.4.30 26-12-2026: getKKTPData/saveKKTP dual-mode.
  * v5.4.16 25-12-2026: Promes acts tersimpan.
  * v5.4.14 25-12-2026: 4 RPC Prota/Promes.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.4.32 · 26-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.4.37 · 26-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -393,8 +398,3 @@ function saveMurid(payload) {
       const rm = rombels.find(r => r.id === rowObj.KelasID);
       const shRiw = _getOrCreateSheet_(ss, SHEET_NAMES.RIWAYAT_MURID, [
         'ID', 'MuridID', 'JenisPeristiwa', 'KelasID', 'NamaKelas',
-        'TahunAjaran', 'Semester', 'TanggalMulai', 'Status', 'Catatan', 'CreatedAt'
-      ]);
-      shRiw.appendRow([
-        'RWY-' + Date.now(), id, 'Masuk / Terdaftar', rowObj.KelasID,
-        rm ? rm.namaKelas : '', rowObj.TahunAjaran, rowObj.Semester,

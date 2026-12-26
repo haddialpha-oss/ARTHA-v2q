@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARTHA v.2 — All-Round Teacher's Assistant</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style><?!= include('styles') ?></style>
+</head>
+<body>
+
+<div class="sb-scrim" onclick="toggleSidebar(false)"></div>
+
+<div class="mobile-bar">
+  <button onclick="toggleSidebar()" aria-label="Buka menu" data-icon="menu"></button>
+  <strong>ARTHA v.2</strong>
+</div>
+
+<!-- ================= SIDEBAR ================= -->
+<aside class="sidebar" id="sidebar">
+  <button class="collapse-btn" onclick="toggleCollapse()" title="Ciutkan sidebar" data-icon="chev-left"></button>
+  <div class="brand">
+    <div class="brand-icon" id="brandLogo">A</div>
+    <div class="brand-text">
+      <h1 id="brandTitle">ARTHA v.2</h1>
+      <p class="brand-npsn" id="brandNpsn">NPSN: -</p>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="menu-group">
+      <div class="menu-label">Utama</div>
+      <button class="menu-item active" data-page="dashboard" onclick="showPage('dashboard',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span class="mi-text">Dashboard</span>
+      </button>
+    </div>
+
+    <div class="menu-group">
+      <div class="menu-label">Data Administrasi</div>
+      <button class="menu-item" data-page="profil" onclick="showPage('profil',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4 8 4v14"/><path d="M9 21v-6h6v6"/></svg>
+        <span class="mi-text">Profil Sekolah &amp; Guru</span>
+      </button>
+      <button class="menu-item" data-page="tahun-ajaran" onclick="showPage('tahun-ajaran',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span class="mi-text">Pengaturan Tahun Ajaran</span>
+      </button>
+      <button class="menu-item" data-page="rombel" onclick="showPage('rombel',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span class="mi-text">Data Rombel</span><span class="badge" id="badgeRombel">0</span>
+      </button>
+      <button class="menu-item" data-page="murid" onclick="showPage('murid',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span class="mi-text">Data &amp; Foto Murid</span><span class="badge" id="badgeMurid">0</span>
+      </button>
+      <button class="menu-item" data-page="kurikuler" onclick="showPage('kurikuler',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span class="mi-text">Data Kurikuler</span><span class="badge" id="badgeKurikuler">0</span>
+      </button>
+    </div>
+
+    <div class="menu-group">
+      <div class="menu-label">Administrasi Kelas</div>
+      <button class="menu-item" data-page="pengorganisasian" onclick="showPage('pengorganisasian',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <span class="mi-text">Pengorganisasian</span>
+      </button>
+      <button class="menu-item" data-page="penjadwalan" onclick="showPage('penjadwalan',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span class="mi-text">Penjadwalan</span>
+      </button>
+    </div>
+
+    <div class="menu-group">
+      <div class="menu-label">Perencanaan</div>
+      <button class="menu-item" data-page="perencanaan" onclick="showPage('perencanaan',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span class="mi-text">Perencanaan Pembelajaran</span>
+      </button>
+      <button class="menu-item" data-page="kelengkapan" onclick="showPage('kelengkapan',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span class="mi-text">Kelengkapan Kurikuler</span>
+      </button>
+    </div>
+
+    <div class="menu-group">
+      <div class="menu-label">Kegiatan Harian</div>
+      <button class="menu-item" data-page="presensi" onclick="showPage('presensi',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span class="mi-text">Presensi</span>
+      </button>
+      <button class="menu-item" data-page="kaih" onclick="showPage('kaih',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span class="mi-text">7KAIH</span>
+      </button>
+      <button class="menu-item" data-page="jurnal" onclick="showPage('jurnal',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span class="mi-text">Jurnal Kelas</span>
+      </button>
+    </div>
+
+    <div class="menu-group">
+      <div class="menu-label">Penilaian</div>
+      <button class="menu-item" data-page="penilaian" onclick="showPage('penilaian',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        <span class="mi-text">Penilaian</span>
+      </button>
+      <button class="menu-item" data-page="segera" data-title="Rapor" onclick="showPage('segera',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span class="mi-text">Rapor</span><span class="badge">Segera</span>
+      </button>
+    </div>
+
+    <div class="menu-group">
+      <div class="menu-label">Pembimbingan</div>
+      <button class="menu-item" data-page="segera" data-title="Prestasi Murid" onclick="showPage('segera',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M8.21 13.89 7 23l5-3 5 3-1.21-9.12"/></svg>
+        <span class="mi-text">Prestasi Murid</span><span class="badge">Segera</span>
+      </button>
+      <button class="menu-item" data-page="segera" data-title="Bimbingan Murid" onclick="showPage('segera',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <span class="mi-text">Bimbingan Murid</span><span class="badge">Segera</span>
+      </button>
+      <button class="menu-item" data-page="segera" data-title="Panggilan Orangtua" onclick="showPage('segera',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+        <span class="mi-text">Panggilan Orangtua</span><span class="badge">Segera</span>
+      </button>
+      <button class="menu-item" data-page="segera" data-title="Home Visit" onclick="showPage('segera',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span class="mi-text">Home Visit</span><span class="badge">Segera</span>
+      </button>
+    </div>
+
+    <div class="menu-group">
+      <div class="menu-label">Pengaturan</div>
+      <button class="menu-item" data-page="pengaturan" onclick="showPage('pengaturan',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06-.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span class="mi-text">Pengaturan</span>
+      </button>
+    </div>
+  </nav>
+
+  <div class="sidebar-footer">
+    <div class="progress-widget">
+      <div class="pw-top"><span>Kelengkapan Profil</span><b id="pwPct">0%</b></div>
+      <div class="pw-track"><div class="pw-bar" id="pwBar"></div></div>
+      <div class="pw-sub" id="pwPeriode">Memuat periode...</div>
+    </div>
+    <div class="user-card">
+      <div class="user-avatar" id="userAvatar">?</div>
+      <div class="user-info">
+        <div class="user-name" id="userName">Memuat...</div>
+        <div class="user-role" id="userRole">-</div>
+        <div class="user-email" id="userEmail">-</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- ================= MAIN ================= -->
+<main class="main-shell">
+
+  <!-- ===== DASHBOARD ===== -->
+  <div id="page-dashboard" class="page active">
+    <div id="setupScreen" style="display:none">
+      <div class="card setup-card">
+        <div class="media-preview" style="width:64px;height:64px;margin:0 auto 16px" data-icon="box" data-size="30"></div>
+        <h2 style="justify-content:center;font-size:20px">Selamat Datang di ARTHA v.2</h2>
+        <p style="font-size:13px;color:var(--text-muted);line-height:1.6">Ruang kerja pribadi Anda belum aktif. Kami akan membuat folder &amp; database di Google Drive Anda sendiri.</p>
+        <div class="folder-tree">💝_WISNU_untuk_GURU_INDONESIA<br>&nbsp;&nbsp;└─ ARTHA<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├─ Artha_database<br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└─ Folder foto</div>
+        <div class="privacy-note">Privasi terjamin: semua data 100% tersimpan di Google Drive pribadi Anda. Pengembang tidak memiliki akses.</div>
+        <button class="btn btn-primary" id="btnAktivasi" onclick="jalankanSetup()" style="width:100%;justify-content:center;padding:12px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          Aktifkan Ruang Kerja Saya
+        </button>
+      </div>
+    </div>
+
+    <div id="dashContent" style="display:none">
+      <div class="header">
+        <div><h1>Dashboard</h1><p>Ringkasan data akademik Anda</p></div>
+        <div class="header-actions"><button class="btn btn-white" onclick="loadDashboard()"><span data-icon="refresh"></span> Refresh</button></div>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">Tahun Ajaran Aktif</div><div class="kpi-value" id="kpi-ta">-</div><div class="kpi-desc" id="kpi-ta-desc">Memuat...</div></div>
+        <div class="kpi-card"><div class="kpi-label">Rombongan Belajar</div><div class="kpi-value" id="kpi-rombel">0</div><div class="kpi-desc">Kelas aktif</div></div>
+        <div class="kpi-card"><div class="kpi-label">Murid Aktif</div><div class="kpi-value" id="kpi-murid">0</div><div class="kpi-desc">Siswa terdaftar</div></div>
+        <div class="kpi-card"><div class="kpi-label">Kurikuler</div><div class="kpi-value" id="kpi-kurikuler">0</div><div class="kpi-desc">Mata pelajaran</div></div>
+      </div>
+      <div class="card">
+        <h2><span data-icon="layers"></span> Selamat Datang di ARTHA v.2</h2>
+        <p style="font-size:13px;color:var(--text-muted);line-height:1.6;margin-bottom:16px">Memuliakan Guru, Mencerdaskan Generasi. Kelola administrasi pembelajaran Anda dengan mudah dan terorganisir.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="gotoPage('profil')"><span data-icon="edit"></span> Lengkapi Profil</button>
+          <button class="btn btn-white" onclick="gotoPage('tahun-ajaran')"><span data-icon="calendar"></span> Kelola Tahun Ajaran</button>
+          <button class="btn btn-white" onclick="gotoPage('murid')"><span data-icon="user"></span> Kelola Murid</button>
+        </div>
+      </div>

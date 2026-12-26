@@ -1,0 +1,200 @@
+                  <label class="btn btn-sm btn-white" style="cursor:pointer">Pilih File
+                    <input type="file" accept="image/png,image/*" style="display:none" onchange="pilihFileProfil('ttdGuru',this)">
+                  </label>
+                  <button type="button" class="btn btn-sm btn-danger" onclick="hapusProfilFile('ttdGuru')">Hapus</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel Kanan: Form Biodata Guru -->
+          <div class="panel-right">
+            <div class="card">
+              <h2><span data-icon="user"></span> Biodata &amp; Penugasan Guru</h2>
+              <div class="form-group">
+                <label class="form-label">Nama Lengkap (Beserta Gelar)</label>
+                <input class="form-input" name="NamaGuru" placeholder="Contoh: Wisnu Hadi Santoso, S.Pd.">
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">NIP</label>
+                  <input class="form-input" name="NIP">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">NUPTK</label>
+                  <input class="form-input" name="NUPTK">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Jenis Kelamin</label>
+                  <select class="form-input" name="JenisKelaminGuru">
+                    <option value="">-- Pilih --</option>
+                    <option>Laki-laki</option>
+                    <option>Perempuan</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Jabatan / Penugasan</label>
+                  <select class="form-input" name="Penugasan">
+                    <option>Guru Kelas</option>
+                    <option>Guru Mata Pelajaran</option>
+                    <option>Guru Pembimbing Khusus (GPK)</option>
+                    <option>Wali Kelas</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">No. Handphone / WhatsApp</label>
+                  <input class="form-input" name="NoHPGuru" placeholder="08xxxxxxxxxx">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Media Sosial / Website</label>
+                  <input class="form-input" name="Sosmed" placeholder="@username">
+                </div>
+              </div>
+
+              <div class="form-section-title"><span data-icon="calendar"></span> Periode Akademik Aktif</div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Tahun Ajaran Aktif</label>
+                  <input class="form-input" name="TahunAjaranAktif" placeholder="Contoh: 2026/2027">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Semester Aktif</label>
+                  <select class="form-input" name="SemesterAktif">
+                    <option value="Ganjil">Ganjil</option>
+                    <option value="Genap">Genap</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-section-title"><span data-icon="pen"></span> Penandatanganan Dokumen</div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Tempat TTD (Kota)</label>
+                  <input class="form-input" name="TempatTTD" placeholder="Contoh: Lubuk Basung">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Tanggal TTD (Format Teks)</label>
+                  <input class="form-input" name="TanggalTTD" placeholder="Contoh: 18 Desember 2026">
+                </div>
+              </div>
+
+              <div style="display:flex;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--border-light)">
+                <button type="button" class="btn btn-primary" onclick="simpanProfil('guru')">
+                  <span data-icon="save"></span> Simpan Profil Guru
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </form>
+  </div>
+
+  <!-- ===== TAHUN AJARAN ===== -->
+  <div id="page-tahun-ajaran" class="page">
+    <div class="header">
+      <div><h1>Tahun Ajaran</h1><p>Kelola periode akademik</p></div>
+      <div class="header-actions"><button class="btn btn-primary" onclick="openModalTA()"><span data-icon="plus"></span> Tambah Tahun Ajaran</button></div>
+    </div>
+    <div class="card">
+      <div class="toolbar"><div class="search-box"><span data-icon="search"></span><input id="taSearch" placeholder="Cari tahun ajaran..." oninput="renderTA()"></div></div>
+      <div id="taStatus"><div class="loading"><span class="spinner"></span>Memuat data...</div></div>
+      <div class="table-wrap" id="taTableWrap" style="display:none">
+        <table><thead><tr><th>Tahun Ajaran</th><th>Semester</th><th>Tanggal Mulai</th><th>Tanggal Selesai</th><th>Status</th><th style="width:110px">Aksi</th></tr></thead><tbody id="taTbody"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ROMBEL ===== -->
+  <div id="page-rombel" class="page">
+    <div class="header">
+      <div><h1>Rombongan Belajar</h1><p>Kelola kelas dan rombongan belajar</p></div>
+      <div class="header-actions"><button class="btn btn-primary" onclick="openModalRombel()"><span data-icon="plus"></span> Tambah Rombel</button></div>
+    </div>
+    <div class="card">
+      <div class="toolbar">
+        <div class="search-box"><span data-icon="search"></span><input id="rombelSearch" placeholder="Cari kelas..." oninput="renderRombel()"></div>
+        <div id="rombelPills" style="display:flex;gap:6px;flex-wrap:wrap;margin-left:auto"></div>
+      </div>
+      <div id="rombelStatus"><div class="loading"><span class="spinner"></span>Memuat data...</div></div>
+      <div class="table-wrap" id="rombelTableWrap" style="display:none">
+        <table><thead><tr><th>Nama Kelas</th><th>Fase</th><th>Tingkat</th><th>Jenis Sekolah</th><th>Tahun Ajaran</th><th>Wali Kelas</th><th style="width:110px">Aksi</th></tr></thead><tbody id="rombelTbody"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MURID ===== -->
+  <div id="page-murid" class="page">
+    <div class="header">
+      <div><h1>Data Murid</h1><p>Kelola data peserta didik</p></div>
+      <div class="header-actions"><button class="btn btn-primary" onclick="openModalMurid()"><span data-icon="plus"></span> Tambah Murid</button></div>
+    </div>
+    <div class="card">
+      <div class="toolbar">
+        <div class="search-box"><span data-icon="search"></span><input id="muridSearch" placeholder="Cari nama / NISN / NIPD..." oninput="renderMurid()"></div>
+        <select id="muridFilterKelas" onchange="muridFilterChange()"><option value="">Semua Kelas</option></select>
+        <select id="muridFilterStatus" onchange="renderMurid()"><option value="">Semua Status</option><option>Aktif</option><option>Mutasi Keluar</option><option>Lulus</option><option>Nonaktif</option></select>
+        <select id="muridSort" onchange="renderMurid()"><option value="nama">Urut: Nama</option><option value="kelas">Urut: Kelas</option><option value="status">Urut: Status</option></select>
+      </div>
+      <div class="bulk-bar" id="muridBulkBar">
+        <span id="muridBulkCount">0 dipilih</span>
+        <button class="btn btn-sm btn-danger" onclick="hapusTerpilih()"><span data-icon="trash"></span> Hapus Terpilih</button>
+        <button class="btn btn-sm btn-white" onclick="clearSelection()">Batal</button>
+      </div>
+      <div id="muridStatus"><div class="loading"><span class="spinner"></span>Memuat data...</div></div>
+      <div class="table-wrap" id="muridTableWrap" style="display:none">
+        <table><thead><tr>
+          <th style="width:36px"><input type="checkbox" class="row-check" id="muridCheckAll" onchange="toggleCheckAll(this)"></th>
+          <th style="width:52px">Foto</th><th>Nama Murid</th><th>Kelas</th><th>L/P</th><th>Status</th><th style="width:170px">Aksi</th>
+        </tr></thead><tbody id="muridTbody"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 7KAIH (M4.3 — pola ANGULA) ===== -->
+  <div id="page-kaih" class="page">
+    <div class="header">
+      <div><h1>7KAIH</h1><p>7 Kebiasaan Anak Indonesia Hebat — catat harian, lihat rekap &amp; predikat</p></div>
+      <div class="header-actions">
+        <button class="btn btn-slate no-print" onclick="simpanKaih()"><span data-icon="save"></span> Simpan 7KAIH</button>
+      </div>
+    </div>
+
+    <div class="pres-print-kop">
+      <div class="ppk-title">REKAP 7 KEBIASAAN ANAK INDONESIA HEBAT</div>
+      <div class="ppk-card">
+        <div class="ppk-grid">
+          <div class="ppk-item"><span class="ppk-k">Satuan Pendidikan</span><span class="ppk-sep">:</span><span class="ppk-v" id="kpkSatuan">-</span></div>
+          <div class="ppk-item"><span class="ppk-k">Kelas / Rombel</span><span class="ppk-sep">:</span><span class="ppk-v" id="kpkKelas">-</span></div>
+          <div class="ppk-item"><span class="ppk-k">Nama Guru</span><span class="ppk-sep">:</span><span class="ppk-v" id="kpkGuru">-</span></div>
+          <div class="ppk-item"><span class="ppk-k">Tahun Ajaran</span><span class="ppk-sep">:</span><span class="ppk-v" id="kpkTa">-</span></div>
+          <div class="ppk-item"><span class="ppk-k">NIP</span><span class="ppk-sep">:</span><span class="ppk-v" id="kpkNip">-</span></div>
+          <div class="ppk-item"><span class="ppk-k">Periode</span><span class="ppk-sep">:</span><span class="ppk-v" id="kpkSmt">-</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card no-print" style="padding:16px 20px">
+      <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+        <div class="form-group" style="margin:0;min-width:220px">
+          <label class="form-label">Rombel / Kelas</label>
+          <select class="form-input" id="kaihKelas" onchange="kaihKelasChange()"><option value="">-- Pilih Rombel --</option></select>
+        </div>
+        <div class="form-group" style="margin:0;min-width:130px">
+          <label class="form-label">Semester</label>
+          <select class="form-input" id="kaihSmt" onchange="kaihKelasChange()"><option>Ganjil</option><option>Genap</option></select>
+        </div>
+        <span class="badge badge-aktif" id="kaihInfoPill" style="padding:8px 14px;font-size:12px">TA: - • 0 tanggal</span>
+        <span class="badge badge-warm" id="kaihDirtyBadge" style="display:none;padding:8px 14px;font-size:12px">◝ Belum disimpan</span>
+      </div>
+    </div>
+
+    <div class="tabs no-print">
+      <button class="tab-btn active" onclick="setKaihTab('harian',this)"><span data-icon="edit"></span> Input Harian</button>
+      <button class="tab-btn" onclick="setKaihTab('rekap',this)"><span data-icon="layers"></span> Rekap &amp; Predikat</button>
+    </div>

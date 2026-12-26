@@ -184,7 +184,7 @@ function ambilTPDariAnalisis() {
     rpc('ambilTPDariAnalisis', rm.id).then(r => {
       toast(r.count + ' TP diambil untuk Tingkat ' + r.tingkat + ' Semester ' + r.semester + '.', 'success');
       loadKelengkapan();
-    }).catch(e => toast('Gagal: ' + e.message, 'error'));
+    }).catch(e => toast('Gagal: ' + String(e.message || e).replace(/^Error:\s*/i, ''), 'error'));
   });
 }
 

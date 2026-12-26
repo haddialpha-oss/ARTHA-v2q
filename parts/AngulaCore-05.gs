@@ -1,3 +1,4 @@
+    if (a !== b) return true;
   }
   return false;
 }
@@ -397,4 +398,3 @@ function saveKaihHarian(payload) {
       const start = sh.getLastRow() + 1;
       const butuh = start + tambahan.length - 1;
       if (sh.getMaxRows() < butuh) sh.insertRowsAfter(sh.getMaxRows(), butuh - sh.getMaxRows());
-      const rng = sh.getRange(start, 1, tambahan.length, nCol);

@@ -1,3 +1,4 @@
+    const dryRun = !!(payload && payload.dryRun);
     if (!kelasId) throw new Error('Rombel belum dipilih.');
     const rombelList = getRombelList();
     const rm = rombelList.find(r => r.id === kelasId);
@@ -397,4 +398,3 @@ function savePerencanaanPromes(payload) {
     let target = -1;
     if (sh.getLastRow() > 1) {
       const ids = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues();
-      for (let i = 0; i < ids.length; i++) if (String(ids[i][0]) === id) { target = i + 2; break; }

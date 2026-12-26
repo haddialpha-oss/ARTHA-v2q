@@ -1,3 +1,4 @@
+      const rng = sh.getRange(start, 1, tambahan.length, nCol);
       rng.setNumberFormat('@');
       rng.setValues(tambahan);
     }
@@ -397,4 +398,3 @@ function getMapelTersediaUntukRombel(kelasId) {
           jenis: found.jenis, alokasiIntra: found.alokasiIntra, alokasiKoku: found.alokasiKoku,
           kktp: found.kktp, rombelTerkait: found.rombelTerkait, isKhusus: true
         } : {
-          id: kid, namaKurikuler: 'Mapel Khusus #' + kid.slice(-6),

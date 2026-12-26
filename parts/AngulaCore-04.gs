@@ -1,3 +1,4 @@
+      AlokasiIntra: intra,
       AlokasiKoku: koku,
       TotalJP: intra + koku,
       KKTP: String(payload.kktp || '').trim(),
@@ -397,4 +398,3 @@ function barisBerbeda_(lama, baru, skipIdx, kolomTanggal) {
     if (j === kolomTanggal) a = formatDateYMD_(a);
     a = String(a === null || a === undefined ? '' : a).trim();
     const b = String(baru[j] === null || baru[j] === undefined ? '' : baru[j]).trim();
-    if (a !== b) return true;

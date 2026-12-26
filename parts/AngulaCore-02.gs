@@ -1,3 +1,4 @@
+        'ID', 'MuridID', 'JenisPeristiwa', 'KelasID', 'NamaKelas',
         'TahunAjaran', 'Semester', 'TanggalMulai', 'Status', 'Catatan', 'CreatedAt'
       ]);
       shRiw.appendRow([
@@ -397,4 +398,3 @@ function ensureSheetsInitialized_() {
         const tmp = ss.insertSheet(nm + '_tmp');
         tmp.getRange(1, 1, 1, hdrNew.length).setValues([hdrNew]);
         tmp.getRange(2, 1, migrated.length, hdrNew.length).setValues(migrated);
-        sh.setName(lamaNm);

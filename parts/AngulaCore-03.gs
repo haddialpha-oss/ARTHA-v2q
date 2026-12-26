@@ -1,3 +1,4 @@
+        sh.setName(lamaNm);
         tmp.setName(nm);
         Logger.log('âœ… ' + nm + ': ' + migrated.length + ' baris dimigrasi ke skema Fase.');
       } else {
@@ -397,4 +398,3 @@ function saveKurikuler(payload) {
       NamaKurikuler: String(payload.namaKurikuler || '').trim(),
       Kode: String(payload.kode || '').trim(),
       GuruMapel: String(payload.guruMapel || '').trim(),
-      AlokasiIntra: intra,

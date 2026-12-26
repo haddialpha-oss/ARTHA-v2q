@@ -45,7 +45,7 @@ function rencTabPromes() {
   let rows = '';
   tpsSem.forEach((a, ri) => {
     const t = byId[a.tpId]; const ci = cpById[t.cpId];
-    const weeks = map2[t.id] || [];
+    const weeks = map[t.id] || [];
     let cells = '';
     bulan.forEach(b => b.weeks.forEach((w) => {
       const on = weeks.indexOf(w) !== -1;

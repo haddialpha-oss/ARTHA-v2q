@@ -1,5 +1,6 @@
 <script>
 /* ============ R4.3: PROTA & PROMES (dipisah dari 14_perencanaan) ============ */
+const KKTP_SKALA_DEFAULT = [[1,70],[71,74],[75,85],[86,100]];
 function prmTingkatNow() {
   const rm = (rencData.rombelList || []).find(r => r.id === rencState.promesKelas) || {};
   return String(rm.tingkat || '').trim().toUpperCase();
@@ -374,31 +375,66 @@ function simpanPromes() {
     .catch(e => toast('Gagal: ' + e.message, 'error'));
 }
 /* ================= TAB 6: KKTP DUAL-MODE ================= */
+const KKTP_BG   = ['#fee2e2','#fef3c7','#dcfce7','#d1fae5'];
+const KKTP_TX   = ['#991b1b','#92400e','#166534','#065f46'];
+function rencSkalaIdx(v, skala){
+  v = Number(v || 0); for (let i = 0; i < 4; i++) { const s = skala[i]; if (!isNaN(Number(s[0])) && !isNaN(Number(s[1])) && v >= Number(s[0]) && v <= Number(s[1])) return i; }
+  return -1;
+}
 function rencTabKKTP() {
   const m = rencMapel();
   const tps = rencTPs().filter(t => t.kodeTP || t.deskripsiTP);
   if (!tps.length) return '<div class="card"><div class="empty-state"><p>Belum ada TP. Isi tab <b>2. Analisis CP→TP</b> dulu.</p></div></div>';
-  const k = rencState.kktp || { mapel: '', overrides: {} };
+  const k = rencState.kktp || { mapel: '', skala: KKTP_SKALA_DEFAULT, overrides: {} };
+  if (!Array.isArray(k.skala) || k.skala.length !== 4) k.skala = KKTP_SKALA_DEFAULT;
   const def = String(k.mapel || '').trim();
-  const cps = rencCPs().filter(c => c.id);
-  const cpById = {}; cps.forEach((c, i) => { cpById[c.id] = { c: c, ci: i }; });
+  const cps = rencCPs();
   const cnt = {}; tps.forEach(t => { const x = t.cpId; cnt[x] = (cnt[x] || 0) + 1; t._noTP = cnt[x]; });
-  const s = rencData.settings || {};
-  let rows = '';
-  tps.forEach((t, i) => {
-    const ref = cpById[t.cpId]; if (!ref) return;
-    const ov = k.overrides[t.id];
-    const hasOv = ov !== undefined && ov !== '';
-    const eff = hasOv ? Number(ov) : (def !== '' ? Number(def) : null);
-    rows += '<tr>' +
-      '<td style="text-align:center;color:var(--text-muted)">' + (i + 1) + '</td>' +
-      '<td style="font-weight:700;vertical-align:top">' + esc(ref.c.elemen || '-') + '</td>' +
-      '<td style="font-size:11.5px;vertical-align:top"><strong>' + (ref.ci + 1) + '.' + (t._noTP || 1) + '.</strong> ' + esc(t.deskripsiTP || t.kodeTP || '-') + '</td>' +
-      '<td style="text-align:center;font-weight:700">' + (Number(t.urutTP) || '-') + '</td>' +
-      '<td style="text-align:center"><input type="number" min="0" max="100" class="form-input" style="width:84px;padding:5px 8px;text-align:center' + (hasOv ? ';border-color:var(--brand);font-weight:800' : '') + '" value="' + esc(hasOv ? ov : '') + '" placeholder="' + esc(def || '—') + '" onchange="rencKKTPSet(\'' + esc(t.id) + '\',this.value)"></td>' +
-      '<td style="text-align:center">' + (hasOv ? '<span class="badge badge-aktif">Override</span>' : (def !== '' ? '<span class="badge badge-warm">Ikut Mapel</span>' : '<span style="color:var(--text-muted);font-size:10px">—</span>')) + '</td>' +
-      '<td style="text-align:center;font-weight:800;color:var(--brand-dark)">' + (eff === null ? '—' : eff) + '</td></tr>';
+  const groups = []; cps.forEach(c => { const gt = tps.filter(t => t.cpId === c.id); if (gt.length) groups.push({ cpId: c.id, elemen: c.elemen || '-', tps: gt }); });
+  const getOv = (tpId) => { const o = k.overrides[tpId]; return o && typeof o === 'object' ? o : { kktp: (o == null ? '' : o), names: ['', '', '', ''], ket: '' }; };
+  const noInterval = (v) => { const i = rencSkalaIdx(v, k.skala); return i >= 0 ? (' style="background:' + KKTP_BG[i] + ';color:' + KKTP_TX[i] + ';font-weight:800"') : ''; };
+  let rows = ''; let gNo = 0;
+  groups.forEach(g => {
+    g.tps.forEach((t, j) => {
+      gNo++;
+      const ov = getOv(t.id);
+      const kktp = ov.kktp == null ? '' : String(ov.kktp);
+      const names = Array.isArray(ov.names) ? ov.names : ['', '', '', ''];
+      const ket = String(ov.ket || '');
+      const effColor = noInterval(kktp);
+      const first = (j === 0);
+      const elemenCell = first ? '<td rowspan="' + g.tps.length + '" style="font-weight:700;vertical-align:top;color:var(--text-heading);font-size:12px">' + esc(g.elemen) + '</td>' : '';
+      const sources = (kktp !== '' ? '<span class="badge badge-aktif" style="font-size:10px">Override</span>' : (def !== '' ? '<span class="badge badge-warm" style="font-size:10px">Ikut Mapel</span>' : '<span style="color:var(--text-muted);font-size:10px">—</span>'));
+      rows += '<tr>' + elemenCell +
+        '<td style="text-align:center;color:var(--text-muted)">' + gNo + '</td>' +
+        '<td style="font-weight:700;vertical-align:top;font-size:12px">' + esc(t.deskripsiTP || t.kodeTP || '-') + '</td>' +
+        '<td style="text-align:center;font-weight:700">' + (Number(t.urutTP) || '-') + '</td>' +
+        '<td style="text-align:center;padding:4px 6px;background:' + KKTP_BG[0] + ';color:' + KKTP_TX[0] + ';border:1px solid ' + KKTP_TX[0] + '"><input type="text" class="form-input" style="width:100%;background:transparent;border:none;color:' + KKTP_TX[0] + ';font-weight:700;text-align:center" value="' + esc(names[0]) + '" placeholder="' + esc(String(k.skala[0][0]) + '–' + String(k.skala[0][1])) + '" onchange="rencKKTPSet(\'' + esc(t.id) + '\',\'names\',0,this.value)"></td>' +
+        '<td style="text-align:center;padding:4px 6px;background:' + KKTP_BG[1] + ';color:' + KKTP_TX[1] + ';border:1px solid ' + KKTP_TX[1] + '"><input type="text" class="form-input" style="width:100%;background:transparent;border:none;color:' + KKTP_TX[1] + ';font-weight:700;text-align:center" value="' + esc(names[1]) + '" placeholder="' + esc(String(k.skala[1][0]) + '–' + String(k.skala[1][1])) + '" onchange="rencKKTPSet(\'' + esc(t.id) + '\',\'names\',1,this.value)"></td>' +
+        '<td style="text-align:center;padding:4px 6px;background:' + KKTP_BG[2] + ';color:' + KKTP_TX[2] + ';border:1px solid ' + KKTP_TX[2] + '"><input type="text" class="form-input" style="width:100%;background:transparent;border:none;color:' + KKTP_TX[2] + ';font-weight:700;text-align:center" value="' + esc(names[2]) + '" placeholder="' + esc(String(k.skala[2][0]) + '–' + String(k.skala[2][1])) + '" onchange="rencKKTPSet(\'' + esc(t.id) + '\',\'names\',2,this.value)"></td>' +
+        '<td style="text-align:center;padding:4px 6px;background:' + KKTP_BG[3] + ';color:' + KKTP_TX[3] + ';border:1px solid ' + KKTP_TX[3] + '"><input type="text" class="form-input" style="width:100%;background:transparent;border:none;color:' + KKTP_TX[3] + ';font-weight:700;text-align:center" value="' + esc(names[3]) + '" placeholder="' + esc(String(k.skala[3][0]) + '–' + String(k.skala[3][1])) + '" onchange="rencKKTPSet(\'' + esc(t.id) + '\',\'names\',3,this.value)"></td>' +
+        '<td style="text-align:center"><input type="number" min="0" max="100" class="form-input" style="width:72px;padding:4px 6px;text-align:center' + (kktp !== '' ? ';border-color:var(--brand);font-weight:800' : '') + '" value="' + esc(kktp) + '" placeholder="' + esc(def || '—') + '" onchange="rencKKTPSet(\'' + esc(t.id) + '\',\'kktp\',this.value)"></td>' +
+        '<td style="text-align:center;font-weight:800"' + effColor + '>' + (kktp !== '' ? kktp : '—') + '</td>' +
+        '<td style="text-align:center">' + sources + '</td>' +
+        '<td><input type="text" class="form-input" style="width:100%;padding:4px 6px" value="' + esc(ket) + '" placeholder="catatan" onchange="rencKKTPSet(\'' + esc(t.id) + '\',\'ket\',this.value)"></td>' +
+      '</tr>';
+    });
   });
+  const thead = '<thead><tr>' +
+    '<th style="width:110px">Elemen (ARUNDA)</th>' +
+    '<th style="width:44px">No</th>' +
+    '<th style="min-width:200px">Tujuan Pembelajaran</th>' +
+    '<th style="width:66px">No Urut</th>' +
+    '<th style="width:108px">Interval 1</th>' +
+    '<th style="width:108px">Interval 2</th>' +
+    '<th style="width:108px">Interval 3</th>' +
+    '<th style="width:108px">Interval 4</th>' +
+    '<th style="width:80px">KKTP</th>' +
+    '<th style="width:66px">Efektif</th>' +
+    '<th style="width:94px">Sumber</th>' +
+    '<th>Catatan</th>' +
+    '</tr></thead>';
+  const s = rencData.settings || {};
   return '<div class="card"><div class="jdw-print-head" style="text-align:center;margin-bottom:12px">' +
     '<div class="jdw-print-title">KRITERIA KETERCAPIAN TUJUAN PEMBELAJARAN (KKTP)</div></div>' +
     '<table class="jdw-print-info" style="width:100%;font-size:11.5px;border-collapse:collapse;margin-bottom:14px"><tr>' +
@@ -409,33 +445,73 @@ function rencTabKKTP() {
     '<div style="background:#f8fafc;border:1px solid var(--border-light);border-radius:10px;padding:12px 16px;margin-bottom:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap">' +
     '<label style="font-size:12.5px;font-weight:800;color:var(--text-heading)">KKTP Default Mata Pelajaran</label>' +
     '<input type="number" min="0" max="100" class="form-input" style="width:90px;text-align:center;font-weight:800" value="' + esc(def) + '" placeholder="mis. 75" onchange="rencKKTPSetMapel(this.value)">' +
+    '<button class="btn btn-white btn-sm" onclick="rencSkalaModal()"><span data-icon="code"></span> Skala Interval</button>' +
     '<span style="font-size:11.5px;color:var(--text-muted)">Berlaku untuk semua TP tanpa override. Kosongkan bila belum menentukan.</span></div>' +
-    '<div class="table-wrap" style="max-height:none"><table><thead><tr>' +
-    '<th style="width:40px">No</th><th style="min-width:120px">Elemen</th><th style="min-width:220px">Tujuan Pembelajaran</th>' +
-    '<th style="width:70px">No Urut</th><th style="width:96px">KKTP Override</th><th style="width:96px">Sumber</th><th style="width:90px">KKTP Efektif</th>' +
-    '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<div class="table-wrap" style="max-height:none"><table>' + thead + '<tbody>' + rows + '</tbody></table></div>' +
     rencSignHtml() +
     '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px" class="no-print">' +
+    '<button class="btn btn-white btn-sm" onclick="prmBersihkan()">× Bersihkan Tabel</button>' +
     '<button class="btn btn-slate btn-sm" onclick="simpanKKTP()"><span data-icon="save"></span> Simpan KKTP</button>' +
     '<button class="btn btn-white btn-sm" onclick="window.print()"><span data-icon="printer"></span> Cetak / PDF</button></div></div>';
 }
 function rencKKTPSetMapel(v) {
-  if (!rencState.kktp) rencState.kktp = { mapel: '', overrides: {} };
+  if (!rencState.kktp) rencState.kktp = { mapel: '', skala: KKTP_SKALA_DEFAULT, overrides: {} };
   rencState.kktp.mapel = (v === '' || v === null) ? '' : String(Math.max(0, Math.min(100, Number(v) || 0)));
   rencMarkDirty(); renderPerencanaan();
 }
-function rencKKTPSet(tpId, v) {
-  if (!rencState.kktp) rencState.kktp = { mapel: '', overrides: {} };
-  if (v === '' || v === null || v === undefined) delete rencState.kktp.overrides[tpId];
-  else rencState.kktp.overrides[tpId] = String(Math.max(0, Math.min(100, Number(v) || 0)));
+function rencKKTPSet(tpId, field, a, b) {
+  if (!rencState.kktp) rencState.kktp = { mapel: '', skala: KKTP_SKALA_DEFAULT, overrides: {} };
+  if (!rencState.kktp.overrides[tpId]) rencState.kktp.overrides[tpId] = { kktp: '', names: ['', '', '', ''], ket: '' };
+  const o = rencState.kktp.overrides[tpId];
+  if (field === 'kktp') { o.kktp = (a === '' || a === null) ? '' : String(Math.max(0, Math.min(100, Number(a) || 0))); }
+  else if (field === 'names') { o.names = o.names || ['', '', '', '']; o.names[Number(a)] = (b === undefined ? '' : String(b)); }
+  else if (field === 'ket') { o.ket = (a === undefined ? '' : String(a)); }
+  rencMarkDirty(); renderPerencanaan();
+}
+function rencSkalaModal() {
+  const k = rencState.kktp || { mapel: '', skala: KKTP_SKALA_DEFAULT, overrides: {} };
+  const skala = (Array.isArray(k.skala) && k.skala.length === 4) ? k.skala : KKTP_SKALA_DEFAULT;
+  let html = '<div style="background:#fff;border:1px solid var(--border-light);border-radius:10px;padding:16px;max-width:560px">' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><strong style="font-size:14px">Skala Interval KKTP</strong><button class="btn btn-white btn-sm" onclick="rencSkalaModalClose()">×</button></div>' +
+    '<p style="font-size:12px;color:var(--text-muted);margin-bottom:14px">4 interval harus urut 1–100, tanpa tumpang tindih.</p>';
+  for (let i = 0; i < 4; i++) {
+    const ss = skala[i];
+    html += '<div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">' +
+      '<span style="width:28px;text-align:center;font-weight:800;color:var(--text-heading)">' + (i + 1) + '</span>' +
+      '<label style="font-size:12px;color:var(--text-heading);flex:1">Interval ' + (i + 1) + '</label>' +
+      '<input type="number" min="1" max="100" id="skalaMin' + i + '" class="form-input" style="width:70px" value="' + Number(ss[0] || 0) + '" placeholder="min">' +
+      '<span style="color:var(--text-muted)">s/d</span>' +
+      '<input type="number" min="1" max="100" id="skalaMax' + i + '" class="form-input" style="width:70px" value="' + Number(ss[1] || 0) + '" placeholder="max">' +
+      '</div>';
+  }
+  html += '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">' +
+    '<button class="btn btn-white btn-sm" onclick="rencSkalaModalClose()">Batal</button>' +
+    '<button class="btn btn-slate btn-sm" onclick="rencSkalaSimpan()"><span data-icon="save"></span> Simpan Skala</button></div></div>';
+  let d = document.getElementById('rencSkalaModal');
+  if (!d) { d = document.createElement('div'); d.id = 'rencSkalaModal'; document.body.appendChild(d); }
+  d.style.display = 'block'; d.innerHTML = html; hydrateIcons(d);
+}
+function rencSkalaModalClose() { const d = document.getElementById('rencSkalaModal'); if (d) d.style.display = 'none'; }
+function rencSkalaSimpan() {
+  const skala = [];
+  for (let i = 0; i < 4; i++) { skala.push([Number(document.getElementById('skalaMin' + i).value || 0), Number(document.getElementById('skalaMax' + i).value || 0)]); }
+  rpc('saveKKTPSkala', { skala: skala }).then(r => {
+    rencSkalaModalClose();
+    if (rencState.kktp) rencState.kktp.skala = skala;
+    rencMarkDirty(); renderPerencanaan();
+    toast('Skala interval tersimpan.', 'success');
+  }).catch(e => toast('Gagal: ' + e.message, 'error'));
+}
+function prmBersihkan() {
+  if (!rencState.kktp) return;
+  rencState.kktp.overrides = {};
   rencMarkDirty(); renderPerencanaan();
 }
 function simpanKKTP() {
   const k = rencState.kktp || { mapel: '', overrides: {} };
-  const overrides = Object.keys(k.overrides).map(tpId => ({ tpId: tpId, kktp: k.overrides[tpId] }));
-  rpc('saveKKTP', { fase: rencData.fase, tahunAjaran: rencData.tahunAjaran, kurikulerId: rencState.kurikulerId,
-    mapel: k.mapel, overrides: overrides })
-    .then(r => { rencState.dirty = false; toast('KKTP tersimpan (default ' + (k.mapel || '-') + ', ' + overrides.length + ' override).', 'success'); })
+  const overrides = Object.keys(k.overrides).map(tpId => { const o = k.overrides[tpId]; return { tpId: tpId, kktp: o.kktp, names: o.names || ['', '', '', ''], ket: o.ket || '' }; });
+  rpc('saveKKTP', { fase: rencData.fase, tahunAjaran: rencData.tahunAjaran, kurikulerId: rencState.kurikulerId, mapel: k.mapel, overrides: overrides })
+    .then(r => { rencState.dirty = false; toast('KKTP tersimpan (default ' + (k.mapel || '-') + ', ' + overrides.length + ' TP).', 'success'); })
     .catch(e => toast('Gagal: ' + e.message, 'error'));
 }
 </script>

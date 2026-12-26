@@ -1,4 +1,4 @@
-﻿  const sem = String(settings.SemesterAktif || 'Ganjil').trim();
+  const sem = String(settings.SemesterAktif || 'Ganjil').trim();
   const enrMap = {};
   try {
     const shEnr = ss.getSheetByName(SHEET_NAMES.MAPEL_MURID);

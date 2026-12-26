@@ -1,4 +1,4 @@
-﻿function batchAssignMapelKeMurid(payload) {
+function batchAssignMapelKeMurid(payload) {
   return _withLock_(function() {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();

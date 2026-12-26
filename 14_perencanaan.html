@@ -135,8 +135,11 @@ function rencGantiTab(t) {
   }
   if (t === 'kktp' && !rencState.kktp) {
     rpc('getKKTPData', rencData.fase, rencState.kurikulerId).then(r => {
-      const ov = {}; (r.overrides || []).forEach(o => { ov[o.tpId] = o.kktp; });
-      rencState.kktp = { mapel: r.mapel || '', overrides: ov };
+      const ov = {}; (r.overrides || []).forEach(o => {
+        const obj = (o && typeof o === 'object') ? o : { kktp: (o == null ? '' : o.kktp), names: ['', '', '', ''], ket: '' };
+        ov[o.tpId] = obj;
+      });
+      rencState.kktp = { mapel: r.mapel || '', skala: (Array.isArray(r.skala) && r.skala.length === 4) ? r.skala : [[1, 70], [71, 74], [75, 85], [86, 100]], overrides: ov };
       if (rencState.tab === 'kktp') renderPerencanaan();
     }).catch(() => {});
   }

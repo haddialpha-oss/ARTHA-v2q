@@ -1,4 +1,14 @@
-﻿    CacheService.getUserCache().put(schemaKey, '1', 21600);
+    'ID', 'KelasID', 'TahunAjaran', 'KurikulerID', 'ProtaJson', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_PROMES, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'PromesJson', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.KKTP_PER_TP, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'TP_ID', 'KKTP', 'UpdatedAt'
+  ]);
+  
+  try {
+    CacheService.getUserCache().put(schemaKey, '1', 21600);
   } catch (e) {}
   } finally {
     globalThis.__ARTHA_INIT__ = false;
@@ -388,13 +398,3 @@ function saveKurikuler(payload) {
       sh.appendRow(headers.map(h => rowObj[h]));
     }
     return { items: getKurikulerItemsMapped_(ss), masterMapel: getMasterMapelList_(ss) };
-  });
-}
-
-/** Hapus kurikuler */
-function deleteKurikuler(id) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const headers = [
-      'ID', 'Jenis', 'Fase', 'Tingkat', 'NamaKurikuler', 'Kode',

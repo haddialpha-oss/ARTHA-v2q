@@ -1,4 +1,14 @@
-﻿    const itF = String(it.fase || '').trim().toUpperCase();
+
+/** Daftar mapel Intrakurikuler untuk satu FASE (Perencanaan fase-based, tanpa rombel). */
+function getMapelTersediaUntukFase(fase) {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const f = String(fase || '').trim().toUpperCase();
+  const items = getKurikulerItemsMapped_(ss, getRombelList());
+  const kelBy = {}; getMapelKelompokLangsung_(ss).forEach(k => { kelBy[k.id] = k.kelompok; });
+  return items.filter(it => {
+    if (_normStr_(it.jenis) !== 'intrakurikuler') return false;
+    const itF = String(it.fase || '').trim().toUpperCase();
     return !f || !itF || itF === f;
   }).map(m => Object.assign({}, m, {
     kelompok: kelBy[m.id] || '',
@@ -388,13 +398,3 @@ function autoSeedMapelMurid(payload) {
     const sh = ss.getSheetByName(SHEET_NAMES.MAPEL_MURID);
     if (sh && sh.getLastRow() > 1) {
       const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]
-        .map(x => String(x == null ? '' : x).trim());
-      sh.getRange(2, 1, sh.getLastRow() - 1, headers.length).getValues().forEach(r => {
-        if (String(r[1]) !== kelasId || String(r[2]) !== ta || String(r[3]) !== sem) return;
-        existing[String(r[4]) + '|' + String(r[5])] = true;
-      });
-    }
-    const seeds = [];
-    const conflicts = [];
-    const AGAMA_KATA_ = {
-      islam: ['islam','muslim'], kristen: ['kristen','protestan'], katolik: ['katolik'],

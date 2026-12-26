@@ -1,4 +1,14 @@
-﻿    tahunAjaran: '2026/2027',
+function ujiKaihBackend() {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const rombel = getRombelList()[0];
+  if (!rombel) { Logger.log('âŒ Tidak ada rombel.'); return; }
+  const murid = getMuridListMapped_(ss, true).find(m => m.kelasId === rombel.id);
+  if (!murid) { Logger.log('âŒ Tidak ada murid di rombel ' + rombel.namaKelas); return; }
+  const tgl = formatDateYMD_(new Date());
+  const res = saveKaihHarian({
+    kelasId: rombel.id,
+    tahunAjaran: '2026/2027',
     semester: 'Ganjil',
     tanggal: tgl,
     entries: { [murid.id]: { k: [1,1,0,'','','',''], catatan: 'TEST UJI' } }
@@ -388,13 +398,3 @@ function getMapelTersediaUntukRombel(kelasId) {
     return { reguler: reguler, khusus: khusus, semua: semua };
   });
 }
-
-/** Daftar mapel Intrakurikuler untuk satu FASE (Perencanaan fase-based, tanpa rombel). */
-function getMapelTersediaUntukFase(fase) {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  const f = String(fase || '').trim().toUpperCase();
-  const items = getKurikulerItemsMapped_(ss, getRombelList());
-  const kelBy = {}; getMapelKelompokLangsung_(ss).forEach(k => { kelBy[k.id] = k.kelompok; });
-  return items.filter(it => {
-    if (_normStr_(it.jenis) !== 'intrakurikuler') return false;

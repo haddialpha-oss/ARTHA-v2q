@@ -1,4 +1,14 @@
-﻿      hindu: ['hindu'], buddha: ['buddha','budha'], khonghucu: ['khonghucu','konghucu'],
+        .map(x => String(x == null ? '' : x).trim());
+      sh.getRange(2, 1, sh.getLastRow() - 1, headers.length).getValues().forEach(r => {
+        if (String(r[1]) !== kelasId || String(r[2]) !== ta || String(r[3]) !== sem) return;
+        existing[String(r[4]) + '|' + String(r[5])] = true;
+      });
+    }
+    const seeds = [];
+    const conflicts = [];
+    const AGAMA_KATA_ = {
+      islam: ['islam','muslim'], kristen: ['kristen','protestan'], katolik: ['katolik'],
+      hindu: ['hindu'], buddha: ['buddha','budha'], khonghucu: ['khonghucu','konghucu'],
       kepercayaan: ['kepercayaan','aliran']
     };
     muridList.forEach(m => {
@@ -388,13 +398,3 @@ function savePerencanaanPromes(payload) {
     if (target > 0) { const r = sh.getRange(target, 1, 1, nCol); r.setNumberFormat('@'); r.setValues([vals]); }
     else sh.appendRow(vals);
     return { success: true, id: id };
-  });
-}
-/* ================= R4.4 KKTP DUAL-MODE ================= */
-function getKKTPData(fase, kurikulerId) {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  const ta = String(getSettingsMap_(ss).TahunAjaranAktif || '').trim();
-  const f = String(fase || '').trim().toUpperCase();
-  const kid = String(kurikulerId || '').trim();
-  const overrides = [];

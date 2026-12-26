@@ -1,4 +1,4 @@
-﻿    const dipakai = {}; const tambahan = [];
+    const dipakai = {}; const tambahan = [];
     (payload.rows || []).forEach((row, idx) => {
       const id = String(row.id || '').trim() || ['TP', fase, ta, kid, idx + 1].join('|');
       dipakai[id] = true;

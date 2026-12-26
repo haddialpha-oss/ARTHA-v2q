@@ -1,13 +1,14 @@
-﻿/**
+/**
  * ANGULA CORE â€” TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.4.30 26-12-2026: KKTPPerTP +kolom Fase (aditif, schema v7); getKKTPData + saveKKTP (default mapel ditulis ke Kurikuler.KKTP by header).
+ * v5.4.31 26-12-2026: schema v8 + kolom IntervalJson KKTPPerTP; getKKTPData (skala+names+ket); saveKKTP (names/ket); saveKKTPSkala.
+ * v5.4.30 26-12-2026: getKKTPData/saveKKTP dual-mode.
  * v5.4.16 25-12-2026: Promes acts tersimpan.
  * v5.4.14 25-12-2026: 4 RPC Prota/Promes.
  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.4.30 · 26-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.4.31 · 26-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -397,4 +398,3 @@ function saveMurid(payload) {
       shRiw.appendRow([
         'RWY-' + Date.now(), id, 'Masuk / Terdaftar', rowObj.KelasID,
         rm ? rm.namaKelas : '', rowObj.TahunAjaran, rowObj.Semester,
-        formatDateYMD_(new Date()), rowObj.StatusMurid, 'Pendaftaran awal murid', new Date().toISOString()

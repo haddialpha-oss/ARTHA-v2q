@@ -1,5 +1,6 @@
-﻿<script>
+<script>
 /* ============ R4.3: PROTA & PROMES (dipisah dari 14_perencanaan) ============ */
+const KKTP_SKALA_DEFAULT = [[1,70],[71,74],[75,85],[86,100]];
 function prmTingkatNow() {
   const rm = (rencData.rombelList || []).find(r => r.id === rencState.promesKelas) || {};
   return String(rm.tingkat || '').trim().toUpperCase();
@@ -197,4 +198,3 @@ function rencTabATPGrafis() {
       '<div class="atp-tl-node" style="background:' + col + '">' + (idx + 1) + '</div>' +
       '<div class="atp-tl-card">' +
       '<span class="atp-tp-badge" style="background:' + col + '">' + (ci + 1) + '.' + (t._noTP || 1) + '</span>' +
-      '<span class="atp-ting-chip">Tingkat ' + esc(a.tingkat || t.tingkat || '-') + '</span>' +

@@ -1,4 +1,5 @@
-﻿      ]);
+        formatDateYMD_(new Date()), rowObj.StatusMurid, 'Pendaftaran awal murid', new Date().toISOString()
+      ]);
     }
     
     return {
@@ -126,7 +127,7 @@ function ensureSheetsInitialized_() {
   globalThis.__ARTHA_INIT__ = true;
   try {
     const ss = _getSpreadsheet_();
-    const schemaKey = 'artha_schema_v7_' + ss.getId();
+    const schemaKey = 'artha_schema_v8_' + ss.getId();
   
   try {
     const ada = {};
@@ -314,6 +315,15 @@ function ensureSheetsInitialized_() {
       if (hKTP.indexOf('Fase') === -1) shKTP.getRange(1, hKTP.length + 1).setValue('Fase').setFontWeight('bold');
     }
   } catch (e) {}
+  // Aditif: kolom IntervalJson di KKTPPerTP (nama murid per interval + catatan)
+  try {
+    const shK2 = ss.getSheetByName(SHEET_NAMES.KKTP_PER_TP);
+    if (shK2 && shK2.getLastRow() >= 1) {
+      const h2 = shK2.getRange(1, 1, 1, Math.max(1, shK2.getLastColumn())).getValues()[0]
+        .map(x => String(x == null ? '' : x).trim());
+      if (h2.indexOf('IntervalJson') === -1) shK2.getRange(1, h2.length + 1).setValue('IntervalJson').setFontWeight('bold');
+    }
+  } catch (e) {}
   // ===== ADITIF: kolom Fase di PerencanaanProta (fase-based) =====
   try {
     const shPT = ss.getSheetByName(SHEET_NAMES.PERENCANAAN_PROTA);
@@ -388,13 +398,3 @@ function ensureSheetsInitialized_() {
     'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'ATPJson', 'UpdatedAt'
   ]);
   _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_PROTA, [
-    'ID', 'KelasID', 'TahunAjaran', 'KurikulerID', 'ProtaJson', 'UpdatedAt'
-  ]);
-  _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_PROMES, [
-    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'PromesJson', 'UpdatedAt'
-  ]);
-  _getOrCreateSheet_(ss, SHEET_NAMES.KKTP_PER_TP, [
-    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'TP_ID', 'KKTP', 'UpdatedAt'
-  ]);
-  
-  try {

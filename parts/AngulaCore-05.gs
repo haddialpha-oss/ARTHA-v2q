@@ -1,4 +1,14 @@
-﻿    muridId: String(r.MuridID || ''),
+function getPresensiListMapped_(ss) {
+  const rows = readSheetObjects_(ss, SHEET_NAMES.PRESENSI);
+  return rows.map(r => ({
+    id: String(r.ID || ''),
+    kelasId: String(r.KelasID || ''),
+    tahunAjaran: String(r.TahunAjaran || ''),
+    semester: String(r.Semester || 'Ganjil'),
+    sesiId: String(r.SesiID || ''),
+    tanggal: formatDateYMD_(r.Tanggal),
+    label: String(r.Label || ''),
+    muridId: String(r.MuridID || ''),
     status: String(r.Status || ''),
     catatan: String(r.Catatan || '')
   }));
@@ -388,13 +398,3 @@ function saveKaihHarian(payload) {
 }
 
 /** DIAGNOSTIK 7KAIH â€” jalankan dari editor GAS (bukan browser). Pilih ujiKaihBackend â†’ Run. */
-function ujiKaihBackend() {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  const rombel = getRombelList()[0];
-  if (!rombel) { Logger.log('âŒ Tidak ada rombel.'); return; }
-  const murid = getMuridListMapped_(ss, true).find(m => m.kelasId === rombel.id);
-  if (!murid) { Logger.log('âŒ Tidak ada murid di rombel ' + rombel.namaKelas); return; }
-  const tgl = formatDateYMD_(new Date());
-  const res = saveKaihHarian({
-    kelasId: rombel.id,

@@ -1,4 +1,14 @@
-﻿      'GuruMapel', 'AlokasiIntra', 'AlokasiKoku', 'TotalJP', 'KKTP',
+  });
+}
+
+/** Hapus kurikuler */
+function deleteKurikuler(id) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = [
+      'ID', 'Jenis', 'Fase', 'Tingkat', 'NamaKurikuler', 'Kode',
+      'GuruMapel', 'AlokasiIntra', 'AlokasiKoku', 'TotalJP', 'KKTP',
       'RombelTerkait', 'Kelompok', 'Catatan', 'UpdatedAt'
     ];
     const sh = _getOrCreateSheet_(ss, SHEET_NAMES.KURIKULER, headers);
@@ -388,13 +398,3 @@ function pastikanKolom_(sh, nama) {
   sh.getRange(1, lastUsed + 1).setValue(nama);
 }
 
-function getPresensiListMapped_(ss) {
-  const rows = readSheetObjects_(ss, SHEET_NAMES.PRESENSI);
-  return rows.map(r => ({
-    id: String(r.ID || ''),
-    kelasId: String(r.KelasID || ''),
-    tahunAjaran: String(r.TahunAjaran || ''),
-    semester: String(r.Semester || 'Ganjil'),
-    sesiId: String(r.SesiID || ''),
-    tanggal: formatDateYMD_(r.Tanggal),
-    label: String(r.Label || ''),

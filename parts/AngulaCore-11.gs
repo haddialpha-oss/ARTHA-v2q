@@ -1,4 +1,4 @@
-﻿
+
 /* ================= PENGORGANISASIAN (M5.1) — pola ANGULA ================= */
 function getDefaultMingguEfektif(kelasId) {
   ensureSheetsInitialized_();

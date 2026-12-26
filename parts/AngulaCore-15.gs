@@ -1,4 +1,4 @@
-﻿        const nama = _normStr_(mp.namaKurikuler || '');
+        const nama = _normStr_(mp.namaKurikuler || '');
         let ikut = false, sumber = 'AUTO_KELOMPOK';
         if (anggota.length === 1) {
           ikut = true;                       // kelompok berisi 1 mapel → semua murid ikut (PAI/SDB/KK generik)

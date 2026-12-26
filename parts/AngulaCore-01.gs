@@ -2,13 +2,13 @@
  * ANGULA CORE â€” TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.4.32 26-12-2026: getKKTPData kembali skala per TP; saveKKTP simpan skala di IntervalJson.
  * v5.4.31 26-12-2026: schema v8 + kolom IntervalJson KKTPPerTP; getKKTPData (skala+names+ket); saveKKTP (names/ket); saveKKTPSkala.
  * v5.4.30 26-12-2026: getKKTPData/saveKKTP dual-mode.
  * v5.4.16 25-12-2026: Promes acts tersimpan.
  * v5.4.14 25-12-2026: 4 RPC Prota/Promes.
- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.4.31 · 26-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.4.32 · 26-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {

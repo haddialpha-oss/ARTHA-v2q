@@ -94,6 +94,7 @@ function rencTabPromes() {
     '<div class="form-group" style="margin:0;min-width:130px"><label class="form-label">Semester</label>' +
     '<select class="form-input" onchange="prmSemester(this.value)"><option' + (sem === 'Ganjil' ? ' selected' : '') + '>Ganjil</option><option' + (sem === 'Genap' ? ' selected' : '') + '>Genap</option></select></div>' +
     '<button class="btn btn-white btn-sm" onclick="prmAuto()"><span data-icon="layers"></span> Auto-distribusi</button>' +
+    '<button class="btn btn-white btn-sm" onclick="prmBersihkan()"><span data-icon="trash"></span> Bersihkan Tabel</button>' +
     '<button class="btn btn-white btn-sm" onclick="prmActAdd()"><span data-icon="plus"></span> Tambah Kegiatan</button>' +
     '<button class="btn btn-slate btn-sm" onclick="simpanPromes()"><span data-icon="save"></span> Simpan Promes</button>' +
     '<button class="btn btn-primary btn-sm" onclick="window.print()"><span data-icon="printer"></span> Cetak / PDF</button></div>' +
@@ -175,26 +176,25 @@ function simpanPromes() {
     .catch(e => toast('Gagal: ' + e.message, 'error'));
 }
 /* ================= TAB 6: KKTP DUAL-MODE ================= */
-const KKTP_BG   = ['#fee2e2','#fef3c7','#dcfce7','#d1fae5'];
-const KKTP_TX   = ['#991b1b','#92400e','#166534','#065f46'];
-function rencSkalaIdx(v, skala){
-  v = Number(v || 0); for (let i = 0; i < 4; i++) { const s = skala[i]; if (!isNaN(Number(s[0])) && !isNaN(Number(s[1])) && v >= Number(s[0]) && v <= Number(s[1])) return i; }
-  return -1;
-}
+const KKTP_LABEL_ = [
+  'Belum mencapai, remedial di seluruh bagian',
+  'Belum mencapai ketuntasan, remedial di bagian yang diperlukan',
+  'Sudah mencapai ketuntasan, tidak perlu remedial',
+  'Sudah mencapai ketuntasan, perlu pengayaan'];
+const KKTP_WARNA_ = ['#fde68a','#fed7aa','#bbf7d0','#86efac'];
 function rencTabKKTP() {
   const m = rencMapel();
   const tps = rencTPs().filter(t => t.kodeTP || t.deskripsiTP);
   if (!tps.length) return '<div class="card"><div class="empty-state"><p>Belum ada TP. Isi tab <b>2. Analisis CP→TP</b> dulu.</p></div></div>';
-  const k = rencState.kktp || { mapel: '', skala: KKTP_SKALA_DEFAULT, overrides: {} };
+  const k = rencState.kktp || { overrides: {}, skala: KKTP_SKALA_DEFAULT };
   if (!Array.isArray(k.skala) || k.skala.length !== 4) k.skala = KKTP_SKALA_DEFAULT;
-  const def = String(k.mapel || '').trim();
-  const cps = rencCPs();
+  const defSkala = k.skala;
+  const cps = rencCPs().filter(c => c.id && (c.elemen || c.capaian));
   const cnt = {}; tps.forEach(t => { const x = t.cpId; cnt[x] = (cnt[x] || 0) + 1; t._noTP = cnt[x]; });
-  const groups = []; cps.forEach(c => { const gt = tps.filter(t => t.cpId === c.id); if (gt.length) groups.push({ cpId: c.id, elemen: c.elemen || '-', tps: gt }); });
-  const getOv = (tpId) => { const o = k.overrides[tpId]; return o && typeof o === 'object' ? o : { kktp: (o == null ? '' : o), names: ['', '', '', ''], ket: '' }; };
-  const noInterval = (v) => { const i = rencSkalaIdx(v, k.skala); return i >= 0 ? (' style="background:' + KKTP_BG[i] + ';color:' + KKTP_TX[i] + ';font-weight:800"') : ''; };
-  let rows = ''; let gNo = 0;
-  groups.forEach(g => {
-    g.tps.forEach((t, j) => {
-      gNo++;
-      const ov = getOv(t.id);
+  const s = rencData.settings || {};
+  let rows = ''; let no = 0;
+  cps.forEach((c) => {
+    const ct = tps.filter(t => t.cpId === c.id);
+    if (!ct.length) return;
+    ct.forEach((t, ti) => {
+      no++;

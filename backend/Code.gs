@@ -2,13 +2,13 @@
  * ARTHA v.2 â€” Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.4.31 26-12-2026: R4.4 KKTP IntervalJson + skala (schema v8) + saveKKTPSkala; Bersihkan Tabel.
- * v5.4.30 26-12-2026: R4.4 KKTP dual-mode — getKKTPData/saveKKTP (default Kurikuler.KKTP + override KKTPPerTP fase-based, schema v7) + ikon target.
+ * v5.4.32 26-12-2026: KKTP — skala per TP (skala:[b1,b2,b3] di IntervalJson), header interval = teks deskripsi, kolom KKTP & input default disembunyikan; Bersihkan Promes dipastikan.
+ * v5.4.31 26-12-2026: KKTP gaya ARUNDA + skala global + ikon target.
+ * v5.4.30 26-12-2026: R4.4 KKTP dual-mode awal.
  * v5.4.26 26-12-2026: prmAuto sinkron minggu ATP (regresi: kolom 0 sebelum Auto).
  * v5.4.23 25-12-2026: Prota card alokasi otomatis + editable + Hitung Ulang.
- â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  */
-const STAMP_CODE = 'CODE v5.4.31 · 26-12-2026';
+const STAMP_CODE = 'CODE v5.4.32 · 26-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = 'ðŸ’_WISNU_untuk_GURU_INDONESIA';

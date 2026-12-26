@@ -19,9 +19,9 @@ function getKKTPData(fase, kurikulerId) {
     sh.getRange(2, 1, sh.getLastRow() - 1, hdrs.length).getValues().forEach(r => {
       if (String(r[col('Fase')] || '').trim().toUpperCase() !== f) return;
       if (String(r[col('TahunAjaran')] || '') !== ta || String(r[col('KurikulerID')] || '') !== kid) return;
-      let names = ['', '', '', '']; let ket = '';
-      try { const j = JSON.parse(String(r[col('IntervalJson')] || '{}')); names = j.names || names; ket = j.ket || ''; } catch (e) {}
-      overrides.push({ tpId: String(r[col('TP_ID')] || ''), kktp: String(r[col('KKTP')] || ''), names: names, ket: ket });
+      let names = ['', '', '', '']; let ket = ''; let skala = null;
+      try { const j = JSON.parse(String(r[col('IntervalJson')] || '{}')); names = j.names || names; ket = j.ket || ''; skala = Array.isArray(j.skala) && j.skala.length === 3 ? j.skala : null; } catch (e) {}
+      overrides.push({ tpId: String(r[col('TP_ID')] || ''), kktp: String(r[col('KKTP')] || ''), names: names, ket: ket, skala: skala });
     });
   }
   let mapel = '';
@@ -83,7 +83,7 @@ function saveKKTP(payload) {
       dipakai[tp] = true;
       const obj = { ID: ['KKTP', f, ta, kid, tp].join('|'), KelasID: '', TahunAjaran: ta, Semester: '',
         KurikulerID: kid, TP_ID: tp, KKTP: val, UpdatedAt: nowIso, Fase: f,
-        IntervalJson: JSON.stringify({ names: o.names || ['', '', '', ''], ket: o.ket || '' }) };
+        IntervalJson: JSON.stringify({ names: o.names || ['', '', '', ''], ket: o.ket || '', skala: Array.isArray(o.skala) && o.skala.length === 3 ? o.skala.map(Number) : null }) };
       const vals = hdrs.map(h => (obj[h] === undefined ? '' : String(obj[h])));
       if (lama[tp]) sh.getRange(lama[tp], 1, 1, nCol).setValues([vals]);
       else { const start = sh.getLastRow() + 1; if (sh.getMaxRows() < start) sh.insertRowsAfter(sh.getMaxRows(), 1); sh.getRange(start, 1, 1, nCol).setValues([vals]); }

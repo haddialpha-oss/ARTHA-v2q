@@ -1,3 +1,4 @@
+      GuruMapel: String(payload.guruMapel || '').trim(),
       AlokasiIntra: intra,
       AlokasiKoku: koku,
       TotalJP: intra + koku,
@@ -397,4 +398,3 @@ function barisBerbeda_(lama, baru, skipIdx, kolomTanggal) {
     let a = lama[j];
     if (j === kolomTanggal) a = formatDateYMD_(a);
     a = String(a === null || a === undefined ? '' : a).trim();
-    const b = String(baru[j] === null || baru[j] === undefined ? '' : baru[j]).trim();

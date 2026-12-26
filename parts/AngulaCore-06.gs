@@ -1,3 +1,4 @@
+      if (sh.getMaxRows() < butuh) sh.insertRowsAfter(sh.getMaxRows(), butuh - sh.getMaxRows());
       const rng = sh.getRange(start, 1, tambahan.length, nCol);
       rng.setNumberFormat('@');
       rng.setValues(tambahan);
@@ -397,4 +398,3 @@ function getMapelTersediaUntukRombel(kelasId) {
           id: found.id, namaKurikuler: found.namaKurikuler, kode: found.kode,
           jenis: found.jenis, alokasiIntra: found.alokasiIntra, alokasiKoku: found.alokasiKoku,
           kktp: found.kktp, rombelTerkait: found.rombelTerkait, isKhusus: true
-        } : {

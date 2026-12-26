@@ -1,3 +1,4 @@
+      const shRiw = _getOrCreateSheet_(ss, SHEET_NAMES.RIWAYAT_MURID, [
         'ID', 'MuridID', 'JenisPeristiwa', 'KelasID', 'NamaKelas',
         'TahunAjaran', 'Semester', 'TanggalMulai', 'Status', 'Catatan', 'CreatedAt'
       ]);
@@ -397,4 +398,3 @@ function ensureSheetsInitialized_() {
       if (migrated.length) {
         const tmp = ss.insertSheet(nm + '_tmp');
         tmp.getRange(1, 1, 1, hdrNew.length).setValues([hdrNew]);
-        tmp.getRange(2, 1, migrated.length, hdrNew.length).setValues(migrated);

@@ -1,3 +1,4 @@
+    const b = String(baru[j] === null || baru[j] === undefined ? '' : baru[j]).trim();
     if (a !== b) return true;
   }
   return false;
@@ -397,4 +398,3 @@ function saveKaihHarian(payload) {
     if (tambahan.length > 0) {
       const start = sh.getLastRow() + 1;
       const butuh = start + tambahan.length - 1;
-      if (sh.getMaxRows() < butuh) sh.insertRowsAfter(sh.getMaxRows(), butuh - sh.getMaxRows());

@@ -1,3 +1,4 @@
+        } : {
           id: kid, namaKurikuler: 'Mapel Khusus #' + kid.slice(-6),
           kode: '', jenis: 'Intrakurikuler', alokasiIntra: 0, alokasiKoku: 0,
           kktp: '', rombelTerkait: '', isKhusus: true
@@ -397,4 +398,3 @@ function autoSeedMapelMurid(payload) {
     const ss = _getSpreadsheet_();
     const kelasId = String(payload && payload.kelasId || '').trim();
     const ta = String(payload && payload.tahunAjaran || '').trim();
-    const sem = String(payload && payload.semester || 'Ganjil').trim();

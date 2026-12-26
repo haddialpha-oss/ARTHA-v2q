@@ -1,3 +1,4 @@
+        tmp.getRange(2, 1, migrated.length, hdrNew.length).setValues(migrated);
         sh.setName(lamaNm);
         tmp.setName(nm);
         Logger.log('âœ… ' + nm + ': ' + migrated.length + ' baris dimigrasi ke skema Fase.');
@@ -397,4 +398,3 @@ function saveKurikuler(payload) {
       Tingkat: String(payload.tingkat || '').trim(),
       NamaKurikuler: String(payload.namaKurikuler || '').trim(),
       Kode: String(payload.kode || '').trim(),
-      GuruMapel: String(payload.guruMapel || '').trim(),

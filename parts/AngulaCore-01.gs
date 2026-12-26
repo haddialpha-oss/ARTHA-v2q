@@ -2,6 +2,7 @@
  * ANGULA CORE â€” TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.4.39 27-12-2026: ambilTPDariAnalisis batch + step-labels (diagnosis error izin).
  * v5.4.38 26-12-2026: ambilTPDariAnalisis: prioritas ATP valid per mapel, fallback derive dari TP (Tingkat+UrutTP split GANJIL/GENAP).
  * v5.4.37 26-12-2026: savePerencanaanATP/getPerencanaanATP header-safe + aditif Fase di PerencanaanATP (schema v9); ambilTPDariAnalisis id-prefix + pesan error bertahap.
  * v5.4.36 26-12-2026: ambilTPDariAnalisis — baca ATP (tingkat+semester) → filter TP → replace TPIntrakurikuler rombel.
@@ -14,7 +15,7 @@
  * v5.4.16 25-12-2026: Promes acts tersimpan.
  * v5.4.14 25-12-2026: 4 RPC Prota/Promes.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.4.38 · 26-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.4.39 · 27-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -397,4 +398,3 @@ function saveMurid(payload) {
       sh.appendRow(headers.map(h => rowObj[h]));
       const rombels = getRombelList();
       const rm = rombels.find(r => r.id === rowObj.KelasID);
-      const shRiw = _getOrCreateSheet_(ss, SHEET_NAMES.RIWAYAT_MURID, [

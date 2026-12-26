@@ -1,4 +1,4 @@
-﻿<script>
+<script>
 'use strict';
 function dplJenjangKey_(rm) {
   const raw = String((rm && rm.jenjang) || (S.profil && S.profil.Jenjang) || '').toUpperCase().replace(/\s+/g, '');
@@ -172,6 +172,20 @@ function simpanSemuaTP() {
   rpc('saveTPIntrakurikuler', { kelasId: rm.id, tahunAjaran: ta, semester: kkState.semester, items: items })
     .then(res => { kelengkapanData.tpList = res.tpList || []; buildKKDrafts(); renderKKTp(rm); hydrateIcons(document.getElementById('kkTpCards')); toast('Semua TP tersimpan (' + items.length + ' baris)', 'success'); })
     .catch(e => toast('Gagal simpan TP: ' + e.message, 'error'));
+}
+function ambilTPDariAnalisis() {
+  const rm = kkCurrentRombel();
+  if (!rm) { toast('Pilih rombel terlebih dahulu.', 'warn'); return; }
+  const s = kelengkapanData.settings || {};
+  const sem = String(s.SemesterAktif || 'Ganjil');
+  confirmDialog('Ambil TP dari Analisis',
+    'Ambil TP dari Perencanaan untuk Tingkat ' + esc(rm.tingkat) + ' Semester ' + sem + '? Data TP lama rombel ini akan diganti.', 'Ambil').then(ok => {
+    if (!ok) return;
+    rpc('ambilTPDariAnalisis', rm.id).then(r => {
+      toast(r.count + ' TP diambil untuk Tingkat ' + r.tingkat + ' Semester ' + r.semester + '.', 'success');
+      loadKelengkapan();
+    }).catch(e => toast('Gagal: ' + e.message, 'error'));
+  });
 }
 
 /* ---------- Tab 2: DPL Kokurikuler ---------- */

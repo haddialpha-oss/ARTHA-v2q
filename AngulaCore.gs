@@ -2,6 +2,7 @@
  * ANGULA CORE â€” TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.4.36 26-12-2026: ambilTPDariAnalisis — baca ATP (tingkat+semester) → filter TP → replace TPIntrakurikuler rombel.
  * v5.4.35 26-12-2026: R4.5 RPC sinkronTPKeKelengkapan (fase->rombel TP) + menu Kelengkapan ke PERENCANAAN.
  * v5.4.34 26-12-2026: saveKKTP filter || Array.isArray(o.skala) — skala per TP tidak lagi terbuang.
  * v5.4.33 26-12-2026: (tanpa perubahan — fix frontend 15).
@@ -11,7 +12,7 @@
  * v5.4.16 25-12-2026: Promes acts tersimpan.
  * v5.4.14 25-12-2026: 4 RPC Prota/Promes.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.4.35 · 26-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.4.36 · 26-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -3316,55 +3317,68 @@ function saveKKTPSkala(payload) {
     return { success: true, skala: JSON.parse(settings.KKTPSkala) };
   });
 }
-/* ================= R4.5 JEMBATAN: SINKRON TP KE KELENGKAPAN ================= */
-/** Salin semua TP dari PerencanaanTP (fase-based) ke TPIntrakurikuler (rombel-based).
- *  Untuk setiap rombel dengan fase = fase parameter, salin TP mapel yang sama.
- *  Idempoten: hapus dulu TP lama rombel+fase tersebut, lalu tulis baru. */
-function sinkronTPKeKelengkapan(fase) {
+/* ================= R4.5 JEMBATAN: AMBIL TP DARI ANALISIS (per-rombel) ================= */
+/** Ambil TP dari PerencanaanTP untuk rombel ini, filter via ATP (tingkat + semester aktif).
+ *  Replace: hapus TP lama rombel, tulis baru. */
+function ambilTPDariAnalisis(kelasId) {
   return _withLock_(() => {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
-    const f = String(fase || '').trim().toUpperCase();
-    if (!f) throw new Error('Fase belum dipilih.');
+    const kelasIdN = String(kelasId || '').trim();
+    if (!kelasIdN) throw new Error('Rombel belum dipilih.');
+    // 1) Baca rombel untuk dapat tingkat & fase
+    const rm = getRombelList().find(r => r.id === kelasIdN);
+    if (!rm) throw new Error('Rombel tidak ditemukan.');
+    const tingkat = String(rm.tingkat || '').trim().toUpperCase();
+    const fase = String(rm.fase || '').trim().toUpperCase();
     const settings = getSettingsMap_(ss);
     const ta = String(settings.TahunAjaranAktif || '').trim();
     const sem = String(settings.SemesterAktif || 'Ganjil').trim();
-    // 1) Baca semua TP dari PerencanaanTP untuk fase ini
+    // 2) Baca ATP untuk mapel-mapel di rombel ini → dapat daftar tpId untuk tingkat+semester ini
+    const atpRows = readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_ATP)
+      .filter(r => String(r.Fase || '').trim().toUpperCase() === fase &&
+                   String(r.TahunAjaran || '') === ta);
+    const tpIdSet = {};
+    atpRows.forEach(r => {
+      try {
+        const atpList = JSON.parse(String(r.ATPJson || '[]'));
+        atpList.forEach(a => {
+          if (String(a.tingkat || '').toUpperCase() === tingkat &&
+              String(a.semester || '').toUpperCase() === sem.toUpperCase()) {
+            tpIdSet[String(a.tpId)] = true;
+          }
+        });
+      } catch (e) {}
+    });
+    const tpIdList = Object.keys(tpIdSet);
+    if (!tpIdList.length) throw new Error('Tidak ada TP di ATP untuk Tingkat ' + tingkat + ' Semester ' + sem + '.');
+    // 3) Baca TP dari PerencanaanTP yang id-nya ada di daftar tpIdList
     const tpRows = readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_TP)
-      .filter(r => String(r.Fase || '').trim().toUpperCase() === f && String(r.TahunAjaran || '') === ta);
-    if (!tpRows.length) throw new Error('Belum ada TP untuk Fase ' + f + ' TA ' + ta + '. Isi dulu di tab Analisis CP->TP.');
-    // 2) Baca semua rombel dengan fase ini
-    const rombels = getRombelList().filter(r => String(r.fase || '').trim().toUpperCase() === f);
-    if (!rombels.length) throw new Error('Tidak ada rombel untuk Fase ' + f + '.');
-    // 3) Untuk setiap rombel, salin TP ke TPIntrakurikuler
+      .filter(r => String(r.Fase || '').trim().toUpperCase() === fase &&
+                   String(r.TahunAjaran || '') === ta &&
+                   tpIdList.indexOf(String(r.ID)) !== -1);
+    if (!tpRows.length) throw new Error('TP tidak ditemukan di PerencanaanTP.');
+    // 4) Replace: hapus TP lama di TPIntrakurikuler untuk rombel ini, tulis baru
     const shTP = ss.getSheetByName(SHEET_NAMES.TP_INTRA);
     if (!shTP) throw new Error('Sheet TPIntrakurikuler tidak ditemukan.');
     const hdrs = shTP.getRange(1, 1, 1, shTP.getLastColumn()).getValues()[0].map(x => String(x == null ? '' : x).trim());
     const col = n => hdrs.indexOf(n);
-    let totalWritten = 0;
-    rombels.forEach(rm => {
-      // Hapus TP lama untuk rombel+TA+sem ini
-      if (shTP.getLastRow() > 1) {
-        const toDelete = [];
-        shTP.getRange(2, 1, shTP.getLastRow() - 1, hdrs.length).getValues().forEach((row, i) => {
-          if (String(row[col('KelasID')] || '') === rm.id &&
-              String(row[col('TahunAjaran')] || '') === ta &&
-              String(row[col('Semester')] || '') === sem) {
-            toDelete.push(i + 2);
-          }
-        });
-        toDelete.sort((a, b) => b - a).forEach(rr => shTP.deleteRow(rr));
-      }
-      // Tulis TP baru
-      const nowIso = new Date().toISOString();
-      tpRows.forEach(tp => {
-        const id = ['TP', rm.id, ta, sem, tp.KurikulerID, tp.KodeTP].join('|');
-        const vals = [id, rm.id, ta, sem, tp.KurikulerID, tp.KodeTP, tp.DeskripsiTP, Number(tp.Urutan || 0), nowIso];
-        shTP.appendRow(vals);
-        totalWritten++;
+    // Hapus lama
+    if (shTP.getLastRow() > 1) {
+      const toDelete = [];
+      shTP.getRange(2, 1, shTP.getLastRow() - 1, hdrs.length).getValues().forEach((row, i) => {
+        if (String(row[col('KelasID')] || '') === kelasIdN) toDelete.push(i + 2);
       });
+      toDelete.sort((a, b) => b - a).forEach(rr => shTP.deleteRow(rr));
+    }
+    // Tulis baru
+    const nowIso = new Date().toISOString();
+    tpRows.forEach(tp => {
+      const id = ['TP', kelasIdN, ta, sem, tp.KurikulerID, tp.KodeTP].join('|');
+      const vals = [id, kelasIdN, ta, sem, tp.KurikulerID, tp.KodeTP, tp.DeskripsiTP, Number(tp.Urutan || 0), nowIso];
+      shTP.appendRow(vals);
     });
-    return { success: true, totalWritten: totalWritten, rombelCount: rombels.length, tpCount: tpRows.length };
+    return { success: true, count: tpRows.length, tingkat: tingkat, semester: sem };
   });
 }
 /** TEST: jalankan dari editor GAS (pilih fungsi -> Run). */

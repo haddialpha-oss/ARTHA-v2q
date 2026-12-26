@@ -1,4 +1,18 @@
-﻿  rpc('autoSeedMapelMurid', { kelasId: d.kelasId, tahunAjaran: d.ta, semester: d.semester, dryRun: true }).then(p => {
+  const list = kkParalelDraft.enrollment = kkParalelDraft.enrollment || [];
+  const i = list.findIndex(e => e.muridId === muridId && e.kurikulerId === kurikulerId);
+  if (on && i === -1) list.push({ muridId: muridId, kurikulerId: kurikulerId, kelompok: kelompok, sumber: 'MANUAL' });
+  if (!on && i >= 0) list.splice(i, 1);
+}
+function kkParalelSimpanEnrollment() {
+  const d = kkParalelDraft; if (!d) return;
+  const rows = (d.enrollment || []).map(e => ({ muridId: e.muridId, kurikulerId: e.kurikulerId, kelompok: e.kelompok, sumber: e.sumber || 'MANUAL' }));
+  rpc('saveMapelMurid', { kelasId: d.kelasId, tahunAjaran: d.ta, semester: d.semester, rows: rows })
+    .then(res => { toast('Enrollment tersimpan (' + res.saved + ' baris).', 'success'); loadKelompokParalel(); })
+    .catch(e => toast('Gagal: ' + e.message, 'error'));
+}
+function kkParalelAutoSeed() {
+  const d = kkParalelDraft; if (!d) return;
+  rpc('autoSeedMapelMurid', { kelasId: d.kelasId, tahunAjaran: d.ta, semester: d.semester, dryRun: true }).then(p => {
     if (!p.seeded) { toast('Tidak ada enrollment baru dari data murid. Cek kolom Agama/Kebutuhan Khusus murid & deklarasi Kelompok.', 'warn'); return; }
     kkParalelPreviewModal(p.preview || [], p.skipped || 0);
   }).catch(e => toast('Gagal: ' + e.message, 'error'));

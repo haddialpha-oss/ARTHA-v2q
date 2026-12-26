@@ -232,9 +232,7 @@ function rencTabAnalisis() {
       '<div class="table-wrap" style="max-height:none"><table><thead><tr><th style="width:100px">Kode TP</th><th>TP (Tujuan Pembelajaran)</th><th style="min-width:150px">Lingkup Materi</th><th style="width:70px">No Urut TP</th><th style="width:90px">Tingkat</th><th style="width:44px">Aksi</th></tr></thead>' +
       '<tbody>' + (rows || '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:10px">Belum ada TP.</td></tr>') + '</tbody></table></div></div>';
   });
-  html += '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
-    '<button class="btn btn-primary btn-sm" onclick="sinkronTPKeKelengkapan()"><span data-icon="refresh"></span> Sinkron TP ke Kelengkapan</button>' +
-    '<button class="btn btn-slate btn-sm" onclick="simpanTP()"><span data-icon="save"></span> Simpan TP</button></div></div>';
+  html += '<div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn btn-slate btn-sm" onclick="simpanTP()"><span data-icon="save"></span> Simpan TP</button></div></div>';
   return html;
 }
 function rencTPSet(i, f, v) {
@@ -270,17 +268,6 @@ function simpanTP() {
     .then(r => { rencState.dirty = false; toast('TP tersimpan: ' + r.count + ' baris.', 'success'); loadPerencanaan(); })
     .catch(e => toast('Gagal: ' + e.message, 'error'));
 }
-function sinkronTPKeKelengkapan() {
-  if (!rencData.fase) { toast('Pilih Fase dulu sebelum sinkron.', 'error'); return; }
-  confirmDialog('Sinkronkan seluruh TP dari Perencanaan (Fase ' + esc(rencData.fase) + ') ke Kelengkapan?')
-    .then(ok => {
-      if (!ok) return;
-      rpc('sinkronTPKeKelengkapan', rencData.fase)
-        .then(r => toast(r.totalWritten + ' TP disinkron ke ' + r.rombelCount + ' rombel.', 'success'))
-        .catch(e => toast('Gagal sinkron: ' + e.message, 'error'));
-    });
-}
-
 /* ---------- TAB 3: ATP (Info Tabel) ---------- */
 function rencTabATP() {
   const m = rencMapel();

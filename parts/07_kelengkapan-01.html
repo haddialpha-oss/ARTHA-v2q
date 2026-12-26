@@ -1,4 +1,4 @@
-﻿<script>
+<script>
 'use strict';
 function dplJenjangKey_(rm) {
   const raw = String((rm && rm.jenjang) || (S.profil && S.profil.Jenjang) || '').toUpperCase().replace(/\s+/g, '');
@@ -173,6 +173,20 @@ function simpanSemuaTP() {
     .then(res => { kelengkapanData.tpList = res.tpList || []; buildKKDrafts(); renderKKTp(rm); hydrateIcons(document.getElementById('kkTpCards')); toast('Semua TP tersimpan (' + items.length + ' baris)', 'success'); })
     .catch(e => toast('Gagal simpan TP: ' + e.message, 'error'));
 }
+function ambilTPDariAnalisis() {
+  const rm = kkCurrentRombel();
+  if (!rm) { toast('Pilih rombel terlebih dahulu.', 'warn'); return; }
+  const s = kelengkapanData.settings || {};
+  const sem = String(s.SemesterAktif || 'Ganjil');
+  confirmDialog('Ambil TP dari Analisis',
+    'Ambil TP dari Perencanaan untuk Tingkat ' + esc(rm.tingkat) + ' Semester ' + sem + '? Data TP lama rombel ini akan diganti.', 'Ambil').then(ok => {
+    if (!ok) return;
+    rpc('ambilTPDariAnalisis', rm.id).then(r => {
+      toast(r.count + ' TP diambil untuk Tingkat ' + r.tingkat + ' Semester ' + r.semester + '.', 'success');
+      loadKelengkapan();
+    }).catch(e => toast('Gagal: ' + e.message, 'error'));
+  });
+}
 
 /* ---------- Tab 2: DPL Kokurikuler ---------- */
 function renderKKDpl() {
@@ -184,17 +198,3 @@ function renderKKDpl() {
   const nSub = Object.keys(kkDplDraft).reduce((a,k) => a + kkDplDraft[k].subs.size, 0);
   setText('kkDplHint', '8 Dimensi Profil Lulusan (DPL) — ' + rm.namaKelas + ' • Semester ' + kkState.semester + ' • Acuan Deskripsi: ' + jenjang + ' • ' + nDpl + ' DPL & ' + nSub + ' Subdimensi dipilih.');
   setHTML('kkDplCards', DPL_DB_.map((d, di) => {
-    const sel = kkDplDraft[d.id] || { subs: new Set() };
-    const n = sel.subs.size;
-    const subsHtml = d.subs.map(s => {
-      const on = sel.subs.has(s.id);
-      const desc = dplDesk_(s, jenjang);
-      const descBlock = on && desc && (desc.B || desc.C || desc.M) ? '<div style="margin:6px 0 2px 26px;font-size:11.5px;color:var(--text-muted);line-height:1.6">' +
-        (desc.B ? '<div><b style="color:var(--text-main)">Berkembang:</b> ' + esc(desc.B) + '</div>' : '') +
-        (desc.C ? '<div><b style="color:var(--text-main)">Cakap:</b> ' + esc(desc.C) + '</div>' : '') +
-        (desc.M ? '<div><b style="color:var(--text-main)">Mahir:</b> ' + esc(desc.M) + '</div>' : '') + '</div>' : '';
-      return '<div style="border:1px solid var(--border-light);border-radius:10px;padding:8px 12px;margin-bottom:6px;background:#fff">' +
-        '<label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:12.5px">' +
-        '<input type="checkbox" class="row-check" ' + (on ? 'checked' : '') + ' onchange="kkDplToggleSub(\'' + d.id + '\',\'' + s.id + '\',this)">' +
-        esc(s.nama || ('Subdimensi ' + s.kode)) + ' <span style="color:var(--text-muted);font-size:11px;font-family:ui-monospace,monospace">(' + esc(s.kode) + ')</span></label>' + descBlock + '</div>';
-    }).join('');

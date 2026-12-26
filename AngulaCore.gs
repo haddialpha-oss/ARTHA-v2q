@@ -3278,8 +3278,8 @@ function saveKKTP(payload) {
     const dipakai = {};
     (payload.overrides || []).forEach(o => {
       const tp = String(o.tpId || '').trim(); if (!tp) return;
-      const val = String(o.kktp == null ? '' : o.kktp).trim();
-      if (val === '') return;
+    const val = String(o.kktp == null ? '' : o.kktp).trim();
+    if (val === '' && !(Array.isArray(o.skala) && o.skala.length === 3)) return;
       dipakai[tp] = true;
       const obj = { ID: ['KKTP', f, ta, kid, tp].join('|'), KelasID: '', TahunAjaran: ta, Semester: '',
         KurikulerID: kid, TP_ID: tp, KKTP: val, UpdatedAt: nowIso, Fase: f,

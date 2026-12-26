@@ -93,8 +93,16 @@ function rencSkalaSync(i, v) {
 function rencSkalaSimpan() {
   const skala = [0,1,2,3].map(i => [Number(el('skMin' + i).value), Number(el('skMax' + i).value)]);
   rpc('saveKKTPSkala', { skala: skala }).then(r => {
-    if (rencState.kktp) rencState.kktp.skala = r.skala;
-    closeModal('modal-kktp-skala'); toast('Skala default disimpan.', 'success'); renderPerencanaan();
+    if (!rencState.kktp) rencState.kktp = { overrides: {} };
+    rencState.kktp.skala = r.skala;
+    // reset semua skala custom per TP → ikut default baru
+    Object.keys(rencState.kktp.overrides || {}).forEach(tpId => {
+      const o = rencState.kktp.overrides[tpId];
+      if (o) delete o.skala;
+    });
+    closeModal('modal-kktp-skala');
+    toast('Skala default disimpan — semua TP kembali ke skala default.', 'success');
+    renderPerencanaan();
   }).catch(e => toast('Gagal: ' + e.message, 'error'));
 }
 function prmBersihkan() {
@@ -111,7 +119,7 @@ function simpanKKTP() {
   const overrides = Object.keys(k.overrides || {}).map(tpId => {
     const o = k.overrides[tpId];
     return { tpId: tpId, kktp: o.kktp || '', names: o.names || ['', '', '', ''], ket: o.ket || '', skala: o.skala || null };
-  }).filter(o => (o.names || []).some(x => x) || o.ket || o.skala);
+  }).filter(o => o.kktp !== '' || (o.names || []).some(x => x) || o.ket || Array.isArray(o.skala));
   rpc('saveKKTP', { fase: rencData.fase, tahunAjaran: rencData.tahunAjaran, kurikulerId: rencState.kurikulerId,
     mapel: k.mapel || '', overrides: overrides })
     .then(r => { rencState.dirty = false; toast('KKTP tersimpan (' + overrides.length + ' TP).', 'success'); })

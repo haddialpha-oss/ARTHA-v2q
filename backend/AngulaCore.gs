@@ -2,6 +2,7 @@
  * ANGULA CORE â€” TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.4.34 26-12-2026: saveKKTP filter || Array.isArray(o.skala) — skala per TP tidak lagi terbuang.
  * v5.4.33 26-12-2026: (tanpa perubahan — fix frontend 15).
  * v5.4.32 26-12-2026: getKKTPData/saveKKTP skala per TP.
  * v5.4.31 26-12-2026: IntervalJson + saveKKTPSkala.
@@ -9,7 +10,7 @@
  * v5.4.16 25-12-2026: Promes acts tersimpan.
  * v5.4.14 25-12-2026: 4 RPC Prota/Promes.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.4.33 · 26-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.4.34 · 26-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -3279,8 +3280,8 @@ function saveKKTP(payload) {
     const dipakai = {};
     (payload.overrides || []).forEach(o => {
       const tp = String(o.tpId || '').trim(); if (!tp) return;
-      const val = String(o.kktp == null ? '' : o.kktp).trim();
-      if (val === '') return;
+    const val = String(o.kktp == null ? '' : o.kktp).trim();
+    if (val === '' && !(Array.isArray(o.skala) && o.skala.length === 3)) return;
       dipakai[tp] = true;
       const obj = { ID: ['KKTP', f, ta, kid, tp].join('|'), KelasID: '', TahunAjaran: ta, Semester: '',
         KurikulerID: kid, TP_ID: tp, KKTP: val, UpdatedAt: nowIso, Fase: f,

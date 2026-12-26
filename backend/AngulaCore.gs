@@ -2,12 +2,12 @@
  * ANGULA CORE â€” TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.4.27 26-12-2026: (tanpa perubahan — fix frontend 15).
+ * v5.4.28 26-12-2026: (tanpa perubahan — fix frontend 15).
  * v5.4.16 25-12-2026: Promes acts tersimpan.
  * v5.4.14 25-12-2026: 4 RPC Prota/Promes.
  â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.4.27 · 26-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.4.28 · 26-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {

@@ -228,12 +228,12 @@ function rencTabPromes() {
   const cpById = {}; cps.forEach((c, i) => { cpById[c.id] = i; });
   const byId = {}; tps.forEach(t => { byId[t.id] = t; });
   const cnt = {}; tps.forEach(t => { const k = t.cpId; cnt[k] = (cnt[k] || 0) + 1; t._noTP = cnt[k]; });
-  let n = rencState.promesMinggu || 0;
-  if (!n) { const av = rencAlokasiTingkat(lv); n = sem === 'Genap' ? av[1] : av[0]; }
+  // n = minggu efektif Prota utk tingkat+semester ini (sinkron card Prota, termasuk edit custom)
+  const av = rencAlokasiTingkat(lv);
+  const n = sem === 'Genap' ? av[1] : av[0];
   if (!rencState.promesMap) rencState.promesMap = {};
   if (!rencState.promesActs) rencState.promesActs = [];
   const map = rencState.promesMap;
-  const map2 = prmEnsureMap();
   const tpsSem = rencState.atp.filter(a => (a.semester || 'GANJIL') === sem.toUpperCase() &&
       String(a.tingkat || '').toUpperCase() === lv && byId[a.tpId] && cpById[byId[a.tpId].cpId] !== undefined)
     .sort((a, b) => (Number(a.urut) || 0) - (Number(b.urut) || 0));
@@ -254,7 +254,7 @@ function rencTabPromes() {
     }));
     rows += '<tr><td style="text-align:center;font-weight:700;color:var(--text-muted)">' + (ri + 1) + '</td>' +
       '<td style="font-size:10.5px;text-align:left"><strong>' + (ci + 1) + '.' + (t._noTP || 1) + '.</strong> ' + esc((t.deskripsiTP || '').slice(0, 80)) + '</td>' +
-      '<td style="text-align:center;font-weight:700">' + weeks.length + '</td>' + cells + '</tr>';
+      '<td style="text-align:center;font-weight:700">' + (Number(a.minggu) || 0) + '</td>' + cells + '</tr>';
   });
   [['STS', rencState.promesSts], ['SAS', rencState.promesSas]].forEach(([label, wk]) => {
     let cells = '';
@@ -322,19 +322,16 @@ function prmActToggle(ai, w) {
   const i = a.weeks.indexOf(w); if (i === -1) a.weeks.push(w); else a.weeks.splice(i, 1);
   rencMarkDirty(); renderPerencanaan();
 }
-function prmKelas(v, keepActs) {
-  rencState.promesKelas = v; rencState.promesMap = null; rencState.promesMinggu = 0;
-  if (!keepActs) rencState.promesActs = [];
+function prmKelas(v) {
+  rencState.promesKelas = v;
+  rencState.promesMap = {}; rencState.promesActs = []; rencState.promesSts = 0; rencState.promesSas = 0;
   rpc('getPromesData', v, rencState.promesSem, rencState.kurikulerId).then(r => {
-    rencState.promesMap = (r && r.map) || {};
-    rencState.promesMinggu = (r && r.mingguTotal) || 0;
-    rencState.promesSts = (r && r.stsWeek) || 0;
-    rencState.promesSas = (r && r.sasWeek) || 0;
-    rencState.promesActs = (r && r.acts) || [];
+    if (r) { rencState.promesMap = r.map || {}; rencState.promesActs = r.acts || [];
+      rencState.promesSts = Number(r.stsWeek) || 0; rencState.promesSas = Number(r.sasWeek) || 0; }
     renderPerencanaan();
-  });
+  }).catch(() => renderPerencanaan());
 }
-function prmSemester(v) { rencState.promesSem = v; prmKelas(rencState.promesKelas, true); }
+function prmSemester(v) { rencState.promesSem = v; prmKelas(rencState.promesKelas); }
 function prmToggle(tpId, w) {
   const map = rencState.promesMap = rencState.promesMap || {};
   if (tpId === 'STS') { rencState.promesSts = rencState.promesSts === w ? 0 : w; rencMarkDirty(); renderPerencanaan(); return; }
@@ -343,47 +340,30 @@ function prmToggle(tpId, w) {
   const i = arr.indexOf(w); if (i === -1) arr.push(w); else arr.splice(i, 1);
   rencMarkDirty(); renderPerencanaan();
 }
-function prmDistribusi(n, sts, sas, list) {
-  const reserved = {}; reserved[sts] = 1; if (sas !== sts) reserved[sas] = 1;
-  const free = []; for (let w = 1; w <= n; w++) if (!reserved[w]) free.push(w);
-  let alloc = list.map(a => Math.max(1, Number(a.minggu) || 1));
-  let sum = alloc.reduce((s, x) => s + x, 0);
-  while (sum > free.length) { const j = alloc.indexOf(Math.max.apply(null, alloc)); if (alloc[j] <= 1) break; alloc[j]--; sum--; list[j].minggu = alloc[j]; }
-  while (sum < free.length) { const j = alloc.length - 1; alloc[j]++; sum++; list[j].minggu = alloc[j]; }
-  const map = {}; let idx = 0;
-  list.forEach((a, k) => { const arr = []; for (let c = 0; c < alloc[k] && idx < free.length; c++) arr.push(free[idx++]); map[a.tpId] = arr; });
-  return map;
-}
-function prmEnsureMap() {
-  if (Object.keys(rencState.promesMap || {}).length) return rencState.promesMap;
-  const n = rencState.promesMinggu || 0;
-  const stsD = rencState.promesSts || Math.max(1, Math.round(n * 0.5));
-  const sasD = rencState.promesSas || n;
-  const lv = prmTingkatNow() || 'XII';
-  const byIdS = {}; rencTPs().forEach(t => { byIdS[t.id] = t; });
-  const listS = (rencState.atp || []).filter(a => (a.semester || 'GANJIL') === (rencState.promesSem || 'Ganjil').toUpperCase() &&
-    String(a.tingkat || '').toUpperCase() === lv && byIdS[a.tpId])
-    .sort((a, b) => (Number(a.urut) || 0) - (Number(b.urut) || 0));
-  if (!listS.length) return rencState.promesMap || {};
-  rencState.promesMap = prmDistribusi(n, stsD, sasD, listS);
-  rencState.promesSts = stsD; rencState.promesSas = sasD;
-  return rencState.promesMap;
-}
 function prmAuto() {
   const sem = (rencState.promesSem || 'Ganjil').toUpperCase();
   const lv = prmTingkatNow() || 'XII';
-  let n = rencState.promesMinggu || 0;
-  if (!n) { const av = rencAlokasiTingkat(lv); n = sem === 'GENAP' ? av[1] : av[0]; }
+  const av = rencAlokasiTingkat(lv);
+  const n = sem === 'GENAP' ? av[1] : av[0];
   const byId = {}; rencTPs().forEach(t => { byId[t.id] = t; });
   const list = (rencState.atp || []).filter(a => (a.semester || 'GANJIL') === sem &&
       String(a.tingkat || '').toUpperCase() === lv && byId[a.tpId])
     .sort((a, b) => (Number(a.urut) || 0) - (Number(b.urut) || 0));
   if (!list.length) { toast('Tidak ada TP untuk Tingkat ' + lv + ' ' + sem + ' — cek kolom Tingkat/Semester di Prota.', 'warn'); return; }
   const sts = Math.max(1, Math.round(n * 0.5)), sas = n;
-  rencState.promesMap = prmDistribusi(n, sts, sas, list);
-  rencState.promesSts = sts; rencState.promesSas = sas;
+  const reserved = {}; reserved[sts] = 1; if (sas !== sts) reserved[sas] = 1;
+  const free = []; for (let w = 1; w <= n; w++) if (!reserved[w]) free.push(w);
+  const map = {}; let idx = 0, placed = 0, unplaced = 0;
+  list.forEach(a => {
+    const arr = [];
+    for (let c = 0; c < (Number(a.minggu) || 1) && idx < free.length; c++) arr.push(free[idx++]);
+    map[a.tpId] = arr; placed += arr.length;
+    if (arr.length < (Number(a.minggu) || 1)) unplaced += (Number(a.minggu) || 1) - arr.length;
+  });
+  rencState.promesMap = map; rencState.promesSts = sts; rencState.promesSas = sas;
   rencMarkDirty(); renderPerencanaan();
-  toast('Distribusi: ' + list.length + ' TP mengisi ' + (n - 2) + ' minggu belajar (STS M' + sts + ', SAS M' + sas + ').', 'success');
+  if (unplaced > 0) toast('Perhatian: ' + unplaced + ' minggu TP tidak muat (total minggu Prota > ' + free.length + ' minggu belajar). Kurangi minggu di Prota atau geser TP.', 'warn');
+  else toast('Distribusi: ' + list.length + ' TP, ' + placed + ' minggu terisi (STS M' + sts + ', SAS M' + sas + ').', 'success');
 }
 function simpanPromes() {
   rpc('savePerencanaanPromes', { kelasId: rencState.promesKelas, tahunAjaran: rencData.tahunAjaran,

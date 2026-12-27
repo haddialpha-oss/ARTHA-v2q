@@ -1,3 +1,7 @@
+/* ---------- Tab 2: DPL Kokurikuler ---------- */
+function renderKKDpl() {
+  const rm = kkCurrentRombel();
+  if (!rm) { setHTML('kkDplCards', '<div class="empty-state"><p>Pilih rombel terlebih dahulu.</p></div>'); return; }
   const jenjang = dplJenjangKey_(rm);
   const dplSel = (kelengkapanData.dplList || []).find(x => x.kelasId === rm.id && x.semester === kkState.semester);
   const nDpl = Object.keys(kkDplDraft).filter(k => kkDplDraft[k].subs.size > 0).length;
@@ -194,7 +198,3 @@ function kkParalelSetKel(i, val) {
 function kkParalelSimpanDeklarasi() {
   const d = kkParalelDraft; if (!d) return;
   const items = (d.deklarasi || []).filter(x => x.changed).map(x => ({ id: x.id, kelompok: x.kelompok }));
-  if (!items.length) { toast('Tidak ada perubahan kelompok.', 'warn'); return; }
-  rpc('saveKelompokMapel', { items: items }).then(res => {
-    toast((res && res.updated != null ? res.updated : items.length) + ' mapel dideklarasikan.', 'success');
-    return rpc('getKelengkapanKurikulerData').catch(() => null);

@@ -186,7 +186,11 @@ function ambilTPDariAnalisis() {
       kkMapelIntraForRombel(rm).forEach(m => {
         const mine = (r.rows || []).filter(x => String(x.kurikulerId) === String(m.id));
         if (!mine.length) return;
-        kkTpDraft[m.id] = mine.map((x, i) => ({ id: '', kodeTP: x.kodeTP, deskripsiTP: x.deskripsiTP, urutan: i + 1 }));
+        kkTpDraft[m.id] = mine.map((x, i) => {
+          const kode = String(x.kodeTP || x.kode || x.tpKode || x.kode_tp || '');
+          const desk = String(x.deskripsiTP || x.deskripsi || '');
+          return { id: '', kodeTP: kode, kode: kode, tpKode: kode, kode_tp: kode, deskripsiTP: desk, deskripsi: desk, urutan: i + 1, urut: i + 1 };
+        });
       });
       renderKKTp(rm);
       simpanSemuaTP();
@@ -194,7 +198,3 @@ function ambilTPDariAnalisis() {
   });
 }
 
-/* ---------- Tab 2: DPL Kokurikuler ---------- */
-function renderKKDpl() {
-  const rm = kkCurrentRombel();
-  if (!rm) { setHTML('kkDplCards', '<div class="empty-state"><p>Pilih rombel terlebih dahulu.</p></div>'); return; }

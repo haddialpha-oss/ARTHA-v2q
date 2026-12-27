@@ -2,6 +2,7 @@
  * ANGULA CORE â€” TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.4.42 27-12-2026: ambilTPDariAnalisis — baca kode/deskripsi fallback header (KodeTP/Kode TP/Kode) + return alias field.
  * v5.4.41 27-12-2026: ambilTPDariAnalisis read-only (return rows, tanpa tulis).
  * v5.4.40 27-12-2026: tulis blok utuh (masih kena izin) + ujiIzinTPIntra.
  * v5.4.39 27-12-2026: label langkah.
@@ -17,7 +18,7 @@
  * v5.4.16 25-12-2026: Promes acts tersimpan.
  * v5.4.14 25-12-2026: 4 RPC Prota/Promes.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.4.41 · 27-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.4.42 · 27-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -3371,11 +3372,24 @@ function ambilTPDariAnalisis(kelasId) {
         if ((semKey === 'GENAP') === (i >= half)) { tpIdSet[String(t.ID)] = true; fromTp++; }
       });
   });
+  const pick = (o, names) => {
+    for (const n of names) {
+      const v = o[n];
+      if (v !== undefined && v !== null && String(v).trim() !== '') return v;
+    }
+    return '';
+  };
   const rows = tpAll
     .filter(t => tpIdSet[String(t.ID || '')])
-    .sort((a, b) => String(a.KurikulerID).localeCompare(String(b.KurikulerID)) || (Number(a.Urutan) || 0) - (Number(b.Urutan) || 0))
-    .map(t => ({ kurikulerId: String(t.KurikulerID || ''), kodeTP: String(t.KodeTP || ''),
-      deskripsiTP: String(t.DeskripsiTP || ''), urutan: Number(t.Urutan || 0) }));
+    .sort((a, b) => String(a.KurikulerID).localeCompare(String(b.KurikulerID)) ||
+      (Number(pick(a, ['Urutan', 'Urut', 'urutan'])) || 0) - (Number(pick(b, ['Urutan', 'Urut', 'urutan'])) || 0))
+    .map(t => {
+      const kode = String(pick(t, ['KodeTP', 'Kode TP', 'Kode', 'kodeTP', 'kode']) || '');
+      const desk = String(pick(t, ['DeskripsiTP', 'Deskripsi TP', 'Deskripsi', 'deskripsiTP', 'deskripsi']) || '');
+      const urut = Number(pick(t, ['Urutan', 'Urut', 'urutan']) || 0);
+      return { kurikulerId: String(t.KurikulerID || ''), kodeTP: kode, kode: kode, tpKode: kode, kode_tp: kode,
+        deskripsiTP: desk, deskripsi: desk, urutan: urut, urut: urut };
+    });
   if (!rows.length) throw new Error('Tidak ada TP untuk Tingkat ' + tingkat + ' Semester ' + sem + '. Cek kolom Tingkat (tab 2) / Semester (tab 3).');
   return { success: true, rows: rows, tingkat: tingkat, semester: sem,
     sumber: (fromAtp ? 'ATP ' + fromAtp : '') + (fromAtp && fromTp ? ' + ' : '') + (fromTp ? 'TP ' + fromTp : '') };

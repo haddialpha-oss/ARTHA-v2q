@@ -1,3 +1,7 @@
+  if (!items.length) { toast('Tidak ada perubahan kelompok.', 'warn'); return; }
+  rpc('saveKelompokMapel', { items: items }).then(res => {
+    toast((res && res.updated != null ? res.updated : items.length) + ' mapel dideklarasikan.', 'success');
+    return rpc('getKelengkapanKurikulerData').catch(() => null);
   }).then(fresh => {
     if (fresh) kelengkapanData = fresh;
     loadKelompokParalel();

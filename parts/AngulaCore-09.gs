@@ -1,3 +1,4 @@
+    const vals = hdrs.map(h => (obj[h] === undefined ? '' : String(obj[h])));
     let target = -1;
     if (sh.getLastRow() > 1) {
       const ids = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues();
@@ -171,11 +172,24 @@ function ambilTPDariAnalisis(kelasId) {
         if ((semKey === 'GENAP') === (i >= half)) { tpIdSet[String(t.ID)] = true; fromTp++; }
       });
   });
+  const pick = (o, names) => {
+    for (const n of names) {
+      const v = o[n];
+      if (v !== undefined && v !== null && String(v).trim() !== '') return v;
+    }
+    return '';
+  };
   const rows = tpAll
     .filter(t => tpIdSet[String(t.ID || '')])
-    .sort((a, b) => String(a.KurikulerID).localeCompare(String(b.KurikulerID)) || (Number(a.Urutan) || 0) - (Number(b.Urutan) || 0))
-    .map(t => ({ kurikulerId: String(t.KurikulerID || ''), kodeTP: String(t.KodeTP || ''),
-      deskripsiTP: String(t.DeskripsiTP || ''), urutan: Number(t.Urutan || 0) }));
+    .sort((a, b) => String(a.KurikulerID).localeCompare(String(b.KurikulerID)) ||
+      (Number(pick(a, ['Urutan', 'Urut', 'urutan'])) || 0) - (Number(pick(b, ['Urutan', 'Urut', 'urutan'])) || 0))
+    .map(t => {
+      const kode = String(pick(t, ['KodeTP', 'Kode TP', 'Kode', 'kodeTP', 'kode']) || '');
+      const desk = String(pick(t, ['DeskripsiTP', 'Deskripsi TP', 'Deskripsi', 'deskripsiTP', 'deskripsi']) || '');
+      const urut = Number(pick(t, ['Urutan', 'Urut', 'urutan']) || 0);
+      return { kurikulerId: String(t.KurikulerID || ''), kodeTP: kode, kode: kode, tpKode: kode, kode_tp: kode,
+        deskripsiTP: desk, deskripsi: desk, urutan: urut, urut: urut };
+    });
   if (!rows.length) throw new Error('Tidak ada TP untuk Tingkat ' + tingkat + ' Semester ' + sem + '. Cek kolom Tingkat (tab 2) / Semester (tab 3).');
   return { success: true, rows: rows, tingkat: tingkat, semester: sem,
     sumber: (fromAtp ? 'ATP ' + fromAtp : '') + (fromAtp && fromTp ? ' + ' : '') + (fromTp ? 'TP ' + fromTp : '') };

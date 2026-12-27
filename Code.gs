@@ -2,6 +2,7 @@
  * ARTHA v.2 â€” Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.4.42 27-12-2026: frontend 07 — mapping kode TP multi-field; server fallback header Kode/Kode TP + alias return.
  * v5.4.41 27-12-2026: ambilTPDariAnalisis read-only (return rows); penulisan lewat saveTPIntrakurikuler lama.
  * v5.4.40 27-12-2026: tulis blok utuh (masih kena izin).
  * v5.4.39 27-12-2026: ambilTPDariAnalisis — hapus batch (no deleteRow-loop), tulis sekali, label langkah di pesan error.
@@ -17,7 +18,7 @@
  * v5.4.26 26-12-2026: prmAuto sinkron minggu ATP (regresi: kolom 0 sebelum Auto).
  * v5.4.23 25-12-2026: Prota card alokasi otomatis + editable + Hitung Ulang.
  */
-const STAMP_CODE = 'CODE v5.4.41 · 27-12-2026';
+const STAMP_CODE = 'CODE v5.4.42 · 27-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = 'ðŸ’_WISNU_untuk_GURU_INDONESIA';

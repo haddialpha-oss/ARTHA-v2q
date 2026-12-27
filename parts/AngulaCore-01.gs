@@ -2,6 +2,7 @@
  * ANGULA CORE â€” TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.4.42 27-12-2026: ambilTPDariAnalisis — baca kode/deskripsi fallback header (KodeTP/Kode TP/Kode) + return alias field.
  * v5.4.41 27-12-2026: ambilTPDariAnalisis read-only (return rows, tanpa tulis).
  * v5.4.40 27-12-2026: tulis blok utuh (masih kena izin) + ujiIzinTPIntra.
  * v5.4.39 27-12-2026: label langkah.
@@ -17,7 +18,7 @@
  * v5.4.16 25-12-2026: Promes acts tersimpan.
  * v5.4.14 25-12-2026: 4 RPC Prota/Promes.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.4.41 · 27-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.4.42 · 27-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -397,4 +398,3 @@ function saveMurid(payload) {
     if (existingIdx >= 0) {
       sh.getRange(_findRowById_(sh, id), 1, 1, headers.length).setValues([headers.map(h => rowObj[h])]);
     } else {
-      sh.appendRow(headers.map(h => rowObj[h]));

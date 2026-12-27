@@ -20,7 +20,7 @@
  * v5.4.16 25-12-2026: Promes acts tersimpan.
  * v5.4.14 25-12-2026: 4 RPC Prota/Promes.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.4.45 · 27-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.4.46 · 27-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -3448,6 +3448,26 @@ function ambilTPDariAnalisis(kelasId, semester) {
       kolomKode: kodeIdx.map(i => hdrs[i]).join(','),
       sumber: (fromAtp ? 'ATP ' + fromAtp : '') + (fromAtp && fromTp ? ' + ' : '') + (fromTp ? 'TP ' + fromTp : '') };
   });
+}
+
+/** Konteks tab Kelompok Paralel utk halaman Data Kurikuler (mandiri, tanpa kelengkapanData). */
+function getParalelContext(kelasId) {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const st = getSettingsMap_(ss);
+  const kelBy = {}; getMapelKelompokLangsung_(ss).forEach(k => { kelBy[k.id] = k.kelompok; });
+  const rombels = getRombelList();
+  let kid = String(kelasId || '').trim();
+  if (!rombels.some(r => r.id === kid)) {
+    const ka = String(st.KelasAktif || '').trim();
+    const t = rombels.find(r => r.namaKelas === ka);
+    kid = t ? t.id : (rombels.length ? rombels[0].id : '');
+  }
+  const mapel = kid ? (getMapelTersediaUntukRombel(kid).semua || []) : [];
+  return { success: true, kelasId: kid, ta: String(st.TahunAjaranAktif || '').trim(),
+    semester: String(st.SemesterAktif || 'Ganjil').trim(),
+    rombelList: rombels,
+    mapelList: mapel.map(m => Object.assign({}, m, { kelompok: kelBy[m.id] || '' })) };
 }
 
 /** Diagnostik izin tulis TPIntrakurikuler — jalankan dari editor GAS (Run) sebagai pemilik. */

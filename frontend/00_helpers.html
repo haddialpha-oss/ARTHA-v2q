@@ -1,6 +1,6 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.4.47 · 27-12-2026'; // LOG: kpar block restored + tab persistence (kkRestoreTab) + v5.4.47
+window.ARTHA_UI_VERSION = '5.4.48 · 27-12-2026'; // LOG: FIX paralel mapel kosong (resolve kelasId server) + tab lain blank (rekam-pulihkan sibling) + persistensi tab (kunci normal + retry + batal-oleh-user)
 function el(id){ return document.getElementById(id); }
 function setText(id,v){ const n=el(id); if(n) n.textContent=(v===undefined||v===null)?'':String(v); }
 function setHTML(id,v){ const n=el(id); if(n) n.innerHTML=v; }
@@ -66,34 +66,42 @@ function pilihKelasPrioritas_(curId, pool, page, kelasAktif){
   if (kelasAktif) { const t = pool.find(r => r.namaKelas === kelasAktif); if (t) return t.id; }
   return pool.length ? pool[0].id : '';
 }
-
-﻿function kkTabNorm(s){return String(s||'').trim().toLowerCase().replace(/\s+/g,' ');}
-
-function kkRestoreTab(pageId){
-  const page=document.getElementById('page-'+pageId); if(!page) return;
-  let tab=null;
-  if(pageId==='kurikuler'){
-    tab=localStorage.getItem('kkTab_kurikuler');
-    if(tab==='paralel'){
-      const btns=page.querySelectorAll('.tab-btn');
-      for(const b of btns){ if(kkTabNorm(b.textContent)==='kelompok paralel'){ b.click(); break; } }
-    }
-  }
-  if(!tab){
-    const bar=page.querySelector('.tab-bar,.tabs,.subtabs');
-    if(bar){ const first=bar.querySelector('.tab-btn,.tab,.subtab'); if(first) first.click(); }
-  }
+/* ===== v5.4.48: tab terakhir per halaman — kunci normal + retry + batalkan bila user klik ===== */
+let _kkTabBusy = 0;
+function kkTabNorm(t) { return String(t || '').replace(/\s*\d+\s*$/, '').trim().slice(0, 40); }
+try {
+  document.addEventListener('click', function(ev) {
+    const b = ev.target && ev.target.closest ? ev.target.closest('.tab-btn') : null;
+    if (!b) return;
+    if (_kkTabBusy) return;
+    window.__kkUserTab = Date.now();
+    const pg = b.closest('.page');
+    if (!pg || !pg.id) return;
+    try { localStorage.setItem('artha_tab_' + pg.id.replace(/^page-/, ''), kkTabNorm(b.textContent)); } catch (e) {}
+  }, true);
+} catch (e) {}
+function kkRestoreTab(pageId) {
+  const pid = String(pageId || '').replace(/^page-/, '');
+  let want = ''; try { want = localStorage.getItem('artha_tab_' + pid) || ''; } catch (e) {}
+  if (!want) return;
+  const t0 = Date.now();
+  window.__kkLoadTs = t0;
+  [120, 500, 1100, 1800].forEach(function(d) {
+    setTimeout(function() {
+      if (window.__kkUserTab && window.__kkUserTab > t0) return;
+      const host = el('page-' + pid); if (!host) return;
+      const btns = host.querySelectorAll('.tab-btn');
+      let cur = '';
+      for (let i = 0; i < btns.length; i++) if (btns[i].classList.contains('active')) { cur = kkTabNorm(btns[i].textContent); break; }
+      if (cur === want) return;
+      for (let i = 0; i < btns.length; i++) {
+        if (kkTabNorm(btns[i].textContent) === want) {
+          _kkTabBusy = 1;
+          try { btns[i].click(); } finally { setTimeout(function() { _kkTabBusy = 0; }, 120); }
+          return;
+        }
+      }
+    }, d);
+  });
 }
-
-document.addEventListener('click',function(e){
-  const btn=e.target && e.target.closest ? e.target.closest('.tab-btn') : null;
-  if(!btn) return;
-  const page=btn.closest('.page'); if(!page) return;
-  const id=page.id.replace(/^page-/,'');
-  if(id==='kurikuler'){
-    const norm=kkTabNorm(btn.textContent);
-    localStorage.setItem('kkTab_kurikuler', norm==='kelompok paralel' ? 'paralel' : 'normal');
-  }
-});
-
 </script>

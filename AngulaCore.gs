@@ -3456,10 +3456,17 @@ function getParalelContext(kelasId) {
   const ss = _getSpreadsheet_();
   const st = getSettingsMap_(ss);
   const kelBy = {}; getMapelKelompokLangsung_(ss).forEach(k => { kelBy[k.id] = k.kelompok; });
-  const mapel = kelasId ? (getMapelTersediaUntukRombel(kelasId).semua || []) : [];
-  return { success: true, ta: String(st.TahunAjaranAktif || '').trim(),
+  const rombels = getRombelList();
+  let kid = String(kelasId || '').trim();
+  if (!rombels.some(r => r.id === kid)) {
+    const ka = String(st.KelasAktif || '').trim();
+    const t = rombels.find(r => r.namaKelas === ka);
+    kid = t ? t.id : (rombels.length ? rombels[0].id : '');
+  }
+  const mapel = kid ? (getMapelTersediaUntukRombel(kid).semua || []) : [];
+  return { success: true, kelasId: kid, ta: String(st.TahunAjaranAktif || '').trim(),
     semester: String(st.SemesterAktif || 'Ganjil').trim(),
-    rombelList: getRombelList(),
+    rombelList: rombels,
     mapelList: mapel.map(m => Object.assign({}, m, { kelompok: kelBy[m.id] || '' })) };
 }
 

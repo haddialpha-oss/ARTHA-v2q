@@ -717,23 +717,43 @@ const KPAR_KEL_OPS_ = [
 ];
 function kparHide() { const w = el('kparWrap'); if (w) w.style.display = 'none'; }
 function kparShow() { const w = el('kparWrap'); if (!w) return; w.style.display = ''; if (!kpar) kparLoad(); else kparRender(); }
+let kparHidden = [];
 function kparTab(btn) {
   const bar = btn.parentElement;
   Array.prototype.forEach.call(bar.querySelectorAll('.tab-btn'), b => b.classList.remove('active'));
   btn.classList.add('active');
   const host = bar.parentElement;
+  kparHidden = [];
   Array.prototype.forEach.call(host.children, ch => {
     if (ch === bar || ch.id === 'kparWrap') return;
-    if (ch.tagName === 'DIV' || ch.tagName === 'SECTION') ch.style.display = 'none';
+    if (ch.style && ch.style.display !== 'none') {
+      kparHidden.push({ el: ch, prev: ch.style.display });
+      ch.style.display = 'none';
+    }
   });
   kparShow();
+}
+function kparRestoreOthers() {
+  kparHidden.forEach(h => { h.el.style.display = h.prev || ''; });
+  kparHidden = [];
+  const w = el('kparWrap'); if (w) w.style.display = 'none';
+}
+if (!window.__kparGuard) {
+  window.__kparGuard = true;
+  document.addEventListener('click', function(ev) {
+    const b = ev.target && ev.target.closest ? ev.target.closest('.tab-btn') : null;
+    if (!b) return;
+    if (String(b.textContent || '').indexOf('Kelompok Paralel') !== -1) return;
+    if (b.closest('#kparWrap')) return;
+    kparRestoreOthers();
+  }, true);
 }
 function kparLoad() {
   const w = el('kparWrap'); if (!w) return;
   w.innerHTML = '<div class="loading"><span class="spinner"></span>Memuat konteks paralel...</div>';
   rpc('getParalelContext', (kpar && kpar.kelasId) || '').then(ctx => {
     const def = ctx.rombelList[0] || {};
-    kpar = { kelasId: (kpar && kpar.kelasId && ctx.rombelList.some(r => r.id === kpar.kelasId)) ? kpar.kelasId : def.id,
+    kpar = { kelasId: ctx.kelasId || def.id,
       ta: ctx.ta, semester: (kpar && kpar.semester) || ctx.semester,
       rombelList: ctx.rombelList, mapelList: ctx.mapelList,
       deklarasi: ctx.mapelList.map(m => ({ id: m.id, nama: m.namaKurikuler, kode: m.kode || '', kelompok: String(m.kelompok || '').trim(), changed: false })) };

@@ -2,7 +2,8 @@
  * ANGULA CORE â€” TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.5.0 27-12-2026: MULTI-SEKOLAH — schema v10 + sheet Sekolah + aditif SekolahID Rombel + seed SCH-001 dari Settings + 4 RPC.
+ * v5.5.1 27-12-2026: (tanpa perubahan — UI-only; 4 RPC v5.5.0 dipakai ulang).
+ * v5.5.0 27-12-2026: sheet Sekolah + seed SCH-001 + SekolahID Rombel.
  * v5.4.45 27-12-2026: fallback KodeTP dari cpNo+seqCounter (CP_ID, Urutan) bila sumber kosong.
  * v5.4.44 27-12-2026: kodeIdx /kode/i + auto-add.
  * v5.4.43 27-12-2026: param semester + tulis langsung.
@@ -21,7 +22,7 @@
  * v5.4.16 25-12-2026: Promes acts tersimpan.
  * v5.4.14 25-12-2026: 4 RPC Prota/Promes.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.5.0 · 27-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.5.1 · 27-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {

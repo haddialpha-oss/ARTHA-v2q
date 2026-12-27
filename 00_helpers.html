@@ -1,6 +1,6 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.5.0 · 27-12-2026'; // LOG: MULTI-SEKOLAH Tahap 1 — sheet Sekolah + dropdown header + RPC dasar (getSekolahList/saveSekolah/deleteSekolah/setSekolahAktif)
+window.ARTHA_UI_VERSION = '5.5.1 · 27-12-2026'; // LOG: dropdown sekolah pindah ke brand sidebar (klik ganti aktif) + menu Profil Guru/Profil Sekolah + halaman 16_sekolah (CRUD sekolah)
 function el(id){ return document.getElementById(id); }
 function setText(id,v){ const n=el(id); if(n) n.textContent=(v===undefined||v===null)?'':String(v); }
 function setHTML(id,v){ const n=el(id); if(n) n.innerHTML=v; }
@@ -106,28 +106,15 @@ function kkRestoreTab(pageId) {
 }
 
 /* ===== MULTI-SEKOLAH: dropdown sekolah di header ===== */
-function loadHeaderSekolah() {
-  const host = document.getElementById('headerSekolahHost');
-  if (!host) return;
+function refreshSekolahBrand() {
   rpc('getSekolahList').then(res => {
-    if (!res || !res.sekolahList || !res.sekolahList.length) {
-      host.innerHTML = '<span style="font-size:11px;color:var(--text-muted)">Belum ada sekolah</span>';
-      return;
-    }
-    const aktif = res.sekolahAktif || 'SCH-001';
-    const sch = res.sekolahList.find(s => String(s.ID) === aktif) || res.sekolahList[0];
-    const jenis = String(sch.JenisSekolah || '').trim();
-    const singkat = jenis === 'SLB' ? '🏫 SLB' : (jenis === 'SMK' ? '🏫 SMK' : '🏫');
-    host.innerHTML =
-      '<button class="btn btn-white btn-sm" onclick="modalPilihSekolah()" style="display:flex;align-items:center;gap:6px;padding:6px 12px">' +
-      '<span>' + singkat + '</span>' +
-      '<div style="text-align:left;line-height:1.2">' +
-      '<div style="font-weight:700;font-size:11.5px">' + esc(String(sch.Nama || '').slice(0, 28)) + (String(sch.Nama || '').length > 28 ? '…' : '') + '</div>' +
-      '<div style="font-size:9.5px;color:var(--text-muted)">' + esc(sch.NPSN || '') + ' • ' + esc(jenis) + '</div>' +
-      '</div>' +
-      '<span data-icon="chevron-down" data-size="12"></span></button>';
-    hydrateIcons(host);
-  }).catch(() => { host.innerHTML = ''; });
+    const sch = (res.sekolahList || []).find(s => String(s.ID) === String(res.sekolahAktif));
+    if (!sch) return;
+    const b = document.getElementById('sidebarSekolahBrand'); if (!b) return;
+    const nm = b.querySelector('.sb-name'), np = b.querySelector('.sb-npsn');
+    if (nm) nm.textContent = sch.Nama || '';
+    if (np) np.textContent = 'NPSN: ' + (sch.NPSN || '') + ' • ' + (sch.JenisSekolah || '');
+  }).catch(() => {});
 }
 
 function modalPilihSekolah() {
@@ -210,5 +197,5 @@ function simpanSekolahBaru() {
 }
 
 // Panggil saat halaman siap
-setTimeout(loadHeaderSekolah, 500);
+setTimeout(refreshSekolahBrand, 500);
 </script>

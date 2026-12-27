@@ -1,11 +1,11 @@
-<!-- ================= HALAMAN: PROFIL SEKOLAH (form inline + logo, v5.5.2) ================= -->
+<!-- ================= HALAMAN: PROFIL SEKOLAH (grid rapi + logo, v5.5.3) ================= -->
 <div class="page" id="page-sekolah">
   <div class="page-head">
     <div><h1>Profil Sekolah</h1><p class="page-sub">Kelola sekolah penugasan. Rombel, jadwal, dan rapor mengikuti sekolah aktif.</p></div>
     <button class="btn btn-primary btn-sm" onclick="sekolahBaru()"><span data-icon="plus"></span> Tambah Sekolah</button>
   </div>
   <div class="card" style="padding:12px 16px">
-    <div id="sekolahChips" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+    <div id="sekolahChips" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;min-height:36px"></div>
   </div>
   <div class="card">
     <h2><span data-icon="school"></span> Data Sekolah <span id="sekolahEditId" class="badge badge-aktif" style="margin-left:6px"></span></h2>
@@ -15,59 +15,75 @@
 <script>
 let SEKOLAH_LIST_ = [];
 let sekolahSel = '';
+let SEKOLAH_AKTIF_ = '';
 const SEKOLAH_LOGO_ = { LogoSekolah: '', LogoKepala: '' };
 
 function loadSekolahPage() {
   rpc('getSekolahList').then(res => {
     SEKOLAH_LIST_ = res.sekolahList || [];
-    const aktif = String(res.sekolahAktif || '');
-    if (!sekolahSel || !SEKOLAH_LIST_.some(s => String(s.ID) === sekolahSel)) sekolahSel = aktif || (SEKOLAH_LIST_[0] || {}).ID || '';
-    sekolahRenderChips(aktif); sekolahRenderForm();
+    SEKOLAH_AKTIF_ = String(res.sekolahAktif || '');
+    if (!sekolahSel || !SEKOLAH_LIST_.some(s => String(s.ID) === sekolahSel))
+      sekolahSel = SEKOLAH_AKTIF_ || (SEKOLAH_LIST_[0] || {}).ID || '';
+    sekolahRenderChips(); sekolahRenderForm();
   }).catch(e => { const h = el('sekolahFormHost'); if (h) h.innerHTML = '<p style="color:var(--danger)">' + esc(e.message) + '</p>'; });
 }
-function sekolahRenderChips(aktif) {
+function sekolahRenderChips() {
   const host = el('sekolahChips'); if (!host) return;
-  host.innerHTML = SEKOLAH_LIST_.map(s => {
-    const isA = String(s.ID) === String(aktif), isS = String(s.ID) === sekolahSel;
-    return '<button class="btn btn-sm" style="border-radius:20px;' + (isS ? 'background:var(--brand);color:#fff' : 'background:#fff;color:var(--text-heading);border:1px solid var(--border-light)') + '" onclick="sekolahPilih(\'' + esc(s.ID) + '\')">' +
-      esc(String(s.Nama || '').replace(/^SLBN?\s/i, 'SLBN ')) + (isA ? ' • AKTIF' : '') + '</button>';
-  }).join('') || '<span style="font-size:12px;color:var(--text-muted)">Belum ada sekolah.</span>';
+  if (!SEKOLAH_LIST_.length) { host.innerHTML = '<span style="font-size:12px;color:var(--text-muted)">Belum ada sekolah — klik "Tambah Sekolah".</span>'; return; }
+  host.innerHTML = SEKOLAH_LIST_.map(s =>
+    '<button class="sek-chip' + (String(s.ID) === sekolahSel ? ' on' : '') + '" onclick="sekolahPilih(\'' + esc(s.ID) + '\')">' +
+    esc(s.Nama || s.ID) + (String(s.ID) === SEKOLAH_AKTIF_ ? ' ★' : '') + '</button>').join('');
 }
-function sekolahPilih(id) { sekolahSel = String(id); SEKOLAH_LOGO_.LogoSekolah = ''; SEKOLAH_LOGO_.LogoKepala = ''; sekolahRenderChips(String((SEKOLAH_LIST_.find(s => String(s.ID) === id) || {}).AKTIF)); sekolahRenderForm(); }
+function sekolahPilih(id) {
+  sekolahSel = String(id);
+  SEKOLAH_LOGO_.LogoSekolah = ''; SEKOLAH_LOGO_.LogoKepala = '';
+  sekolahRenderChips(); sekolahRenderForm();
+}
 function sekolahBaru() {
   let mx = 0; SEKOLAH_LIST_.forEach(s => { const m = /^SCH-(\d+)$/.exec(String(s.ID || '')); if (m) mx = Math.max(mx, Number(m[1])); });
   sekolahSel = 'SCH-' + String(mx + 1).padStart(3, '0');
-  SEKOLAH_LIST_.push({ ID: sekolahSel, Nama: '', NPSN: '', JenisSekolah: 'Reguler', Aktif: 'FALSE' });
-  sekolahRenderChips(''); sekolahRenderForm();
+  if (!SEKOLAH_LIST_.some(s => String(s.ID) === sekolahSel))
+    SEKOLAH_LIST_.push({ ID: sekolahSel, Nama: '', NPSN: '', JenisSekolah: 'Reguler', Aktif: 'FALSE' });
+  sekolahRenderChips(); sekolahRenderForm();
 }
 function sekolahRenderForm() {
   const h = el('sekolahFormHost'); if (!h) return;
   const s = SEKOLAH_LIST_.find(x => String(x.ID) === sekolahSel) || { ID: sekolahSel };
-  const isAktif = String(s.Aktif || '').toUpperCase() !== 'FALSE';
-  el('sekolahEditId').textContent = s.ID || '';
-  const fld = (id, label, val, type, req) => '<div class="form-group" style="flex:1;min-width:200px"><label class="form-label">' + label + (req ? ' *' : '') + '</label>' +
-    (type === 'ta' ? '<textarea class="form-input" id="' + id + '" rows="2">' + esc(val || '') + '</textarea>'
-      : '<input class="form-input" id="' + id + '" type="' + (type || 'text') + '" value="' + esc(val || '') + '"></div>');
-  const logo = (jenis, label, url) => '<div style="text-align:center;min-width:120px">' +
-    '<div style="width:96px;height:96px;border:2px dashed var(--border-light);border-radius:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;margin:0 auto 6px" id="prev_' + jenis + '">' +
+  const isAktif = String(s.ID) === SEKOLAH_AKTIF_;
+  const badge = el('sekolahEditId'); if (badge) badge.textContent = s.ID || '';
+  const fld = (id, label, val, req) =>
+    '<div class="form-group" style="margin:0"><label class="form-label">' + label + (req ? ' *' : '') + '</label>' +
+    '<input class="form-input" id="' + id + '" value="' + esc(val || '') + '"></div>';
+  const logoBox = (jenis, label, url) =>
+    '<div style="text-align:center;flex:1;min-width:110px">' +
+    '<div id="prev_' + jenis + '" style="width:96px;height:96px;margin:0 auto 6px;border:2px dashed var(--border-light);border-radius:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff">' +
     (url ? '<img src="' + esc(url) + '" style="max-width:92px;max-height:92px;object-fit:contain">' : '<span style="font-size:10px;color:var(--text-muted)">Belum ada</span>') + '</div>' +
-    '<label class="form-label" style="font-size:11px">' + label + '</label><br>' +
-    '<input type="file" accept="image/*" style="font-size:10.5px" onchange="sekolahLogoPick(\'' + jenis + '\',this)"></div>';
+    '<div style="font-size:11px;font-weight:700;color:var(--text-heading);margin-bottom:4px">' + label + '</div>' +
+    '<input type="file" accept="image/*" style="font-size:10.5px;max-width:100%" onchange="sekolahLogoPick(\'' + jenis + '\',this)"></div>';
   h.innerHTML =
-    '<div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start">' +
-    '<div style="flex:2;min-width:280px;display:flex;gap:12px;flex-wrap:wrap">' +
-    fld('fSekNama', 'Nama Sekolah', s.Nama, 'text', true) + fld('fSekNpsn', 'NPSN', s.NPSN, 'text', true) +
-    '<div class="form-group" style="flex:1;min-width:140px"><label class="form-label">Jenis Sekolah</label><select class="form-input" id="fSekJenis">' +
-    ['Reguler','SLB','SMK','Madrasah'].map(j => '<option' + (j === s.JenisSekolah ? ' selected' : '') + '>' + j + '</option>').join('') + '</select></div>' +
-    fld('fSekAlamat', 'Alamat', s.Alamat, 'ta') +
-    fld('fSekKepsek', 'Kepala Sekolah', s.KepalaSekolah) + fld('fSekNipKepsek', 'NIP Kepsek', s.NIPKepsek) +
-    '<div style="width:100%;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px">' +
-    (isAktif ? '' : '<button class="btn btn-white btn-sm" onclick="sekolahAktifkan(\'' + esc(s.ID) + '\')"><span data-icon="check"></span> Jadikan Aktif</button>') +
-    '<button class="btn btn-sm btn-danger" onclick="sekolahHapus(\'' + esc(s.ID) + '\')"><span data-icon="trash"></span> Hapus</button>' +
-    '<button class="btn btn-primary btn-sm" onclick="sekolahSimpan()"><span data-icon="save"></span> Simpan Sekolah</button></div>' +
-    '</div>' +
-    '<div style="flex:1;min-width:240px;display:flex;gap:18px;justify-content:center;border-left:1px solid var(--border-light);padding-left:18px">' +
-    logo('LogoSekolah', 'Logo Sekolah', s.LogoSekolah) + logo('LogoKepala', 'Logo Kepsek', s.LogoKepala) + '</div></div>';
+    '<div class="sek-grid">' +
+      '<div class="sek-fields">' +
+        fld('fSekNama', 'Nama Sekolah', s.Nama, true) +
+        fld('fSekNpsn', 'NPSN', s.NPSN, true) +
+        '<div class="form-group" style="margin:0"><label class="form-label">Jenis Sekolah</label>' +
+          '<select class="form-input" id="fSekJenis">' +
+          ['Reguler','SLB','SMK','Madrasah'].map(j => '<option' + (j === s.JenisSekolah ? ' selected' : '') + '>' + j + '</option>').join('') +
+          '</select></div>' +
+        fld('fSekKepsek', 'Kepala Sekolah', s.KepalaSekolah) +
+        fld('fSekNipKepsek', 'NIP Kepsek', s.NIPKepsek) +
+        '<div></div>' +
+        '<div class="form-group sek-span2" style="margin:0"><label class="form-label">Alamat</label>' +
+          '<textarea class="form-input" id="fSekAlamat" rows="2">' + esc(s.Alamat || '') + '</textarea></div>' +
+        '<div class="sek-span2" style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px">' +
+          (isAktif ? '' : '<button class="btn btn-white btn-sm" onclick="sekolahAktifkan(\'' + esc(s.ID) + '\')"><span data-icon="check"></span> Jadikan Aktif</button>') +
+          '<button class="btn btn-sm btn-danger" onclick="sekolahHapus(\'' + esc(s.ID) + '\')"><span data-icon="trash"></span> Hapus</button>' +
+          '<button class="btn btn-primary btn-sm" onclick="sekolahSimpan()"><span data-icon="save"></span> Simpan Sekolah</button>' +
+        '</div>' +
+      '</div>' +
+      '<div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;border-left:1px solid var(--border-light);padding-left:18px">' +
+        logoBox('LogoSekolah', 'Logo Sekolah', s.LogoSekolah) + logoBox('LogoKepala', 'Logo Kepsek', s.LogoKepsek) +
+      '</div>' +
+    '</div>';
   hydrateIcons(h);
 }
 function sekolahLogoPick(jenis, input) {
@@ -84,7 +100,8 @@ function sekolahSimpan() {
   const payload = { id: sekolahSel,
     nama: String(el('fSekNama').value || '').trim(), npsn: String(el('fSekNpsn').value || '').trim(),
     jenisSekolah: String(el('fSekJenis').value || '').trim(), alamat: String(el('fSekAlamat').value || '').trim(),
-    kepalaSekolah: String(el('fSekKepsek').value || '').trim(), nipKepsek: String(el('fSekNipKepsek').value || '').trim(), aktif: true };
+    kepalaSekolah: String(el('fSekKepsek').value || '').trim(), nipKepsek: String(el('fSekNipKepsek').value || '').trim(),
+    aktif: true };
   if (!payload.nama || !payload.npsn) { toast('Nama & NPSN wajib diisi.', 'warn'); return; }
   rpc('saveSekolah', payload).then(() => {
     const jobs = [];

@@ -567,3 +567,11 @@ textarea.form-input{resize:vertical}
   }
   .prm-table{border-collapse:collapse}
 }
+
+/* ===== v5.5.3: layout Profil Sekolah (grid tetap, responsif) ===== */
+.sek-grid{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr);gap:22px;align-items:start}
+.sek-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+.sek-span2{grid-column:1/-1}
+.sek-chip{border-radius:20px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid var(--border-light);background:#fff;color:var(--text-heading)}
+.sek-chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+@media (max-width:920px){.sek-grid{grid-template-columns:1fr}.sek-fields{grid-template-columns:1fr}}

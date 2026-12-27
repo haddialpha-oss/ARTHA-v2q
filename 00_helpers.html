@@ -1,6 +1,6 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.4.46 · 27-12-2026'; // LOG: tab Kelompok Paralel pindah ke Data Kurikuler (mandiri, getParalelContext) + ikon sidebar Perencanaan/Kelengkapan/Presensi dibedakan // LOG: Ambil TP — tulis blok utuh tanpa insertRowsAfter + ujiIzinTPIntra (diagnostik identitas/proteksi)
+window.ARTHA_UI_VERSION = '5.4.47 · 27-12-2026'; // LOG: kpar block restored + tab persistence (kkRestoreTab) + v5.4.47
 function el(id){ return document.getElementById(id); }
 function setText(id,v){ const n=el(id); if(n) n.textContent=(v===undefined||v===null)?'':String(v); }
 function setHTML(id,v){ const n=el(id); if(n) n.innerHTML=v; }
@@ -66,5 +66,34 @@ function pilihKelasPrioritas_(curId, pool, page, kelasAktif){
   if (kelasAktif) { const t = pool.find(r => r.namaKelas === kelasAktif); if (t) return t.id; }
   return pool.length ? pool[0].id : '';
 }
+
+﻿function kkTabNorm(s){return String(s||'').trim().toLowerCase().replace(/\s+/g,' ');}
+
+function kkRestoreTab(pageId){
+  const page=document.getElementById('page-'+pageId); if(!page) return;
+  let tab=null;
+  if(pageId==='kurikuler'){
+    tab=localStorage.getItem('kkTab_kurikuler');
+    if(tab==='paralel'){
+      const btns=page.querySelectorAll('.tab-btn');
+      for(const b of btns){ if(kkTabNorm(b.textContent)==='kelompok paralel'){ b.click(); break; } }
+    }
+  }
+  if(!tab){
+    const bar=page.querySelector('.tab-bar,.tabs,.subtabs');
+    if(bar){ const first=bar.querySelector('.tab-btn,.tab,.subtab'); if(first) first.click(); }
+  }
+}
+
+document.addEventListener('click',function(e){
+  const btn=e.target && e.target.closest ? e.target.closest('.tab-btn') : null;
+  if(!btn) return;
+  const page=btn.closest('.page'); if(!page) return;
+  const id=page.id.replace(/^page-/,'');
+  if(id==='kurikuler'){
+    const norm=kkTabNorm(btn.textContent);
+    localStorage.setItem('kkTab_kurikuler', norm==='kelompok paralel' ? 'paralel' : 'normal');
+  }
+});
 
 </script>

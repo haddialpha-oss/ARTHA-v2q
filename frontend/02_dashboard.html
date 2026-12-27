@@ -1,4 +1,4 @@
-﻿<script>
+<script>
 'use strict';
 function showPage(id,btn){
   try { localStorage.setItem('ARTHA_PAGE', id); } catch (e) {}
@@ -21,7 +21,9 @@ function showPage(id,btn){
   if(id==='pengorganisasian') loadPengorganisasian();
   if(id==='penjadwalan') loadPenjadwalan();
   if(id==='penilaian') loadPenilaian();
+  if(id==='perencanaan') loadPerencanaan();
   if(id==='segera') setText('segeraTitle', (btn && btn.dataset.title) || 'Fitur Segera Hadir');
+  setTimeout(function(){ if (typeof kkRestoreTab === 'function') kkRestoreTab(id); }, 90);
 }
 function gotoPage(id){ showPage(id); }
 function toggleSidebar(force){ const open=(force===undefined)?!document.body.classList.contains('sb-open'):force; document.body.classList.toggle('sb-open',open); }

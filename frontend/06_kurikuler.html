@@ -1,4 +1,4 @@
-﻿<script>
+<script>
 'use strict';
 /* ============================================================
    KURIKULER & MASTER MAPEL — blok kanonik v3.8.6 (MANDIRI).
@@ -55,6 +55,7 @@ function renderTingkatPills() {
 }
 
 function setKurikulerJenis(jenis, btn) {
+  kparHide();
   kurikulerState.jenis = jenis; kurikulerState.fase = ''; kurikulerState.tingkat = ''; kurikulerState.search = '';
   const s = el('kurikulerSearch'); if (s) s.value = '';
   document.querySelectorAll('#kurikulerTabs .tab-btn').forEach(b => b.classList.remove('active'));
@@ -704,7 +705,7 @@ null,null,null,
 /* Peta jenjang rombel (termasuk varian SLB) ke 5 kolom grup database DPL. */
 const DPL_JENJANG_ = ['PAUD','SD','SMP','SMA','SMK'];
 
-/* ================= TAB: KELOMPOK PARALEL (dipindah dari Kelengkapan, v5.4.46) ================= */
+/* ================= TAB: KELOMPOK PARALEL (mandiri, v5.4.47) ================= */
 let kpar = null;
 const KPAR_KEL_OPS_ = [
   { v:'', t:'(reguler — semua murid)' },
@@ -714,12 +715,17 @@ const KPAR_KEL_OPS_ = [
   { v:'PEMINATAN', t:'PEMINATAN — MIPA / IPS / Bahasa' },
   { v:'MULOK', t:'MULOK — Muatan Lokal' }
 ];
-function kparShow() { const w = el('kparWrap'); if (w) w.style.display = ''; if (!kpar) kparLoad(); else kparRender(); }
 function kparHide() { const w = el('kparWrap'); if (w) w.style.display = 'none'; }
+function kparShow() { const w = el('kparWrap'); if (!w) return; w.style.display = ''; if (!kpar) kparLoad(); else kparRender(); }
 function kparTab(btn) {
   const bar = btn.parentElement;
   Array.prototype.forEach.call(bar.querySelectorAll('.tab-btn'), b => b.classList.remove('active'));
   btn.classList.add('active');
+  const host = bar.parentElement;
+  Array.prototype.forEach.call(host.children, ch => {
+    if (ch === bar || ch.id === 'kparWrap') return;
+    if (ch.tagName === 'DIV' || ch.tagName === 'SECTION') ch.style.display = 'none';
+  });
   kparShow();
 }
 function kparLoad() {
@@ -746,7 +752,6 @@ function kparFetch() {
 }
 function kparRender() {
   const w = el('kparWrap'); if (!w || !kpar) return;
-  const rm = kpar.rombelList.find(r => r.id === kpar.kelasId) || {};
   const murid = (kpar.muridList || []).slice().sort((a, b) => String(a.namaPesertaDidik).localeCompare(String(b.namaPesertaDidik), 'id'));
   const enrKey = {}; (kpar.enrollment || []).forEach(e => { enrKey[e.muridId + '|' + e.kurikulerId] = e.sumber || 'MANUAL'; });
   const rowsDek = kpar.deklarasi.map((m, i) =>

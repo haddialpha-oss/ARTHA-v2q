@@ -25,7 +25,7 @@
  * v5.4.26 26-12-2026: prmAuto sinkron minggu ATP (regresi: kolom 0 sebelum Auto).
  * v5.4.23 25-12-2026: Prota card alokasi otomatis + editable + Hitung Ulang.
  */
-const STAMP_CODE = 'CODE v5.5.3 · 27-12-2026';
+const STAMP_CODE = 'CODE v5.5.4 · 27-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = 'ðŸ’_WISNU_untuk_GURU_INDONESIA';

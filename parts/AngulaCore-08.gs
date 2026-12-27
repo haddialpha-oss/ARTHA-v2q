@@ -1,3 +1,4 @@
+    const ta = String(payload && payload.tahunAjaran || '').trim();
     const sem = String(payload && payload.semester || 'Ganjil').trim();
     const dryRun = !!(payload && payload.dryRun);
     if (!kelasId) throw new Error('Rombel belum dipilih.');
@@ -397,4 +398,3 @@ function savePerencanaanPromes(payload) {
     const hdrs = sh.getRange(1, 1, 1, nCol).getValues()[0].map(x => String(x == null ? '' : x).trim());
     const vals = hdrs.map(h => (obj[h] === undefined ? '' : String(obj[h])));
     let target = -1;
-    if (sh.getLastRow() > 1) {

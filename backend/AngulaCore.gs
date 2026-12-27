@@ -2,8 +2,9 @@
  * ANGULA CORE â€” TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.4.39 27-12-2026: ambilTPDariAnalisis batch + step-labels (diagnosis error izin).
- * v5.4.38 26-12-2026: ambilTPDariAnalisis: prioritas ATP valid per mapel, fallback derive dari TP (Tingkat+UrutTP split GANJIL/GENAP).
+ * v5.4.40 27-12-2026: ambilTPDariAnalisis tulis-blok utuh (no insertRowsAfter) + ujiIzinTPIntra.
+ * v5.4.39 27-12-2026: label langkah.
+ * v5.4.38 26-12-2026: fallback ATP→split TP.
  * v5.4.37 26-12-2026: savePerencanaanATP/getPerencanaanATP header-safe + aditif Fase di PerencanaanATP (schema v9); ambilTPDariAnalisis id-prefix + pesan error bertahap.
  * v5.4.36 26-12-2026: ambilTPDariAnalisis — baca ATP (tingkat+semester) → filter TP → replace TPIntrakurikuler rombel.
  * v5.4.35 26-12-2026: R4.5 RPC sinkronTPKeKelengkapan (fase->rombel TP) + menu Kelengkapan ke PERENCANAAN.
@@ -15,7 +16,7 @@
  * v5.4.16 25-12-2026: Promes acts tersimpan.
  * v5.4.14 25-12-2026: 4 RPC Prota/Promes.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.4.39 · 27-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.4.40 · 27-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -3386,25 +3387,9 @@ function ambilTPDariAnalisis(kelasId) {
     const col = n => hdrs.indexOf(n);
     if (col('KelasID') === -1 || col('KurikulerID') === -1 || col('KodeTP') === -1 || col('DeskripsiTP') === -1)
       throw new Error('Header TPIntrakurikuler tidak lengkap: ' + hdrs.filter(Boolean).join(','));
-    // HAPUS batch: baca semua, filter, tulis balik sekali (tanpa loop deleteRow)
-    step('hapus-lama', () => {
-      const last = shTP.getLastRow();
-      if (last < 2) return;
-      const all = shTP.getRange(2, 1, last - 1, hdrs.length).getValues();
-      const keep = [];
-      all.forEach(row => {
-        if (String(row[col('KelasID')] || '') === kelasIdN) return;
-        if (row.every(c => String(c == null ? '' : c).trim() === '')) return;
-        keep.push(row);
-      });
-      if (keep.length) shTP.getRange(2, 1, keep.length, hdrs.length).setValues(keep);
-      if (keep.length < last - 1) {
-        const extra = last - 1 - keep.length;
-        if (extra > 0) shTP.getRange(2 + keep.length, 1, extra, hdrs.length).clearContent();
-      }
-    });
+    const nCol = hdrs.length;
     const nowIso = new Date().toISOString();
-    const vals = tpRows.map(tp => {
+    const newVals = tpRows.map(tp => {
       const o = {
         ID: ['TP', kelasIdN, ta, sem, String(tp.KurikulerID || ''), String(tp.KodeTP || '')].join('|'),
         KelasID: kelasIdN, TahunAjaran: ta, Semester: sem,
@@ -3413,16 +3398,44 @@ function ambilTPDariAnalisis(kelasId) {
       };
       return hdrs.map(h => (o[h] === undefined ? '' : String(o[h])));
     });
-    step('tulis-baru', () => {
-      if (!vals.length) return;
-      const start = shTP.getLastRow() + 1;
-      if (shTP.getMaxRows() < start + vals.length - 1) shTP.insertRowsAfter(shTP.getMaxRows(), vals.length);
-      const r = shTP.getRange(start, 1, vals.length, hdrs.length);
-      r.setNumberFormat('@'); r.setValues(vals);
+    // SATU tulis blok utuh (rombel lain + TP baru), lalu bersihkan ekor — TANPA insertRowsAfter
+    step('tulis-blok', () => {
+      const last = shTP.getLastRow();
+      const keep = [];
+      if (last > 1) {
+        shTP.getRange(2, 1, last - 1, nCol).getValues().forEach(row => {
+          if (String(row[col('KelasID')] || '') === kelasIdN) return;
+          if (row.every(c => String(c == null ? '' : c).trim() === '')) return;
+          keep.push(row);
+        });
+      }
+      const block = keep.concat(newVals);
+      if (!block.length) { if (last > 1) shTP.getRange(2, 1, last - 1, nCol).clearContent(); return; }
+      const need = block.length;
+      const maxR = shTP.getMaxRows();
+      if (need > maxR - 1) {
+        const grow = need - (maxR - 1);
+        for (let g = 0; g < grow; g++) shTP.appendRow(new Array(nCol).fill(''));
+      }
+      const r = shTP.getRange(2, 1, need, nCol);
+      r.setNumberFormat('@'); r.setValues(block);
+      if (last > 1 + need) shTP.getRange(2 + need, 1, last - 1 - need, nCol).clearContent();
     });
-    return { success: true, count: vals.length, tingkat: tingkat, semester: sem,
+    return { success: true, count: newVals.length, tingkat: tingkat, semester: sem,
       sumber: (fromAtp ? 'ATP ' + fromAtp : '') + (fromAtp && fromTp ? ' + ' : '') + (fromTp ? 'TP ' + fromTp : '') };
   });
+}
+/** Diagnostik izin tulis TPIntrakurikuler — jalankan dari editor GAS (Run) sebagai pemilik. */
+function ujiIzinTPIntra() {
+  const ss = _getSpreadsheet_();
+  const sh = ss.getSheetByName(SHEET_NAMES.TP_INTRA);
+  Logger.log('Sheet: ' + (sh ? sh.getName() + ' rows=' + sh.getMaxRows() + ' last=' + sh.getLastRow() : 'TIDAK ADA'));
+  try { sh.getRange(sh.getMaxRows(), 1, 1, 1).setValue(''); Logger.log('✅ setValues OK'); }
+  catch (e) { Logger.log('❌ setValues: ' + e.message); }
+  try { sh.appendRow(['DIAG', '', '', '', '', '', '', '', '']); Logger.log('✅ appendRow OK'); }
+  catch (e) { Logger.log('❌ appendRow: ' + e.message); }
+  try { sh.deleteRow(sh.getLastRow()); Logger.log('✅ deleteRow OK'); }
+  catch (e) { Logger.log('❌ deleteRow: ' + e.message); }
 }
 /** TEST: jalankan dari editor GAS (pilih fungsi -> Run). */
 function ujiKelompokParalelBackend() {

@@ -1,3 +1,4 @@
+    if (sh.getLastRow() > 1) {
       const ids = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues();
       for (let i = 0; i < ids.length; i++) if (String(ids[i][0]) === id) { target = i + 2; break; }
     }
@@ -186,25 +187,9 @@ function ambilTPDariAnalisis(kelasId) {
     const col = n => hdrs.indexOf(n);
     if (col('KelasID') === -1 || col('KurikulerID') === -1 || col('KodeTP') === -1 || col('DeskripsiTP') === -1)
       throw new Error('Header TPIntrakurikuler tidak lengkap: ' + hdrs.filter(Boolean).join(','));
-    // HAPUS batch: baca semua, filter, tulis balik sekali (tanpa loop deleteRow)
-    step('hapus-lama', () => {
-      const last = shTP.getLastRow();
-      if (last < 2) return;
-      const all = shTP.getRange(2, 1, last - 1, hdrs.length).getValues();
-      const keep = [];
-      all.forEach(row => {
-        if (String(row[col('KelasID')] || '') === kelasIdN) return;
-        if (row.every(c => String(c == null ? '' : c).trim() === '')) return;
-        keep.push(row);
-      });
-      if (keep.length) shTP.getRange(2, 1, keep.length, hdrs.length).setValues(keep);
-      if (keep.length < last - 1) {
-        const extra = last - 1 - keep.length;
-        if (extra > 0) shTP.getRange(2 + keep.length, 1, extra, hdrs.length).clearContent();
-      }
-    });
+    const nCol = hdrs.length;
     const nowIso = new Date().toISOString();
-    const vals = tpRows.map(tp => {
+    const newVals = tpRows.map(tp => {
       const o = {
         ID: ['TP', kelasIdN, ta, sem, String(tp.KurikulerID || ''), String(tp.KodeTP || '')].join('|'),
         KelasID: kelasIdN, TahunAjaran: ta, Semester: sem,
@@ -213,16 +198,44 @@ function ambilTPDariAnalisis(kelasId) {
       };
       return hdrs.map(h => (o[h] === undefined ? '' : String(o[h])));
     });
-    step('tulis-baru', () => {
-      if (!vals.length) return;
-      const start = shTP.getLastRow() + 1;
-      if (shTP.getMaxRows() < start + vals.length - 1) shTP.insertRowsAfter(shTP.getMaxRows(), vals.length);
-      const r = shTP.getRange(start, 1, vals.length, hdrs.length);
-      r.setNumberFormat('@'); r.setValues(vals);
+    // SATU tulis blok utuh (rombel lain + TP baru), lalu bersihkan ekor — TANPA insertRowsAfter
+    step('tulis-blok', () => {
+      const last = shTP.getLastRow();
+      const keep = [];
+      if (last > 1) {
+        shTP.getRange(2, 1, last - 1, nCol).getValues().forEach(row => {
+          if (String(row[col('KelasID')] || '') === kelasIdN) return;
+          if (row.every(c => String(c == null ? '' : c).trim() === '')) return;
+          keep.push(row);
+        });
+      }
+      const block = keep.concat(newVals);
+      if (!block.length) { if (last > 1) shTP.getRange(2, 1, last - 1, nCol).clearContent(); return; }
+      const need = block.length;
+      const maxR = shTP.getMaxRows();
+      if (need > maxR - 1) {
+        const grow = need - (maxR - 1);
+        for (let g = 0; g < grow; g++) shTP.appendRow(new Array(nCol).fill(''));
+      }
+      const r = shTP.getRange(2, 1, need, nCol);
+      r.setNumberFormat('@'); r.setValues(block);
+      if (last > 1 + need) shTP.getRange(2 + need, 1, last - 1 - need, nCol).clearContent();
     });
-    return { success: true, count: vals.length, tingkat: tingkat, semester: sem,
+    return { success: true, count: newVals.length, tingkat: tingkat, semester: sem,
       sumber: (fromAtp ? 'ATP ' + fromAtp : '') + (fromAtp && fromTp ? ' + ' : '') + (fromTp ? 'TP ' + fromTp : '') };
   });
+}
+/** Diagnostik izin tulis TPIntrakurikuler — jalankan dari editor GAS (Run) sebagai pemilik. */
+function ujiIzinTPIntra() {
+  const ss = _getSpreadsheet_();
+  const sh = ss.getSheetByName(SHEET_NAMES.TP_INTRA);
+  Logger.log('Sheet: ' + (sh ? sh.getName() + ' rows=' + sh.getMaxRows() + ' last=' + sh.getLastRow() : 'TIDAK ADA'));
+  try { sh.getRange(sh.getMaxRows(), 1, 1, 1).setValue(''); Logger.log('✅ setValues OK'); }
+  catch (e) { Logger.log('❌ setValues: ' + e.message); }
+  try { sh.appendRow(['DIAG', '', '', '', '', '', '', '', '']); Logger.log('✅ appendRow OK'); }
+  catch (e) { Logger.log('❌ appendRow: ' + e.message); }
+  try { sh.deleteRow(sh.getLastRow()); Logger.log('✅ deleteRow OK'); }
+  catch (e) { Logger.log('❌ deleteRow: ' + e.message); }
 }
 /** TEST: jalankan dari editor GAS (pilih fungsi -> Run). */
 function ujiKelompokParalelBackend() {

@@ -1,3 +1,4 @@
+      Kode: String(payload.kode || '').trim(),
       GuruMapel: String(payload.guruMapel || '').trim(),
       AlokasiIntra: intra,
       AlokasiKoku: koku,
@@ -397,4 +398,3 @@ function barisBerbeda_(lama, baru, skipIdx, kolomTanggal) {
     if (j === skipIdx) continue;
     let a = lama[j];
     if (j === kolomTanggal) a = formatDateYMD_(a);
-    a = String(a === null || a === undefined ? '' : a).trim();

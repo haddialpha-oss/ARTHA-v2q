@@ -1,3 +1,4 @@
+    a = String(a === null || a === undefined ? '' : a).trim();
     const b = String(baru[j] === null || baru[j] === undefined ? '' : baru[j]).trim();
     if (a !== b) return true;
   }
@@ -397,4 +398,3 @@ function saveKaihHarian(payload) {
       .forEach(r => { if (r > 1 && r <= sh.getLastRow()) sh.deleteRow(r); });
     if (tambahan.length > 0) {
       const start = sh.getLastRow() + 1;
-      const butuh = start + tambahan.length - 1;

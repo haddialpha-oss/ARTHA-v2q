@@ -676,3 +676,22 @@ body.sb-collapsed #sidebarSekolahBrand{justify-content:center;padding:0}
 .sek-sec::after{content:"";flex:1;height:1px;background:var(--border-light)}
 .sek-lab{display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--text-heading);margin-bottom:5px}
 .sek-lab svg{width:13px;height:13px;color:var(--brand)}
+
+/* ===== v5.6.1: form terlihat + logo center + hapus dobel label ===== */
+.sek-file::before{content:none!important}
+#page-sekolah .sek-fields .form-input,
+#page-sekolah .sek-fields select.form-input,
+#page-sekolah .sek-fields textarea.form-input{
+  border:1px solid var(--border)!important;
+  background:#fff!important;
+  color:var(--text-heading)!important;
+  border-radius:8px;
+}
+#page-sekolah .sek-fields .form-input:focus{
+  border-color:var(--brand)!important;
+  box-shadow:0 0 0 3px var(--brand-soft);
+}
+#page-sekolah .sek-fields .form-input::placeholder{color:#9aa9c4}
+.sek-logo-prev{margin:0 auto}
+.sek-side>div{display:flex;flex-direction:column;align-items:center}
+.sek-side .sek-file{margin:0 auto}

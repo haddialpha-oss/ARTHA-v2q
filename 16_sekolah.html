@@ -17,7 +17,7 @@
       <div class="sek-fields">
         <div class="sek-sec"><span data-icon="building"></span> Identitas Satuan Pendidikan</div>
         <div class="form-group" style="margin:0"><label class="sek-lab"><span data-icon="building"></span> Jenis Sekolah</label>
-          <select class="form-input" id="fSekJenis"><option>Reguler</option><option>SLB</option><option>SMK</option><option>Madrasah</option></select></div>
+          <select class="form-input" id="fSekJenis"><option value="">— Pilih Jenis Sekolah —</option><option>Reguler</option><option>SLB</option><option>SMK</option><option>Madrasah</option></select></div>
         <div class="form-group" style="margin:0"><label class="sek-lab"><span data-icon="building"></span> Nama Sekolah *</label><input class="form-input" id="fSekNama"></div>
         <div class="form-group" style="margin:0"><label class="sek-lab"><span data-icon="file"></span> NPSN *</label><input class="form-input" id="fSekNpsn"></div>
         <div class="form-group" style="margin:0"><label class="sek-lab"><span data-icon="file"></span> NSS</label><input class="form-input" id="fSekNss"></div>
@@ -70,7 +70,7 @@ let sekolahLogoDraft = { LogoInstansi: '', LogoSekolah: '' };
 const SEK_F_ = [['fSekNama','Nama'],['fSekNpsn','NPSN'],['fSekNss','NSS'],['fSekAlamat','Alamat'],
   ['fSekKodePos','KodePos'],['fSekDesa','Desa'],['fSekKec','Kecamatan'],['fSekKab','Kabupaten'],
   ['fSekProv','Provinsi'],['fSekEmail','EmailSekolah'],['fSekKepsek','KepalaSekolah'],['fSekNipKepsek','NIPKepsek']];
-function sekJenisNorm(v) { v = String(v || '').trim(); return /luar biasa|^slb$/i.test(v) ? 'SLB' : (/^smk$/i.test(v) ? 'SMK' : (/madrasah/i.test(v) ? 'Madrasah' : (v || 'Reguler'))); }
+function sekJenisNorm(v) { v = String(v || '').trim(); if (!v) return ''; return /luar biasa|^slb$/i.test(v) ? 'SLB' : (/^smk$/i.test(v) ? 'SMK' : (/madrasah/i.test(v) ? 'Madrasah' : v)); }
 function loadSekolahPage() {
   rpc('getSekolahList').then(res => {
     SEKOLAH_LIST_ = res.sekolahList || [];
@@ -102,7 +102,7 @@ function sekolahRenderForm() {
   const isNew = !(s.Nama || s.NPSN);
   el('sekolahEditId').textContent = s.ID || '';
   SEK_F_.forEach(([id, key]) => { const e = el(id); if (e) e.value = s[key] || ''; });
-  el('fSekJenis').value = sekJenisNorm(s.JenisSekolah);
+  el('fSekJenis').value = s.JenisSekolah ? sekJenisNorm(s.JenisSekolah) : '';
   el('sekolahStatusBadge').innerHTML = isAktif ? '<span class="badge badge-aktif">● Sekolah Aktif</span>'
     : (isNew ? '<span class="badge badge-warm">Belum tersimpan</span>' : '<span class="badge badge-warm">Cadangan</span>');
   el('sekolahAktifBtn').innerHTML = (isAktif || isNew) ? '' :

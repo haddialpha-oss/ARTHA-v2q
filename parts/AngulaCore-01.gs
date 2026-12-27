@@ -2,7 +2,8 @@
  * ANGULA CORE â€” TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.4.44 27-12-2026: kodeIdx fuzzy (/kode/i) + auto-add kolom KodeTP + kolomKode di response.
+ * v5.4.45 27-12-2026: fallback KodeTP dari cpNo+seqCounter (CP_ID, Urutan) bila sumber kosong.
+ * v5.4.44 27-12-2026: kodeIdx /kode/i + auto-add.
  * v5.4.43 27-12-2026: param semester + tulis langsung.
  * v5.4.41 27-12-2026: ambilTPDariAnalisis read-only (return rows, tanpa tulis).
  * v5.4.40 27-12-2026: tulis blok utuh (masih kena izin) + ujiIzinTPIntra.
@@ -19,7 +20,7 @@
  * v5.4.16 25-12-2026: Promes acts tersimpan.
  * v5.4.14 25-12-2026: 4 RPC Prota/Promes.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.4.44 · 27-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.4.45 · 27-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -397,4 +398,3 @@ function saveMurid(payload) {
     
     const existingIdx = currentList.findIndex(x => x.id === id);
     if (existingIdx >= 0) {
-      sh.getRange(_findRowById_(sh, id), 1, 1, headers.length).setValues([headers.map(h => rowObj[h])]);

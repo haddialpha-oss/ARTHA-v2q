@@ -1,3 +1,4 @@
+    const nCol = Math.max(sh.getLastColumn(), headers.length);
     const hdrs = sh.getRange(1, 1, 1, nCol).getValues()[0].map(x => String(x == null ? '' : x).trim());
     const vals = hdrs.map(h => (obj[h] === undefined ? '' : String(obj[h])));
     let target = -1;
@@ -184,6 +185,21 @@ function ambilTPDariAnalisis(kelasId, semester) {
     const tpRows = tpAll.filter(t => tpIdSet[String(t.ID || '')])
       .sort((a, b) => String(a.KurikulerID).localeCompare(String(b.KurikulerID)) ||
         (Number(pick(a, ['Urutan', 'Urut', 'urutan'])) || 0) - (Number(pick(b, ['Urutan', 'Urut', 'urutan'])) || 0));
+    // v5.4.45: fallback kode — TP-<NoElemen>.<NoUrutDalamElemen> bila KodeTP sumber kosong
+    const cpRows = readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_CP)
+      .filter(r => String(r.Fase || '').trim().toUpperCase() === fase && String(r.TahunAjaran || '') === ta)
+      .sort((a, b) => (Number(a.Urutan) || 0) - (Number(b.Urutan) || 0));
+    const cpNo = {}; cpRows.forEach((c, i) => { cpNo[String(c.ID || '')] = i + 1; });
+    const seqCounter = {};
+    tpAll.slice().sort((a, b) => String(a.KurikulerID || '').localeCompare(String(b.KurikulerID || '')) ||
+        (Number(a.Urutan) || 0) - (Number(b.Urutan) || 0))
+      .forEach(t => {
+        const k = String(t.CP_ID || '');
+        seqCounter[k] = (seqCounter[k] || 0) + 1;
+        if (!String(t.KodeTP || '').trim()) {
+          t.KodeTP = 'TP-' + (cpNo[k] || 1) + '.' + seqCounter[k];
+        }
+      });
     if (!tpRows.length) throw new Error('Tidak ada TP untuk Tingkat ' + tingkat + ' Semester ' + sem + '. Cek kolom Tingkat (tab 2) / Semester (tab 3).');
     const shTP = ss.getSheetByName(SHEET_NAMES.TP_INTRA);
     if (!shTP) throw new Error('Sheet TPIntrakurikuler tidak ditemukan — buka Kelengkapan Kurikuler sekali, lalu ulangi.');

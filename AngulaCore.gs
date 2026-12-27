@@ -2,7 +2,8 @@
  * ANGULA CORE â€” TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.4.44 27-12-2026: kodeIdx fuzzy (/kode/i) + auto-add kolom KodeTP + kolomKode di response.
+ * v5.4.45 27-12-2026: fallback KodeTP dari cpNo+seqCounter (CP_ID, Urutan) bila sumber kosong.
+ * v5.4.44 27-12-2026: kodeIdx /kode/i + auto-add.
  * v5.4.43 27-12-2026: param semester + tulis langsung.
  * v5.4.41 27-12-2026: ambilTPDariAnalisis read-only (return rows, tanpa tulis).
  * v5.4.40 27-12-2026: tulis blok utuh (masih kena izin) + ujiIzinTPIntra.
@@ -19,7 +20,7 @@
  * v5.4.16 25-12-2026: Promes acts tersimpan.
  * v5.4.14 25-12-2026: 4 RPC Prota/Promes.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.4.44 · 27-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.4.45 · 27-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -3384,6 +3385,21 @@ function ambilTPDariAnalisis(kelasId, semester) {
     const tpRows = tpAll.filter(t => tpIdSet[String(t.ID || '')])
       .sort((a, b) => String(a.KurikulerID).localeCompare(String(b.KurikulerID)) ||
         (Number(pick(a, ['Urutan', 'Urut', 'urutan'])) || 0) - (Number(pick(b, ['Urutan', 'Urut', 'urutan'])) || 0));
+    // v5.4.45: fallback kode — TP-<NoElemen>.<NoUrutDalamElemen> bila KodeTP sumber kosong
+    const cpRows = readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_CP)
+      .filter(r => String(r.Fase || '').trim().toUpperCase() === fase && String(r.TahunAjaran || '') === ta)
+      .sort((a, b) => (Number(a.Urutan) || 0) - (Number(b.Urutan) || 0));
+    const cpNo = {}; cpRows.forEach((c, i) => { cpNo[String(c.ID || '')] = i + 1; });
+    const seqCounter = {};
+    tpAll.slice().sort((a, b) => String(a.KurikulerID || '').localeCompare(String(b.KurikulerID || '')) ||
+        (Number(a.Urutan) || 0) - (Number(b.Urutan) || 0))
+      .forEach(t => {
+        const k = String(t.CP_ID || '');
+        seqCounter[k] = (seqCounter[k] || 0) + 1;
+        if (!String(t.KodeTP || '').trim()) {
+          t.KodeTP = 'TP-' + (cpNo[k] || 1) + '.' + seqCounter[k];
+        }
+      });
     if (!tpRows.length) throw new Error('Tidak ada TP untuk Tingkat ' + tingkat + ' Semester ' + sem + '. Cek kolom Tingkat (tab 2) / Semester (tab 3).');
     const shTP = ss.getSheetByName(SHEET_NAMES.TP_INTRA);
     if (!shTP) throw new Error('Sheet TPIntrakurikuler tidak ditemukan — buka Kelengkapan Kurikuler sekali, lalu ulangi.');

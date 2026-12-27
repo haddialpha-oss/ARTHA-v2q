@@ -2,8 +2,9 @@
  * ANGULA CORE â€” TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.5.2 27-12-2026: aditif LogoSekolah/LogoKepala + saveSekolahLogo (Drive ARTHA LOGO, URL public).
- * v5.5.1 27-12-2026: (tanpa perubahan — UI-only; 4 RPC v5.5.0 dipakai ulang).
+ * v5.6.0 28-12-2026: skema Sekolah +7 kolom identitas + LogoInstansi; saveSekolah/saveSekolahLogo dipetakan penuh.
+ * v5.5.2 27-12-2026: saveSekolahLogo.
+ * v5.5.0 27-12-2026: sheet Sekolah + 4 RPC.
  * v5.5.0 27-12-2026: sheet Sekolah + seed SCH-001 + SekolahID Rombel.
  * v5.4.45 27-12-2026: fallback KodeTP dari cpNo+seqCounter (CP_ID, Urutan) bila sumber kosong.
  * v5.4.44 27-12-2026: kodeIdx /kode/i + auto-add.
@@ -23,7 +24,7 @@
  * v5.4.16 25-12-2026: Promes acts tersimpan.
  * v5.4.14 25-12-2026: 4 RPC Prota/Promes.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.5.5 · 27-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.6.0 · 28-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -791,7 +792,7 @@ function ensureSheetsInitialized_() {
       const hS = shSek.getRange(1, 1, 1, Math.max(1, shSek.getLastColumn())).getValues()[0]
         .map(x => String(x == null ? '' : x).trim());
       let at = hS.length;
-      ['LogoSekolah','LogoKepala'].forEach(w => {
+      ['LogoSekolah','LogoKepala','LogoInstansi','NSS','KodePos','Desa','Kecamatan','Kabupaten','Provinsi','EmailSekolah'].forEach(w => {
         if (hS.indexOf(w) === -1) { at++; shSek.getRange(1, at).setValue(w).setFontWeight('bold'); }
       });
     }
@@ -3541,6 +3542,10 @@ function saveSekolah(payload) {
     const obj = { ID: id, Nama: String(payload.nama || ''), NPSN: npsn,
       JenisSekolah: String(payload.jenisSekolah || 'Reguler'), Alamat: String(payload.alamat || ''),
       KepalaSekolah: String(payload.kepalaSekolah || ''), NIPKepsek: String(payload.nipKepsek || ''),
+      NSS: String(payload.nss || ''), KodePos: String(payload.kodePos || ''),
+      Desa: String(payload.desa || ''), Kecamatan: String(payload.kecamatan || ''),
+      Kabupaten: String(payload.kabupaten || ''), Provinsi: String(payload.provinsi || ''),
+      EmailSekolah: String(payload.email || ''),
       Aktif: payload.aktif === false ? 'FALSE' : 'TRUE', UpdatedAt: new Date().toISOString() };
     const nCol = Math.max(sh.getLastColumn(), headers.length);
     const hdrs = sh.getRange(1, 1, 1, nCol).getValues()[0].map(x => String(x == null ? '' : x).trim());
@@ -3607,11 +3612,11 @@ function setSekolahAktif(sekolahId) {
   });
 }
 
-/** Simpan logo sekolah/kepala ke Drive, kembalikan URL. jenis: 'LogoSekolah' | 'LogoKepala' */
+/** Simpan logo sekolah/kepala/instansi ke Drive, kembalikan URL. jenis: 'LogoSekolah' | 'LogoKepala' | 'LogoInstansi' */
 function saveSekolahLogo(sekolahId, jenis, dataBase64, mime) {
   return _withLock_(() => {
     ensureSheetsInitialized_();
-    if (['LogoSekolah','LogoKepala'].indexOf(jenis) === -1) throw new Error('Jenis logo tidak dikenal.');
+    if (['LogoSekolah','LogoKepala','LogoInstansi'].indexOf(jenis) === -1) throw new Error('Jenis logo tidak dikenal.');
     const raw = String(dataBase64 || '').split(',');
     const b64 = raw.length > 1 ? raw[1] : raw[0];
     if (!b64) throw new Error('File logo kosong.');

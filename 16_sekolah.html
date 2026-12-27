@@ -1,236 +1,151 @@
-<!-- ================= HALAMAN: PROFIL SEKOLAH (v5.5.5) ================= -->
+<!-- ================= HALAMAN: PROFIL SEKOLAH (v5.6.0 — paritas referensi) ================= -->
 <div class="page" id="page-sekolah">
-  <div class="page-head" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:20px">
-    <div>
-      <h1 style="margin:0 0 4px 0">Profil Sekolah</h1>
-      <p class="page-sub" style="margin:0;font-size:12.5px;color:var(--text-muted)">Kelola sekolah penugasan. Rombel, jadwal, dan rapor mengikuti sekolah aktif.</p>
-    </div>
+  <div class="page-head" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:18px">
+    <div><h1 style="margin:0 0 4px">Profil Sekolah</h1>
+      <p class="page-sub" style="margin:0;font-size:12.5px;color:var(--text-muted)">Kelola sekolah penugasan. Rombel, jadwal, dan rapor mengikuti sekolah aktif.</p></div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <select id="sekolahSelect" class="form-input" style="width:270px;padding:8px 12px;font-weight:700" onchange="sekolahPilih(this.value)"></select>
       <button class="btn btn-primary btn-sm" onclick="sekolahBaru()"><span data-icon="plus"></span> Tambah Sekolah</button>
     </div>
   </div>
-  
   <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:20px;padding-bottom:12px;border-bottom:1px solid var(--border-light)">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border-light)">
       <h2 style="margin:0;font-size:16px"><span data-icon="building"></span> Data Sekolah <span id="sekolahEditId" class="badge badge-aktif" style="margin-left:8px;font-size:10px"></span></h2>
       <span id="sekolahStatusBadge"></span>
     </div>
-    
     <div class="sek-grid">
       <div class="sek-fields">
-        <div class="form-group sek-span2" style="margin:0">
-          <label class="form-label">Nama Sekolah *</label>
-          <input class="form-input" id="fSekNama" placeholder="Contoh: SLBN 1 Lubuk Basung">
-        </div>
-        <div class="form-group" style="margin:0">
-          <label class="form-label">NPSN *</label>
-          <input class="form-input" id="fSekNpsn" placeholder="10300459">
-        </div>
-        <div class="form-group" style="margin:0">
-          <label class="form-label">Jenis Sekolah</label>
-          <select class="form-input" id="fSekJenis">
-            <option>Reguler</option>
-            <option>SLB</option>
-            <option>SMK</option>
-            <option>Madrasah</option>
-          </select>
-        </div>
-        <div class="form-group" style="margin:0">
-          <label class="form-label">Kepala Sekolah</label>
-          <input class="form-input" id="fSekKepsek" placeholder="Nama lengkap + gelar">
-        </div>
-        <div class="form-group" style="margin:0">
-          <label class="form-label">NIP Kepsek</label>
-          <input class="form-input" id="fSekNipKepsek" placeholder="196701132000032003">
-        </div>
-        <div class="form-group sek-span2" style="margin:0">
-          <label class="form-label">Alamat</label>
-          <textarea class="form-input" id="fSekAlamat" rows="2" placeholder="Jl. Ampek Suku, Padang Baru"></textarea>
-        </div>
-        <div class="sek-span2" style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--border-light)">
+        <div class="sek-sec"><span data-icon="building"></span> Identitas Satuan Pendidikan</div>
+        <div class="form-group" style="margin:0"><label class="sek-lab"><span data-icon="building"></span> Jenis Sekolah</label>
+          <select class="form-input" id="fSekJenis"><option>Reguler</option><option>SLB</option><option>SMK</option><option>Madrasah</option></select></div>
+        <div class="form-group" style="margin:0"><label class="sek-lab"><span data-icon="building"></span> Nama Sekolah *</label><input class="form-input" id="fSekNama"></div>
+        <div class="form-group" style="margin:0"><label class="sek-lab"><span data-icon="file"></span> NPSN *</label><input class="form-input" id="fSekNpsn"></div>
+        <div class="form-group" style="margin:0"><label class="sek-lab"><span data-icon="file"></span> NSS</label><input class="form-input" id="fSekNss"></div>
+        <div class="form-group sek-span2" style="margin:0"><label class="sek-lab"><span data-icon="map"></span> Alamat Sekolah</label><textarea class="form-input" id="fSekAlamat" rows="2"></textarea></div>
+        <div class="form-group" style="margin:0"><label class="sek-lab"><span data-icon="file"></span> Kode Pos</label><input class="form-input" id="fSekKodePos"></div>
+        <div class="form-group" style="margin:0"><label class="sek-lab"><span data-icon="map"></span> Desa/Kelurahan</label><input class="form-input" id="fSekDesa"></div>
+        <div class="form-group" style="margin:0"><label class="sek-lab"><span data-icon="map"></span> Kecamatan</label><input class="form-input" id="fSekKec"></div>
+        <div class="form-group" style="margin:0"><label class="sek-lab"><span data-icon="map"></span> Kabupaten/Kota</label><input class="form-input" id="fSekKab"></div>
+        <div class="form-group" style="margin:0"><label class="sek-lab"><span data-icon="map"></span> Provinsi</label><input class="form-input" id="fSekProv"></div>
+        <div class="form-group" style="margin:0"><label class="sek-lab"><span data-icon="mail"></span> E-mail Sekolah</label><input class="form-input" id="fSekEmail" type="email"></div>
+        <div class="sek-sec"><span data-icon="user"></span> Kepala Sekolah</div>
+        <div class="form-group" style="margin:0"><label class="sek-lab"><span data-icon="user"></span> Nama Kepala Sekolah</label><input class="form-input" id="fSekKepsek"></div>
+        <div class="form-group" style="margin:0"><label class="sek-lab"><span data-icon="file"></span> NIP Kepala Sekolah</label><input class="form-input" id="fSekNipKepsek"></div>
+        <div class="sek-span2" style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:10px;padding-top:12px;border-top:1px solid var(--border-light)">
           <span id="sekolahAktifBtn"></span>
-          <button class="btn btn-sm btn-danger" onclick="sekolahHapus()">
-            <span data-icon="trash"></span> Hapus
-          </button>
-          <button class="btn btn-primary btn-sm" onclick="sekolahSimpan()">
-            <span data-icon="save"></span> Simpan Sekolah
-          </button>
+          <button class="btn btn-sm btn-danger" onclick="sekolahHapus()"><span data-icon="trash"></span> Hapus</button>
+          <button class="btn btn-primary btn-sm" onclick="sekolahSimpan()"><span data-icon="save"></span> Simpan Sekolah</button>
         </div>
       </div>
-      
       <aside class="sek-side">
         <div style="text-align:center;width:100%">
-          <div class="sek-logo-prev" id="prev_LogoSekolah">
-            <span style="font-size:10px;color:var(--text-muted)">Belum ada</span>
-          </div>
-          <div class="sek-logo-cap">Logo Sekolah</div>
-          <label class="sek-file">
-            <span data-icon="plus" data-size="11"></span> Pilih File
-            <input type="file" accept="image/*" onchange="sekolahLogoPick('LogoSekolah',this)">
-          </label>
+          <div class="sek-logo-prev" id="prev_LogoInstansi"><span style="font-size:10px;color:var(--text-muted)">Belum ada</span></div>
+          <div class="sek-logo-cap">Logo Instansi Penaung</div>
+          <div style="font-size:9.5px;color:var(--text-muted);margin-bottom:4px">Pemda / Kemenag / Yayasan</div>
+          <label class="sek-file"><span data-icon="plus" data-size="11"></span> Pilih File<input type="file" accept="image/*" onchange="sekolahLogoPick('LogoInstansi',this)"></label>
         </div>
         <div style="text-align:center;width:100%">
-          <div class="sek-logo-prev" id="prev_LogoKepala">
-            <span style="font-size:10px;color:var(--text-muted)">Belum ada</span>
-          </div>
-          <div class="sek-logo-cap">Logo Kepsek</div>
-          <label class="sek-file">
-            <span data-icon="plus" data-size="11"></span> Pilih File
-            <input type="file" accept="image/*" onchange="sekolahLogoPick('LogoKepala',this)">
-          </label>
+          <div class="sek-logo-prev" id="prev_LogoSekolah"><span style="font-size:10px;color:var(--text-muted)">Belum ada</span></div>
+          <div class="sek-logo-cap">Logo Sekolah</div>
+          <label class="sek-file"><span data-icon="plus" data-size="11"></span> Pilih File<input type="file" accept="image/*" onchange="sekolahLogoPick('LogoSekolah',this)"></label>
+        </div>
+        <div style="text-align:center;width:100%;border-top:1px solid var(--border-light);padding-top:12px">
+          <div class="sek-logo-prev" style="border-style:solid"><img src="https://raw.githubusercontent.com/haddialpha-oss/ARTHA-v2q/main/REFERENSI_ARTHA/TutWuri_Logo.png" onerror="this.parentNode.innerHTML='<span style=font-size:10px;color:var(--text-muted)>Tut Wuri</span>'"></div>
+          <div class="sek-logo-cap">Tut Wuri Handayani</div>
+          <div style="font-size:9.5px;color:var(--text-muted)">Aset tetap (REFERENSI_ARTHA)</div>
         </div>
       </aside>
     </div>
   </div>
 </div>
-
 <script>
-let SEKOLAH_LIST_ = [];
-let sekolahSel = '';
-let SEKOLAH_AKTIF_ = '';
-let sekolahLogoDraft = { LogoSekolah: '', LogoKepala: '' };
-
+/* Self-heal: pastikan page ini berada di wrapper yang sama dgn page lain (anti nesting patah) */
+(function () {
+  const pg = document.getElementById('page-sekolah');
+  const ref = document.getElementById('page-profil') || document.getElementById('page-dashboard') || document.getElementById('page-kurikuler');
+  if (pg && ref && pg.parentElement !== ref.parentElement) ref.parentElement.appendChild(pg);
+})();
+let SEKOLAH_LIST_ = [], sekolahSel = '', SEKOLAH_AKTIF_ = '';
+let sekolahLogoDraft = { LogoInstansi: '', LogoSekolah: '' };
+const SEK_F_ = [['fSekNama','Nama'],['fSekNpsn','NPSN'],['fSekNss','NSS'],['fSekAlamat','Alamat'],
+  ['fSekKodePos','KodePos'],['fSekDesa','Desa'],['fSekKec','Kecamatan'],['fSekKab','Kabupaten'],
+  ['fSekProv','Provinsi'],['fSekEmail','EmailSekolah'],['fSekKepsek','KepalaSekolah'],['fSekNipKepsek','NIPKepsek']];
+function sekJenisNorm(v) { v = String(v || '').trim(); return /luar biasa|^slb$/i.test(v) ? 'SLB' : (/^smk$/i.test(v) ? 'SMK' : (/madrasah/i.test(v) ? 'Madrasah' : (v || 'Reguler'))); }
 function loadSekolahPage() {
   rpc('getSekolahList').then(res => {
     SEKOLAH_LIST_ = res.sekolahList || [];
     SEKOLAH_AKTIF_ = String(res.sekolahAktif || '');
     if (!sekolahSel || !SEKOLAH_LIST_.some(s => String(s.ID) === sekolahSel))
       sekolahSel = SEKOLAH_AKTIF_ || (SEKOLAH_LIST_[0] || {}).ID || '';
-    sekolahRenderSelect();
-    sekolahRenderForm();
-  }).catch(e => {
-    const h = el('sekolahSelect');
-    if (h) h.outerHTML = '<p style="color:var(--danger);padding:20px">' + esc(e.message) + '</p>';
-  });
+    sekolahRenderSelect(); sekolahRenderForm();
+  }).catch(e => { const h = el('sekolahSelect'); if (h) h.outerHTML = '<p style="color:var(--danger)">' + esc(e.message) + '</p>'; });
 }
-
 function sekolahRenderSelect() {
-  const sel = el('sekolahSelect');
-  if (!sel) return;
+  const sel = el('sekolahSelect'); if (!sel) return;
   sel.innerHTML = SEKOLAH_LIST_.map(s =>
     '<option value="' + esc(s.ID) + '"' + (String(s.ID) === sekolahSel ? ' selected' : '') + '>' +
-    (String(s.ID) === SEKOLAH_AKTIF_ ? '★ ' : '') + esc(s.Nama || s.ID) + ' (' + esc(s.ID) + ')</option>'
-  ).join('') || '<option value="">— Belum ada sekolah —</option>';
+    (String(s.ID) === SEKOLAH_AKTIF_ ? '★ ' : '') + esc(s.Nama || s.ID) + ' (' + esc(s.ID) + ')</option>').join('') ||
+    '<option value="">— Belum ada sekolah —</option>';
 }
-
-function sekolahPilih(id) {
-  sekolahSel = String(id);
-  sekolahLogoDraft = { LogoSekolah: '', LogoKepala: '' };
-  sekolahRenderSelect();
-  sekolahRenderForm();
-}
-
+function sekolahPilih(id) { sekolahSel = String(id); sekolahLogoDraft = { LogoInstansi: '', LogoSekolah: '' }; sekolahRenderSelect(); sekolahRenderForm(); }
 function sekolahBaru() {
-  let mx = 0;
-  SEKOLAH_LIST_.forEach(s => {
-    const m = /^SCH-(\d+)$/.exec(String(s.ID || ''));
-    if (m) mx = Math.max(mx, Number(m[1]));
-  });
+  let mx = 0; SEKOLAH_LIST_.forEach(s => { const m = /^SCH-(\d+)$/.exec(String(s.ID || '')); if (m) mx = Math.max(mx, Number(m[1])); });
   sekolahSel = 'SCH-' + String(mx + 1).padStart(3, '0');
-  if (!SEKOLAH_LIST_.some(s => String(s.ID) === sekolahSel))
-    SEKOLAH_LIST_.push({ ID: sekolahSel, Nama: '', NPSN: '', JenisSekolah: 'Reguler', Aktif: 'FALSE' });
-  sekolahLogoDraft = { LogoSekolah: '', LogoKepala: '' };
-  sekolahRenderSelect();
-  sekolahRenderForm();
-  setTimeout(() => el('fSekNama')?.focus(), 100);
+  if (!SEKOLAH_LIST_.some(s => String(s.ID) === sekolahSel)) SEKOLAH_LIST_.push({ ID: sekolahSel, Aktif: 'FALSE' });
+  sekolahLogoDraft = { LogoInstansi: '', LogoSekolah: '' };
+  sekolahRenderSelect(); sekolahRenderForm();
+  setTimeout(() => el('fSekNama') && el('fSekNama').focus(), 80);
 }
-
 function sekolahRenderForm() {
   const s = SEKOLAH_LIST_.find(x => String(x.ID) === sekolahSel) || { ID: sekolahSel };
   const isAktif = String(s.ID) === SEKOLAH_AKTIF_;
-  const isNew = !SEKOLAH_LIST_.some(x => String(x.ID) === sekolahSel && (x.Nama || x.NPSN));
-  
+  const isNew = !(s.Nama || s.NPSN);
   el('sekolahEditId').textContent = s.ID || '';
-  el('fSekNama').value = s.Nama || '';
-  el('fSekNpsn').value = s.NPSN || '';
-  el('fSekJenis').value = s.JenisSekolah || 'Reguler';
-  el('fSekKepsek').value = s.KepalaSekolah || '';
-  el('fSekNipKepsek').value = s.NIPKepsek || '';
-  el('fSekAlamat').value = s.Alamat || '';
-  
-  el('sekolahStatusBadge').innerHTML = isAktif
-    ? '<span class="badge badge-aktif">● Sekolah Aktif</span>'
+  SEK_F_.forEach(([id, key]) => { const e = el(id); if (e) e.value = s[key] || ''; });
+  el('fSekJenis').value = sekJenisNorm(s.JenisSekolah);
+  el('sekolahStatusBadge').innerHTML = isAktif ? '<span class="badge badge-aktif">● Sekolah Aktif</span>'
     : (isNew ? '<span class="badge badge-warm">Belum tersimpan</span>' : '<span class="badge badge-warm">Cadangan</span>');
-  
   el('sekolahAktifBtn').innerHTML = (isAktif || isNew) ? '' :
     '<button class="btn btn-white btn-sm" onclick="sekolahAktifkan()"><span data-icon="check"></span> Jadikan Aktif</button>';
-  
-  ['LogoSekolah', 'LogoKepala'].forEach(j => {
-    const p = el('prev_' + j);
-    if (!p) return;
+  ['LogoInstansi','LogoSekolah'].forEach(j => {
+    const p = el('prev_' + j); if (!p) return;
     const url = sekolahLogoDraft[j] || s[j] || '';
-    p.innerHTML = url
-      ? '<img src="' + esc(url) + '" style="max-width:104px;max-height:104px;object-fit:contain">'
-      : '<span style="font-size:10px;color:var(--text-muted)">Belum ada</span>';
+    p.innerHTML = url ? '<img src="' + esc(url) + '">' : '<span style="font-size:10px;color:var(--text-muted)">Belum ada</span>';
   });
-  
   hydrateIcons(el('page-sekolah'));
 }
-
 function sekolahLogoPick(jenis, input) {
-  const f = input.files && input.files[0];
-  if (!f) return;
-  if (f.size > 1500000) {
-    toast('Logo terlalu besar (maks 1,5 MB).', 'warn');
-    input.value = '';
-    return;
-  }
+  const f = input.files && input.files[0]; if (!f) return;
+  if (f.size > 1500000) { toast('Logo terlalu besar (maks 1,5 MB).', 'warn'); input.value = ''; return; }
   const rd = new FileReader();
-  rd.onload = () => {
-    sekolahLogoDraft[jenis] = rd.result;
-    sekolahRenderForm();
-  };
+  rd.onload = () => { sekolahLogoDraft[jenis] = rd.result; sekolahRenderForm(); };
   rd.readAsDataURL(f);
 }
-
 function sekolahSimpan() {
-  const payload = {
-    id: sekolahSel,
-    nama: String(el('fSekNama').value || '').trim(),
-    npsn: String(el('fSekNpsn').value || '').trim(),
-    jenisSekolah: String(el('fSekJenis').value || '').trim(),
-    alamat: String(el('fSekAlamat').value || '').trim(),
-    kepalaSekolah: String(el('fSekKepsek').value || '').trim(),
-    nipKepsek: String(el('fSekNipKepsek').value || '').trim(),
-    aktif: true
-  };
-  if (!payload.nama || !payload.npsn) {
-    toast('Nama & NPSN wajib diisi.', 'warn');
-    return;
-  }
+  const g = id => String((el(id) || {}).value || '').trim();
+  const payload = { id: sekolahSel, nama: g('fSekNama'), npsn: g('fSekNpsn'), nss: g('fSekNss'),
+    jenisSekolah: g('fSekJenis'), alamat: g('fSekAlamat'), kodePos: g('fSekKodePos'), desa: g('fSekDesa'),
+    kecamatan: g('fSekKec'), kabupaten: g('fSekKab'), provinsi: g('fSekProv'), email: g('fSekEmail'),
+    kepalaSekolah: g('fSekKepsek'), nipKepsek: g('fSekNipKepsek'), aktif: true };
+  if (!payload.nama || !payload.npsn) { toast('Nama & NPSN wajib diisi.', 'warn'); return; }
   rpc('saveSekolah', payload).then(() => {
     const jobs = [];
-    ['LogoSekolah', 'LogoKepala'].forEach(j => {
-      if (sekolahLogoDraft[j])
-        jobs.push(rpc('saveSekolahLogo', sekolahSel, j, sekolahLogoDraft[j], 'image/png').then(() => {
-          sekolahLogoDraft[j] = '';
-        }));
+    ['LogoInstansi','LogoSekolah'].forEach(j => {
+      if (sekolahLogoDraft[j]) jobs.push(rpc('saveSekolahLogo', sekolahSel, j, sekolahLogoDraft[j], 'image/png').then(() => { sekolahLogoDraft[j] = ''; }));
     });
     return Promise.all(jobs);
-  }).then(() => {
-    toast('Sekolah ' + sekolahSel + ' tersimpan.', 'success');
-    loadSekolahPage();
-    refreshSekolahBrand();
-  }).catch(e => toast('Gagal: ' + String(e.message || e).replace(/^(Error|Exception):\s*/i, ''), 'error'));
+  }).then(() => { toast('Sekolah ' + sekolahSel + ' tersimpan.', 'success'); loadSekolahPage(); refreshSekolahBrand(); })
+    .catch(e => toast('Gagal: ' + String(e.message || e).replace(/^(Error|Exception):\s*/i, ''), 'error'));
 }
-
 function sekolahAktifkan() {
-  rpc('setSekolahAktif', sekolahSel).then(() => {
-    toast('Sekolah aktif: ' + sekolahSel, 'success');
-    setTimeout(() => window.location.reload(), 400);
-  }).catch(e => toast('Gagal: ' + e.message, 'error'));
+  rpc('setSekolahAktif', sekolahSel).then(() => { toast('Sekolah aktif: ' + sekolahSel, 'success'); setTimeout(() => window.location.reload(), 400); })
+    .catch(e => toast('Gagal: ' + e.message, 'error'));
 }
-
 function sekolahHapus() {
   confirmDialog('Hapus Sekolah', 'Hapus ' + sekolahSel + '? Ditolak bila masih ada rombel terikat.').then(ok => {
     if (!ok) return;
-    rpc('deleteSekolah', sekolahSel).then(() => {
-      toast(sekolahSel + ' dihapus.', 'success');
-      sekolahSel = '';
-      loadSekolahPage();
-      refreshSekolahBrand();
-    }).catch(e => toast('Gagal: ' + String(e.message || e).replace(/^(Error|Exception):\s*/i, ''), 'error'));
+    rpc('deleteSekolah', sekolahSel).then(() => { toast(sekolahSel + ' dihapus.', 'success'); sekolahSel = ''; loadSekolahPage(); refreshSekolahBrand(); })
+      .catch(e => toast('Gagal: ' + String(e.message || e).replace(/^(Error|Exception):\s*/i, ''), 'error'));
   });
 }
 </script>

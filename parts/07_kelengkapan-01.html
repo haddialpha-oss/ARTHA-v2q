@@ -181,7 +181,7 @@ function ambilTPDariAnalisis() {
     '? TP rombel ini pada semester tsb. akan diganti dengan yang dari Perencanaan (kode TP ikut Perencanaan).', 'Ambil').then(ok => {
     if (!ok) return;
     rpc('ambilTPDariAnalisis', rm.id, kkState.semester).then(r => {
-      toast(r.count + ' TP diambil (Tingkat ' + r.tingkat + ', ' + r.semester + ', sumber: ' + (r.sumber || 'TP') + ').', 'success');
+      toast(r.count + ' TP diambil (Tingkat ' + r.tingkat + ', ' + r.semester + ', kolom kode: ' + (r.kolomKode || '-') + ', sumber: ' + (r.sumber || 'TP') + ').', 'success');
       loadKelengkapan();
     }).catch(e => toast('Gagal: ' + String(e.message || e).replace(/^(Error|Exception):\s*/i, ''), 'error'));
   });

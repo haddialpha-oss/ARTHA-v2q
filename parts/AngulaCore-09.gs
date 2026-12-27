@@ -1,3 +1,4 @@
+    const hdrs = sh.getRange(1, 1, 1, nCol).getValues()[0].map(x => String(x == null ? '' : x).trim());
     const vals = hdrs.map(h => (obj[h] === undefined ? '' : String(obj[h])));
     let target = -1;
     if (sh.getLastRow() > 1) {
@@ -122,10 +123,10 @@ function saveKKTPSkala(payload) {
     return { success: true, skala: JSON.parse(settings.KKTPSkala) };
   });
 }
-/* ================= R4.5 JEMBATAN: AMBIL TP DARI ANALISIS (tulis langsung) ================= */
+/* ================= R4.5 JEMBATAN: AMBIL TP DARI ANALISIS (tulis langsung, kode fuzzy) ================= */
 /** Ambil TP dari PerencanaanTP untuk rombel ini (filter ATP: tingkat + semester; fallback split),
- *  tulis langsung ke TPIntrakurikuler (hapus baris rombel+TA+semester ini, appendRow baru).
- *  KodeTP/DeskripsiTP dibaca dari PerencanaanTP (fallback header). */
+ *  tulis langsung ke TPIntrakurikuler: hapus baris rombel+TA+semester ini, appendRow baru.
+ *  Kode ditulis ke SEMUA header yang mengandung "kode" (KodeTP/Kode/Kode_TP/...); bila nihil, dibuat. */
 function ambilTPDariAnalisis(kelasId, semester) {
   return _withLock_(() => {
     const pick = (o, names) => {
@@ -173,7 +174,8 @@ function ambilTPDariAnalisis(kelasId, semester) {
     Object.keys(byKid).forEach(kid => {
       if (kidAtpOk[kid]) return;
       const arr = (byKid[kid] || []).filter(t => String(t.Tingkat || '').trim().toUpperCase() === tingkat)
-        .sort((a, b) => (Number(a.UrutTP) || 9999) - (Number(b.UrutTP) || 9999) || String(pick(a, ['KodeTP', 'Kode TP', 'Kode'])).localeCompare(String(pick(b, ['KodeTP', 'Kode TP', 'Kode']))));
+        .sort((a, b) => (Number(a.UrutTP) || 9999) - (Number(b.UrutTP) || 9999) ||
+          String(pick(a, ['KodeTP', 'Kode TP', 'Kode'])).localeCompare(String(pick(b, ['KodeTP', 'Kode TP', 'Kode']))));
       const half = Math.ceil(arr.length / 2);
       arr.forEach((t, i) => {
         if ((semKey === 'GENAP') === (i >= half)) { tpIdSet[String(t.ID)] = true; fromTp++; }
@@ -190,6 +192,13 @@ function ambilTPDariAnalisis(kelasId, semester) {
     const col = n => hdrs.indexOf(n);
     if (col('KelasID') === -1 || col('Semester') === -1 || col('KurikulerID') === -1)
       throw new Error('Header TPIntrakurikuler tidak lengkap: ' + hdrs.filter(Boolean).join(','));
+    const kodeIdx = [];
+    hdrs.forEach((h, i) => { if (/kode/i.test(h)) kodeIdx.push(i); });
+    if (!kodeIdx.length) {
+      const at = hdrs.length;
+      shTP.getRange(1, at + 1).setValue('KodeTP').setFontWeight('bold');
+      hdrs.push('KodeTP'); kodeIdx.push(at);
+    }
     if (shTP.getLastRow() > 1) {
       const del = [];
       const w = Math.max(col('TahunAjaran'), col('Semester'), 0) + 1;
@@ -201,6 +210,7 @@ function ambilTPDariAnalisis(kelasId, semester) {
       del.sort((a, b) => b - a).forEach(rr => shTP.deleteRow(rr));
     }
     const nowIso = new Date().toISOString();
+    let written = 0;
     tpRows.forEach(tp => {
       const kode = String(pick(tp, ['KodeTP', 'Kode TP', 'Kode', 'kodeTP', 'kode']) || '');
       const desk = String(pick(tp, ['DeskripsiTP', 'Deskripsi TP', 'Deskripsi', 'deskripsiTP', 'deskripsi']) || '');
@@ -208,12 +218,18 @@ function ambilTPDariAnalisis(kelasId, semester) {
       const o = {
         ID: ['TP', kelasIdN, ta, sem, String(tp.KurikulerID || ''), kode].join('|'),
         KelasID: kelasIdN, TahunAjaran: ta, Semester: sem,
-        KurikulerID: String(tp.KurikulerID || ''), KodeTP: kode,
+        KurikulerID: String(tp.KurikulerID || ''),
         DeskripsiTP: desk, Urutan: urut, UpdatedAt: nowIso
       };
-      shTP.appendRow(hdrs.map(h => (o[h] === undefined ? '' : String(o[h]))));
+      const vals = hdrs.map((h, i) => {
+        if (kodeIdx.indexOf(i) !== -1) return kode;
+        return (o[h] === undefined ? '' : String(o[h]));
+      });
+      shTP.appendRow(vals);
+      written++;
     });
-    return { success: true, count: tpRows.length, tingkat: tingkat, semester: sem,
+    return { success: true, count: written, tingkat: tingkat, semester: sem,
+      kolomKode: kodeIdx.map(i => hdrs[i]).join(','),
       sumber: (fromAtp ? 'ATP ' + fromAtp : '') + (fromAtp && fromTp ? ' + ' : '') + (fromTp ? 'TP ' + fromTp : '') };
   });
 }

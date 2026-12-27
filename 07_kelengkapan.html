@@ -179,11 +179,17 @@ function ambilTPDariAnalisis() {
   const s = kelengkapanData.settings || {};
   const sem = String(s.SemesterAktif || 'Ganjil');
   confirmDialog('Ambil TP dari Analisis',
-    'Ambil TP dari Perencanaan untuk Tingkat ' + esc(rm.tingkat) + ' Semester ' + sem + '? Data TP lama rombel ini akan diganti.', 'Ambil').then(ok => {
+    'Ambil TP dari Perencanaan untuk Tingkat ' + esc(rm.tingkat) + ' Semester ' + sem + '? TP lama rombel ini akan diganti.', 'Ambil').then(ok => {
     if (!ok) return;
     rpc('ambilTPDariAnalisis', rm.id).then(r => {
-      toast(r.count + ' TP diambil untuk Tingkat ' + r.tingkat + ' Semester ' + r.semester + '.', 'success');
-      loadKelengkapan();
+      kkTpDraft = {};
+      kkMapelIntraForRombel(rm).forEach(m => {
+        const mine = (r.rows || []).filter(x => String(x.kurikulerId) === String(m.id));
+        if (!mine.length) return;
+        kkTpDraft[m.id] = mine.map((x, i) => ({ id: '', kodeTP: x.kodeTP, deskripsiTP: x.deskripsiTP, urutan: i + 1 }));
+      });
+      renderKKTp(rm);
+      simpanSemuaTP();
     }).catch(e => toast('Gagal: ' + String(e.message || e).replace(/^(Error|Exception):\s*/i, ''), 'error'));
   });
 }

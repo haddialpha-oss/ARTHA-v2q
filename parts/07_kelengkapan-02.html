@@ -1,3 +1,9 @@
+  const jenjang = dplJenjangKey_(rm);
+  const dplSel = (kelengkapanData.dplList || []).find(x => x.kelasId === rm.id && x.semester === kkState.semester);
+  const nDpl = Object.keys(kkDplDraft).filter(k => kkDplDraft[k].subs.size > 0).length;
+  const nSub = Object.keys(kkDplDraft).reduce((a,k) => a + kkDplDraft[k].subs.size, 0);
+  setText('kkDplHint', '8 Dimensi Profil Lulusan (DPL) — ' + rm.namaKelas + ' • Semester ' + kkState.semester + ' • Acuan Deskripsi: ' + jenjang + ' • ' + nDpl + ' DPL & ' + nSub + ' Subdimensi dipilih.');
+  setHTML('kkDplCards', DPL_DB_.map((d, di) => {
     const sel = kkDplDraft[d.id] || { subs: new Set() };
     const n = sel.subs.size;
     const subsHtml = d.subs.map(s => {
@@ -192,9 +198,3 @@ function kkParalelSimpanDeklarasi() {
   rpc('saveKelompokMapel', { items: items }).then(res => {
     toast((res && res.updated != null ? res.updated : items.length) + ' mapel dideklarasikan.', 'success');
     return rpc('getKelengkapanKurikulerData').catch(() => null);
-  }).then(fresh => {
-    if (fresh) kelengkapanData = fresh;
-    loadKelompokParalel();
-  }).catch(e => toast('Gagal: ' + e.message, 'error'));
-}
-function kkParalelToggle(muridId, kurikulerId, kelompok, on) {

@@ -1,14 +1,3 @@
-  if (!items.length) { toast('Tidak ada perubahan kelompok.', 'warn'); return; }
-  rpc('saveKelompokMapel', { items: items }).then(res => {
-    toast((res && res.updated != null ? res.updated : items.length) + ' mapel dideklarasikan.', 'success');
-    return rpc('getKelengkapanKurikulerData').catch(() => null);
-  }).then(fresh => {
-    if (fresh) kelengkapanData = fresh;
-    loadKelompokParalel();
-  }).catch(e => toast('Gagal: ' + e.message, 'error'));
-}
-function kkParalelToggle(muridId, kurikulerId, kelompok, on) {
-  const list = kkParalelDraft.enrollment = kkParalelDraft.enrollment || [];
   const i = list.findIndex(e => e.muridId === muridId && e.kurikulerId === kurikulerId);
   if (on && i === -1) list.push({ muridId: muridId, kurikulerId: kurikulerId, kelompok: kelompok, sumber: 'MANUAL' });
   if (!on && i >= 0) list.splice(i, 1);

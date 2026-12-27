@@ -176,25 +176,25 @@ function simpanSemuaTP() {
 function ambilTPDariAnalisis() {
   const rm = kkCurrentRombel();
   if (!rm) { toast('Pilih rombel terlebih dahulu.', 'warn'); return; }
-  const s = kelengkapanData.settings || {};
-  const sem = String(s.SemesterAktif || 'Ganjil');
   confirmDialog('Ambil TP dari Analisis',
-    'Ambil TP dari Perencanaan untuk Tingkat ' + esc(rm.tingkat) + ' Semester ' + sem + '? TP lama rombel ini akan diganti.', 'Ambil').then(ok => {
+    'Ambil TP Fase ' + (rm.fase || '-') + ' untuk Tingkat ' + rm.tingkat + ' Semester ' + kkState.semester +
+    '? TP rombel ini pada semester tsb. akan diganti dengan yang dari Perencanaan (kode TP ikut Perencanaan).', 'Ambil').then(ok => {
     if (!ok) return;
-    rpc('ambilTPDariAnalisis', rm.id).then(r => {
-      kkTpDraft = {};
-      kkMapelIntraForRombel(rm).forEach(m => {
-        const mine = (r.rows || []).filter(x => String(x.kurikulerId) === String(m.id));
-        if (!mine.length) return;
-        kkTpDraft[m.id] = mine.map((x, i) => {
-          const kode = String(x.kodeTP || x.kode || x.tpKode || x.kode_tp || '');
-          const desk = String(x.deskripsiTP || x.deskripsi || '');
-          return { id: '', kodeTP: kode, kode: kode, tpKode: kode, kode_tp: kode, deskripsiTP: desk, deskripsi: desk, urutan: i + 1, urut: i + 1 };
-        });
-      });
-      renderKKTp(rm);
-      simpanSemuaTP();
+    rpc('ambilTPDariAnalisis', rm.id, kkState.semester).then(r => {
+      toast(r.count + ' TP diambil (Tingkat ' + r.tingkat + ', ' + r.semester + ', sumber: ' + (r.sumber || 'TP') + ').', 'success');
+      loadKelengkapan();
     }).catch(e => toast('Gagal: ' + String(e.message || e).replace(/^(Error|Exception):\s*/i, ''), 'error'));
   });
 }
 
+/* ---------- Tab 2: DPL Kokurikuler ---------- */
+function renderKKDpl() {
+  const rm = kkCurrentRombel();
+  if (!rm) { setHTML('kkDplCards', '<div class="empty-state"><p>Pilih rombel terlebih dahulu.</p></div>'); return; }
+  const jenjang = dplJenjangKey_(rm);
+  const dplSel = (kelengkapanData.dplList || []).find(x => x.kelasId === rm.id && x.semester === kkState.semester);
+  const nDpl = Object.keys(kkDplDraft).filter(k => kkDplDraft[k].subs.size > 0).length;
+  const nSub = Object.keys(kkDplDraft).reduce((a,k) => a + kkDplDraft[k].subs.size, 0);
+  setText('kkDplHint', '8 Dimensi Profil Lulusan (DPL) — ' + rm.namaKelas + ' • Semester ' + kkState.semester + ' • Acuan Deskripsi: ' + jenjang + ' • ' + nDpl + ' DPL & ' + nSub + ' Subdimensi dipilih.');
+  setHTML('kkDplCards', DPL_DB_.map((d, di) => {
+    const sel = kkDplDraft[d.id] || { subs: new Set() };

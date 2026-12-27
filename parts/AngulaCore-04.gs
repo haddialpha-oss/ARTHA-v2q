@@ -1,3 +1,7 @@
+      Jenis: String(payload.jenis || 'Intrakurikuler').trim(),
+      Fase: String(payload.fase || '').trim(),
+      Tingkat: String(payload.tingkat || '').trim(),
+      NamaKurikuler: String(payload.namaKurikuler || '').trim(),
       Kode: String(payload.kode || '').trim(),
       GuruMapel: String(payload.guruMapel || '').trim(),
       AlokasiIntra: intra,
@@ -394,7 +398,3 @@ function parseJsonSafe_(str, fallback) {
 
 /** true bila isi baris lama berbeda dengan baru pada kolom selain skipIdx. */
 function barisBerbeda_(lama, baru, skipIdx, kolomTanggal) {
-  for (let j = 0; j < baru.length; j++) {
-    if (j === skipIdx) continue;
-    let a = lama[j];
-    if (j === kolomTanggal) a = formatDateYMD_(a);

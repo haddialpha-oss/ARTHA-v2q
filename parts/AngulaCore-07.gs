@@ -1,3 +1,7 @@
+        const found = kurikulerItems.find(m => m.id === kid);
+        khususMap[kid] = found ? {
+          id: found.id, namaKurikuler: found.namaKurikuler, kode: found.kode,
+          jenis: found.jenis, alokasiIntra: found.alokasiIntra, alokasiKoku: found.alokasiKoku,
           kktp: found.kktp, rombelTerkait: found.rombelTerkait, isKhusus: true
         } : {
           id: kid, namaKurikuler: 'Mapel Khusus #' + kid.slice(-6),
@@ -394,7 +398,3 @@ function saveMapelMurid(payload) {
 
 /** Auto-seed enrollment from Murid.Agama & jenisKebutuhanKhusus. Supports dryRun. */
 function autoSeedMapelMurid(payload) {
-  return _withLock_(function() {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const kelasId = String(payload && payload.kelasId || '').trim();

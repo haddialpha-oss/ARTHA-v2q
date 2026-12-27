@@ -1,3 +1,7 @@
+        });
+      }
+      if (migrated.length) {
+        const tmp = ss.insertSheet(nm + '_tmp');
         tmp.getRange(1, 1, 1, hdrNew.length).setValues([hdrNew]);
         tmp.getRange(2, 1, migrated.length, hdrNew.length).setValues(migrated);
         sh.setName(lamaNm);
@@ -394,7 +398,3 @@ function saveKurikuler(payload) {
     }
     const rowObj = {
       ID: id,
-      Jenis: String(payload.jenis || 'Intrakurikuler').trim(),
-      Fase: String(payload.fase || '').trim(),
-      Tingkat: String(payload.tingkat || '').trim(),
-      NamaKurikuler: String(payload.namaKurikuler || '').trim(),

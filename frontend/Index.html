@@ -76,11 +76,11 @@
     <div class="menu-group">
       <div class="menu-label">Perencanaan</div>
       <button class="menu-item" data-page="perencanaan" onclick="showPage('perencanaan',this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6"/><path d="M9 16h6"/></svg>
         <span class="mi-text">Perencanaan Pembelajaran</span>
       </button>
       <button class="menu-item" data-page="kelengkapan" onclick="showPage('kelengkapan',this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
         <span class="mi-text">Kelengkapan Kurikuler</span>
       </button>
     </div>
@@ -706,7 +706,11 @@
       <button class="tab-btn" data-jenis="Ekstrakurikuler" onclick="setKurikulerJenis('Ekstrakurikuler', this)">
         <span data-icon="award"></span> Ekstrakurikuler <span class="tab-count" id="countEkskul">0</span>
       </button>
+      <button class="tab-btn" onclick="kparTab(this)">
+        <span data-icon="users"></span> Kelompok Paralel (Mapel per Murid)
+      </button>
     </div>
+    <div id="kparWrap" style="display:none"></div>
 
     <!-- Filter Fase + Search -->
     <div class="toolbar">
@@ -1173,7 +1177,6 @@
       <button class="tab-btn active" onclick="showKelengkapanTab('tp',this)"><span data-icon="book"></span> 1. Intrakurikuler (TP per Mapel)</button>
       <button class="tab-btn" onclick="showKelengkapanTab('dpl',this)"><span data-icon="star"></span> 2. Kokurikuler (8 Profil Lulusan)</button>
       <button class="tab-btn" onclick="showKelengkapanTab('ekskul',this)"><span data-icon="award"></span> 3. Ekstrakurikuler (Kompetensi / Tema)</button>
-      <button class="tab-btn" onclick="showKelengkapanTab('paralel',this)"><span data-icon="users"></span> 4. Kelompok Paralel (Mapel per Murid)</button>
     </div>
 
     <div class="tab-panel active" id="kelengkapanTabTp">
@@ -1201,9 +1204,6 @@
       <div id="kkEkskulCards"></div>
     </div>
 
-    <div class="tab-panel" id="kelengkapanTabParalel">
-      <div id="kkParalelBody"><div class="empty-state"><p>Memuat...</p></div></div>
-    </div>
   </div>
   <!-- ===== PAGE: SEGERA (placeholder menu masa depan) ===== -->
   <div id="page-segera" class="page">

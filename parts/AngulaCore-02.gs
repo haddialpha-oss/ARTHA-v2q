@@ -1,3 +1,7 @@
+      sh.getRange(_findRowById_(sh, id), 1, 1, headers.length).setValues([headers.map(h => rowObj[h])]);
+    } else {
+      sh.appendRow(headers.map(h => rowObj[h]));
+      const rombels = getRombelList();
       const rm = rombels.find(r => r.id === rowObj.KelasID);
       const shRiw = _getOrCreateSheet_(ss, SHEET_NAMES.RIWAYAT_MURID, [
         'ID', 'MuridID', 'JenisPeristiwa', 'KelasID', 'NamaKelas',
@@ -394,7 +398,3 @@ function ensureSheetsInitialized_() {
           };
           hdrNew.forEach(h => { if (rec[h] === undefined) rec[h] = col(h) >= 0 ? String(r[col(h)] || '') : ''; });
           migrated.push(hdrNew.map(h => rec[h]));
-        });
-      }
-      if (migrated.length) {
-        const tmp = ss.insertSheet(nm + '_tmp');

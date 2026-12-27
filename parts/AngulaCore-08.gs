@@ -1,3 +1,7 @@
+  return _withLock_(function() {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const kelasId = String(payload && payload.kelasId || '').trim();
     const ta = String(payload && payload.tahunAjaran || '').trim();
     const sem = String(payload && payload.semester || 'Ganjil').trim();
     const dryRun = !!(payload && payload.dryRun);
@@ -394,7 +398,3 @@ function savePerencanaanPromes(payload) {
       PromesJson: JSON.stringify({ map: payload.map || {}, stsWeek: payload.stsWeek || 0,
         sasWeek: payload.sasWeek || 0, acts: payload.acts || [] }),
       UpdatedAt: new Date().toISOString() };
-    const nCol = Math.max(sh.getLastColumn(), headers.length);
-    const hdrs = sh.getRange(1, 1, 1, nCol).getValues()[0].map(x => String(x == null ? '' : x).trim());
-    const vals = hdrs.map(h => (obj[h] === undefined ? '' : String(obj[h])));
-    let target = -1;

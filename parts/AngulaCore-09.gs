@@ -250,6 +250,19 @@ function ambilTPDariAnalisis(kelasId, semester) {
   });
 }
 
+/** Konteks tab Kelompok Paralel utk halaman Data Kurikuler (mandiri, tanpa kelengkapanData). */
+function getParalelContext(kelasId) {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const st = getSettingsMap_(ss);
+  const kelBy = {}; getMapelKelompokLangsung_(ss).forEach(k => { kelBy[k.id] = k.kelompok; });
+  const mapel = kelasId ? (getMapelTersediaUntukRombel(kelasId).semua || []) : [];
+  return { success: true, ta: String(st.TahunAjaranAktif || '').trim(),
+    semester: String(st.SemesterAktif || 'Ganjil').trim(),
+    rombelList: getRombelList(),
+    mapelList: mapel.map(m => Object.assign({}, m, { kelompok: kelBy[m.id] || '' })) };
+}
+
 /** Diagnostik izin tulis TPIntrakurikuler — jalankan dari editor GAS (Run) sebagai pemilik. */
 function ujiIzinTPIntra() {
   const ss = _getSpreadsheet_();

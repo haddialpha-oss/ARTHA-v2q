@@ -1,3 +1,7 @@
+  for (let j = 0; j < baru.length; j++) {
+    if (j === skipIdx) continue;
+    let a = lama[j];
+    if (j === kolomTanggal) a = formatDateYMD_(a);
     a = String(a === null || a === undefined ? '' : a).trim();
     const b = String(baru[j] === null || baru[j] === undefined ? '' : baru[j]).trim();
     if (a !== b) return true;
@@ -394,7 +398,3 @@ function saveKaihHarian(payload) {
     Object.keys(periodeRows)
       .filter(id => !dipakai[id])
       .map(id => periodeRows[id].row)
-      .sort((a, b) => b - a)
-      .forEach(r => { if (r > 1 && r <= sh.getLastRow()) sh.deleteRow(r); });
-    if (tambahan.length > 0) {
-      const start = sh.getLastRow() + 1;

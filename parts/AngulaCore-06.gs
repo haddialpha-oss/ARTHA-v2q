@@ -1,3 +1,7 @@
+      .sort((a, b) => b - a)
+      .forEach(r => { if (r > 1 && r <= sh.getLastRow()) sh.deleteRow(r); });
+    if (tambahan.length > 0) {
+      const start = sh.getLastRow() + 1;
       const butuh = start + tambahan.length - 1;
       if (sh.getMaxRows() < butuh) sh.insertRowsAfter(sh.getMaxRows(), butuh - sh.getMaxRows());
       const rng = sh.getRange(start, 1, tambahan.length, nCol);
@@ -394,7 +398,3 @@ function getMapelTersediaUntukRombel(kelasId) {
       const kid = String(r.KurikulerID || '');
       if (!kid || reguler.some(m => m.id === kid)) return;
       if (!khususMap[kid]) {
-        const found = kurikulerItems.find(m => m.id === kid);
-        khususMap[kid] = found ? {
-          id: found.id, namaKurikuler: found.namaKurikuler, kode: found.kode,
-          jenis: found.jenis, alokasiIntra: found.alokasiIntra, alokasiKoku: found.alokasiKoku,

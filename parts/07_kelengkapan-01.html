@@ -83,7 +83,6 @@ function showKelengkapanTab(tab, btn) {
   if (btn) btn.classList.add('active');
   const pnl = el('kelengkapanTab' + tab.charAt(0).toUpperCase() + tab.slice(1));
   if (pnl) pnl.classList.add('active');
-  if (tab === 'paralel') loadKelompokParalel();
 }
 
 function kkCurrentRombel() {
@@ -198,3 +197,4 @@ function renderKKDpl() {
   setText('kkDplHint', '8 Dimensi Profil Lulusan (DPL) — ' + rm.namaKelas + ' • Semester ' + kkState.semester + ' • Acuan Deskripsi: ' + jenjang + ' • ' + nDpl + ' DPL & ' + nSub + ' Subdimensi dipilih.');
   setHTML('kkDplCards', DPL_DB_.map((d, di) => {
     const sel = kkDplDraft[d.id] || { subs: new Set() };
+    const n = sel.subs.size;

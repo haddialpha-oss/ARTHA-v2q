@@ -2,6 +2,7 @@
  * ARTHA v.2 â€” Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.5.2 27-12-2026: UI multi-sekolah — brand dilabeli, 16_sekolah form inline + logo, RPC saveSekolahLogo (folder ARTHA LOGO).
  * v5.5.1 27-12-2026: UI multi-sekolah — brand sidebar jadi dropdown, menu dipecah (Profil Guru/Profil Sekolah), halaman 16_sekolah (tabel+CRUD+aktifkan+hapus).
  * v5.5.0 27-12-2026: Tahap 1 — sheet Sekolah + 4 RPC + SekolahID Rombel.
  * v5.4.46 27-12-2026: paralel pindah ke Data Kurikuler (blok kpar* mandiri + RPC getParalelContext) + ikon sidebar unik.
@@ -24,7 +25,7 @@
  * v5.4.26 26-12-2026: prmAuto sinkron minggu ATP (regresi: kolom 0 sebelum Auto).
  * v5.4.23 25-12-2026: Prota card alokasi otomatis + editable + Hitung Ulang.
  */
-const STAMP_CODE = 'CODE v5.5.1 · 27-12-2026';
+const STAMP_CODE = 'CODE v5.5.2 · 27-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = 'ðŸ’_WISNU_untuk_GURU_INDONESIA';

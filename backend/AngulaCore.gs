@@ -2,6 +2,7 @@
  * ANGULA CORE â€” TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.5.2 27-12-2026: aditif LogoSekolah/LogoKepala + saveSekolahLogo (Drive ARTHA LOGO, URL public).
  * v5.5.1 27-12-2026: (tanpa perubahan — UI-only; 4 RPC v5.5.0 dipakai ulang).
  * v5.5.0 27-12-2026: sheet Sekolah + seed SCH-001 + SekolahID Rombel.
  * v5.4.45 27-12-2026: fallback KodeTP dari cpNo+seqCounter (CP_ID, Urutan) bila sumber kosong.
@@ -22,7 +23,7 @@
  * v5.4.16 25-12-2026: Promes acts tersimpan.
  * v5.4.14 25-12-2026: 4 RPC Prota/Promes.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.5.1 · 27-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.5.2 · 27-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -760,7 +761,7 @@ function ensureSheetsInitialized_() {
   } catch (e) {}
   // ===== TAHAP 1 MULTI-SEKOLAH: sheet Sekolah + aditif SekolahID di Rombel + seed default =====
   _getOrCreateSheet_(ss, SHEET_NAMES.SEKOLAH, [
-    'ID','Nama','NPSN','JenisSekolah','Alamat','KepalaSekolah','NIPKepsek','Aktif','UpdatedAt']);
+    'ID','Nama','NPSN','JenisSekolah','Alamat','KepalaSekolah','NIPKepsek','Aktif','UpdatedAt','LogoSekolah','LogoKepala']);
   try {
     const shR = ss.getSheetByName(SHEET_NAMES.ROMBEL);
     if (shR && shR.getLastRow() >= 1) {
@@ -781,6 +782,18 @@ function ensureSheetsInitialized_() {
         st.SekolahAktif = 'SCH-001';
         saveSettingsMap_(ss, st);
       }
+    }
+  } catch (e) {}
+  // Aditif: kolom logo di sheet Sekolah (v5.5.2)
+  try {
+    const shSek = ss.getSheetByName('Sekolah');
+    if (shSek && shSek.getLastRow() >= 1) {
+      const hS = shSek.getRange(1, 1, 1, Math.max(1, shSek.getLastColumn())).getValues()[0]
+        .map(x => String(x == null ? '' : x).trim());
+      let at = hS.length;
+      ['LogoSekolah','LogoKepala'].forEach(w => {
+        if (hS.indexOf(w) === -1) { at++; shSek.getRange(1, at).setValue(w).setFontWeight('bold'); }
+      });
     }
   } catch (e) {}
   // ===== REPAIR: hapus sheet sisa migrasi yang menggantung =====
@@ -3591,6 +3604,37 @@ function setSekolahAktif(sekolahId) {
     st.SekolahAktif = String(sekolahId || 'SCH-001');
     saveSettingsMap_(ss, st);
     return { success: true, sekolahAktif: st.SekolahAktif };
+  });
+}
+
+/** Simpan logo sekolah/kepala ke Drive, kembalikan URL. jenis: 'LogoSekolah' | 'LogoKepala' */
+function saveSekolahLogo(sekolahId, jenis, dataBase64, mime) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    if (['LogoSekolah','LogoKepala'].indexOf(jenis) === -1) throw new Error('Jenis logo tidak dikenal.');
+    const raw = String(dataBase64 || '').split(',');
+    const b64 = raw.length > 1 ? raw[1] : raw[0];
+    if (!b64) throw new Error('File logo kosong.');
+    const blob = Utilities.newBlob(Utilities.base64Decode(b64), String(mime || 'image/png'),
+      sekolahId + '_' + jenis + '.png');
+    let folder = null;
+    const itF = DriveApp.getFoldersByName('ARTHA LOGO');
+    if (itF.hasNext()) folder = itF.next(); else folder = DriveApp.createFolder('ARTHA LOGO');
+    const it = folder.getFilesByName(blob.getName());
+    while (it.hasNext()) it.next().setTrashed(true);
+    const file = folder.createFile(blob);
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    const url = 'https://drive.google.com/uc?export=view&id=' + file.getId();
+    const ss = _getSpreadsheet_();
+    const sh = ss.getSheetByName('Sekolah');
+    const hdrs = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x == null ? '' : x).trim());
+    const idCol = hdrs.indexOf('ID'), jCol = hdrs.indexOf(jenis);
+    if (idCol === -1 || jCol === -1) throw new Error('Header Sekolah belum lengkap (LogoSekolah/LogoKepala).');
+    const rows = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), Math.max(idCol, jCol) + 1).getValues();
+    for (let i = 0; i < rows.length; i++) {
+      if (String(rows[i][idCol]) === String(sekolahId)) { sh.getRange(i + 2, jCol + 1).setValue(url); break; }
+    }
+    return { success: true, url: url };
   });
 }
 

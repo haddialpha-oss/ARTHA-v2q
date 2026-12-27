@@ -1,6 +1,6 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.5.4 · 27-12-2026'; // LOG: Profil Sekolah — select sekolah (anti-chip kosong), grid field rata, panel logo samping vertikal, file button custom, brand SLB pendek
+window.ARTHA_UI_VERSION = '5.5.5 · 27-12-2026'; // LOG: Fix layout kritis — card kosong hilang, background putih, file button Indonesia, badge kontras, sidebar wrap
 function el(id){ return document.getElementById(id); }
 function setText(id,v){ const n=el(id); if(n) n.textContent=(v===undefined||v===null)?'':String(v); }
 function setHTML(id,v){ const n=el(id); if(n) n.innerHTML=v; }
@@ -114,7 +114,14 @@ function refreshSekolahBrand() {
     const nm = b.querySelector('.sb-name'), np = b.querySelector('.sb-npsn');
     if (nm) nm.textContent = sch.Nama || '';
     const jenisShort = /luar biasa/i.test(String(sch.JenisSekolah || '')) ? 'SLB' : String(sch.JenisSekolah || '');
-    if (np) np.textContent = 'NPSN: ' + (sch.NPSN || '') + ' • ' + jenisShort;
+    const npsn = String(sch.NPSN || '').trim();
+    if (np) {
+      np.style.maxWidth = '100%';
+      np.style.overflow = 'hidden';
+      np.style.textOverflow = 'ellipsis';
+      np.style.whiteSpace = 'nowrap';
+      np.textContent = npsn ? ('NPSN: ' + npsn + ' • ' + jenisShort) : jenisShort;
+    }
   }).catch(() => {});
 }
 

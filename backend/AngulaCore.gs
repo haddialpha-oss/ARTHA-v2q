@@ -2,6 +2,7 @@
  * ANGULA CORE â€” TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.5.0 27-12-2026: MULTI-SEKOLAH — schema v10 + sheet Sekolah + aditif SekolahID Rombel + seed SCH-001 dari Settings + 4 RPC.
  * v5.4.45 27-12-2026: fallback KodeTP dari cpNo+seqCounter (CP_ID, Urutan) bila sumber kosong.
  * v5.4.44 27-12-2026: kodeIdx /kode/i + auto-add.
  * v5.4.43 27-12-2026: param semester + tulis langsung.
@@ -20,7 +21,7 @@
  * v5.4.16 25-12-2026: Promes acts tersimpan.
  * v5.4.14 25-12-2026: 4 RPC Prota/Promes.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.4.46 · 27-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.5.0 · 27-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -539,7 +540,7 @@ function ensureSheetsInitialized_() {
   globalThis.__ARTHA_INIT__ = true;
   try {
     const ss = _getSpreadsheet_();
-    const schemaKey = 'artha_schema_v9_' + ss.getId();
+    const schemaKey = 'artha_schema_v10_' + ss.getId();
   
   try {
     const ada = {};
@@ -753,6 +754,31 @@ function ensureSheetsInitialized_() {
         .map(x => String(x == null ? '' : x).trim());
       if (hPT.indexOf('Fase') === -1) {
         shPT.getRange(1, hPT.length + 1).setValue('Fase').setFontWeight('bold');
+      }
+    }
+  } catch (e) {}
+  // ===== TAHAP 1 MULTI-SEKOLAH: sheet Sekolah + aditif SekolahID di Rombel + seed default =====
+  _getOrCreateSheet_(ss, SHEET_NAMES.SEKOLAH, [
+    'ID','Nama','NPSN','JenisSekolah','Alamat','KepalaSekolah','NIPKepsek','Aktif','UpdatedAt']);
+  try {
+    const shR = ss.getSheetByName(SHEET_NAMES.ROMBEL);
+    if (shR && shR.getLastRow() >= 1) {
+      const hR = shR.getRange(1, 1, 1, Math.max(1, shR.getLastColumn())).getValues()[0]
+        .map(x => String(x == null ? '' : x).trim());
+      if (hR.indexOf('SekolahID') === -1) shR.getRange(1, hR.length + 1).setValue('SekolahID').setFontWeight('bold');
+    }
+  } catch (e) {}
+  try {
+    const shS = ss.getSheetByName('Sekolah');
+    if (shS && shS.getLastRow() <= 1) {
+      const st = getSettingsMap_(ss);
+      const nama = String(st.NamaSekolah || '').trim();
+      if (nama) {
+        shS.appendRow(['SCH-001', nama, String(st.NPSN || ''), String(st.JenisSekolah || 'Reguler'),
+          String(st.AlamatSekolah || ''), String(st.NamaKepsek || ''), String(st.NIPKepsek || ''),
+          'TRUE', new Date().toISOString()]);
+        st.SekolahAktif = 'SCH-001';
+        saveSettingsMap_(ss, st);
       }
     }
   } catch (e) {}
@@ -3468,6 +3494,103 @@ function getParalelContext(kelasId) {
     semester: String(st.SemesterAktif || 'Ganjil').trim(),
     rombelList: rombels,
     mapelList: mapel.map(m => Object.assign({}, m, { kelompok: kelBy[m.id] || '' })) };
+}
+
+/* ================= MULTI-SEKOLAH TAHAP 1 ================= */
+function getSekolahList() {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const st = getSettingsMap_(ss);
+  const rows = readSheetObjects_(ss, 'Sekolah')
+    .filter(r => String(r.Aktif || '').toUpperCase() !== 'FALSE')
+    .sort((a, b) => String(a.Nama).localeCompare(String(b.Nama)));
+  return { success: true, sekolahList: rows, sekolahAktif: String(st.SekolahAktif || 'SCH-001') };
+}
+
+function saveSekolah(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = ['ID','Nama','NPSN','JenisSekolah','Alamat','KepalaSekolah','NIPKepsek','Aktif','UpdatedAt'];
+    const sh = _getOrCreateSheet_(ss, 'Sekolah', headers);
+    const id = String(payload.id || '').trim();
+    if (!id) throw new Error('ID sekolah wajib.');
+    const npsn = String(payload.npsn || '').trim();
+    if (!npsn) throw new Error('NPSN wajib.');
+    if (sh.getLastRow() > 1) {
+      const rows = sh.getRange(2, 1, sh.getLastRow() - 1, headers.length).getValues();
+      for (let i = 0; i < rows.length; i++) {
+        if (String(rows[i][2]).trim() === npsn && String(rows[i][0]).trim() !== id)
+          throw new Error('NPSN ' + npsn + ' sudah dipakai sekolah lain.');
+      }
+    }
+    const obj = { ID: id, Nama: String(payload.nama || ''), NPSN: npsn,
+      JenisSekolah: String(payload.jenisSekolah || 'Reguler'), Alamat: String(payload.alamat || ''),
+      KepalaSekolah: String(payload.kepalaSekolah || ''), NIPKepsek: String(payload.nipKepsek || ''),
+      Aktif: payload.aktif === false ? 'FALSE' : 'TRUE', UpdatedAt: new Date().toISOString() };
+    const nCol = Math.max(sh.getLastColumn(), headers.length);
+    const hdrs = sh.getRange(1, 1, 1, nCol).getValues()[0].map(x => String(x == null ? '' : x).trim());
+    const vals = hdrs.map(h => (obj[h] === undefined ? '' : String(obj[h])));
+    let target = -1;
+    if (sh.getLastRow() > 1) {
+      const ids = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues();
+      for (let i = 0; i < ids.length; i++) if (String(ids[i][0]) === id) { target = i + 2; break; }
+    }
+    if (target > 0) { const r = sh.getRange(target, 1, 1, nCol); r.setNumberFormat('@'); r.setValues([vals]); }
+    else sh.appendRow(vals);
+    return { success: true, id: id };
+  });
+}
+
+function deleteSekolah(id) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const sh = ss.getSheetByName('Sekolah');
+    if (!sh || sh.getLastRow() <= 1) throw new Error('Tidak ada sekolah.');
+    const hdrs = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x == null ? '' : x).trim());
+    const idCol = hdrs.indexOf('ID');
+    if (idCol === -1) throw new Error('Header ID tidak ditemukan.');
+    const shR = ss.getSheetByName(SHEET_NAMES.ROMBEL);
+    if (shR && shR.getLastRow() > 1) {
+      const hR = shR.getRange(1, 1, 1, shR.getLastColumn()).getValues()[0].map(x => String(x == null ? '' : x).trim());
+      const sCol = hR.indexOf('SekolahID');
+      if (sCol >= 0) {
+        const rows = shR.getRange(2, 1, shR.getLastRow() - 1, Math.max(1, sCol + 1)).getValues();
+        for (let i = 0; i < rows.length; i++) {
+          if (String(rows[i][sCol]) === String(id))
+            throw new Error('Tidak bisa hapus: masih ada rombel terikat sekolah ini.');
+        }
+      }
+    }
+    const rows = sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(1, idCol + 1)).getValues();
+    for (let i = rows.length - 1; i >= 0; i--) {
+      if (String(rows[i][idCol]) === String(id)) sh.deleteRow(i + 2);
+    }
+    return { success: true };
+  });
+}
+
+function setSekolahAktif(sekolahId) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const st = getSettingsMap_(ss);
+    const sh = ss.getSheetByName('Sekolah');
+    if (sh && sh.getLastRow() > 1) {
+      const hdrs = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x == null ? '' : x).trim());
+      const idCol = hdrs.indexOf('ID');
+      if (idCol >= 0) {
+        const rows = sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(1, idCol + 1)).getValues();
+        let found = false;
+        for (let i = 0; i < rows.length; i++) if (String(rows[i][idCol]) === String(sekolahId)) { found = true; break; }
+        if (!found) throw new Error('Sekolah ' + sekolahId + ' tidak ditemukan.');
+      }
+    }
+    st.SekolahAktif = String(sekolahId || 'SCH-001');
+    saveSettingsMap_(ss, st);
+    return { success: true, sekolahAktif: st.SekolahAktif };
+  });
 }
 
 /** Diagnostik izin tulis TPIntrakurikuler — jalankan dari editor GAS (Run) sebagai pemilik. */

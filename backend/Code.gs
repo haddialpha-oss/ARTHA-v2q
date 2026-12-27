@@ -2,6 +2,8 @@
  * ARTHA v.2 â€” Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.5.0 27-12-2026: MULTI-SEKOLAH Tahap 1 — sheet Sekolah + Settings.SekolahAktif + SekolahID di Rombel + 4 RPC + dropdown header.
+ * v5.4.46 27-12-2026: paralel pindah ke Data Kurikuler (blok kpar* mandiri + RPC getParalelContext) + ikon sidebar unik.
  * v5.4.45 27-12-2026: FIX — ambilTPDariAnalisis generate KodeTP (TP-NoElemen.No) bila PerencanaanTP kosong; kode manual tidak ditimpa.
  * v5.4.44 27-12-2026: tulis ke semua header /kode/i.
  * v5.4.43 27-12-2026: semester halaman + tulis langsung sheet.
@@ -21,7 +23,7 @@
  * v5.4.26 26-12-2026: prmAuto sinkron minggu ATP (regresi: kolom 0 sebelum Auto).
  * v5.4.23 25-12-2026: Prota card alokasi otomatis + editable + Hitung Ulang.
  */
-const STAMP_CODE = 'CODE v5.4.45 · 27-12-2026';
+const STAMP_CODE = 'CODE v5.5.0 · 27-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = 'ðŸ’_WISNU_untuk_GURU_INDONESIA';
@@ -31,6 +33,7 @@ const DB_NAME = 'Artha_database';
 // Sheet names (shared across all modules)
 const SHEET_NAMES = {
   SETTINGS: 'Settings',
+  SEKOLAH: 'Sekolah',
   TAHUN_AJARAN: 'TahunAjaran',
   ROMBEL: 'Rombel',
   MURID: 'Murid',

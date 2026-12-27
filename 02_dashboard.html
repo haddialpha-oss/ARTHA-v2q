@@ -24,6 +24,7 @@ function showPage(id,btn){
   if(id==='perencanaan') loadPerencanaan();
   if(id==='segera') setText('segeraTitle', (btn && btn.dataset.title) || 'Fitur Segera Hadir');
   kkRestoreTab(id);
+  setTimeout(loadHeaderSekolah, 200);
 }
 function gotoPage(id){ showPage(id); }
 function toggleSidebar(force){ const open=(force===undefined)?!document.body.classList.contains('sb-open'):force; document.body.classList.toggle('sb-open',open); }
@@ -128,4 +129,5 @@ const KELENGKAPAN_KEYS = [
   'TahunAjaranAktif','SemesterAktif'
 ];
 
+setTimeout(loadHeaderSekolah, 500);
 </script>

@@ -1,25 +1,23 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.6.3 · 28-12-2026'; // LOG: Profil Guru — banner Status Periode disembunyikan + preview TTD rasio 2:1
-/* ===== v5.6.3: polish Profil Guru (banner hide + TTD 2:1) ===== */
+window.ARTHA_UI_VERSION = '5.6.4 · 28-12-2026'; // LOG: fix global border (--border didefinisikan di :root; regressi v5.5.5 L659) + view gambar TTD 2:1 (dashed revert)
+/* ===== v5.6.4: polish Profil Guru — banner hide + VIEW GAMBAR TTD 2:1 (bukan dashed) ===== */
 function profilGuruPolish_() {
   const pg = document.getElementById('page-profil'); if (!pg) return;
   const banner = [...pg.querySelectorAll('div')].find(d =>
     /STATUS PERIODE AKTIF/i.test(d.textContent || '') && (d.textContent || '').length < 400);
-  if (banner) {
-    let n = banner;
-    while (n.parentElement && n.parentElement !== pg) n = n.parentElement;
-    n.style.display = 'none';
-  }
-  const dashed = [...pg.querySelectorAll('div')].filter(x => /dashed/.test(getComputedStyle(x).borderStyle || ''));
-  const box = dashed[dashed.length - 1];
-  if (box) {
-    box.style.aspectRatio = '2 / 1';
-    box.style.width = '100%';
-    box.style.height = 'auto';
-    box.style.minHeight = '0';
-    const im = box.querySelector('img');
-    if (im) { im.style.width = '100%'; im.style.height = '100%'; im.style.objectFit = 'contain'; }
+  if (banner) { let n = banner; while (n.parentElement && n.parentElement !== pg) n = n.parentElement; n.style.display = 'none'; }
+  [...pg.querySelectorAll('div')].filter(x => /dashed/.test(getComputedStyle(x).borderStyle || ''))
+    .forEach(d => { d.style.aspectRatio = ''; d.style.width = ''; d.style.height = ''; d.style.minHeight = ''; });
+  const imgs = [...pg.querySelectorAll('img')];
+  const sig = imgs[imgs.length - 1];
+  if (sig && sig.parentElement) {
+    const w = sig.parentElement;
+    w.style.aspectRatio = '2 / 1';
+    w.style.width = '100%';
+    w.style.height = 'auto';
+    w.style.minHeight = '0';
+    sig.style.width = '100%'; sig.style.height = '100%'; sig.style.objectFit = 'contain';
   }
 }
 function el(id){ return document.getElementById(id); }

@@ -1,6 +1,27 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.6.2 · 28-12-2026'; // LOG: tabel daftar sekolah (pemilih di atas form) ganti select + border form konkret + icon building
+window.ARTHA_UI_VERSION = '5.6.3 · 28-12-2026'; // LOG: Profil Guru — banner Status Periode disembunyikan + preview TTD rasio 2:1
+/* ===== v5.6.3: polish Profil Guru (banner hide + TTD 2:1) ===== */
+function profilGuruPolish_() {
+  const pg = document.getElementById('page-profil'); if (!pg) return;
+  const banner = [...pg.querySelectorAll('div')].find(d =>
+    /STATUS PERIODE AKTIF/i.test(d.textContent || '') && (d.textContent || '').length < 400);
+  if (banner) {
+    let n = banner;
+    while (n.parentElement && n.parentElement !== pg) n = n.parentElement;
+    n.style.display = 'none';
+  }
+  const dashed = [...pg.querySelectorAll('div')].filter(x => /dashed/.test(getComputedStyle(x).borderStyle || ''));
+  const box = dashed[dashed.length - 1];
+  if (box) {
+    box.style.aspectRatio = '2 / 1';
+    box.style.width = '100%';
+    box.style.height = 'auto';
+    box.style.minHeight = '0';
+    const im = box.querySelector('img');
+    if (im) { im.style.width = '100%'; im.style.height = '100%'; im.style.objectFit = 'contain'; }
+  }
+}
 function el(id){ return document.getElementById(id); }
 function setText(id,v){ const n=el(id); if(n) n.textContent=(v===undefined||v===null)?'':String(v); }
 function setHTML(id,v){ const n=el(id); if(n) n.innerHTML=v; }

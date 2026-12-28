@@ -586,7 +586,7 @@ function ensureSheetsInitialized_() {
   globalThis.__ARTHA_INIT__ = true;
   try {
     const ss = _getSpreadsheet_();
-    const schemaKey = 'artha_schema_v10_' + ss.getId();
+    const schemaKey = 'artha_schema_v11_' + ss.getId();
   
   try {
     const ada = {};

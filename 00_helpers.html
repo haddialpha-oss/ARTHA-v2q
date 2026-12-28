@@ -1,6 +1,6 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.7.1 · 28-12-2026'; // LOG: FIX upload logo tak lagi menghapus isian form (sekolahLogoPick tanpa re-render)
+window.ARTHA_UI_VERSION = '5.7.2 · 29-12-2026'; // LOG: bump schemaKey v11 (tenant re-init) + logo sidebar always-ARTHA-first (onerror fallback)
 /* ===== v5.6.4: polish Profil Guru — banner hide + VIEW GAMBAR TTD 2:1 (bukan dashed) ===== */
 function profilGuruPolish_() {
   const pg = document.getElementById('page-profil'); if (!pg) return;
@@ -126,10 +126,17 @@ function kkRestoreTab(pageId) {
 
 /* ===== MULTI-SEKOLAH: dropdown sekolah di header ===== */
 function refreshSekolahBrand() {
-  const ARTHA_LOGO_URL = 'https://raw.githubusercontent.com/haddialpha-oss/ARTHA-v2q/main/REFERENSI_ARTHA/ARTHA_logo.png';
+  const ARTHA_LOGO = 'https://raw.githubusercontent.com/haddialpha-oss/ARTHA-v2q/main/REFERENSI_ARTHA/ARTHA_logo.png';
   const b = document.getElementById('sidebarSekolahBrand');
-  if (!b) { setTimeout(refreshSekolahBrand, 300); return; }
+  if (!b) { setTimeout(refreshSekolahBrand, 400); return; }
   b.querySelectorAll('img.sek-brand-logo').forEach(x => x.remove());
+  const holder = document.getElementById('brandLogo') || b.querySelector('.brand-icon');
+  if (!holder) { setTimeout(refreshSekolahBrand, 400); return; }
+  let im = holder.querySelector('img');
+  if (!im) { im = document.createElement('img'); holder.appendChild(im); }
+  im.onerror = function () { this.onerror = null; this.src = ARTHA_LOGO; };
+  im.src = ARTHA_LOGO;
+  im.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#fff;border-radius:12px';
   rpc('getSekolahList').then(res => {
     const sch = (res.sekolahList || []).find(s => String(s.ID) === String(res.sekolahAktif));
     if (!sch) return;
@@ -138,12 +145,9 @@ function refreshSekolahBrand() {
     const jenisShort = /luar biasa/i.test(String(sch.JenisSekolah || '')) ? 'SLB' : String(sch.JenisSekolah || '');
     const npsn = String(sch.NPSN || '').trim();
     if (np) np.textContent = npsn ? ('NPSN: ' + npsn + ' • ' + jenisShort) : jenisShort;
-    const holder = document.getElementById('brandLogo') || b.querySelector('.brand-icon');
-    if (!holder) { setTimeout(refreshSekolahBrand, 300); return; }
-    let im = holder.querySelector('img');
-    if (!im) { im = document.createElement('img'); holder.appendChild(im); }
-    im.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#fff;border-radius:12px';
-    im.src = sch.LogoSekolah || ARTHA_LOGO_URL;
+    if (sch.LogoSekolah && String(sch.LogoSekolah).trim()) {
+      im.src = sch.LogoSekolah;
+    }
   }).catch(() => {});
 }
 

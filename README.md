@@ -2,32 +2,44 @@
 **Memuliakan Guru, Mencerdaskan Generasi**
 
 Web app administrasi guru (Google Apps Script + Google Sheets, multi-tenant
-per guru). Gabungan fitur ANGULA (basis) + ARUNDA (perangkat ajar & asesmen SLB).
+per guru, multi-sekolah). Gabungan fitur ANGULA (basis) + ARUNDA (perangkat ajar & asesmen SLB).
 
-## URL Aplikasi (FINAL — jangan berubah lagi)
-https://script.google.com/macros/s/AKfycbwJbWTXKq0BWAjupwE5vINUSWXXzqqGnMmP5wnFR8KVwRMrKCQTbfmxv0RnB1Mq7pS6/exec
+## URL Aplikasi (AKTIF)
+https://script.google.com/macros/s/AKfycbwHk4y9bL2P1jloYTIO_XCxOzVMBta_9Sc5eawtDVtB74xCpcIFS-1rpodMoBU08rMg/exec
+
+> Deployment web app aktif: `AKfycbwHk4y9bL2P1jloYTIO_XCxOzVMBta_9Sc5eawtDVtB74xCpcIFS-1rpodMoBU08rMg`.
+> Deployment lama `AKfycbwJbWTXKq0BWAjupwE5v…` rusak / bertipe Library → diarsipkan, JANGAN dipakai.
 
 ## Struktur Repo
 - `backend/` — kode Apps Script (6 file .gs, sumber kebenaran)
-- `frontend/` — Index.html (sumber kebenaran)
-- File di root = salinan untuk `clasp push` (jangan diedit manual)
-- `Design.md` — design system (tema Lavender, ikon SVG Lucide)
+- `frontend/` — mirror HTML untuk referensi GitHub
+- File di root = sumber kebenaran untuk `clasp push`
+- `REFERENSI_ARTHA/` — aset & referensi (ARTHA_logo.png, TutWuri_Logo.png, Design.md, kode ANGULA/ARUNDA)
+- `parts/` — pecahan file besar (baca per-part)
 
 ## Modul Backend
 | File | Isi |
 |---|---|
 | Code.gs | doGet, setup workspace, helper dasar |
 | WisnuLib.gs | manajemen folder Drive |
-| AngulaCore.gs | Profil, Tahun Ajaran, Rombel, Murid, Presensi, Jurnal, Nilai, Rapor |
+| AngulaCore.gs | Profil, Sekolah, Tahun Ajaran, Rombel, Murid, Presensi, Jurnal, Nilai, Rapor |
 | ArundaModules.gs | Analisis CP/TP/ATP, Prota, Promes, Asesmen SLB, PPI, RPM |
 | Backup.gs | backup/restore JSON |
 | Dashboard.gs | statistik dashboard |
 
 ## Baca Kode Mentah (untuk AI)
 - https://raw.githubusercontent.com/haddialpha-oss/ARTHA-v2q/main/backend/Code.gs
-- https://raw.githubusercontent.com/haddialpha-oss/ARTHA-v2q/main/frontend/Index.html
+- https://raw.githubusercontent.com/haddialpha-oss/ARTHA-v2q/main/backend/AngulaCore.gs
+- https://raw.githubusercontent.com/haddialpha-oss/ARTHA-v2q/main/Index.html
 
-## Deploy
-1. `clasp login && clasp push` (dari root)
-2. Editor GAS → Deploy → Manage deployments → pensil → New version → Deploy
+## Deploy (prosedur baku)
+1. `clasp push -f` (dari root)
+2. Editor GAS → **Terapkan → Kelola deployment** → edit web app aktif → **Versi: Versi baru** → **Terapkan**
 3. Web app: Execute as **User accessing**, Access **Anyone**
+4. **JANGAN `clasp deploy`** — di project ini menghasilkan deployment tipe **Library**, bukan web app
+5. Iterasi cepat: buka `/dev` (jendela login pemilik, bukan Incognito)
+
+## Aset Brand
+- Ikon default brand: `REFERENSI_ARTHA/ARTHA_logo.png`
+- Logo sekolah: di-upload per sekolah (Drive `ARTHA LOGO`), menggantikan ikon default di sidebar
+- Tut Wuri Handayani: `REFERENSI_ARTHA/TutWuri_Logo.png` (aset tetap)

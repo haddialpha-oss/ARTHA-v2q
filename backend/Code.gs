@@ -2,9 +2,9 @@
  * ARTHA v.2 â€” Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.6.6 28-12-2026: brand sidebar logo tunggal (ganti SVG asli, bukan prepend dobel).
+ * v5.6.7 28-12-2026: brand logo tunggal (dalam kotak asli, fallback ARTHA_logo.png) + README URL deployment aktif.
+ * v5.6.6 28-12-2026: brand logo ganti (masih dobel kotak kosong).
  * v5.6.5 28-12-2026: saveSekolah merge-preserving (logo/field lama tak terhapus) + logo URL lh3 + brand sidebar logo + kolom Logo tabel.
- * v5.6.4 28-12-2026: FIX global border form/modal (--border didefinisikan di :root; akar = blok .form-input v5.5.5 memakai var tak terdefinisi) + view gambar TTD 2:1 (dashed revert).
  * v5.6.2 28-12-2026: tabel pemilih sekolah + border + icon building.
  * v5.4.46 27-12-2026: paralel pindah ke Data Kurikuler (blok kpar* mandiri + RPC getParalelContext) + ikon sidebar unik.
  * v5.4.45 27-12-2026: FIX — ambilTPDariAnalisis generate KodeTP (TP-NoElemen.No) bila PerencanaanTP kosong; kode manual tidak ditimpa.
@@ -26,7 +26,7 @@
  * v5.4.26 26-12-2026: prmAuto sinkron minggu ATP (regresi: kolom 0 sebelum Auto).
  * v5.4.23 25-12-2026: Prota card alokasi otomatis + editable + Hitung Ulang.
  */
-const STAMP_CODE = 'CODE v5.6.6 · 28-12-2026';
+const STAMP_CODE = 'CODE v5.6.7 · 28-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = 'ðŸ’_WISNU_untuk_GURU_INDONESIA';

@@ -1,6 +1,6 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.6.6 · 28-12-2026'; // LOG: brand sidebar — logo sekolah MENGGANTI ikon asli (SVG disembunyikan), bukan dobel
+window.ARTHA_UI_VERSION = '5.6.7 · 28-12-2026'; // LOG: brand logo tunggal di kotak asli (fallback ARTHA_logo.png) + README link deployment baru
 /* ===== v5.6.4: polish Profil Guru — banner hide + VIEW GAMBAR TTD 2:1 (bukan dashed) ===== */
 function profilGuruPolish_() {
   const pg = document.getElementById('page-profil'); if (!pg) return;
@@ -130,22 +130,18 @@ function refreshSekolahBrand() {
     const sch = (res.sekolahList || []).find(s => String(s.ID) === String(res.sekolahAktif));
     if (!sch) return;
     const b = document.getElementById('sidebarSekolahBrand'); if (!b) return;
-    b.querySelectorAll('img:not(.sek-brand-logo)').forEach(x => x.remove());
+    const ARTHA_LOGO_URL = 'https://raw.githubusercontent.com/haddialpha-oss/ARTHA-v2q/main/REFERENSI_ARTHA/ARTHA_logo.png';
+    b.querySelectorAll('img.sek-brand-logo').forEach(x => x.remove());
     const orig = b.querySelector('svg');
-    let im = b.querySelector('img.sek-brand-logo');
-    if (!im) {
-      im = document.createElement('img');
-      im.className = 'sek-brand-logo';
-      im.style.cssText = 'width:34px;height:34px;object-fit:contain;border-radius:8px;flex:none';
-      b.prepend(im);
-    }
-    if (sch.LogoSekolah) {
-      im.src = sch.LogoSekolah; im.style.display = '';
-      if (orig) orig.style.display = 'none';
-    } else {
-      im.style.display = 'none';
-      if (orig) orig.style.display = '';
-    }
+    const box = orig ? orig.parentElement : b;
+    const im = document.createElement('img');
+    im.className = 'sek-brand-logo';
+    im.style.cssText = orig
+      ? 'width:100%;height:100%;object-fit:contain;display:block'
+      : 'width:34px;height:34px;object-fit:contain;border-radius:8px;flex:none';
+    box.appendChild(im);
+    if (orig) orig.style.display = 'none';
+    im.src = sch.LogoSekolah || ARTHA_LOGO_URL;
     const nm = b.querySelector('.sb-name'), np = b.querySelector('.sb-npsn');
     if (nm) nm.textContent = sch.Nama || '';
     const jenisShort = /luar biasa/i.test(String(sch.JenisSekolah || '')) ? 'SLB' : String(sch.JenisSekolah || '');

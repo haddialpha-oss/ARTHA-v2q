@@ -2,7 +2,7 @@
  * ANGULA CORE â€” TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.6.8 28-12-2026: (tanpa perubahan — UI-only).
+ * v5.6.9 28-12-2026: (tanpa perubahan — UI-only).
  * v5.6.5 28-12-2026: saveSekolah merge-preserving; saveSekolahLogo URL lh3.googleusercontent.com.
  * v5.6.0 28-12-2026: skema Sekolah lengkap.
  * v5.5.0 27-12-2026: sheet Sekolah + seed SCH-001 + SekolahID Rombel.
@@ -24,7 +24,7 @@
  * v5.4.16 25-12-2026: Promes acts tersimpan.
  * v5.4.14 25-12-2026: 4 RPC Prota/Promes.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.6.8 · 28-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.6.9 · 28-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {

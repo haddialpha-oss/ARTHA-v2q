@@ -2,31 +2,11 @@
  * ARTHA v.2 â€” Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.6.9 28-12-2026: refreshSekolahBrand kebal-race (cleanup liar di awal + target #brandLogo + retry, tanpa prepend).
- * v5.6.8 28-12-2026: ganti src .brand-icon (gagal: race → fallback prepend).
- * v5.6.5 28-12-2026: fix logo broken + merge anti-hapus.
- * v5.6.2 28-12-2026: tabel pemilih sekolah + border + icon building.
- * v5.4.46 27-12-2026: paralel pindah ke Data Kurikuler (blok kpar* mandiri + RPC getParalelContext) + ikon sidebar unik.
- * v5.4.45 27-12-2026: FIX — ambilTPDariAnalisis generate KodeTP (TP-NoElemen.No) bila PerencanaanTP kosong; kode manual tidak ditimpa.
- * v5.4.44 27-12-2026: tulis ke semua header /kode/i.
- * v5.4.43 27-12-2026: semester halaman + tulis langsung sheet.
- * v5.4.42 27-12-2026: mapping multi-field (diganti solusi server-side).
- * v5.4.41 27-12-2026: ambilTPDariAnalisis read-only (return rows); penulisan lewat saveTPIntrakurikuler lama.
- * v5.4.40 27-12-2026: tulis blok utuh (masih kena izin).
- * v5.4.39 27-12-2026: ambilTPDariAnalisis — hapus batch (no deleteRow-loop), tulis sekali, label langkah di pesan error.
- * v5.4.38 26-12-2026: ambilTPDariAnalisis — ATP per mapel (bila valid) + fallback split TP (tingkat, urutTP, separuh GANJIL); toast tanpa dobel "Error:".
- * v5.4.37 26-12-2026: FIX R4.5 — PerencanaanATP header-safe (bug kolom bergeser), ambilTPDariAnalisis via ID-prefix + error bertahap, tombol Ambil↔Simpan ditukar.
- * v5.4.36 26-12-2026: R4.5 — ambilTPDariAnalisis (per-rombel, via ATP tingkat+semester) + tombol di Kelengkapan Intrakurikuler.
- * v5.4.35 26-12-2026: R4.5 RPC sinkronTPKeKelengkapan (fase->rombel TP) + menu Kelengkapan ke PERENCANAAN.
- * v5.4.34 26-12-2026: FIX — saveKKTP filter terima skala per TP; rencSkalaSimpan reset skala custom semua TP ke default.
- * v5.4.33 26-12-2026: KKTP No|Elemen, interval ramping, min-otomatis.
- * v5.4.32 26-12-2026: KKTP interval per TP + header teks deskripsi.
- * v5.4.31 26-12-2026: KKTP rowspan + IntervalJson + ikon target.
- * v5.4.30 26-12-2026: R4.4 KKTP dual-mode awal.
- * v5.4.26 26-12-2026: prmAuto sinkron minggu ATP (regresi: kolom 0 sebelum Auto).
- * v5.4.23 25-12-2026: Prota card alokasi otomatis + editable + Hitung Ulang.
+ * v5.7.0 28-12-2026: MULTI-SEKOLAH Hari 2 — _addSekolahIDCols_ + migrasiSekolahID + _filterSekolahAktif_ di 6 helper Mapped_ + SekolahID di 8 save*.
+ * v5.6.9 28-12-2026: brand logo kebal-race.
+ * v5.6.8 28-12-2026: brand logo ganti src .brand-icon.
  */
-const STAMP_CODE = 'CODE v5.6.9 · 28-12-2026';
+const STAMP_CODE = 'CODE v5.7.0 · 28-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = 'ðŸ’_WISNU_untuk_GURU_INDONESIA';

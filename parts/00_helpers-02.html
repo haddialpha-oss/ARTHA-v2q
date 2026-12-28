@@ -1,0 +1,31 @@
+﻿    '<div class="form-group"><label class="form-label">Jenis Sekolah</label><select class="form-input" id="fSekJenis"><option>Reguler</option><option>SLB</option><option>SMK</option><option>Madrasah</option></select></div>' +
+    '<div class="form-group"><label class="form-label">Alamat</label><textarea class="form-input" id="fSekAlamat" rows="2"></textarea></div>' +
+    '<div class="form-group"><label class="form-label">Kepala Sekolah</label><input class="form-input" id="fSekKepsek"></div>' +
+    '<div class="form-group"><label class="form-label">NIP Kepala Sekolah</label><input class="form-input" id="fSekNipKepsek"></div>' +
+    '</div><div class="modal-footer"><button class="btn btn-white" onclick="closeModal(\'modal-form-sekolah\')">Batal</button>' +
+    '<button class="btn btn-primary" onclick="simpanSekolahBaru()"><span data-icon="save"></span> Simpan</button></div></div>';
+  document.body.appendChild(div); hydrateIcons(div);
+}
+
+function simpanSekolahBaru() {
+  const payload = {
+    id: String(document.getElementById('fSekId').value || '').trim(),
+    nama: String(document.getElementById('fSekNama').value || '').trim(),
+    npsn: String(document.getElementById('fSekNpsn').value || '').trim(),
+    jenisSekolah: String(document.getElementById('fSekJenis').value || '').trim(),
+    alamat: String(document.getElementById('fSekAlamat').value || '').trim(),
+    kepalaSekolah: String(document.getElementById('fSekKepsek').value || '').trim(),
+    nipKepsek: String(document.getElementById('fSekNipKepsek').value || '').trim(),
+    aktif: true
+  };
+  if (!payload.id || !payload.nama || !payload.npsn) { toast('ID, Nama, NPSN wajib diisi.', 'warn'); return; }
+  rpc('saveSekolah', payload).then(() => {
+    closeModal('modal-form-sekolah');
+    toast('Sekolah ' + payload.id + ' ditambahkan.', 'success');
+    setTimeout(() => modalPilihSekolah(), 300);
+  }).catch(e => toast('Gagal: ' + e.message, 'error'));
+}
+
+// Panggil saat halaman siap
+setTimeout(refreshSekolahBrand, 500);
+</script>

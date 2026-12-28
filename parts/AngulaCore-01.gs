@@ -1,26 +1,73 @@
-/**
+﻿/**
  * ANGULA CORE â€” TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.4.45 27-12-2026: fallback KodeTP dari cpNo+seqCounter (CP_ID, Urutan) bila sumber kosong.
- * v5.4.44 27-12-2026: kodeIdx /kode/i + auto-add.
- * v5.4.43 27-12-2026: param semester + tulis langsung.
- * v5.4.41 27-12-2026: ambilTPDariAnalisis read-only (return rows, tanpa tulis).
- * v5.4.40 27-12-2026: tulis blok utuh (masih kena izin) + ujiIzinTPIntra.
- * v5.4.39 27-12-2026: label langkah.
- * v5.4.38 26-12-2026: fallback ATP→split TP.
- * v5.4.37 26-12-2026: savePerencanaanATP/getPerencanaanATP header-safe + aditif Fase di PerencanaanATP (schema v9); ambilTPDariAnalisis id-prefix + pesan error bertahap.
- * v5.4.36 26-12-2026: ambilTPDariAnalisis — baca ATP (tingkat+semester) → filter TP → replace TPIntrakurikuler rombel.
- * v5.4.35 26-12-2026: R4.5 RPC sinkronTPKeKelengkapan (fase->rombel TP) + menu Kelengkapan ke PERENCANAAN.
- * v5.4.34 26-12-2026: saveKKTP filter || Array.isArray(o.skala) — skala per TP tidak lagi terbuang.
- * v5.4.33 26-12-2026: (tanpa perubahan — fix frontend 15).
- * v5.4.32 26-12-2026: getKKTPData/saveKKTP skala per TP.
- * v5.4.31 26-12-2026: IntervalJson + saveKKTPSkala.
- * v5.4.30 26-12-2026: getKKTPData/saveKKTP dual-mode.
- * v5.4.16 25-12-2026: Promes acts tersimpan.
- * v5.4.14 25-12-2026: 4 RPC Prota/Promes.
+ * v5.7.0 28-12-2026: MULTI-SEKOLAH Hari 2 — _addSekolahIDCols_ + migrasiSekolahID + _filterSekolahAktif_ + SekolahID di save*.
+ * v5.6.9 28-12-2026: brand logo kebal-race.
+ * v5.6.5 28-12-2026: saveSekolah merge + lh3 URL.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.4.46 · 27-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.7.0 · 28-12-2026';
+
+/* ================= MULTI-SEKOLAH TAHAP 1 HARI 2: FILTER SEKOLAHID ================= */
+const MULTI_SHEET_ = [
+  'Pengorganisasian', 'Penjadwalan', 'Presensi', 'KAIH7', 'JurnalKelas',
+  'TPIntrakurikuler', 'NilaiIntrakurikuler', 'NilaiKokurikuler', 'NilaiEkstrakurikuler',
+  'RaporMurid', 'MapelMurid'
+];
+
+/** Tambah kolom SekolahID ke semua sheet multi-sekolah (aditif, aman) */
+function _addSekolahIDCols_(ss) {
+  MULTI_SHEET_.forEach(nm => {
+    try {
+      const sh = ss.getSheetByName(nm);
+      if (!sh || sh.getLastRow() < 1) return;
+      const h = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0]
+        .map(x => String(x == null ? '' : x).trim());
+      if (h.indexOf('SekolahID') === -1) {
+        sh.getRange(1, h.length + 1).setValue('SekolahID').setFontWeight('bold');
+      }
+    } catch (e) {}
+  });
+}
+
+/** Migrasi sekali-jalan: isi SekolahID = SekolahAktif untuk baris lama yang kosong */
+function migrasiSekolahID() {
+  const ss = _getSpreadsheet_();
+  _addSekolahIDCols_(ss);
+  const st = getSettingsMap_(ss);
+  const def = String(st.SekolahAktif || 'SCH-001');
+  let totalTouched = 0;
+  MULTI_SHEET_.forEach(nm => {
+    const sh = ss.getSheetByName(nm);
+    if (!sh || sh.getLastRow() < 2) return;
+    const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]
+      .map(x => String(x == null ? '' : x).trim());
+    const c = h.indexOf('SekolahID');
+    if (c === -1) return;
+    const data = sh.getRange(2, c + 1, sh.getLastRow() - 1, 1).getValues();
+    let touched = 0;
+    data.forEach((r, i) => {
+      if (String(r[0]).trim() === '') {
+        sh.getRange(i + 2, c + 1).setValue(def);
+        touched++;
+      }
+    });
+    totalTouched += touched;
+    Logger.log(nm + ': ' + touched + ' baris diisi ' + def);
+  });
+  Logger.log('Total: ' + totalTouched + ' baris dimigrasi ke ' + def);
+}
+
+/** Helper generik: filter rows by SekolahAktif (backward-compat: include yang kosong) */
+function _filterSekolahAktif_(rows) {
+  const ss = _getSpreadsheet_();
+  const st = getSettingsMap_(ss);
+  const aktif = String(st.SekolahAktif || 'SCH-001');
+  return rows.filter(r => {
+    const sid = String(r.SekolahID || '').trim();
+    return sid === aktif || sid === '';  // backward-compat: baris lama (kosong) ikut tampil
+  });
+}
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -351,50 +398,3 @@ function saveMurid(payload) {
       fotoUrl = '';
       fotoFileId = '';
     } else if (payload.fotoData && payload.fotoData.dataBase64) {
-      const up = saveBase64Media_(
-        ss,
-        'murid_' + id,
-        payload.fotoData.fileName,
-        payload.fotoData.mimeType,
-        payload.fotoData.dataBase64,
-        fotoFileId
-      );
-      fotoUrl = up.url;
-      fotoFileId = up.fileId;
-    }
-    
-    const rowObj = {
-      ID: id,
-      NamaPesertaDidik: namaMurid,
-      NIPD: nipd,
-      NISN: nisn,
-      JenisKelamin: String(payload.jenisKelamin || '').trim(),
-      Agama: String(payload.agama || '').trim(),
-      TempatLahir: String(payload.tempatLahir || '').trim(),
-      TanggalLahir: formatDateYMD_(payload.tanggalLahir),
-      JenisKebutuhanKhusus: String(payload.jenisKebutuhanKhusus || 'Tidak Ada').trim(),
-      PendidikanSebelumnya: String(payload.pendidikanSebelumnya || '').trim(),
-      AlamatPesertaDidik: String(payload.alamatPesertaDidik || '').trim(),
-      KelasID: String(payload.kelasId || '').trim(),
-      StatusMurid: String(payload.statusMurid || 'Aktif').trim(),
-      TahunAjaran: String(payload.tahunAjaran || '').trim(),
-      Semester: String(payload.semester || 'Ganjil').trim(),
-      NamaAyah: String(payload.namaAyah || '').trim(),
-      PekerjaanAyah: String(payload.pekerjaanAyah || '').trim(),
-      NoHPAyah: String(payload.noHPAyah || '').trim(),
-      NamaIbu: String(payload.namaIbu || '').trim(),
-      PekerjaanIbu: String(payload.pekerjaanIbu || '').trim(),
-      NoHPIbu: String(payload.noHPIbu || '').trim(),
-      AlamatOrangTua: String(payload.alamatOrangTua || '').trim(),
-      NamaWali: String(payload.namaWali || '').trim(),
-      PekerjaanWali: String(payload.pekerjaanWali || '').trim(),
-      NoHPWali: String(payload.noHPWali || '').trim(),
-      AlamatWali: String(payload.alamatWali || '').trim(),
-      FotoUrl: '',
-      FotoFileId: fotoFileId,
-      Catatan: String(payload.catatan || '').trim(),
-      UpdatedAt: new Date().toISOString()
-    };
-    
-    const existingIdx = currentList.findIndex(x => x.id === id);
-    if (existingIdx >= 0) {

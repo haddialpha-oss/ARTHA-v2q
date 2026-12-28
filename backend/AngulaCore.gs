@@ -2,29 +2,72 @@
  * ANGULA CORE â€” TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.6.9 28-12-2026: (tanpa perubahan — UI-only).
- * v5.6.5 28-12-2026: saveSekolah merge-preserving; saveSekolahLogo URL lh3.googleusercontent.com.
- * v5.6.0 28-12-2026: skema Sekolah lengkap.
- * v5.5.0 27-12-2026: sheet Sekolah + seed SCH-001 + SekolahID Rombel.
- * v5.4.45 27-12-2026: fallback KodeTP dari cpNo+seqCounter (CP_ID, Urutan) bila sumber kosong.
- * v5.4.44 27-12-2026: kodeIdx /kode/i + auto-add.
- * v5.4.43 27-12-2026: param semester + tulis langsung.
- * v5.4.41 27-12-2026: ambilTPDariAnalisis read-only (return rows, tanpa tulis).
- * v5.4.40 27-12-2026: tulis blok utuh (masih kena izin) + ujiIzinTPIntra.
- * v5.4.39 27-12-2026: label langkah.
- * v5.4.38 26-12-2026: fallback ATP→split TP.
- * v5.4.37 26-12-2026: savePerencanaanATP/getPerencanaanATP header-safe + aditif Fase di PerencanaanATP (schema v9); ambilTPDariAnalisis id-prefix + pesan error bertahap.
- * v5.4.36 26-12-2026: ambilTPDariAnalisis — baca ATP (tingkat+semester) → filter TP → replace TPIntrakurikuler rombel.
- * v5.4.35 26-12-2026: R4.5 RPC sinkronTPKeKelengkapan (fase->rombel TP) + menu Kelengkapan ke PERENCANAAN.
- * v5.4.34 26-12-2026: saveKKTP filter || Array.isArray(o.skala) — skala per TP tidak lagi terbuang.
- * v5.4.33 26-12-2026: (tanpa perubahan — fix frontend 15).
- * v5.4.32 26-12-2026: getKKTPData/saveKKTP skala per TP.
- * v5.4.31 26-12-2026: IntervalJson + saveKKTPSkala.
- * v5.4.30 26-12-2026: getKKTPData/saveKKTP dual-mode.
- * v5.4.16 25-12-2026: Promes acts tersimpan.
- * v5.4.14 25-12-2026: 4 RPC Prota/Promes.
+ * v5.7.0 28-12-2026: MULTI-SEKOLAH Hari 2 — _addSekolahIDCols_ + migrasiSekolahID + _filterSekolahAktif_ + SekolahID di save*.
+ * v5.6.9 28-12-2026: brand logo kebal-race.
+ * v5.6.5 28-12-2026: saveSekolah merge + lh3 URL.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.6.9 · 28-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.7.0 · 28-12-2026';
+
+/* ================= MULTI-SEKOLAH TAHAP 1 HARI 2: FILTER SEKOLAHID ================= */
+const MULTI_SHEET_ = [
+  'Pengorganisasian', 'Penjadwalan', 'Presensi', 'KAIH7', 'JurnalKelas',
+  'TPIntrakurikuler', 'NilaiIntrakurikuler', 'NilaiKokurikuler', 'NilaiEkstrakurikuler',
+  'RaporMurid', 'MapelMurid'
+];
+
+/** Tambah kolom SekolahID ke semua sheet multi-sekolah (aditif, aman) */
+function _addSekolahIDCols_(ss) {
+  MULTI_SHEET_.forEach(nm => {
+    try {
+      const sh = ss.getSheetByName(nm);
+      if (!sh || sh.getLastRow() < 1) return;
+      const h = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0]
+        .map(x => String(x == null ? '' : x).trim());
+      if (h.indexOf('SekolahID') === -1) {
+        sh.getRange(1, h.length + 1).setValue('SekolahID').setFontWeight('bold');
+      }
+    } catch (e) {}
+  });
+}
+
+/** Migrasi sekali-jalan: isi SekolahID = SekolahAktif untuk baris lama yang kosong */
+function migrasiSekolahID() {
+  const ss = _getSpreadsheet_();
+  _addSekolahIDCols_(ss);
+  const st = getSettingsMap_(ss);
+  const def = String(st.SekolahAktif || 'SCH-001');
+  let totalTouched = 0;
+  MULTI_SHEET_.forEach(nm => {
+    const sh = ss.getSheetByName(nm);
+    if (!sh || sh.getLastRow() < 2) return;
+    const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]
+      .map(x => String(x == null ? '' : x).trim());
+    const c = h.indexOf('SekolahID');
+    if (c === -1) return;
+    const data = sh.getRange(2, c + 1, sh.getLastRow() - 1, 1).getValues();
+    let touched = 0;
+    data.forEach((r, i) => {
+      if (String(r[0]).trim() === '') {
+        sh.getRange(i + 2, c + 1).setValue(def);
+        touched++;
+      }
+    });
+    totalTouched += touched;
+    Logger.log(nm + ': ' + touched + ' baris diisi ' + def);
+  });
+  Logger.log('Total: ' + totalTouched + ' baris dimigrasi ke ' + def);
+}
+
+/** Helper generik: filter rows by SekolahAktif (backward-compat: include yang kosong) */
+function _filterSekolahAktif_(rows) {
+  const ss = _getSpreadsheet_();
+  const st = getSettingsMap_(ss);
+  const aktif = String(st.SekolahAktif || 'SCH-001');
+  return rows.filter(r => {
+    const sid = String(r.SekolahID || '').trim();
+    return sid === aktif || sid === '';  // backward-compat: baris lama (kosong) ikut tampil
+  });
+}
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -868,7 +911,10 @@ function ensureSheetsInitialized_() {
   _getOrCreateSheet_(ss, SHEET_NAMES.KKTP_PER_TP, [
     'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'TP_ID', 'KKTP', 'UpdatedAt'
   ]);
-  
+
+  // ===== MULTI-SEKOLAH: tambah kolom SekolahID ke 11 sheet =====
+  _addSekolahIDCols_(ss);
+
   try {
     CacheService.getUserCache().put(schemaKey, '1', 21600);
   } catch (e) {}
@@ -1661,7 +1707,7 @@ function pastikanKolom_(sh, nama) {
 }
 
 function getPresensiListMapped_(ss) {
-  const rows = readSheetObjects_(ss, SHEET_NAMES.PRESENSI);
+  const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.PRESENSI));
   return rows.map(r => ({
     id: String(r.ID || ''),
     kelasId: String(r.KelasID || ''),
@@ -1754,7 +1800,8 @@ function savePresensiMatrix(payload) {
       const muridIds = Object.keys(sesiRec).filter(mId => String(sesiRec[mId] || '').trim() !== '');
       const dasar = {
         KelasID: kelasId, TahunAjaran: tahunAjaran, Semester: semester,
-        SesiID: sesiId, Tanggal: tanggal, Label: label, UpdatedAt: nowIso
+        SesiID: sesiId, Tanggal: tanggal, Label: label, UpdatedAt: nowIso,
+        SekolahID: String(getSettingsMap_(ss).SekolahAktif || 'SCH-001')
       };
       if (muridIds.length === 0) {
         tulisBaris('PRS-' + sesiId + '-EMPTY', Object.assign({ ID: 'PRS-' + sesiId + '-EMPTY', MuridID: '', Status: '', Catatan: '' }, dasar));
@@ -1788,7 +1835,7 @@ function savePresensiMatrix(payload) {
 }
 
 function getPenjadwalanListMapped_(ss) {
-  const rows = readSheetObjects_(ss, SHEET_NAMES.PENJADWALAN);
+  const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.PENJADWALAN));
   return rows.map(r => ({
     id: String(r.ID || ''),
     kelasId: String(r.KelasID || ''),
@@ -1808,7 +1855,7 @@ Kehadiran TIDAK disimpan di sini: dibaca langsung dari sheet Presensi saat ditam
 */
 const JURNAL_HEADERS_ = [
   'ID', 'KelasID', 'TahunAjaran', 'Semester', 'Tanggal',
-  'EntriesJson', 'CatatanUmum', 'TindakLanjut', 'UpdatedAt'
+  'EntriesJson', 'CatatanUmum', 'TindakLanjut', 'UpdatedAt', 'SekolahID'
 ];
 
 const KAIH_HEADERS_ = [
@@ -1835,7 +1882,7 @@ function jurnalCleanEntries_(arr) {
 }
 
 function getJurnalRowsMapped_(ss, kelasId) {
-  const rows = readSheetObjects_(ss, SHEET_NAMES.JURNAL, JURNAL_HEADERS_);
+  const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.JURNAL, JURNAL_HEADERS_));
   const out = [];
   rows.forEach(r => {
     if (kelasId && String(r.KelasID || '') !== String(kelasId)) return;
@@ -1908,7 +1955,8 @@ function saveJurnalKelas(payload) {
       const values = [
         id, kelasId, String(payload.tahunAjaran || '').trim(),
         String(payload.semester || 'Ganjil').trim(), tanggal,
-        JSON.stringify(entries), catatanUmum, tindakLanjut, new Date().toISOString()
+        JSON.stringify(entries), catatanUmum, tindakLanjut, new Date().toISOString(),
+        String(getSettingsMap_(ss).SekolahAktif || 'SCH-001')
       ];
       const target = row > 0 ? row : sh.getLastRow() + 1;
       const rng = sh.getRange(target, 1, 1, nCol);
@@ -1938,7 +1986,7 @@ function kaihNormCell_(v) {
 }
 
 function getKaihRowsMapped_(ss, kelasId) {
-  const rows = readSheetObjects_(ss, SHEET_NAMES.KAIH, KAIH_HEADERS_);
+  const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.KAIH, KAIH_HEADERS_));
   const out = [];
   rows.forEach(r => {
     if (kelasId && String(r.KelasID || '') !== String(kelasId)) return;
@@ -2019,6 +2067,7 @@ function saveKaihHarian(payload) {
       const rowObj = {
         ID: id, KelasID: kelasId, TahunAjaran: tahunAjaran, Semester: semester,
         Tanggal: tanggal, MuridID: muridId,
+        SekolahID: String(getSettingsMap_(ss).SekolahAktif || 'SCH-001'),
         K1: k[0], K2: k[1], K3: k[2], K4: k[3], K5: k[4], K6: k[5], K7: k[6],
         Catatan: catatan, UpdatedAt: nowIso
       };
@@ -2102,7 +2151,7 @@ function getDefaultMingguEfektif(kelasId) {
 }
 
 function getPengorganisasianListMapped_(ss) {
-  const rows = readSheetObjects_(ss, SHEET_NAMES.PENGORGANISASIAN);
+  const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.PENGORGANISASIAN));
   return rows.map(r => ({
     id: String(r.ID || ''),
     kelasId: String(r.KelasID || ''),
@@ -2137,7 +2186,7 @@ function savePengorganisasian(payload) {
     const ss = _getSpreadsheet_();
     const headers = [
       'ID', 'KelasID', 'TahunAjaran', 'MingguSem1', 'MingguSem2',
-      'IntraSem1', 'IntraSem2', 'MatrixJson', 'EkskulJson', 'Catatan', 'UpdatedAt'
+      'IntraSem1', 'IntraSem2', 'MatrixJson', 'EkskulJson', 'Catatan', 'UpdatedAt', 'SekolahID'
     ];
     const sh = _getOrCreateSheet_(ss, SHEET_NAMES.PENGORGANISASIAN, headers);
     const list = getPengorganisasianListMapped_(ss);
@@ -2152,6 +2201,7 @@ function savePengorganisasian(payload) {
       ID: id,
       KelasID: kelasId,
       TahunAjaran: tahunAjaran,
+      SekolahID: String(getSettingsMap_(ss).SekolahAktif || 'SCH-001'),
       MingguSem1: _numOr_(payload.mingguSem1, 20),
       MingguSem2: _numOr_(payload.mingguSem2, 16),
       IntraSem1: _numOr_(payload.intraSem1, 20),
@@ -2310,7 +2360,7 @@ function savePenjadwalan(payload) {
   return _withLock_(() => {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
-    const headers = ['ID', 'KelasID', 'TahunAjaran', 'Semester', 'PolaJadwal', 'ConfigJson', 'GridJson', 'UpdatedAt'];
+    const headers = ['ID', 'KelasID', 'TahunAjaran', 'Semester', 'PolaJadwal', 'ConfigJson', 'GridJson', 'UpdatedAt', 'SekolahID'];
     const sh = _getOrCreateSheet_(ss, SHEET_NAMES.PENJADWALAN, headers);
     const list = getPenjadwalanListMapped_(ss);
     const kelasId = String(payload.kelasId || '').trim();
@@ -2322,6 +2372,7 @@ function savePenjadwalan(payload) {
     const id = idx >= 0 ? list[idx].id : ('JDW-' + Date.now());
     const rowObj = {
       ID: id, KelasID: kelasId, TahunAjaran: tahunAjaran, Semester: semester, PolaJadwal: pola,
+      SekolahID: String(getSettingsMap_(ss).SekolahAktif || 'SCH-001'),
       ConfigJson: JSON.stringify(payload.config || {}),
       GridJson: JSON.stringify(payload.grid || {}),
       UpdatedAt: new Date().toISOString()
@@ -2373,11 +2424,12 @@ function isiUlangDatabaseMapelDariApp() {
 
 const NILAI_HEADERS_INTRA_ = [
   'ID', 'KelasID', 'TahunAjaran', 'Semester', 'MuridID', 'KurikulerID',
-  'KKTP', 'NilaiTPJson', 'STS', 'SAS', 'DeskripsiTP', 'NilaiMapel', 'DeskripsiMapel', 'UpdatedAt'
+  'KKTP', 'NilaiTPJson', 'STS', 'SAS', 'DeskripsiTP', 'NilaiMapel', 'DeskripsiMapel', 'UpdatedAt',
+  'SekolahID'
 ];
 
 function getNilaiIntraRows_(ss, kelasId, tahunAjaran, semester) {
-  const rows = readSheetObjects_(ss, SHEET_NAMES.NILAI_INTRA, NILAI_HEADERS_INTRA_);
+  const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.NILAI_INTRA, NILAI_HEADERS_INTRA_));
   const taN = _normStr_(tahunAjaran || '');
   const smN = _normStr_(semester || '');
   return rows.filter(r => {
@@ -2617,7 +2669,8 @@ function saveNilaiIntraV2(payload) {
     }
     const values = [idUnik, kelasId, tahunAjaran, semester, muridId, kurikulerId,
       data.KKTP, data.NilaiTPJson, data.STS, data.SAS, data.DeskripsiTP,
-      data.NilaiMapel, data.DeskripsiMapel, data.UpdatedAt];
+      data.NilaiMapel, data.DeskripsiMapel, data.UpdatedAt,
+      String(getSettingsMap_(ss).SekolahAktif || 'SCH-001')];
     if (kosong) {
       if (targetRow > 0) sh.deleteRow(targetRow);
       return { success: true, id: idUnik, tersimpan: false };
@@ -2911,7 +2964,7 @@ function saveNilaiKokurikuler(payload) {
   return _withLock_(function() {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
-    const headers = ['ID','KelasID','TahunAjaran','Semester','MuridID','CapaianJson','UpdatedAt'];
+    const headers = ['ID','KelasID','TahunAjaran','Semester','MuridID','CapaianJson','UpdatedAt','SekolahID'];
     const sh = _getOrCreateSheet_(ss, SHEET_NAMES.NILAI_KOKU, headers);
     const kelasId = String(payload.kelasId || '').trim();
     const tahunAjaran = String(payload.tahunAjaran || '').trim();
@@ -2933,7 +2986,8 @@ function saveNilaiKokurikuler(payload) {
       const mid = String(r.muridId || '').trim();
       if (!mid) return;
       const id = ['K', 'koku', kelasId, tahunAjaran, semester, mid].join('|');
-      const values = [id, kelasId, tahunAjaran, semester, mid, JSON.stringify(r.capaian || {}), nowIso];
+      const values = [id, kelasId, tahunAjaran, semester, mid, JSON.stringify(r.capaian || {}), nowIso,
+        String(getSettingsMap_(ss).SekolahAktif || 'SCH-001')];
       const tr = index[mid];
       if (tr) sh.getRange(tr, 1, 1, headers.length).setValues([values]);
       else tambahan.push(values);
@@ -2951,7 +3005,7 @@ function saveNilaiEkskul(payload) {
   return _withLock_(function() {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
-    const headers = ['ID','KelasID','TahunAjaran','Semester','MuridID','NilaiJson','UpdatedAt'];
+    const headers = ['ID','KelasID','TahunAjaran','Semester','MuridID','NilaiJson','UpdatedAt','SekolahID'];
     const sh = _getOrCreateSheet_(ss, SHEET_NAMES.NILAI_EKSKUL, headers);
     const kelasId = String(payload.kelasId || '').trim();
     const tahunAjaran = String(payload.tahunAjaran || '').trim();
@@ -2973,7 +3027,8 @@ function saveNilaiEkskul(payload) {
       const mid = String(r.muridId || '').trim();
       if (!mid) return;
       const id = ['K', 'ekskul', kelasId, tahunAjaran, semester, mid].join('|');
-      const values = [id, kelasId, tahunAjaran, semester, mid, JSON.stringify(r.nilai || {}), nowIso];
+      const values = [id, kelasId, tahunAjaran, semester, mid, JSON.stringify(r.nilai || {}), nowIso,
+        String(getSettingsMap_(ss).SekolahAktif || 'SCH-001')];
       const tr = index[mid];
       if (tr) sh.getRange(tr, 1, 1, headers.length).setValues([values]);
       else tambahan.push(values);

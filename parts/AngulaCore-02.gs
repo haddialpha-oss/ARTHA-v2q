@@ -1,3 +1,50 @@
+﻿      const up = saveBase64Media_(
+        ss,
+        'murid_' + id,
+        payload.fotoData.fileName,
+        payload.fotoData.mimeType,
+        payload.fotoData.dataBase64,
+        fotoFileId
+      );
+      fotoUrl = up.url;
+      fotoFileId = up.fileId;
+    }
+    
+    const rowObj = {
+      ID: id,
+      NamaPesertaDidik: namaMurid,
+      NIPD: nipd,
+      NISN: nisn,
+      JenisKelamin: String(payload.jenisKelamin || '').trim(),
+      Agama: String(payload.agama || '').trim(),
+      TempatLahir: String(payload.tempatLahir || '').trim(),
+      TanggalLahir: formatDateYMD_(payload.tanggalLahir),
+      JenisKebutuhanKhusus: String(payload.jenisKebutuhanKhusus || 'Tidak Ada').trim(),
+      PendidikanSebelumnya: String(payload.pendidikanSebelumnya || '').trim(),
+      AlamatPesertaDidik: String(payload.alamatPesertaDidik || '').trim(),
+      KelasID: String(payload.kelasId || '').trim(),
+      StatusMurid: String(payload.statusMurid || 'Aktif').trim(),
+      TahunAjaran: String(payload.tahunAjaran || '').trim(),
+      Semester: String(payload.semester || 'Ganjil').trim(),
+      NamaAyah: String(payload.namaAyah || '').trim(),
+      PekerjaanAyah: String(payload.pekerjaanAyah || '').trim(),
+      NoHPAyah: String(payload.noHPAyah || '').trim(),
+      NamaIbu: String(payload.namaIbu || '').trim(),
+      PekerjaanIbu: String(payload.pekerjaanIbu || '').trim(),
+      NoHPIbu: String(payload.noHPIbu || '').trim(),
+      AlamatOrangTua: String(payload.alamatOrangTua || '').trim(),
+      NamaWali: String(payload.namaWali || '').trim(),
+      PekerjaanWali: String(payload.pekerjaanWali || '').trim(),
+      NoHPWali: String(payload.noHPWali || '').trim(),
+      AlamatWali: String(payload.alamatWali || '').trim(),
+      FotoUrl: '',
+      FotoFileId: fotoFileId,
+      Catatan: String(payload.catatan || '').trim(),
+      UpdatedAt: new Date().toISOString()
+    };
+    
+    const existingIdx = currentList.findIndex(x => x.id === id);
+    if (existingIdx >= 0) {
       sh.getRange(_findRowById_(sh, id), 1, 1, headers.length).setValues([headers.map(h => rowObj[h])]);
     } else {
       sh.appendRow(headers.map(h => rowObj[h]));
@@ -139,7 +186,7 @@ function ensureSheetsInitialized_() {
   globalThis.__ARTHA_INIT__ = true;
   try {
     const ss = _getSpreadsheet_();
-    const schemaKey = 'artha_schema_v9_' + ss.getId();
+    const schemaKey = 'artha_schema_v10_' + ss.getId();
   
   try {
     const ada = {};
@@ -351,50 +398,3 @@ function ensureSheetsInitialized_() {
     if (shPT && shPT.getLastRow() >= 1) {
       const hPT = shPT.getRange(1, 1, 1, Math.max(1, shPT.getLastColumn())).getValues()[0]
         .map(x => String(x == null ? '' : x).trim());
-      if (hPT.indexOf('Fase') === -1) {
-        shPT.getRange(1, hPT.length + 1).setValue('Fase').setFontWeight('bold');
-      }
-    }
-  } catch (e) {}
-  // ===== REPAIR: hapus sheet sisa migrasi yang menggantung =====
-  ['PerencanaanCP', 'PerencanaanTP'].forEach(nm => {
-    try { const t = ss.getSheetByName(nm + '_tmp'); if (t) ss.deleteSheet(t); } catch (e) {}
-  });
-  // ===== MIGRASI OTOMATIS PER-TENANT: PerencanaanCP/TP KelasID-based â†’ Fase-based =====
-  [['PerencanaanCP', ['ID','Fase','TahunAjaran','KurikulerID','Elemen','Capaian','Urutan','UpdatedAt']],
-   ['PerencanaanTP', ['ID','Fase','TahunAjaran','KurikulerID','CP_ID','KodeTP','DeskripsiTP','Urutan','UpdatedAt']]].forEach(pair => {
-    const nm = pair[0], hdrNew = pair[1];
-    const sh = ss.getSheetByName(nm);
-    if (!sh) return;
-    const hdr = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0]
-      .map(x => String(x == null ? '' : x).trim());
-    if (hdr.indexOf('Fase') !== -1) return;
-    const lamaNm = nm + '_lama_v1';
-    try { const lama = ss.getSheetByName(lamaNm); if (lama) ss.deleteSheet(lama); } catch (e) {}
-    try {
-      let migrated = [];
-      if (sh.getLastRow() > 1) {
-        const col = n => hdr.indexOf(n);
-        const fByKelas = {};
-        const shR = ss.getSheetByName(SHEET_NAMES.ROMBEL);
-        if (shR && shR.getLastRow() > 1) {
-          const hR = shR.getRange(1, 1, 1, shR.getLastColumn()).getValues()[0]
-            .map(x => String(x == null ? '' : x).trim());
-          const iK = hR.indexOf('ID'), iF = hR.indexOf('Fase');
-          if (iK >= 0 && iF >= 0) {
-            shR.getRange(2, 1, shR.getLastRow() - 1, Math.max(iK, iF) + 1).getValues().forEach(r => {
-              fByKelas[String(r[iK])] = String(r[iF] || '').trim().toUpperCase();
-            });
-          }
-        }
-        const old = sh.getRange(2, 1, sh.getLastRow() - 1, hdr.length).getValues();
-        old.forEach(r => {
-          const kelasId = col('KelasID') >= 0 ? String(r[col('KelasID')] || '').trim() : '';
-          const rec = {
-            ID: String(r[col('ID') >= 0 ? col('ID') : 0] || '').replace('CP', 'CPM').replace('TP', 'TPM'),
-            Fase: fByKelas[kelasId] || 'F',
-            TahunAjaran: col('TahunAjaran') >= 0 ? String(r[col('TahunAjaran')] || '') : '',
-            KurikulerID: col('KurikulerID') >= 0 ? String(r[col('KurikulerID')] || '') : ''
-          };
-          hdrNew.forEach(h => { if (rec[h] === undefined) rec[h] = col(h) >= 0 ? String(r[col(h)] || '') : ''; });
-          migrated.push(hdrNew.map(h => rec[h]));

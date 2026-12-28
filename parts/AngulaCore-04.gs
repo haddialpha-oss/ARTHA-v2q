@@ -1,3 +1,90 @@
+﻿    'Mata Pelajaran Peminatan / Pendalaman (pilih satu kelompok saja)',
+    'Kelompok MIPA (Matematika Lanjut, Fisika, Kimia, Biologi)',
+    'Kelompok IPS (Ekonomi, Geografi, Sosiologi, Antropologi)',
+    'Kelompok Bahasa & Budaya (Bahasa & Sastra Indonesia Lanjut, Bahasa & Sastra Inggris, Bahasa Asing Lain, Antropologi)',
+    // === SMK ===
+    'Konsentrasi Keahlian',
+    'Kreativitas, Inovasi, dan Kewirausahaan',
+    'Mata Pelajaran Pilihan',
+    'Praktik Kerja Lapangan',
+    // === MUATAN LOKAL & KHUSUS ===
+    'Muatan Lokal (pilihan)',
+    'Muatan Lokal: Keminangkabauan',
+    'Program Kebutuhan Khusus',
+    'Pengembangan orientasi, mobilitas, sosial, dan komunikasi (penyandang disabilitas netra)',
+    'Pengembangan komunikasi, persepsi bunyi, dan irama (penyandang disabilitas rungu)',
+    'Pengembangan diri (penyandang disabilitas intelektual)',
+    'Pengembangan diri dan pengembangan gerak (penyandang disabilitas fisik)',
+    'Pengembangan komunikasi, interaksi sosial, dan perilaku (penyandang disabilitas mental)',
+    // === KELOMPOK KETERAMPILAN SMK ===
+    'Kelompok Keterampilan',
+    'Kelompok Keterampilan: Tata Busana',
+    'Kelompok Keterampilan: Tata Boga',
+    'Kelompok Keterampilan: Tata Kecantikan',
+    'Kelompok Keterampilan: Tata Gerha',
+    'Kelompok Keterampilan: Teknologi Informasi Komunikasi',
+    'Kelompok Keterampilan: Perbengkelan Sepeda Motor',
+    'Kelompok Keterampilan: Cetak Saring/Sablon',
+    'Kelompok Keterampilan: Seni Membatik',
+    'Kelompok Keterampilan: Suvenir',
+    'Kelompok Keterampilan: Budidaya Tanaman Hortikultura',
+    'Kelompok Keterampilan: Pijat/Akupresur',
+    'Kelompok Keterampilan: Teknik Penyiaran Radio',
+    'Kelompok Keterampilan: Seni Musik',
+    'Kelompok Keterampilan: Fotografi',
+    'Kelompok Keterampilan: Desain Grafis',
+    'Kelompok Keterampilan: Seni Tari',
+    'Kelompok Keterampilan: Seni Lukis',
+    'Kelompok Keterampilan: Elektronika Alat Rumah Tangga',
+    'Kelompok Keterampilan: Budidaya Perikanan',
+    'Kelompok Keterampilan: Budidaya Peternakan',
+    'Kelompok Keterampilan: Koding dan Kecerdasan Artifisial'
+  ];
+}
+
+/** Ambil daftar kurikuler untuk rombel tertentu */
+function getKurikulerData() {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const rombelList = getRombelList();
+  const items = getKurikulerItemsMapped_(ss, rombelList);
+  const masterMapel = getMasterMapelList_(ss);
+  return {
+    success: true,
+    items: items,
+    masterMapel: masterMapel,
+    rombelList: rombelList
+  };
+}
+
+/** Simpan kurikuler baru atau update */
+function saveKurikuler(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = [
+      'ID', 'Jenis', 'Fase', 'Tingkat', 'NamaKurikuler', 'Kode',
+      'GuruMapel', 'AlokasiIntra', 'AlokasiKoku', 'TotalJP', 'KKTP',
+      'RombelTerkait', 'Kelompok', 'Catatan', 'UpdatedAt'
+    ];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.KURIKULER, headers);
+    const nCol = Math.max(sh.getLastColumn(), headers.length);
+    const hdrs = sh.getRange(1, 1, 1, nCol).getValues()[0].map(x => String(x == null ? '' : x).trim());
+    const kelIdx = hdrs.indexOf('Kelompok');
+    const current = getKurikulerItemsMapped_(ss);
+    const id = String(payload.id || '').trim() || ('KRK-' + Date.now());
+    const idx = current.findIndex(x => x.id === id);
+    const intra = Number(payload.alokasiIntra || 0);
+    const koku = Number(payload.alokasiKoku || 0);
+    let kelompokVal = '';
+    if (payload.kelompok !== undefined) {
+      kelompokVal = String(payload.kelompok || '').trim().toUpperCase();
+    } else if (idx >= 0 && kelIdx >= 0) {
+      const row = _findRowById_(sh, id);
+      if (row > 0) kelompokVal = String(sh.getRange(row, kelIdx + 1).getValue() || '').trim().toUpperCase();
+    }
+    const rowObj = {
+      ID: id,
       Jenis: String(payload.jenis || 'Intrakurikuler').trim(),
       Fase: String(payload.fase || '').trim(),
       Tingkat: String(payload.tingkat || '').trim(),
@@ -311,90 +398,3 @@ function saveDPLKokurikuler(payload) {
       sh.appendRow(headers.map(h => rowObj[h]));
     }
 
-    return { success: true, dplList: getDPLListMapped_(ss) };
-  });
-}
-
-function saveKompetensiEkskul(payload) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const headers = [
-      'ID', 'KelasID', 'TahunAjaran', 'Semester', 'NamaEkskul',
-      'KompetensiJson', 'UpdatedAt'
-    ];
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.KOMP_EKSKUL, headers);
-    const kelasId = String(payload.kelasId || '').trim();
-    const tahunAjaran = String(payload.tahunAjaran || '').trim();
-    const semester = String(payload.semester || 'Ganjil').trim();
-    const groups = Array.isArray(payload.ekskulGroups) ? payload.ekskulGroups : [];
-    const nowIso = new Date().toISOString();
-
-    const lastRow = sh.getLastRow();
-    const periodeRows = {};
-    const perNama = {};
-    if (lastRow > 1) {
-      sh.getRange(2, 1, lastRow - 1, headers.length).getValues().forEach((row, i) => {
-        if (row.every(c => String(c === null || c === undefined ? '' : c).trim() === '')) return;
-        if (String(row[1]) !== kelasId) return;
-        if (String(row[2]) !== tahunAjaran) return;
-        if (String(row[3]) !== semester) return;
-        const id = String(row[0]);
-        periodeRows[id] = { row: i + 2, values: row };
-        perNama[String(row[4] || '').toLowerCase().trim()] = id;
-      });
-    }
-
-    const dipakai = {};
-    const tambahan = [];
-    groups.forEach((g, i) => {
-      const namaEkskul = String(g.namaEkskul || '').trim();
-      if (!namaEkskul) return;
-      const idKirim = String(g.id || '').trim();
-      const id = (idKirim && periodeRows[idKirim]) ? idKirim : (perNama[namaEkskul.toLowerCase()] || '');
-      const rowObj = {
-        ID: id || ('EKSK-' + Date.now() + '-' + i),
-        KelasID: kelasId,
-        TahunAjaran: tahunAjaran,
-        Semester: semester,
-        NamaEkskul: namaEkskul,
-        KompetensiJson: JSON.stringify(Array.isArray(g.kompetensiList) ? g.kompetensiList : []),
-        UpdatedAt: nowIso
-      };
-      const values = headers.map(h => rowObj[h]);
-      const lama = id ? periodeRows[id] : null;
-      if (lama) {
-        dipakai[id] = true;
-        sh.getRange(lama.row, 1, 1, headers.length).setValues([values]);
-      } else {
-        tambahan.push(values);
-      }
-    });
-
-    Object.keys(periodeRows)
-      .filter(id => !dipakai[id])
-      .map(id => periodeRows[id].row)
-      .sort((a, b) => b - a)
-      .forEach(r => { if (r > 1 && r <= sh.getLastRow()) sh.deleteRow(r); });
-
-    if (tambahan.length > 0) {
-      const start = sh.getLastRow() + 1;
-      sh.getRange(start, 1, tambahan.length, headers.length).setValues(tambahan);
-    }
-
-    return { success: true, ekskulKompList: getEkskulKompListMapped_(ss) };
-  });
-}
-
-/* ================= PRESENSI (M4.1 â€” port ANGULA) =================
-Satu baris = satu murid pada satu sesi. Sesi = (tanggal + label).
-Status: H/S/I/A. Baris penanda sesi kosong memakai MuridID='' agar
-sesi tanpa isian tetap tercatat.
-*/
-function parseJsonSafe_(str, fallback) {
-  if (!str) return fallback;
-  try { return JSON.parse(String(str)); } catch (e) { return fallback; }
-}
-
-/** true bila isi baris lama berbeda dengan baru pada kolom selain skipIdx. */
-function barisBerbeda_(lama, baru, skipIdx, kolomTanggal) {

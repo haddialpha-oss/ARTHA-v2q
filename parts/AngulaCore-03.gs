@@ -1,3 +1,87 @@
+﻿      if (hPT.indexOf('Fase') === -1) {
+        shPT.getRange(1, hPT.length + 1).setValue('Fase').setFontWeight('bold');
+      }
+    }
+  } catch (e) {}
+  // ===== TAHAP 1 MULTI-SEKOLAH: sheet Sekolah + aditif SekolahID di Rombel + seed default =====
+  _getOrCreateSheet_(ss, SHEET_NAMES.SEKOLAH, [
+    'ID','Nama','NPSN','JenisSekolah','Alamat','KepalaSekolah','NIPKepsek','Aktif','UpdatedAt','LogoSekolah','LogoKepala']);
+  try {
+    const shR = ss.getSheetByName(SHEET_NAMES.ROMBEL);
+    if (shR && shR.getLastRow() >= 1) {
+      const hR = shR.getRange(1, 1, 1, Math.max(1, shR.getLastColumn())).getValues()[0]
+        .map(x => String(x == null ? '' : x).trim());
+      if (hR.indexOf('SekolahID') === -1) shR.getRange(1, hR.length + 1).setValue('SekolahID').setFontWeight('bold');
+    }
+  } catch (e) {}
+  try {
+    const shS = ss.getSheetByName('Sekolah');
+    if (shS && shS.getLastRow() <= 1) {
+      const st = getSettingsMap_(ss);
+      const nama = String(st.NamaSekolah || '').trim();
+      if (nama) {
+        shS.appendRow(['SCH-001', nama, String(st.NPSN || ''), String(st.JenisSekolah || 'Reguler'),
+          String(st.AlamatSekolah || ''), String(st.NamaKepsek || ''), String(st.NIPKepsek || ''),
+          'TRUE', new Date().toISOString()]);
+        st.SekolahAktif = 'SCH-001';
+        saveSettingsMap_(ss, st);
+      }
+    }
+  } catch (e) {}
+  // Aditif: kolom logo di sheet Sekolah (v5.5.2)
+  try {
+    const shSek = ss.getSheetByName('Sekolah');
+    if (shSek && shSek.getLastRow() >= 1) {
+      const hS = shSek.getRange(1, 1, 1, Math.max(1, shSek.getLastColumn())).getValues()[0]
+        .map(x => String(x == null ? '' : x).trim());
+      let at = hS.length;
+      ['LogoSekolah','LogoKepala','LogoInstansi','NSS','KodePos','Desa','Kecamatan','Kabupaten','Provinsi','EmailSekolah'].forEach(w => {
+        if (hS.indexOf(w) === -1) { at++; shSek.getRange(1, at).setValue(w).setFontWeight('bold'); }
+      });
+    }
+  } catch (e) {}
+  // ===== REPAIR: hapus sheet sisa migrasi yang menggantung =====
+  ['PerencanaanCP', 'PerencanaanTP'].forEach(nm => {
+    try { const t = ss.getSheetByName(nm + '_tmp'); if (t) ss.deleteSheet(t); } catch (e) {}
+  });
+  // ===== MIGRASI OTOMATIS PER-TENANT: PerencanaanCP/TP KelasID-based â†’ Fase-based =====
+  [['PerencanaanCP', ['ID','Fase','TahunAjaran','KurikulerID','Elemen','Capaian','Urutan','UpdatedAt']],
+   ['PerencanaanTP', ['ID','Fase','TahunAjaran','KurikulerID','CP_ID','KodeTP','DeskripsiTP','Urutan','UpdatedAt']]].forEach(pair => {
+    const nm = pair[0], hdrNew = pair[1];
+    const sh = ss.getSheetByName(nm);
+    if (!sh) return;
+    const hdr = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0]
+      .map(x => String(x == null ? '' : x).trim());
+    if (hdr.indexOf('Fase') !== -1) return;
+    const lamaNm = nm + '_lama_v1';
+    try { const lama = ss.getSheetByName(lamaNm); if (lama) ss.deleteSheet(lama); } catch (e) {}
+    try {
+      let migrated = [];
+      if (sh.getLastRow() > 1) {
+        const col = n => hdr.indexOf(n);
+        const fByKelas = {};
+        const shR = ss.getSheetByName(SHEET_NAMES.ROMBEL);
+        if (shR && shR.getLastRow() > 1) {
+          const hR = shR.getRange(1, 1, 1, shR.getLastColumn()).getValues()[0]
+            .map(x => String(x == null ? '' : x).trim());
+          const iK = hR.indexOf('ID'), iF = hR.indexOf('Fase');
+          if (iK >= 0 && iF >= 0) {
+            shR.getRange(2, 1, shR.getLastRow() - 1, Math.max(iK, iF) + 1).getValues().forEach(r => {
+              fByKelas[String(r[iK])] = String(r[iF] || '').trim().toUpperCase();
+            });
+          }
+        }
+        const old = sh.getRange(2, 1, sh.getLastRow() - 1, hdr.length).getValues();
+        old.forEach(r => {
+          const kelasId = col('KelasID') >= 0 ? String(r[col('KelasID')] || '').trim() : '';
+          const rec = {
+            ID: String(r[col('ID') >= 0 ? col('ID') : 0] || '').replace('CP', 'CPM').replace('TP', 'TPM'),
+            Fase: fByKelas[kelasId] || 'F',
+            TahunAjaran: col('TahunAjaran') >= 0 ? String(r[col('TahunAjaran')] || '') : '',
+            KurikulerID: col('KurikulerID') >= 0 ? String(r[col('KurikulerID')] || '') : ''
+          };
+          hdrNew.forEach(h => { if (rec[h] === undefined) rec[h] = col(h) >= 0 ? String(r[col(h)] || '') : ''; });
+          migrated.push(hdrNew.map(h => rec[h]));
         });
       }
       if (migrated.length) {
@@ -27,7 +111,10 @@
   _getOrCreateSheet_(ss, SHEET_NAMES.KKTP_PER_TP, [
     'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'TP_ID', 'KKTP', 'UpdatedAt'
   ]);
-  
+
+  // ===== MULTI-SEKOLAH: tambah kolom SekolahID ke 11 sheet =====
+  _addSekolahIDCols_(ss);
+
   try {
     CacheService.getUserCache().put(schemaKey, '1', 21600);
   } catch (e) {}
@@ -311,90 +398,3 @@ function getDefaultMapelList_() {
     'Bahasa Mandarin',
     'Bahasa Prancis',
     // === KELOMPOK PEMINATAN SMA ===
-    'Mata Pelajaran Peminatan / Pendalaman (pilih satu kelompok saja)',
-    'Kelompok MIPA (Matematika Lanjut, Fisika, Kimia, Biologi)',
-    'Kelompok IPS (Ekonomi, Geografi, Sosiologi, Antropologi)',
-    'Kelompok Bahasa & Budaya (Bahasa & Sastra Indonesia Lanjut, Bahasa & Sastra Inggris, Bahasa Asing Lain, Antropologi)',
-    // === SMK ===
-    'Konsentrasi Keahlian',
-    'Kreativitas, Inovasi, dan Kewirausahaan',
-    'Mata Pelajaran Pilihan',
-    'Praktik Kerja Lapangan',
-    // === MUATAN LOKAL & KHUSUS ===
-    'Muatan Lokal (pilihan)',
-    'Muatan Lokal: Keminangkabauan',
-    'Program Kebutuhan Khusus',
-    'Pengembangan orientasi, mobilitas, sosial, dan komunikasi (penyandang disabilitas netra)',
-    'Pengembangan komunikasi, persepsi bunyi, dan irama (penyandang disabilitas rungu)',
-    'Pengembangan diri (penyandang disabilitas intelektual)',
-    'Pengembangan diri dan pengembangan gerak (penyandang disabilitas fisik)',
-    'Pengembangan komunikasi, interaksi sosial, dan perilaku (penyandang disabilitas mental)',
-    // === KELOMPOK KETERAMPILAN SMK ===
-    'Kelompok Keterampilan',
-    'Kelompok Keterampilan: Tata Busana',
-    'Kelompok Keterampilan: Tata Boga',
-    'Kelompok Keterampilan: Tata Kecantikan',
-    'Kelompok Keterampilan: Tata Gerha',
-    'Kelompok Keterampilan: Teknologi Informasi Komunikasi',
-    'Kelompok Keterampilan: Perbengkelan Sepeda Motor',
-    'Kelompok Keterampilan: Cetak Saring/Sablon',
-    'Kelompok Keterampilan: Seni Membatik',
-    'Kelompok Keterampilan: Suvenir',
-    'Kelompok Keterampilan: Budidaya Tanaman Hortikultura',
-    'Kelompok Keterampilan: Pijat/Akupresur',
-    'Kelompok Keterampilan: Teknik Penyiaran Radio',
-    'Kelompok Keterampilan: Seni Musik',
-    'Kelompok Keterampilan: Fotografi',
-    'Kelompok Keterampilan: Desain Grafis',
-    'Kelompok Keterampilan: Seni Tari',
-    'Kelompok Keterampilan: Seni Lukis',
-    'Kelompok Keterampilan: Elektronika Alat Rumah Tangga',
-    'Kelompok Keterampilan: Budidaya Perikanan',
-    'Kelompok Keterampilan: Budidaya Peternakan',
-    'Kelompok Keterampilan: Koding dan Kecerdasan Artifisial'
-  ];
-}
-
-/** Ambil daftar kurikuler untuk rombel tertentu */
-function getKurikulerData() {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  const rombelList = getRombelList();
-  const items = getKurikulerItemsMapped_(ss, rombelList);
-  const masterMapel = getMasterMapelList_(ss);
-  return {
-    success: true,
-    items: items,
-    masterMapel: masterMapel,
-    rombelList: rombelList
-  };
-}
-
-/** Simpan kurikuler baru atau update */
-function saveKurikuler(payload) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const headers = [
-      'ID', 'Jenis', 'Fase', 'Tingkat', 'NamaKurikuler', 'Kode',
-      'GuruMapel', 'AlokasiIntra', 'AlokasiKoku', 'TotalJP', 'KKTP',
-      'RombelTerkait', 'Kelompok', 'Catatan', 'UpdatedAt'
-    ];
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.KURIKULER, headers);
-    const nCol = Math.max(sh.getLastColumn(), headers.length);
-    const hdrs = sh.getRange(1, 1, 1, nCol).getValues()[0].map(x => String(x == null ? '' : x).trim());
-    const kelIdx = hdrs.indexOf('Kelompok');
-    const current = getKurikulerItemsMapped_(ss);
-    const id = String(payload.id || '').trim() || ('KRK-' + Date.now());
-    const idx = current.findIndex(x => x.id === id);
-    const intra = Number(payload.alokasiIntra || 0);
-    const koku = Number(payload.alokasiKoku || 0);
-    let kelompokVal = '';
-    if (payload.kelompok !== undefined) {
-      kelompokVal = String(payload.kelompok || '').trim().toUpperCase();
-    } else if (idx >= 0 && kelIdx >= 0) {
-      const row = _findRowById_(sh, id);
-      if (row > 0) kelompokVal = String(sh.getRange(row, kelIdx + 1).getValue() || '').trim().toUpperCase();
-    }
-    const rowObj = {
-      ID: id,

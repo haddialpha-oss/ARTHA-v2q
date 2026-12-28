@@ -2,6 +2,7 @@
  * ARTHA v.2 â€” Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.6.5 28-12-2026: saveSekolah merge-preserving (logo/field lama tak terhapus) + logo URL lh3 + brand sidebar logo + kolom Logo tabel.
  * v5.6.4 28-12-2026: FIX global border form/modal (--border didefinisikan di :root; akar = blok .form-input v5.5.5 memakai var tak terdefinisi) + view gambar TTD 2:1 (dashed revert).
  * v5.6.3 28-12-2026: Profil Guru — hide banner Status Periode + preview TTD 2:1 (polish runtime).
  * v5.6.2 28-12-2026: tabel pemilih sekolah + border + icon building.
@@ -25,7 +26,7 @@
  * v5.4.26 26-12-2026: prmAuto sinkron minggu ATP (regresi: kolom 0 sebelum Auto).
  * v5.4.23 25-12-2026: Prota card alokasi otomatis + editable + Hitung Ulang.
  */
-const STAMP_CODE = 'CODE v5.6.4 · 28-12-2026';
+const STAMP_CODE = 'CODE v5.6.5 · 28-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = 'ðŸ’_WISNU_untuk_GURU_INDONESIA';

@@ -2,7 +2,7 @@
  * ANGULA CORE â€” TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.6.4 28-12-2026: (tanpa perubahan — UI-only).
+ * v5.6.5 28-12-2026: saveSekolah merge-preserving; saveSekolahLogo URL lh3.googleusercontent.com.
  * v5.6.0 28-12-2026: skema Sekolah lengkap.
  * v5.5.2 27-12-2026: saveSekolahLogo.
  * v5.5.0 27-12-2026: sheet Sekolah + seed SCH-001 + SekolahID Rombel.
@@ -24,7 +24,7 @@
  * v5.4.16 25-12-2026: Promes acts tersimpan.
  * v5.4.14 25-12-2026: 4 RPC Prota/Promes.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.6.4 · 28-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.6.5 · 28-12-2026';
 
 // === TAHUN AJARAN ===
 function getTahunAjaranList() {
@@ -3532,29 +3532,33 @@ function saveSekolah(payload) {
     if (!id) throw new Error('ID sekolah wajib.');
     const npsn = String(payload.npsn || '').trim();
     if (!npsn) throw new Error('NPSN wajib.');
+    const nCol = Math.max(sh.getLastColumn(), headers.length);
+    const hdrs = sh.getRange(1, 1, 1, nCol).getValues()[0].map(x => String(x == null ? '' : x).trim());
     if (sh.getLastRow() > 1) {
-      const rows = sh.getRange(2, 1, sh.getLastRow() - 1, headers.length).getValues();
+      const rows = sh.getRange(2, 1, sh.getLastRow() - 1, nCol).getValues();
       for (let i = 0; i < rows.length; i++) {
-        if (String(rows[i][2]).trim() === npsn && String(rows[i][0]).trim() !== id)
+        if (String(rows[i][hdrs.indexOf('NPSN')] || '').trim() === npsn && String(rows[i][0]).trim() !== id)
           throw new Error('NPSN ' + npsn + ' sudah dipakai sekolah lain.');
       }
     }
     const obj = { ID: id, Nama: String(payload.nama || ''), NPSN: npsn,
-      JenisSekolah: String(payload.jenisSekolah || 'Reguler'), Alamat: String(payload.alamat || ''),
+      JenisSekolah: String(payload.jenisSekolah || ''), Alamat: String(payload.alamat || ''),
       KepalaSekolah: String(payload.kepalaSekolah || ''), NIPKepsek: String(payload.nipKepsek || ''),
       NSS: String(payload.nss || ''), KodePos: String(payload.kodePos || ''),
       Desa: String(payload.desa || ''), Kecamatan: String(payload.kecamatan || ''),
       Kabupaten: String(payload.kabupaten || ''), Provinsi: String(payload.provinsi || ''),
       EmailSekolah: String(payload.email || ''),
       Aktif: payload.aktif === false ? 'FALSE' : 'TRUE', UpdatedAt: new Date().toISOString() };
-    const nCol = Math.max(sh.getLastColumn(), headers.length);
-    const hdrs = sh.getRange(1, 1, 1, nCol).getValues()[0].map(x => String(x == null ? '' : x).trim());
-    const vals = hdrs.map(h => (obj[h] === undefined ? '' : String(obj[h])));
-    let target = -1;
+    let target = -1, existing = null;
     if (sh.getLastRow() > 1) {
-      const ids = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues();
-      for (let i = 0; i < ids.length; i++) if (String(ids[i][0]) === id) { target = i + 2; break; }
+      const data = sh.getRange(2, 1, sh.getLastRow() - 1, nCol).getValues();
+      for (let i = 0; i < data.length; i++) if (String(data[i][0]) === id) { target = i + 2; existing = data[i]; break; }
     }
+    // MERGE: kolom yang tidak dikirim payload DIPERTAHANKAN (logo & field lama tidak terhapus)
+    const vals = hdrs.map((h, idx) => {
+      if (obj[h] !== undefined) return String(obj[h]);
+      return existing ? String(existing[idx] == null ? '' : existing[idx]) : '';
+    });
     if (target > 0) { const r = sh.getRange(target, 1, 1, nCol); r.setNumberFormat('@'); r.setValues([vals]); }
     else sh.appendRow(vals);
     return { success: true, id: id };
@@ -3629,7 +3633,7 @@ function saveSekolahLogo(sekolahId, jenis, dataBase64, mime) {
     while (it.hasNext()) it.next().setTrashed(true);
     const file = folder.createFile(blob);
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-    const url = 'https://drive.google.com/uc?export=view&id=' + file.getId();
+    const url = 'https://lh3.googleusercontent.com/d/' + file.getId();
     const ss = _getSpreadsheet_();
     const sh = ss.getSheetByName('Sekolah');
     const hdrs = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x == null ? '' : x).trim());

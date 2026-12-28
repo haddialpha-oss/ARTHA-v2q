@@ -1,6 +1,6 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.6.4 · 28-12-2026'; // LOG: fix global border (--border didefinisikan di :root; regressi v5.5.5 L659) + view gambar TTD 2:1 (dashed revert)
+window.ARTHA_UI_VERSION = '5.6.5 · 28-12-2026'; // LOG: fix logo broken (lh3 URL) + anti-hapus data (saveSekolah merge) + logo di brand sidebar + kolom Logo tabel
 /* ===== v5.6.4: polish Profil Guru — banner hide + VIEW GAMBAR TTD 2:1 (bukan dashed) ===== */
 function profilGuruPolish_() {
   const pg = document.getElementById('page-profil'); if (!pg) return;
@@ -130,6 +130,9 @@ function refreshSekolahBrand() {
     const sch = (res.sekolahList || []).find(s => String(s.ID) === String(res.sekolahAktif));
     if (!sch) return;
     const b = document.getElementById('sidebarSekolahBrand'); if (!b) return;
+    let im = b.querySelector('img');
+    if (!im) { im = document.createElement('img'); im.style.cssText = 'width:34px;height:34px;object-fit:contain;border-radius:8px;flex:none'; b.prepend(im); }
+    if (sch.LogoSekolah) im.src = sch.LogoSekolah;
     const nm = b.querySelector('.sb-name'), np = b.querySelector('.sb-npsn');
     if (nm) nm.textContent = sch.Nama || '';
     const jenisShort = /luar biasa/i.test(String(sch.JenisSekolah || '')) ? 'SLB' : String(sch.JenisSekolah || '');

@@ -1,13 +1,25 @@
-<!-- ================= HALAMAN: PROFIL SEKOLAH (v5.6.0 — paritas referensi) ================= -->
+<!-- ================= HALAMAN: PROFIL SEKOLAH (v5.6.2 — tabel pemilih di atas form) ================= -->
 <div class="page" id="page-sekolah">
-  <div class="page-head" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:18px">
+  <div class="page-head" style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px">
     <div><h1 style="margin:0 0 4px">Profil Sekolah</h1>
       <p class="page-sub" style="margin:0;font-size:12.5px;color:var(--text-muted)">Kelola sekolah penugasan. Rombel, jadwal, dan rapor mengikuti sekolah aktif.</p></div>
-    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-      <select id="sekolahSelect" class="form-input" style="width:270px;padding:8px 12px;font-weight:700" onchange="sekolahPilih(this.value)"></select>
-      <button class="btn btn-primary btn-sm" onclick="sekolahBaru()"><span data-icon="plus"></span> Tambah Sekolah</button>
-    </div>
+    <button class="btn btn-primary btn-sm" onclick="sekolahBaru()"><span data-icon="plus"></span> Tambah Sekolah</button>
   </div>
+
+  <!-- TABEL PEMILIH (di atas form) -->
+  <div class="card" style="margin-bottom:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+      <h2 style="margin:0;font-size:15px"><span data-icon="layers"></span> Daftar Sekolah Tersimpan</h2>
+      <span style="font-size:11px;color:var(--text-muted)">Klik baris untuk edit • ★ = sekolah aktif</span>
+    </div>
+    <div class="table-wrap" style="max-height:none"><table><thead><tr>
+      <th style="width:40px">No</th><th>Nama Sekolah</th><th style="width:110px">NPSN</th>
+      <th style="width:90px">Jenis</th><th style="min-width:140px">Kepala Sekolah</th>
+      <th style="width:90px">Status</th><th style="width:210px">Aksi</th>
+    </tr></thead><tbody id="sekolahTableBody"></tbody></table></div>
+  </div>
+
+  <!-- FORM EDIT -->
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border-light)">
       <h2 style="margin:0;font-size:16px"><span data-icon="building"></span> Data Sekolah <span id="sekolahEditId" class="badge badge-aktif" style="margin-left:8px;font-size:10px"></span></h2>
@@ -59,7 +71,6 @@
   </div>
 </div>
 <script>
-/* Self-heal: pastikan page ini berada di wrapper yang sama dgn page lain (anti nesting patah) */
 (function () {
   const pg = document.getElementById('page-sekolah');
   const ref = document.getElementById('page-profil') || document.getElementById('page-dashboard') || document.getElementById('page-kurikuler');
@@ -77,23 +88,37 @@ function loadSekolahPage() {
     SEKOLAH_AKTIF_ = String(res.sekolahAktif || '');
     if (!sekolahSel || !SEKOLAH_LIST_.some(s => String(s.ID) === sekolahSel))
       sekolahSel = SEKOLAH_AKTIF_ || (SEKOLAH_LIST_[0] || {}).ID || '';
-    sekolahRenderSelect(); sekolahRenderForm();
-  }).catch(e => { const h = el('sekolahSelect'); if (h) h.outerHTML = '<p style="color:var(--danger)">' + esc(e.message) + '</p>'; });
+    sekolahRenderTable(); sekolahRenderForm();
+  }).catch(e => { const h = el('sekolahTableBody'); if (h) h.innerHTML = '<tr><td colspan="7" style="color:var(--danger)">' + esc(e.message) + '</td></tr>'; });
 }
-function sekolahRenderSelect() {
-  const sel = el('sekolahSelect'); if (!sel) return;
-  sel.innerHTML = SEKOLAH_LIST_.map(s =>
-    '<option value="' + esc(s.ID) + '"' + (String(s.ID) === sekolahSel ? ' selected' : '') + '>' +
-    (String(s.ID) === SEKOLAH_AKTIF_ ? '★ ' : '') + esc(s.Nama || s.ID) + ' (' + esc(s.ID) + ')</option>').join('') ||
-    '<option value="">— Belum ada sekolah —</option>';
+function sekolahRenderTable() {
+  const tb = el('sekolahTableBody'); if (!tb) return;
+  if (!SEKOLAH_LIST_.length) { tb.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:18px">Belum ada sekolah. Klik "Tambah Sekolah".</td></tr>'; return; }
+  tb.innerHTML = SEKOLAH_LIST_.map((s, i) => {
+    const isA = String(s.ID) === SEKOLAH_AKTIF_, isS = String(s.ID) === sekolahSel;
+    return '<tr class="sek-row" style="cursor:pointer;' + (isS ? 'background:var(--brand-soft)' : '') + '" onclick="sekolahPilih(\'' + esc(s.ID) + '\')">' +
+      '<td style="text-align:center;color:var(--text-muted)">' + (i + 1) + '</td>' +
+      '<td><strong>' + esc(s.Nama || '(belum diisi)') + '</strong><div style="font-size:10px;color:var(--text-muted)">' + esc(s.ID) + '</div></td>' +
+      '<td>' + esc(s.NPSN || '-') + '</td><td>' + esc(sekJenisNorm(s.JenisSekolah) || '-') + '</td>' +
+      '<td style="font-size:11.5px">' + esc(s.KepalaSekolah || '-') + '</td>' +
+      '<td>' + (isA ? '<span class="badge badge-aktif">★ Aktif</span>' : '<span class="badge badge-warm">Cadangan</span>') + '</td>' +
+      '<td onclick="event.stopPropagation()" style="white-space:nowrap">' +
+        '<button class="btn btn-white btn-sm" title="Edit" onclick="sekolahPilih(\'' + esc(s.ID) + '\')"><span data-icon="edit"></span></button> ' +
+        (isA ? '' : '<button class="btn btn-white btn-sm" onclick="sekolahAktifkanId(\'' + esc(s.ID) + '\')">Jadikan Aktif</button> ') +
+        '<button class="btn btn-sm btn-danger btn-icon" title="Hapus" onclick="sekolahHapusId(\'' + esc(s.ID) + '\')"><span data-icon="trash" data-size="12"></span></button>' +
+      '</td></tr>';
+  }).join('');
+  hydrateIcons(tb);
 }
-function sekolahPilih(id) { sekolahSel = String(id); sekolahLogoDraft = { LogoInstansi: '', LogoSekolah: '' }; sekolahRenderSelect(); sekolahRenderForm(); }
+function sekolahPilih(id) { sekolahSel = String(id); sekolahLogoDraft = { LogoInstansi: '', LogoSekolah: '' }; sekolahRenderTable(); sekolahRenderForm(); }
+function sekolahAktifkanId(id) { sekolahSel = String(id); sekolahAktifkan(); }
+function sekolahHapusId(id) { sekolahSel = String(id); sekolahHapus(); }
 function sekolahBaru() {
   let mx = 0; SEKOLAH_LIST_.forEach(s => { const m = /^SCH-(\d+)$/.exec(String(s.ID || '')); if (m) mx = Math.max(mx, Number(m[1])); });
   sekolahSel = 'SCH-' + String(mx + 1).padStart(3, '0');
   if (!SEKOLAH_LIST_.some(s => String(s.ID) === sekolahSel)) SEKOLAH_LIST_.push({ ID: sekolahSel, Aktif: 'FALSE' });
   sekolahLogoDraft = { LogoInstansi: '', LogoSekolah: '' };
-  sekolahRenderSelect(); sekolahRenderForm();
+  sekolahRenderTable(); sekolahRenderForm();
   setTimeout(() => el('fSekNama') && el('fSekNama').focus(), 80);
 }
 function sekolahRenderForm() {

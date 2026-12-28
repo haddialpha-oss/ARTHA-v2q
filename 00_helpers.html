@@ -1,6 +1,6 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.6.5 · 28-12-2026'; // LOG: fix logo broken (lh3 URL) + anti-hapus data (saveSekolah merge) + logo di brand sidebar + kolom Logo tabel
+window.ARTHA_UI_VERSION = '5.6.6 · 28-12-2026'; // LOG: brand sidebar — logo sekolah MENGGANTI ikon asli (SVG disembunyikan), bukan dobel
 /* ===== v5.6.4: polish Profil Guru — banner hide + VIEW GAMBAR TTD 2:1 (bukan dashed) ===== */
 function profilGuruPolish_() {
   const pg = document.getElementById('page-profil'); if (!pg) return;
@@ -130,9 +130,22 @@ function refreshSekolahBrand() {
     const sch = (res.sekolahList || []).find(s => String(s.ID) === String(res.sekolahAktif));
     if (!sch) return;
     const b = document.getElementById('sidebarSekolahBrand'); if (!b) return;
-    let im = b.querySelector('img');
-    if (!im) { im = document.createElement('img'); im.style.cssText = 'width:34px;height:34px;object-fit:contain;border-radius:8px;flex:none'; b.prepend(im); }
-    if (sch.LogoSekolah) im.src = sch.LogoSekolah;
+    b.querySelectorAll('img:not(.sek-brand-logo)').forEach(x => x.remove());
+    const orig = b.querySelector('svg');
+    let im = b.querySelector('img.sek-brand-logo');
+    if (!im) {
+      im = document.createElement('img');
+      im.className = 'sek-brand-logo';
+      im.style.cssText = 'width:34px;height:34px;object-fit:contain;border-radius:8px;flex:none';
+      b.prepend(im);
+    }
+    if (sch.LogoSekolah) {
+      im.src = sch.LogoSekolah; im.style.display = '';
+      if (orig) orig.style.display = 'none';
+    } else {
+      im.style.display = 'none';
+      if (orig) orig.style.display = '';
+    }
     const nm = b.querySelector('.sb-name'), np = b.querySelector('.sb-npsn');
     if (nm) nm.textContent = sch.Nama || '';
     const jenisShort = /luar biasa/i.test(String(sch.JenisSekolah || '')) ? 'SLB' : String(sch.JenisSekolah || '');

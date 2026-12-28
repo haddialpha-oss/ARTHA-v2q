@@ -146,7 +146,11 @@ function sekolahLogoPick(jenis, input) {
   const f = input.files && input.files[0]; if (!f) return;
   if (f.size > 1500000) { toast('Logo terlalu besar (maks 1,5 MB).', 'warn'); input.value = ''; return; }
   const rd = new FileReader();
-  rd.onload = () => { sekolahLogoDraft[jenis] = rd.result; sekolahRenderForm(); };
+  rd.onload = () => {
+    sekolahLogoDraft[jenis] = rd.result;
+    const p = el('prev_' + jenis);
+    if (p) p.innerHTML = '<img src="' + rd.result + '" style="max-width:104px;max-height:104px;object-fit:contain">';
+  };
   rd.readAsDataURL(f);
 }
 function sekolahSimpan() {

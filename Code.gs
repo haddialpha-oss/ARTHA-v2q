@@ -5,6 +5,7 @@
  * v5.8.4 29-12-2026: RPM — TP pakai kelasId, matcher mapel toleran, error diagnostik field.
  * v5.8.3 29-12-2026: RPM mapel res.items + prompt utuh + font.
  * v5.8.1 29-12-2026: RPM self-heal + flow.
+ */
 const STAMP_CODE = 'CODE v5.8.4 · 29-12-2026';
 
 const APP_NAME = 'ARTHA v.2';

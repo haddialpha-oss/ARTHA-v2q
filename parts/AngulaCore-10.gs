@@ -209,32 +209,128 @@ function getRPMData(mapel, fase, tpVal, tingkat, semester, rombel) {
   const ss = _getSpreadsheet_();
   const st = getSettingsMap_(ss);
   const sekolahAktif = String(st.SekolahAktif || 'SCH-001');
-  const tahunAjaran = String(st.TahunAjaranAktif || '');
+  const tahunAjaran = String(st.TahunAjaranAktif || '2026/2027');
 
   // 1. Cari rombel ID
   const rombelList = getRombelList().filter(r =>
     String(r.SekolahID || '') === sekolahAktif || String(r.SekolahID || '') === '');
   const rombelObj = rombelList.find(r => String(r.id)===String(rombel) || String(r.namaKelas || '')===String(rombel));
-  if (!rombelObj) throw new Error('Rombel tidak ditemukan.');
+  if (!rombelObj) throw new Error('Rombel tidak ditemukan: ' + rombel);
   const kelasId = rombelObj.id;
 
-  // 2. Ambil Pengorganisasian untuk minggu efektif
-  const orgList = getPengorganisasianListMapped_(ss);
-  const org = orgList.find(o => o.kelasId === kelasId && o.tahunAjaran === tahunAjaran);
-  const mingguSem = semester === 'Ganjil' ? (org ? org.mingguSem1 : 20) : (org ? org.mingguSem2 : 16);
-
-  // 3. Ambil TP untuk mapel ini (pilih sesuai tpVal; fallback mapel pertama)
+  // 2. Ambil TP untuk mapel ini
   const tpList = getTPIntraData(kelasId, tahunAjaran, semester);
   const _m=String(mapel||'').trim().toLowerCase();
   const tpObj = tpList.find(t => String(t.tpText||'')===String(tpVal) && (
     [t.namaMapel,t.mapel,t.namaKurikuler,t.kurikulerNama,t.mapelNama].some(c=>String(c||'').trim().toLowerCase()===_m)
   ));
-  if(!tpObj) throw new Error('TP tidak ditemukan utk mapel "'+mapel+'". Field TP: '+(tpList[0]?Object.keys(tpList[0]).join(','):'(list kosong)'));
+  if(!tpObj) throw new Error('TP tidak ditemukan untuk mapel: ' + mapel);
 
-  // 4. Hitung jumlah pertemuan (1 TP = 1-4 minggu, default 2)
-  const jumlahMinggu = tpObj.jumlahMinggu || 2;
+  // 3. Coba ambil jumlah minggu dari Prota (fallback ke TP)
+  let jumlahMinggu = Number(tpObj.jumlahMinggu) || 1;
+  let sumberMinggu = 'TP';
+  try {
+    const protaRes = getProtaData(fase, tpObj.kurikulerId);
+    const protaArr = protaRes && Array.isArray(protaRes.prota) ? protaRes.prota : [];
+    if (protaArr.length > 0) {
+      const protoObj = protaArr.find(p => String(p.tpText||'')===String(tpVal));
+      if (protoObj && protoObj.jumlahMinggu) { jumlahMinggu = Number(protoObj.jumlahMinggu); sumberMinggu = 'Prota'; }
+    }
+  } catch (e) {
+    // Prota tidak ada → pakai TP
+  }
 
-  // Profil untuk prompt (sekolah = baris SekolahAktif, guru = Settings)
+  // 4. Hitung JP per pertemuan
+  const alokasiJP = Number(tpObj.alokasiJP) || (jumlahMinggu * 2);
+  const jpPerPertemuan = Math.round(alokasiJP / jumlahMinggu);
+
+  // 5. Durasi per JP berdasarkan jenjang
+  const durasiJP = _getDurasiJP_(tingkat, rombelObj.jenisSekolah || 'Reguler');
+  const totalMenit = jpPerPertemuan * durasiJP;
+
+  // 6. Profil sekolah + guru
+  const profil = _getProfilSekolah_(ss, sekolahAktif, st);
+
+  // 7. Daftar nama murid (dari sheet MURID, filter aktif + kelas ini)
+  const allMurid = getMuridListMapped_(ss, false, [rombelObj]);
+  const muridNames = allMurid.filter(m => String(m.statusMurid || 'Aktif') === 'Aktif')
+    .map(m => String(m.namaPesertaDidik || '')).filter(n => n);
+
+  return {
+    success: true,
+    mapel: mapel,
+    fase: fase,
+    tpText: tpVal,
+    tpNo: tpObj.tpNo || '',
+    tingkat: tingkat,
+    semester: semester,
+    rombel: rombel,
+    jumlahMinggu: jumlahMinggu,
+    jpPerPertemuan: jpPerPertemuan,
+    alokasiJP: alokasiJP,
+    durasiJP: durasiJP,
+    totalMenit: totalMenit,
+    elemen: tpObj.elemen || '',
+    cpText: tpObj.cpText || '',
+    profil: profil,
+    muridNames: muridNames,
+    sumberJumlahMinggu: sumberMinggu
+  };
+}
+
+/**
+ * Ambil data untuk RPM SLB (dengan PPI)
+ */
+function getRPMDataSLB(mapel, fase, tpVal, tingkat, semester, rombel) {
+  const base = getRPMData(mapel, fase, tpVal, tingkat, semester, rombel);
+
+  // Tambah data murid lengkap untuk PPI
+  const ss = _getSpreadsheet_();
+  const st = getSettingsMap_(ss);
+  const sekolahAktif = String(st.SekolahAktif || 'SCH-001');
+  const tahunAjaran = String(st.TahunAjaranAktif || '2026/2027');
+
+  const rombelList = getRombelList().filter(r =>
+    String(r.SekolahID || '') === sekolahAktif || String(r.SekolahID || '') === '');
+  const rombelObj = rombelList.find(r => String(r.id)===String(rombel) || String(r.namaKelas || '')===String(rombel));
+  const kelasId = rombelObj ? rombelObj.id : '';
+
+  const allMurid = getMuridListMapped_(ss, false, [rombelObj]);
+  const muridList = allMurid.filter(m => String(m.statusMurid || 'Aktif') === 'Aktif');
+  base.muridList = muridList.map(m => ({
+    nama: m.namaPesertaDidik,
+    hambatan: m.jenisKebutuhanKhusus || 'Tidak Ada',
+    kekuatan: m.kekuatan || '',
+    kebutuhan: m.kebutuhan || ''
+  }));
+
+  return base;
+}
+
+/**
+ * Helper: Durasi 1 JP (menit) berdasarkan jenjang & jenis sekolah
+ */
+function _getDurasiJP_(tingkat, jenisSekolah) {
+  const t = String(tingkat || '').toUpperCase();
+  const j = String(jenisSekolah || '').toLowerCase();
+
+  // SLB
+  if (j.includes('slb') || j.includes('luar biasa')) {
+    if (/[I-VI]/.test(t)) return 30;   // SDLB
+    if (/[VII-IX]/.test(t)) return 35;  // SMPLB
+    return 40;                          // SMALB
+  }
+
+  // Reguler
+  if (/[I-VI]/.test(t)) return 35;      // SD
+  if (/[VII-IX]/.test(t)) return 40;    // SMP
+  return 45;                            // SMA/SMK
+}
+
+/**
+ * Helper: Profil sekolah + guru (sekolah dari sheet Sekolah, guru dari Settings)
+ */
+function _getProfilSekolah_(ss, sekolahAktif, st) {
   const shSek = ss.getSheetByName('Sekolah');
   let namaSek = '', kepsek = '', nipKep = '';
   if (shSek && shSek.getLastRow() > 1) {
@@ -246,93 +342,12 @@ function getRPMData(mapel, fase, tpVal, tingkat, semester, rombel) {
       namaSek=String(rows[i][iN]||''); kepsek=String(rows[i][iK]||''); nipKep=String(rows[i][iNk]||''); break;
     }
   }
-  const profil = {
+  return {
     namaSekolah: namaSek,
     namaGuru: String(st.NamaGuru||''),
     nipGuru: String(st.NIP||''),
     namaKepalaSekolah: kepsek,
     nipKepalaSekolah: nipKep,
     tempatTTD: String(st.TempatTTD || st.KotaTTD || '')
-  };
-
-  return {
-    success: true,
-    mapel: mapel,
-    fase: fase,
-    tpText: tpVal,
-    tpNo: tpObj.tpNo || '',
-    tingkat: tingkat,
-    semester: semester,
-    rombel: rombel,
-    profil: profil,
-    jumlahMinggu: jumlahMinggu,
-    jp: tpObj.alokasiJP || 4,
-    elemen: tpObj.elemen || '',
-    cpText: tpObj.cpText || '',
-    cp: tpObj.cpText || '',
-    sekolah: String(st.NamaSekolah || ''),
-    namaGuru: String(st.NamaGuru || ''),
-    nipGuru: String(st.NIP || ''),
-    namaKepalaSekolah: String(st.KepalaSekolah || st.NamaKepsek || ''),
-    nipKepalaSekolah: String(st.NIPKepsek || st.NIPKepalaSekolah || ''),
-    tempatTTD: String(st.TempatTTD || '')
-  };
-}
-
-/**
- * Ambil data untuk RPM SLB (dengan PPI)
- */
-function getRPMDataSLB(mapel, fase, tpVal, tingkat, semester, rombel) {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  const st = getSettingsMap_(ss);
-  const sekolahAktif = String(st.SekolahAktif || 'SCH-001');
-  const tahunAjaran = String(st.TahunAjaranAktif || '');
-
-  // 1. Cari rombel ID
-  const rombelList = getRombelList().filter(r =>
-    String(r.SekolahID || '') === sekolahAktif || String(r.SekolahID || '') === '');
-  const rombelObj = rombelList.find(r => String(r.id)===String(rombel) || String(r.namaKelas || '')===String(rombel));
-  if (!rombelObj) throw new Error('Rombel tidak ditemukan.');
-  const kelasId = rombelObj.id;
-
-  // 2. Ambil Pengorganisasian untuk minggu efektif SLB (27/24)
-  const orgList = getPengorganisasianListMapped_(ss);
-  const org = orgList.find(o => o.kelasId === kelasId && o.tahunAjaran === tahunAjaran);
-  const mingguSem = semester === 'Ganjil' ? (org ? org.mingguSem1 : 27) : (org ? org.mingguSem2 : 24);
-
-  // 3. Ambil TP untuk mapel ini
-  const tpList = getTPIntraData(kelasId, tahunAjaran, semester);
-  const _m=String(mapel||'').trim().toLowerCase();
-  const tpObj = tpList.find(t => String(t.tpText||'')===String(tpVal) && (
-    [t.namaMapel,t.mapel,t.namaKurikuler,t.kurikulerNama,t.mapelNama].some(c=>String(c||'').trim().toLowerCase()===_m)
-  ));
-  if(!tpObj) throw new Error('TP tidak ditemukan utk mapel "'+mapel+'". Field TP: '+(tpList[0]?Object.keys(tpList[0]).join(','):'(list kosong)'));
-
-  // 4. Hitung jumlah pertemuan
-  const jumlahMinggu = tpObj.jumlahMinggu || 2;
-
-  // 5. Ambil data murid untuk PPI (Program Pembelajaran Individual)
-  const muridList = getMuridListByKelas_(kelasId);
-
-  return {
-    success: true,
-    mapel: mapel,
-    fase: fase,
-    tpText: tpVal,
-    tpNo: tpObj.tpNo || '',
-    tingkat: tingkat,
-    semester: semester,
-    rombel: rombel,
-    jumlahMinggu: jumlahMinggu,
-    jp: tpObj.alokasiJP || 4,
-    elemen: tpObj.elemen || '',
-    cpText: tpObj.cpText || '',
-    muridList: muridList.map(m => ({
-      nama: m.namaPesertaDidik,
-      hambatan: m.jenisKebutuhanKhusus || 'Tidak Ada',
-      kekuatan: m.kekuatan || '',
-      kebutuhan: m.kebutuhan || ''
-    }))
   };
 }

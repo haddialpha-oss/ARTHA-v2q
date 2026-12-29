@@ -2,11 +2,11 @@
  * ANGULA CORE â€” TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.8.1 29-12-2026: RPM fix layout self-heal + flow Rombel→Mapel→TP + sembunyikan RPM SLB.
  * v5.8.0 29-12-2026: RPM (Prompt Only) — 2 halaman (Reguler + SLB) + RPC getRPMData/getRPMDataSLB.
  * v5.7.0 28-12-2026: MULTI-SEKOLAH Hari 2 — _addSekolahIDCols_ + migrasiSekolahID + _filterSekolahAktif_ + SekolahID di save*.
- * v5.6.9 28-12-2026: brand logo kebal-race.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.8.0 · 29-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.8.1 · 29-12-2026';
 
 /* ================= MULTI-SEKOLAH TAHAP 1 HARI 2: FILTER SEKOLAHID ================= */
 const MULTI_SHEET_ = [
@@ -3847,7 +3847,14 @@ function getRPMData(mapel, fase, tpVal, tingkat, semester, rombel) {
     jumlahMinggu: jumlahMinggu,
     jp: tpObj.alokasiJP || 4,
     elemen: tpObj.elemen || '',
-    cpText: tpObj.cpText || ''
+    cpText: tpObj.cpText || '',
+    cp: tpObj.cpText || '',
+    sekolah: String(st.NamaSekolah || ''),
+    namaGuru: String(st.NamaGuru || ''),
+    nipGuru: String(st.NIP || ''),
+    namaKepalaSekolah: String(st.KepalaSekolah || st.NamaKepsek || ''),
+    nipKepalaSekolah: String(st.NIPKepsek || st.NIPKepalaSekolah || ''),
+    tempatTTD: String(st.TempatTTD || '')
   };
 }
 

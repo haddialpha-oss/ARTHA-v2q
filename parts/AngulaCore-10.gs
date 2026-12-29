@@ -247,7 +247,14 @@ function getRPMData(mapel, fase, tpVal, tingkat, semester, rombel) {
     jumlahMinggu: jumlahMinggu,
     jp: tpObj.alokasiJP || 4,
     elemen: tpObj.elemen || '',
-    cpText: tpObj.cpText || ''
+    cpText: tpObj.cpText || '',
+    cp: tpObj.cpText || '',
+    sekolah: String(st.NamaSekolah || ''),
+    namaGuru: String(st.NamaGuru || ''),
+    nipGuru: String(st.NIP || ''),
+    namaKepalaSekolah: String(st.KepalaSekolah || st.NamaKepsek || ''),
+    nipKepalaSekolah: String(st.NIPKepsek || st.NIPKepalaSekolah || ''),
+    tempatTTD: String(st.TempatTTD || '')
   };
 }
 

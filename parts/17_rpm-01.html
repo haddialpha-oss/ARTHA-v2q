@@ -1,33 +1,31 @@
-﻿<!-- ================= HALAMAN: RPM (PROMPT ONLY) - REGULER ================= -->
+﻿<!-- ================= HALAMAN: RPM (PROMPT ONLY) v5.8.1 ================= -->
 <div class="page" id="page-rpm">
   <div class="page-head">
     <div>
       <h1><span data-icon="robot"></span> RPM (Prompt Only)</h1>
-      <p class="page-sub">Hai, <span id="rpmUserName">Guru</span></p>
+      <p class="page-sub">Hai, <span id="rpmUserName">Guru</span> — hasilkan prompt siap pakai untuk ChatGPT/Gemini.</p>
     </div>
   </div>
 
-  <div id="alertRPM"></div>
-
   <div class="card">
     <h2><span data-icon="settings"></span> Parameter RPM</h2>
-    <div class="form-grid" style="grid-template-columns: 1fr 1fr; gap: 16px">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px">
+      <div class="form-group">
+        <label class="form-label">Rombel / Kelas</label>
+        <select id="selectRombelRPM" class="form-input" onchange="onRombelRPMChange()">
+          <option value="">— Pilih Rombel —</option>
+        </select>
+      </div>
       <div class="form-group">
         <label class="form-label">Mata Pelajaran</label>
-        <select id="selectMapelRPM" class="form-input" onchange="loadTPRPM()">
-          <option value="">— Pilih Mapel —</option>
+        <select id="selectMapelRPM" class="form-input" onchange="loadTPRPM()" disabled>
+          <option value="">— Pilih Rombel Dulu —</option>
         </select>
       </div>
       <div class="form-group">
-        <label class="form-label">Topik/TP</label>
-        <select id="selectTPRPM" class="form-input" onchange="onTPRPMChange()" disabled>
+        <label class="form-label">Topik / TP</label>
+        <select id="selectTPRPM" class="form-input" disabled>
           <option value="">— Pilih Mapel Dulu —</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Rombel</label>
-        <select id="selectRombelRPM" class="form-input" onchange="loadTPRPM()">
-          <option value="">— Pilih Rombel —</option>
         </select>
       </div>
       <div class="form-group">
@@ -38,163 +36,165 @@
         <label class="form-label">Semester</label>
         <input type="text" id="rpmSemester" class="form-input" readonly placeholder="-">
       </div>
-    </div>
-    <div style="display:flex; justify-content:flex-end; margin-top:16px">
-      <button class="btn btn-primary" onclick="generateRPMPrompts()">
-        <span data-icon="sparkles"></span> Generate RPM
-      </button>
+      <div class="form-group" style="display:flex;align-items:flex-end">
+        <button class="btn btn-primary" onclick="generateRPMPrompts()" style="width:100%">
+          <span data-icon="sparkles"></span> Generate RPM
+        </button>
+      </div>
     </div>
   </div>
 
   <div id="rpmInfoBox" style="display:none; margin-top:20px">
     <div class="card" style="background:var(--brand-soft); border-color:var(--brand)">
-      <div style="display:flex; justify-content:space-between; align-items:center">
-        <div>
-          <strong>Jumlah Pertemuan:</strong> <span id="rpmJmlPertemuan">0</span>
-        </div>
-        <select id="selectPertemuanRPM" class="form-input" style="width:auto; min-width:120px" onchange="regenPerPertemuan()">
-        </select>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px">
+        <div><strong>Jumlah Pertemuan:</strong> <span id="rpmJmlPertemuan">0</span></div>
+        <select id="selectPertemuanRPM" class="form-input" style="width:auto;min-width:160px" onchange="regenPerPertemuan()"></select>
       </div>
     </div>
   </div>
 
-  <div id="rpmContainer" class="rpm-prompt-grid" style="display:none; margin-top:20px">
-  </div>
+  <div id="rpmContainer" style="display:none; margin-top:20px"></div>
 </div>
 
 <script>
-var rpmDataList = [];
-var rpmCurrentData = null;
-var rpmCurrentParams = null;
+/* Self-heal wrapper: pindahkan page-rpm ke dalam #main kalau belum */
+(function(){
+  var pg=document.getElementById('page-rpm');
+  var main=document.getElementById('main')||document.querySelector('main');
+  if(pg&&main&&pg.parentElement!==main) main.appendChild(pg);
+})();
 
-function loadRPMBase_() {
-  if (window.rpmData) return Promise.resolve(window.rpmData);
-  return rpc('getKelengkapanKurikulerData').then(res => {
-    window.rpmData = res || { settings: {}, rombelList: [], kurikulerItems: [], tpList: [] };
-    return window.rpmData;
-  }).catch(err => {
-    console.error('[RPM] Gagal load data kurikuler:', err);
-    window.rpmData = { settings: {}, rombelList: [], kurikulerItems: [], tpList: [] };
-    return window.rpmData;
-  });
-}
+var rpmDataList=[], rpmCurrentData=null, rpmCurrentParams=null;
 
-function loadHalamanRPM() {
-  const userName = document.getElementById('userName');
-  if (userName) document.getElementById('rpmUserName').textContent = userName.textContent;
-
-  loadRPMBase_().then(data => {
-    const ta = String((data.settings || {}).TahunAjaranAktif || '').trim();
-
-    const selMapel = document.getElementById('selectMapelRPM');
-    if (selMapel) {
-      selMapel.innerHTML = '<option value="">— Pilih Mapel —</option>';
-      (data.kurikulerItems || [])
-        .filter(m => String(m.jenis || '').toLowerCase() === 'intrakurikuler')
-        .forEach(m => {
-          const opt = document.createElement('option');
-          opt.value = m.id;
-          opt.textContent = m.namaKurikuler + ' (' + m.fase + ')';
-          selMapel.appendChild(opt);
-        });
-    }
-
-    const selRombel = document.getElementById('selectRombelRPM');
-    if (selRombel) {
-      selRombel.innerHTML = '<option value="">— Pilih Rombel —</option>';
-      let pool = data.rombelList || [];
-      if (ta) {
-        const filtered = pool.filter(r => String(r.tahunAjaran || '') === ta);
-        if (filtered.length) pool = filtered;
-      }
-      pool.forEach(r => {
-        const opt = document.createElement('option');
-        opt.value = r.namaKelas;
-        opt.textContent = r.namaKelas;
-        selRombel.appendChild(opt);
-      });
-    }
-  });
-}
-
-function loadTPRPM() {
-  const mapelVal = document.getElementById('selectMapelRPM').value;
-  const selTP = document.getElementById('selectTPRPM');
-  const selTingkat = document.getElementById('rpmTingkat');
-  const selSemester = document.getElementById('rpmSemester');
-  const selRombel = document.getElementById('selectRombelRPM');
-
-  if (!mapelVal) {
-    selTP.innerHTML = '<option value="">— Pilih Mapel Dulu —</option>';
-    selTP.disabled = true;
-    return;
-  }
-
-  const rombelVal = selRombel.value;
-  if (!rombelVal) {
-    selTP.innerHTML = '<option value="">— Pilih Rombel Dulu —</option>';
-    return;
-  }
-
-  selTP.disabled = false;
-  selTP.innerHTML = '<option value="">Memuat TP...</option>';
-
-  loadRPMBase_().then(data => {
-    const rombelObj = (data.rombelList || []).find(r => r.namaKelas === rombelVal);
-    if (rombelObj) {
-      selTingkat.value = rombelObj.tingkat || '';
-      selSemester.value = rombelObj.semester || 'Ganjil';
-    }
-    const ta = String((data.settings || {}).TahunAjaranAktif || '').trim();
-    const semester = selSemester.value || 'Ganjil';
-    const tpList = (data.tpList || []).filter(t =>
-      String(t.kelasId) === String(rombelObj ? rombelObj.id : '') &&
-      String(t.tahunAjaran) === ta &&
-      String(t.semester) === semester &&
-      String(t.kurikulerId) === String(mapelVal)
-    );
-    rpmDataList = tpList;
-    selTP.innerHTML = '<option value="">— Pilih TP —</option>';
-    tpList.forEach(t => {
-      const opt = document.createElement('option');
-      opt.value = t.deskripsiTP || t.kodeTP;
-      opt.textContent = (t.kodeTP ? t.kodeTP + '. ' : '') + (t.deskripsiTP || '');
-      selTP.appendChild(opt);
+function loadHalamanRPM(){
+  var u=document.getElementById('userName');
+  if(u) document.getElementById('rpmUserName').textContent=u.textContent;
+  rpc('getRombelList').then(function(res){
+    var sel=document.getElementById('selectRombelRPM');
+    sel.innerHTML='<option value="">— Pilih Rombel —</option>';
+    (res||[]).forEach(function(r){
+      var o=document.createElement('option');
+      o.value=r.namaKelas||r.id; o.textContent=r.namaKelas||r.id;
+      o.dataset.tingkat=r.tingkat||''; o.dataset.semester=r.semester||'Ganjil';
+      sel.appendChild(o);
     });
-    if (!tpList.length) selTP.innerHTML = '<option value="">— Tidak ada TP —</option>';
-  }).catch(err => {
-    console.error('[RPM] Gagal load TP:', err);
-    selTP.innerHTML = '<option value="">Gagal memuat TP</option>';
+  }).catch(function(e){console.error('[RPM] rombel:',e)});
+  rpc('getKurikulerData').then(function(res){
+    var sel=document.getElementById('selectMapelRPM');
+    sel.innerHTML='<option value="">— Pilih Rombel Dulu —</option>';
+    (res.kurikulerItems||[]).filter(function(m){return String(m.jenis||'').toLowerCase()==='intrakurikuler'})
+    .forEach(function(m){
+      var o=document.createElement('option');
+      o.value=m.nama; o.textContent=m.nama+(m.fase?' ('+m.fase+')':'');
+      sel.appendChild(o);
+    });
+  }).catch(function(e){console.error('[RPM] mapel:',e)});
+}
+
+function onRombelRPMChange(){
+  var sel=document.getElementById('selectRombelRPM');
+  var opt=sel.options[sel.selectedIndex];
+  document.getElementById('rpmTingkat').value=(opt&&opt.dataset.tingkat)||'';
+  document.getElementById('rpmSemester').value=(opt&&opt.dataset.semester)||'Ganjil';
+  var mapelSel=document.getElementById('selectMapelRPM');
+  if(sel.value){
+    mapelSel.disabled=false;
+    var opts=Array.prototype.slice.call(mapelSel.options,1).map(function(o){return o.outerHTML});
+    mapelSel.innerHTML='<option value="">— Pilih Mapel —</option>'+opts.join('');
+  } else {
+    mapelSel.disabled=true;
+    mapelSel.innerHTML='<option value="">— Pilih Rombel Dulu —</option>';
+  }
+  document.getElementById('selectTPRPM').disabled=true;
+  document.getElementById('selectTPRPM').innerHTML='<option value="">— Pilih Mapel Dulu —</option>';
+}
+
+function loadTPRPM(){
+  var mapelVal=document.getElementById('selectMapelRPM').value;
+  var rombelVal=document.getElementById('selectRombelRPM').value;
+  var selTP=document.getElementById('selectTPRPM');
+  if(!mapelVal||!rombelVal){selTP.disabled=true;selTP.innerHTML='<option value="">— Pilih Mapel Dulu —</option>';return}
+  selTP.disabled=false; selTP.innerHTML='<option value="">Memuat TP...</option>';
+  var sem=document.getElementById('rpmSemester').value||'Ganjil';
+  rpc('getTPIntraData',rombelVal,'2026/2027',sem).then(function(res){
+    rpmDataList=(res||[]).filter(function(t){return String(t.namaMapel||'')===mapelVal});
+    selTP.innerHTML='<option value="">— Pilih TP —</option>';
+    rpmDataList.forEach(function(t){
+      var o=document.createElement('option');
+      o.value=t.tpText; o.textContent=(t.tpNo?t.tpNo+'. ':'')+t.tpText;
+      selTP.appendChild(o);
+    });
+  }).catch(function(e){console.error('[RPM] TP:',e);selTP.innerHTML='<option value="">Gagal</option>'});
+}
+
+function generateRPMPrompts(){
+  var mapelVal=document.getElementById('selectMapelRPM').value;
+  var tpVal=document.getElementById('selectTPRPM').value;
+  var rombelVal=document.getElementById('selectRombelRPM').value;
+  var tingkat=document.getElementById('rpmTingkat').value;
+  var semester=document.getElementById('rpmSemester').value;
+  if(!mapelVal||!tpVal||!rombelVal){toast('Pilih Rombel, Mapel, dan TP.','warn');return}
+  var fase=(rpmDataList.find(function(t){return t.tpText===tpVal})||{}).fase||'-';
+  document.getElementById('rpmContainer').style.display='none';
+  document.getElementById('rpmInfoBox').style.display='none';
+  rpc('getRPMData',mapelVal,fase,tpVal,tingkat,semester,rombelVal).then(function(res){
+    rpmCurrentData=res;
+    rpmCurrentParams={
+      mapel:mapelVal,fase:fase,tpVal:tpVal,tpNo:res.tpNo||'',tingkat:tingkat,semester:semester,
+      rombel:rombelVal,rombelVal:rombelVal,jp:res.jp||4,elemen:res.elemen||'',
+      p:{
+        namaSekolah:res.sekolah||'',namaGuru:res.namaGuru||'',nipGuru:res.nipGuru||'',
+        namaKepalaSekolah:res.namaKepalaSekolah||'',nipKepalaSekolah:res.nipKepalaSekolah||'',
+        tempatTTD:res.tempatTTD||''
+      }
+    };
+    document.getElementById('rpmJmlPertemuan').textContent=res.jumlahMinggu;
+    document.getElementById('rpmInfoBox').style.display='block';
+    var sp=document.getElementById('selectPertemuanRPM');
+    sp.innerHTML='';
+    for(var i=1;i<=res.jumlahMinggu;i++){var o=document.createElement('option');o.value=i;o.textContent='Pertemuan '+i+'/'+res.jumlahMinggu;sp.appendChild(o)}
+    renderRPMPrompt(1);
+  }).catch(function(e){
+    document.getElementById('rpmContainer').style.display='block';
+    document.getElementById('rpmContainer').innerHTML='<div class="alert alert-danger">'+esc(e.message)+'</div>';
   });
 }
 
-function onTPRPMChange() {
-  const tpVal = document.getElementById('selectTPRPM').value;
-  if (!tpVal) return;
-  const selTingkat = document.getElementById('rpmTingkat');
-  const selSemester = document.getElementById('rpmSemester');
-  if (!selTingkat.value) selTingkat.value = '-';
-  if (!selSemester.value) selSemester.value = '-';
+function renderRPMPrompt(pertemuan){
+  if(!rpmCurrentData||!rpmCurrentParams)return;
+  var p=rpmCurrentParams,r=rpmCurrentData;
+  var txt=buildRPMPromptBody(p,r,pertemuan);
+  var c=document.getElementById('rpmContainer');
+  c.style.display='block';
+  c.innerHTML='<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px"><h3 style="margin:0">Prompt Pertemuan '+pertemuan+'</h3><div style="display:flex;gap:8px"><button class="btn btn-white btn-sm" onclick="copyRPMPrompt()"><span data-icon="copy"></span> Copy</button><button class="btn btn-primary btn-sm" onclick="regenPerPertemuan()"><span data-icon="refresh"></span> Regenerate</button></div></div><textarea id="rpmPromptText" class="form-input" style="min-height:500px;font-family:monospace;font-size:11.5px;white-space:pre-wrap" readonly>'+esc(txt)+'</textarea></div>';
+  hydrateIcons(c);
 }
 
-function generateRPMPrompts() {
-  const mapelVal = document.getElementById('selectMapelRPM').value;
-  const tpVal = document.getElementById('selectTPRPM').value;
-  const rombelVal = document.getElementById('selectRombelRPM').value;
-  const tingkat = document.getElementById('rpmTingkat').value;
-  const semester = document.getElementById('rpmSemester').value;
+function buildRPMPromptBody(params,res,pertemuan){
+  var p=params.p||{};
+  var asesmenBlock='';
+  return `BAGIAN  1. Buatkan Rencana Pembelajaran Mendalam (RPM) dengan sistematika sebagai berikut:
+RPM
+-------------------------------------
+A. IDENTIFIKASI
+-------------------------------------
+ 1. IDENTITAS RPM [meliputi tabel untuk diisi deskripsi singkat]
+ 
+         Satuan Pendidikan: ${p.namaSekolah || '__________________'}              
+         Nama Guru : ${p.namaGuru || '______________________'}                
+         NIP          : ${p.nipGuru || '______________________'}          
+         Mata Pelajaran: ${params.mapel} - FASE ${params.fase}                
+         Elemen: ${res.elemen}
+         Tujuan Pembelajaran (TP): ${params.tpNo}${params.tpVal}                 
+         Tingkat: ${params.tingkat}               
+         Kelas: ${params.rombelVal || params.tingkat}                
+         Fase: ${params.fase}                
+         Semester: ${params.semester}                
+         Jumlah Pertemuan  : ${res.jumlahMinggu}        
+-----------------------------------------
+${asesmenBlock}
+-----------------------------------------
 
-  if (!mapelVal || !tpVal || !rombelVal) {
-    alert('Pilih Mapel, TP, dan Rombel terlebih dahulu.');
-    return;
-  }
-
-  const mapelObj = (window.rpmData && window.rpmData.kurikulerItems || [])
-    .find(m => String(m.id) === String(mapelVal)) || {};
-  const fase = mapelObj.fase || '-';
-
-  document.getElementById('rpmContainer').style.display = 'none';
-  document.getElementById('rpmInfoBox').style.display = 'none';
-  document.getElementById('rpmContainer').innerHTML = '<div class="loading"><span class="spinner"></span>Memuat data...</div>';
-  document.getElementById('rpmContainer').style.display = 'grid';
-
+-------------------------------------
+B. DESAIN PEMBELAJARAN
+-------------------------------------

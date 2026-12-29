@@ -82,22 +82,25 @@ function loadHalamanRPM(){
       sel.appendChild(o);
     });
   }).catch(function(e){console.error('[RPM] rombel:',e)});
+  // FIX: key asli = res.items, field nama = namaKurikuler, jenis = "Intrakurikuler"
   rpc('getKurikulerData').then(function(res){
-    rpmMapelCache=(res.kurikulerItems||[]).filter(function(m){return String(m.jenis||'').toLowerCase()==='intrakurikuler'});
+    rpmMapelCache=(res.items||[]).filter(function(m){return /intra/i.test(String(m.jenis||''))});
     rpmRebuildMapel();
   }).catch(function(e){console.error('[RPM] mapel:',e)});
 }
 function rpmRebuildMapel(){
   var sel=document.getElementById('selectMapelRPM');
-  var hasRombel=!!document.getElementById('selectRombelRPM').value;
-  sel.innerHTML='<option value="">'+(hasRombel?'— Pilih Mapel —':'— Pilih Rombel Dulu —')+'</option>';
-  if(!hasRombel){sel.disabled=true;return}
+  var rombel=document.getElementById('selectRombelRPM').value;
+  sel.innerHTML='<option value="">'+(rombel?'— Pilih Mapel —':'— Pilih Rombel Dulu —')+'</option>';
+  if(!rombel){sel.disabled=true;return}
   sel.disabled=false;
-  rpmMapelCache.forEach(function(m){
-    var o=document.createElement('option');
-    o.value=m.nama; o.textContent=m.nama+(m.fase?' ('+m.fase+')':'');
-    sel.appendChild(o);
-  });
+  rpmMapelCache.filter(function(m){return !m.rombelTerkait || String(m.rombelTerkait).indexOf(rombel)>=0})
+    .forEach(function(m){
+      var nm=m.namaKurikuler||m.nama||''; if(!nm)return;
+      var o=document.createElement('option');
+      o.value=nm; o.textContent=nm+(m.fase?' ('+m.fase+')':'');
+      sel.appendChild(o);
+    });
 }
 function onRombelRPMChange(){
   var sel=document.getElementById('selectRombelRPM');
@@ -186,7 +189,7 @@ A. IDENTIFIKASI
          NIP          : ${p.nipGuru || '______________________'}          
          Mata Pelajaran: ${params.mapel} - FASE ${params.fase}                
          Elemen: ${res.elemen}
-         Tujuan Pembelajaran (TP): ${params.tpNo}${params.tpVal}                 
+         Tujuan Pembelajaran (TP): ${params.tpNo} ${params.tpVal}                
          Tingkat: ${params.tingkat}               
          Kelas: ${params.rombel || params.tingkat}                
          Fase: ${params.fase}                
@@ -195,6 +198,3 @@ A. IDENTIFIKASI
 -----------------------------------------
 ${asesmenBlock}
 -----------------------------------------
-
--------------------------------------
-B. DESAIN PEMBELAJARAN

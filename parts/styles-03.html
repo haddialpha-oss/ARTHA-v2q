@@ -1,3 +1,4 @@
+﻿.kaih-nama{font-size:10.5px;font-weight:700;color:var(--text-heading);line-height:1.25;margin:3px 0 4px}
 .kaih-semua{border:1px solid var(--border-light);background:#fff;color:var(--brand-dark);font:600 10px inherit;padding:2px 8px;border-radius:20px;cursor:pointer;transition:all .15s}
 .kaih-semua:hover{background:var(--brand-soft);border-color:var(--brand-frame)}
 .jad-slot{min-height:54px;border:1px dashed var(--border-light);border-radius:10px;padding:6px;text-align:center;position:relative;transition:all .15s;background:#fbfaff}
@@ -167,3 +168,33 @@
   }
   .prm-table{border-collapse:collapse}
 }
+
+/* ===== v5.5.3: layout Profil Sekolah (grid tetap, responsif) ===== */
+.sek-grid{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(0,1fr);gap:22px;align-items:start}
+.sek-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+.sek-span2{grid-column:1/-1}
+.sek-chip{border-radius:20px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid var(--border-light);background:#fff;color:var(--text-heading)}
+.sek-chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+@media (max-width:920px){.sek-grid{grid-template-columns:1fr}.sek-fields{grid-template-columns:1fr}}
+
+/* ===== v5.5.4: Profil Sekolah (panel samping + file button) ===== */
+.sek-grid{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:24px;align-items:stretch}
+.sek-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;align-content:start}
+.sek-span2{grid-column:1/-1}
+.sek-side{border-left:1px solid var(--border-light);padding-left:20px;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:flex-start}
+.sek-logo-prev{width:112px;height:112px;border:2px dashed var(--border);border-radius:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff}
+.sek-logo-prev img{max-width:104px;max-height:104px;object-fit:contain}
+.sek-logo-cap{font-size:11px;font-weight:700;color:var(--text-heading);margin:6px 0 4px}
+.sek-file{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--border);border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;color:var(--text-heading);background:#fff;max-width:100%}
+.sek-file:hover{border-color:var(--brand);color:var(--brand-dark)}
+.sek-file input{display:none}
+@media (max-width:980px){
+  .sek-grid{grid-template-columns:1fr}
+  .sek-side{border-left:none;border-top:1px solid var(--border-light);padding-left:0;padding-top:18px;flex-direction:row;justify-content:center;gap:28px}
+  .sek-fields{grid-template-columns:1fr}
+}
+@media print{.sek-file{display:none}}
+
+/* ===== v5.5.5: Fix layout Profil Sekolah ===== */
+#page-sekolah .card:empty,
+#page-sekolah .card:has(#sekolahChips:empty) {

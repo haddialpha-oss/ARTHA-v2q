@@ -2,11 +2,11 @@
  * ANGULA CORE â€” TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.8.2 29-12-2026: getRPMData return profil (sekolah dari sheet Sekolah + guru dari Settings).
- * v5.8.1 29-12-2026: RPM fix layout self-heal + flow Rombel→Mapel→TP + sembunyikan RPM SLB.
- * v5.8.0 29-12-2026: RPM (Prompt Only) — 2 halaman (Reguler + SLB) + RPC getRPMData/getRPMDataSLB.
+ * v5.8.3 29-12-2026: getRPMData return += cp alias + profil.
+ * v5.8.2 29-12-2026: profil inline di getRPMData.
+ * v5.8.0 29-12-2026: getRPMData + getRPMDataSLB.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.8.2 · 29-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.8.3 · 29-12-2026';
 
 /* ================= MULTI-SEKOLAH TAHAP 1 HARI 2: FILTER SEKOLAHID ================= */
 const MULTI_SHEET_ = [

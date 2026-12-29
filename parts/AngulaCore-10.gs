@@ -235,6 +235,27 @@ function getRPMData(mapel, fase, tpVal, tingkat, semester, rombel) {
   // 4. Hitung jumlah pertemuan (1 TP = 1-4 minggu, default 2)
   const jumlahMinggu = tpObj.jumlahMinggu || 2;
 
+  // Profil untuk prompt (sekolah = baris SekolahAktif, guru = Settings)
+  const shSek = ss.getSheetByName('Sekolah');
+  let namaSek = '', kepsek = '', nipKep = '';
+  if (shSek && shSek.getLastRow() > 1) {
+    const hs = shSek.getRange(1,1,1,shSek.getLastColumn()).getValues()[0].map(x=>String(x==null?'':x).trim());
+    const iId=hs.indexOf('ID'), iN=hs.indexOf('Nama'), iK=hs.indexOf('KepalaSekolah'), iNk=hs.indexOf('NIPKepsek');
+    const cols=Math.max(iId,iN,iK,iNk)+1;
+    const rows=shSek.getRange(2,1,shSek.getLastRow()-1,Math.max(1,cols)).getValues();
+    for (let i=0;i<rows.length;i++) if (String(rows[i][iId])===sekolahAktif) {
+      namaSek=String(rows[i][iN]||''); kepsek=String(rows[i][iK]||''); nipKep=String(rows[i][iNk]||''); break;
+    }
+  }
+  const profil = {
+    namaSekolah: namaSek,
+    namaGuru: String(st.NamaGuru||''),
+    nipGuru: String(st.NIP||''),
+    namaKepalaSekolah: kepsek,
+    nipKepalaSekolah: nipKep,
+    tempatTTD: String(st.TempatTTD || st.KotaTTD || '')
+  };
+
   return {
     success: true,
     mapel: mapel,
@@ -244,6 +265,7 @@ function getRPMData(mapel, fase, tpVal, tingkat, semester, rombel) {
     tingkat: tingkat,
     semester: semester,
     rombel: rombel,
+    profil: profil,
     jumlahMinggu: jumlahMinggu,
     jp: tpObj.alokasiJP || 4,
     elemen: tpObj.elemen || '',

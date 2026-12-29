@@ -2,11 +2,11 @@
  * ARTHA v.2 â€” Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
-* v5.8.1 29-12-2026: RPM fix layout self-heal + flow Rombel→Mapel→TP + sembunyikan RPM SLB.
+* v5.8.2 29-12-2026: RPM fix duplikat mapel + nama guru + prompt ARUNDA lengkap (profil dari Sekolah+Settings).
+ * v5.8.1 29-12-2026: RPM fix layout self-heal + flow Rombel→Mapel→TP + sembunyikan RPM SLB.
  * v5.8.0 29-12-2026: RPM (Prompt Only) — 2 halaman (Reguler + SLB) + RPC getRPMData/getRPMDataSLB.
- * v5.7.0 28-12-2026: MULTI-SEKOLAH Hari 2 — _addSekolahIDCols_ + migrasiSekolahID + _filterSekolahAktif_ di 6 helper Mapped_ + SekolahID di 8 save*.
  */
-const STAMP_CODE = 'CODE v5.8.1 · 29-12-2026';
+const STAMP_CODE = 'CODE v5.8.2 · 29-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = 'ðŸ’_WISNU_untuk_GURU_INDONESIA';

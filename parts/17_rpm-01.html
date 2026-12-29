@@ -64,11 +64,14 @@
   if(pg&&main&&pg.parentElement!==main) main.appendChild(pg);
 })();
 
-var rpmDataList=[], rpmCurrentData=null, rpmCurrentParams=null;
+var rpmDataList=[], rpmCurrentData=null, rpmCurrentParams=null, rpmMapelCache=[];
 
 function loadHalamanRPM(){
-  var u=document.getElementById('userName');
-  if(u) document.getElementById('rpmUserName').textContent=u.textContent;
+  // Nama guru dari profil settings (bukan placeholder loading)
+  rpc('getProfilSettings').then(function(s){
+    var n = s && (s.namaGuru || s.NamaGuru || (s.profil && (s.profil.namaGuru||s.profil.NamaGuru)));
+    if (n) document.getElementById('rpmUserName').textContent = n;
+  }).catch(function(){});
   rpc('getRombelList').then(function(res){
     var sel=document.getElementById('selectRombelRPM');
     sel.innerHTML='<option value="">— Pilih Rombel —</option>';
@@ -80,33 +83,31 @@ function loadHalamanRPM(){
     });
   }).catch(function(e){console.error('[RPM] rombel:',e)});
   rpc('getKurikulerData').then(function(res){
-    var sel=document.getElementById('selectMapelRPM');
-    sel.innerHTML='<option value="">— Pilih Rombel Dulu —</option>';
-    (res.kurikulerItems||[]).filter(function(m){return String(m.jenis||'').toLowerCase()==='intrakurikuler'})
-    .forEach(function(m){
-      var o=document.createElement('option');
-      o.value=m.nama; o.textContent=m.nama+(m.fase?' ('+m.fase+')':'');
-      sel.appendChild(o);
-    });
+    rpmMapelCache=(res.kurikulerItems||[]).filter(function(m){return String(m.jenis||'').toLowerCase()==='intrakurikuler'});
+    rpmRebuildMapel();
   }).catch(function(e){console.error('[RPM] mapel:',e)});
 }
-
+function rpmRebuildMapel(){
+  var sel=document.getElementById('selectMapelRPM');
+  var hasRombel=!!document.getElementById('selectRombelRPM').value;
+  sel.innerHTML='<option value="">'+(hasRombel?'— Pilih Mapel —':'— Pilih Rombel Dulu —')+'</option>';
+  if(!hasRombel){sel.disabled=true;return}
+  sel.disabled=false;
+  rpmMapelCache.forEach(function(m){
+    var o=document.createElement('option');
+    o.value=m.nama; o.textContent=m.nama+(m.fase?' ('+m.fase+')':'');
+    sel.appendChild(o);
+  });
+}
 function onRombelRPMChange(){
   var sel=document.getElementById('selectRombelRPM');
-  var opt=sel.options[sel.selectedIndex];
-  document.getElementById('rpmTingkat').value=(opt&&opt.dataset.tingkat)||'';
-  document.getElementById('rpmSemester').value=(opt&&opt.dataset.semester)||'Ganjil';
-  var mapelSel=document.getElementById('selectMapelRPM');
-  if(sel.value){
-    mapelSel.disabled=false;
-    var opts=Array.prototype.slice.call(mapelSel.options,1).map(function(o){return o.outerHTML});
-    mapelSel.innerHTML='<option value="">— Pilih Mapel —</option>'+opts.join('');
-  } else {
-    mapelSel.disabled=true;
-    mapelSel.innerHTML='<option value="">— Pilih Rombel Dulu —</option>';
-  }
-  document.getElementById('selectTPRPM').disabled=true;
-  document.getElementById('selectTPRPM').innerHTML='<option value="">— Pilih Mapel Dulu —</option>';
+  var opt=sel.options[sel.selectedIndex]||{};
+  var d=opt.dataset||{};
+  document.getElementById('rpmTingkat').value=d.tingkat||'';
+  document.getElementById('rpmSemester').value=d.semester||'Ganjil';
+  rpmRebuildMapel();
+  var tp=document.getElementById('selectTPRPM');
+  tp.disabled=true; tp.innerHTML='<option value="">— Pilih Mapel Dulu —</option>';
 }
 
 function loadTPRPM(){
@@ -171,7 +172,7 @@ function renderRPMPrompt(pertemuan){
 }
 
 function buildRPMPromptBody(params,res,pertemuan){
-  var p=params.p||{};
+  var p=res.profil||{};
   var asesmenBlock='';
   return `BAGIAN  1. Buatkan Rencana Pembelajaran Mendalam (RPM) dengan sistematika sebagai berikut:
 RPM
@@ -187,7 +188,7 @@ A. IDENTIFIKASI
          Elemen: ${res.elemen}
          Tujuan Pembelajaran (TP): ${params.tpNo}${params.tpVal}                 
          Tingkat: ${params.tingkat}               
-         Kelas: ${params.rombelVal || params.tingkat}                
+         Kelas: ${params.rombel || params.tingkat}                
          Fase: ${params.fase}                
          Semester: ${params.semester}                
          Jumlah Pertemuan  : ${res.jumlahMinggu}        
@@ -197,4 +198,3 @@ ${asesmenBlock}
 
 -------------------------------------
 B. DESAIN PEMBELAJARAN
--------------------------------------

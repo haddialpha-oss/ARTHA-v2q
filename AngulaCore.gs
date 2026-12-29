@@ -2,10 +2,10 @@
  * ANGULA CORE Ã¢â‚¬â€ TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.8.5 29-12-2026: getRPMData — Prota urut===urutan, durasi JP regulasi, muridNames, lingkup fallback.
+ * v5.8.6 30-12-2026: (tanpa perubahan - UI-only).
+ * v5.8.5 29-12-2026: getRPMData Prota(minggu via urut) + durasiJP + muridNames.
  * v5.8.4 29-12-2026: rombel terima id|nama + diagnostik.
- * v5.8.0 29-12-2026: getRPMData + getRPMDataSLB.
-const STAMP_ANGULACORE = 'ANGULACORE v5.8.5 · 29-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.8.6 · 30-12-2026';
 
 /* ================= MULTI-SEKOLAH TAHAP 1 HARI 2: FILTER SEKOLAHID ================= */
 const MULTI_SHEET_ = [

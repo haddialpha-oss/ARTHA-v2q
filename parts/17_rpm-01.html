@@ -3,7 +3,7 @@
   <div class="page-head">
     <div>
       <h1><span data-icon="robot"></span> RPM (Prompt Only)</h1>
-      <p class="page-sub">Hai, <span id="rpmUserName">Guru</span> â€” hasilkan prompt siap pakai untuk ChatGPT/Gemini.</p>
+      <p class="page-sub">Hai, <span id="rpmUserName">Guru</span> " hasilkan prompt siap pakai untuk ChatGPT/Gemini.</p>
     </div>
   </div>
 
@@ -13,19 +13,19 @@
       <div class="form-group">
         <label class="form-label">Rombel / Kelas</label>
         <select id="selectRombelRPM" class="form-input" onchange="onRombelRPMChange()">
-          <option value="">â€” Pilih Rombel â€”</option>
+          <option value="">" Pilih Rombel "</option>
         </select>
       </div>
       <div class="form-group">
         <label class="form-label">Mata Pelajaran</label>
         <select id="selectMapelRPM" class="form-input" onchange="loadTPRPM()" disabled>
-          <option value="">â€” Pilih Rombel Dulu â€”</option>
+          <option value="">" Pilih Rombel Dulu "</option>
         </select>
       </div>
       <div class="form-group">
         <label class="form-label">Topik / TP</label>
         <select id="selectTPRPM" class="form-input" disabled>
-          <option value="">â€” Pilih Mapel Dulu â€”</option>
+          <option value="">" Pilih Mapel Dulu "</option>
         </select>
       </div>
       <div class="form-group">
@@ -68,22 +68,21 @@
 var rpmDataList=[], rpmCurrentData=null, rpmCurrentParams=null, rpmMapelCache=[];
 
 function loadHalamanRPM(){
-  // Nama guru dari profil settings (bukan placeholder loading)
   rpc('getProfilSettings').then(function(s){
     var n = s && (s.namaGuru || s.NamaGuru || (s.profil && (s.profil.namaGuru||s.profil.NamaGuru)));
     if (n) document.getElementById('rpmUserName').textContent = n;
   }).catch(function(){});
   rpc('getRombelList').then(function(res){
     var sel=document.getElementById('selectRombelRPM');
-    sel.innerHTML='<option value="">â€” Pilih Rombel â€”</option>';
+    sel.innerHTML='<option value="">- Pilih Rombel -</option>';
     (res||[]).forEach(function(r){
       var o=document.createElement('option');
       o.value=r.id; o.textContent=r.namaKelas||r.id;
       o.dataset.tingkat=r.tingkat||''; o.dataset.semester=r.semester||'Ganjil';
+      o.dataset.nama=r.namaKelas||r.id;
       sel.appendChild(o);
     });
   }).catch(function(e){console.error('[RPM] rombel:',e)});
-  // FIX: key asli = res.items, field nama = namaKurikuler, jenis = "Intrakurikuler"
   rpc('getKurikulerData').then(function(res){
     rpmMapelCache=(res.items||[]).filter(function(m){return /intra/i.test(String(m.jenis||''))});
     rpmRebuildMapel();
@@ -91,40 +90,43 @@ function loadHalamanRPM(){
 }
 function rpmRebuildMapel(){
   var sel=document.getElementById('selectMapelRPM');
-  var rombel=document.getElementById('selectRombelRPM').value;
-  sel.innerHTML='<option value="">'+(rombel?'â€” Pilih Mapel â€”':'â€” Pilih Rombel Dulu â€”')+'</option>';
-  if(!rombel){sel.disabled=true;return}
+  var rSel=document.getElementById('selectRombelRPM');
+  var rOpt=rSel.options[rSel.selectedIndex]||{};
+  var rId=rSel.value||'';
+  var rNama=((rOpt.dataset&&rOpt.dataset.nama)||rOpt.textContent||'').trim();
+  sel.innerHTML='<option value="">'+(rId?'- Pilih Mapel -':'- Pilih Rombel Dulu -')+'</option>';
+  if(!rId){sel.disabled=true;return}
   sel.disabled=false;
-  rpmMapelCache.filter(function(m){return !m.rombelTerkait || String(m.rombelTerkait).indexOf(rombel)>=0})
-    .forEach(function(m){
-      var nm=m.namaKurikuler||m.nama||''; if(!nm)return;
-      var o=document.createElement('option');
-      o.value=nm; o.textContent=nm+(m.fase?' ('+m.fase+')':'');
-      sel.appendChild(o);
-    });
+  rpmMapelCache.forEach(function(m){
+    var rt=String(m.rombelTerkait||'').trim();
+    if(rt && rt.indexOf(rNama)<0 && rt.indexOf(rId)<0) return;
+    var nm=m.namaKurikuler||m.nama||''; if(!nm)return;
+    var o=document.createElement('option');
+    o.value=nm; o.textContent=nm+(m.fase?' ('+m.fase+')':'');
+    sel.appendChild(o);
+  });
 }
 function onRombelRPMChange(){
   var sel=document.getElementById('selectRombelRPM');
-  var opt=sel.options[sel.selectedIndex]||{};
-  var d=opt.dataset||{};
+  var opt=sel.options[sel.selectedIndex]||{}; var d=opt.dataset||{};
   document.getElementById('rpmTingkat').value=d.tingkat||'';
   document.getElementById('rpmSemester').value=d.semester||'Ganjil';
   rpmRebuildMapel();
   var tp=document.getElementById('selectTPRPM');
-  tp.disabled=true; tp.innerHTML='<option value="">â€” Pilih Mapel Dulu â€”</option>';
+  tp.disabled=true; tp.innerHTML='<option value="">- Pilih Mapel Dulu -</option>';
 }
 
 function loadTPRPM(){
   var mapelVal=document.getElementById('selectMapelRPM').value;
   var kelasId=document.getElementById('selectRombelRPM').value;
   var selTP=document.getElementById('selectTPRPM');
-  if(!mapelVal||!kelasId){selTP.disabled=true;selTP.innerHTML='<option value="">â€” Pilih Mapel Dulu â€”</option>';return}
+  if(!mapelVal||!kelasId){selTP.disabled=true;selTP.innerHTML='<option value="">" Pilih Mapel Dulu "</option>';return}
   selTP.disabled=false; selTP.innerHTML='<option value="">Memuat TP...</option>';
   var sem=document.getElementById('rpmSemester').value||'Ganjil';
   rpc('getTPIntraData',kelasId,'2026/2027',sem).then(function(res){
     var arr=Array.isArray(res)?res:(res.tpList||res.items||[]);
     rpmDataList=arr.filter(function(t){return String(t.namaMapel||'').trim().toLowerCase()===mapelVal.trim().toLowerCase()});
-    selTP.innerHTML='<option value="">â€” Pilih TP â€”</option>';
+    selTP.innerHTML='<option value="">" Pilih TP "</option>';
     rpmDataList.forEach(function(t){var o=document.createElement('option');o.value=t.tpText;o.textContent=(t.tpNo?t.tpNo+' ':'')+String(t.tpText||'').slice(0,80);selTP.appendChild(o)});
     if(!rpmDataList.length&&arr.length)console.warn('[RPM] 0 TP; field TP:',Object.keys(arr[0]).join(','));
   }).catch(function(e){console.error('[RPM] TP:',e);selTP.innerHTML='<option value="">Gagal</option>'});
@@ -155,7 +157,7 @@ function generateRPMPrompts(){
     rpmCurrentParams={mapel:mapelVal,fase:fase,tpVal:tpVal,tpNo:res.tpNo,tingkat:tingkat,semester:semester,rombel:rombelNama,jp:res.jpPerPertemuan,durasiJP:res.durasiJP,elemen:res.elemen};
     document.getElementById('rpmJmlPertemuan').textContent=res.jumlahMinggu;
     document.getElementById('rpmProtaNote').innerHTML=res.sumberJumlahMinggu==='Prota'?'':
-      ' â€” Berdasarkan TP. <a href="#" onclick="showPage(\'perencanaan\',document.querySelector(\'[data-page=\\\'perencanaan\\\']\'));setTimeout(function(){try{rencGantiTab(\'prota\')}catch(e){}},150);return false" style="color:var(--brand);font-weight:700">Isi Jumlah Minggu di Program Tahunan (Prota) â†’</a>';
+      '- Berdasarkan TP. <a href="#" onclick="showPage(\'perencanaan\',document.querySelector(\'[data-page=\\\'perencanaan\\\']\'));setTimeout(function(){try{rencGantiTab(\'prota\')}catch(e){}},150);return false" style="color:var(--brand);font-weight:700">Isi Jumlah Minggu di Program Tahunan (Prota) -></a>';
     document.getElementById('rpmInfoBox').style.display='block';
     var sp=document.getElementById('selectPertemuanRPM'); sp.innerHTML='';
     for(var i=1;i<=res.jumlahMinggu;i++){var o=document.createElement('option');o.value=i;o.textContent='Pertemuan Ke-'+String(i).padStart(2,'0');sp.appendChild(o)}
@@ -196,70 +198,3 @@ IDENTITAS RPM (meliputi tabel untuk diisi deskripsi singkat)
 | Nama Guru | ${p.namaGuru||'______________________'} |
 | NIP | ${p.nipGuru||'______________________'} |
 | Mata Pelajaran | ${params.mapel} - FASE ${params.fase} |
-| Elemen | ${res.elemen||'______________________'} |
-| Tujuan Pembelajaran (TP) | ${params.tpNo} ${params.tpVal} |
-| Tingkat | ${params.tingkat} |
-| Kelas | ${params.rombel} |
-| Fase | ${params.fase} |
-| Semester | ${params.semester} |
-| Jumlah Pertemuan | ${mode==='all'?res.jumlahMinggu:1} |
-B. DESAIN PEMBELAJARAN
-(BERUPA TABEL 2 kolom untuk diisi deskripsi)
-| Desain Pembelajaran | Deskripsi |
-| --- | --- |
-| Capaian Pembelajaran | ${res.cpText||'Isikan Capaian Pembelajaran yang relevan dengan mata pelajaran ini.'} |
-| Lintas Disiplin Ilmu | Isikan yang sesuai, [beri keterangan secara detail: Tuliskan disiplin ilmu dan/atau mata pelajaran yang relevan] sesuai Fase ${params.fase} Kelas ${params.rombel} |
-| Tujuan Pembelajaran | Setelah mengikuti Proses Pembelajaran ini Murid diharapkan mampu ${params.tpNo} ${params.tpVal} |
-| Topik Pembelajaran | Isikan dan Uraikan Topik Pembelajaran berdasarkan Tujuan Pembelajaran ${params.tpNo} ${params.tpVal} |
-| Praktik Pedagogis | Isikan yang sesuai, beri keterangan secara detail: <br >1. Pendekatan Pembelajaran Mendalam sesuai kebutuhan dan materi bagi [NAMA-NAMA MURID] <br >2. Model Pembelajaran: (Pilih yang sesuai dengan kondisi murid) dengan sintak (uraikan sintaknya) <br >3. Metode yang digunakan sesuai kebutuhan dan materi bagi [NAMA-NAMA MURID] <br >4. Strategi pembelajaran sesuai kebutuhan dan materi bagi [NAMA-NAMA MURID] |
-| Kemitraan Pembelajaran | Isikan yang sesuai, [beri keterangan secara detail: Mitra kerjasama untuk berkolaborasi dan berperan dalam pembelajaran (lingkungan sekolah, lingkungan luar sekolah, masyarakat). Misalnya guru bidang studi lain, peserta didik lain, orang tua, komunitas, tokoh masyarakat, dunia usaha dan dunia industri kerja, institusi, atau mitra profesional] |
-| Lingkungan Pembelajaran | Isikan dan Uraikan lingkungan pembelajaran sesuai dengan materi seperti: <br >1. Ruang fisik sesuai kebutuhan dan materi bagi [NAMA-NAMA MURID] <br >2. Budaya belajar sesuai kebutuhan dan materi bagi [NAMA-NAMA MURID] <br >3. Ruang virtual (sesuaikan dan beri penjelasan yang sesuai) sesuai kebutuhan dan materi bagi [NAMA-NAMA MURID] |
-| Pemanfaatan Digital | Isikan dan Uraikan pemanfaatan teknologi digital yang menciptakan pembelajaran yang lebih interaktif, kolaboratif, dan kontekstual serta menyesuaikan dengan kebutuhan alat bantu individu secara berdiferensiasi masing-masing [NAMA-NAMA MURID] |
-C. PENGALAMAN BELAJAR
-(Merupakan Langkah-Langkah Pembelajaran SETIAP PERTEMUAN gunakan format BERUPA TABEL dengan 2 kolom untuk diisi deskripsi)
-| Pengalaman Belajar | Deskripsi |
-| --- | --- |
-| Kegiatan Awal | Isikan dan beri keterangan secara detail langkah kegiatan awal berdasarkan tujuan pembelajaran (sesuaikan dengan sintak Model Pembelajaran yang dipilih). Susunlah kegiatan awal yang menerapkan prinsip pembelajaran berkesadaran, bermakna, dan menggembirakan secara berdiferensiasi bagi [NAMA-NAMA MURID] (prinsip tidak harus ketiganya). <br > <br >Aktivitas pembelajarannya terdiri dari (isikan secara detail, bukan keterangan singkat; guru menarik perhatian siswa dan mengaitkan materi dengan kehidupan sehari-hari): <br >- Aktivitas pembukaan: Awali dengan mengucap salam kemudian kegiatan berdoa dan mengecek kehadiran. Awali kalimat dengan: "Pendidik (uraikan aktivitas yang dilakukan pendidik)â€¦.", dan dilanjutkan dengan "Murid (uraikan aktivitas yang dilakukan murid)â€¦." <br >- Aktivitas apersepsi, motivasi, pengkondisian, pertanyaan pemantik, menyampaikan tujuan pembelajaran, menyusun kesepakatan kelas, penerapan misi satuan pendidikan, pembiasaan keimanan, dan iklim yang memfasilitasi hak anak berkebutuhan khusus â€” masing-masing awali dengan "Pendidik (uraikan aktivitas)â€¦.", dan dilanjutkan dengan "Murid (uraikan aktivitas)â€¦." |
-| Kegiatan Inti | Isikan yang sesuai, beri keterangan secara detail (tidak singkat) langkah-langkah kegiatan inti berdasarkan tujuan pembelajaran di atas. Prinsip tetap mindful (berkesadaran), meaningful (bermakna), joyful (menggembirakan). Tahapan: |
-| Memahami | Isikan secara detail (sesuai sintak model): Membangun Pemahaman Awal (Berkesadaran: kenyamanan, fokus, kesadaran berpikir, pilihan, strategi belajar, perspektif baru, keingintahuan) secara berdiferensiasi bagi [NAMA-NAMA MURID]. Awali "Pendidik (uraikan aktivitas)â€¦.", lanjut "Murid (uraikan aktivitas)â€¦." untuk setiap aktivitas. |
-| Mengaplikasikan | Isikan secara detail: Studi Kasus sederhana (Berkesadaran & Menggembirakan) melibatkan pemanfaatan digital & lingkungan pembelajaran, berdiferensiasi bagi [NAMA-NAMA MURID]. Awali "Pendidikâ€¦.", lanjut "Muridâ€¦." untuk setiap aktivitas. |
-| Merefleksi | Isikan secara detail: Refleksi diri (Berkesadaran) â€” motivasi belajar, evaluasi diri, strategi berpikir, metakognisi, regulasi emosi â€” berdiferensiasi bagi [NAMA-NAMA MURID]. Pastikan memuat: Integrasi Sintaks & Metode (mis. Memahami (Orientasi pada masalah)), DPL di akhir kalimat, AHA Moment, Pengalaman & Pembiasaan Sehari-hari, Keberagaman & Kesetaraan Gender, Karakter & Kecakapan Hidup, KSE, Teknik STOP. Awali "Pendidikâ€¦.", lanjut "Muridâ€¦." |
-| Kegiatan Penutup | Menyimpulkan materi, umpan balik, rencana kegiatan selanjutnya, kemitraan orang tua, doa & salam â€” berdiferensiasi bagi [NAMA-NAMA MURID]. Awali "Pendidikâ€¦.", lanjut "Muridâ€¦." |
-D. ASESMEN PEMBELAJARAN
-Asesmen sebagai lampiran berupa kolom untuk diisi deskripsi:
-Asesmen pada Awal Pembelajaran
-Tabel 1: Asesmen pada Awal Pembelajaran â€” Buatkan rubrik observasi awal yang sesuai dengan materi secara berdiferensiasi masing-masing bagi murid. Buatkan dalam bentuk tabel ceklis (blangko kosong).
-Asesmen pada Proses Pembelajaran
-Tabel 2: Asesmen pada Proses Pembelajaran â€” Buatkan rubrik unjuk kerja yang sesuai dengan materi secara berdiferensiasi masing-masing bagi murid. Buatkan dalam bentuk tabel ceklis (blangko kosong).
-Asesmen pada Akhir Pembelajaran
-a. Buatkan 20 soal (objektif: PG [Fase A-B: aâ€“c; C-D: aâ€“d; E-F: aâ€“e], PG kompleks, menjodohkan, isian; nonobjektif: uraian) untuk setiap pertemuan (soal saja, tanpa kunci jawaban, buat dengan rapi).
-b. Buatkan secara terpisah kunci jawaban lengkap untuk setiap soal. Tuliskan juga indikator penilaian untuk masing-masing soal (apa yang dinilai dari jawaban siswa).
-c. Buatkan blangko kosong Rubrik Penilaian Unjuk Kerja Dimensi Profil Lulusan dalam bentuk tabel ceklis.
-d. Buatkan blangko kosong tabel Catatan Formatif murid (Penilaian berbasis kemajuan individual) sesuai dengan tujuan pembelajaran dalam bentuk tabel isian/ceklis.
-e. Buatkan blangko kosong tabel penilaian emosi murid di kelas dalam bentuk tabel ceklis.
-f. Buatkan blangko kosong tabel Lembar refleksi guru terhadap materi, kebutuhan dan perkembangan murid, dan tindak lanjut dalam bentuk tabel isian/ceklis.
-g. Buatkan blangko kosong tabel penilaian diri untuk murid dalam bentuk tabel isian/ceklis.
-h. Buatkan blangko kosong tabel penilaian rekan murid dengan format checklist sederhana dalam bentuk tabel isian/ceklis.
-PENGESAHAN
-| Mengetahui, | ${p.tempatTTD||'_______________'}, [Tanggal] |
-| --- | --- |
-| Kepala Satuan Pendidikan ${p.namaSekolah||'__________________'} | Guru Mata Pelajaran ${params.mapel} - FASE ${params.fase} |
-| <br > <br > <br > | <br > <br > <br > |
-| ${p.namaKepalaSekolah||'______________________'} <br >NIP. ${p.nipKepalaSekolah||'______________________'} | ${p.namaGuru||'______________________'} <br >NIP. ${p.nipGuru||'______________________'} |
-BAGIAN 2. Materi Ajar
-Buatkan materi ajar rinci dan lengkap untuk setiap pertemuannya, dengan format menarik dan mudah dipahami siswa. Gunakan bahasa yang sederhana, komunikatif, dan ramah untuk peserta didik. Sertakan contoh konkret yang relevan dengan kehidupan sehari-hari siswa. Tambahkan ilustrasi, analogi, atau perumpamaan sederhana untuk membantu pemahaman (bila perlu). Materi disusun secara sistematis (misalnya: pendahuluan, inti, rangkuman/poin penting).
-BAGIAN 3. Media Pembelajaran
-Buatkan media pembelajaran sederhana untuk setiap pertemuannya.
-BAGIAN 4. LKPD (Lembar Kerja Peserta Didik)
-Buatkan LKPD (Lembar Kerja Peserta Didik) untuk setiap pertemuan, yang:
-Memuat petunjuk kerja yang jelas.
-Berisi aktivitas yang menuntun siswa untuk mengeksplorasi, berpikir kritis, atau memecahkan masalah terkait materi.
-Dapat dikerjakan secara individu maupun kelompok.
-Catatan tambahan:
-Buat agar bisa langsung digunakan guru di kelas.
-Buat dalam 1 DOKUMEN/FILE yang terdiri dari BAGIAN 1. RPM, BAGIAN 2. Materi Ajar, BAGIAN 3. Media Pembelajaran, dan BAGIAN 4. LKPD (Lembar Kerja Peserta Didik/Murid).`;
-  return t.replace(/<br\s*\/?>/gi,'\n');
-}
-
-function regenPerPertemuan(){var p=parseInt(document.getElementById('selectPertemuanRPM').value)||1;renderRPMPrompt(p)}
-</script>

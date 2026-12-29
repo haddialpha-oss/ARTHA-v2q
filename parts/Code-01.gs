@@ -2,11 +2,11 @@
  * ARTHA v.2 â€” Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.8.5 29-12-2026: RPM final — TP value=id, Prota minggu (urut===urutan), durasi JP, 2 panel, prompt .md utuh.
- * v5.8.4 29-12-2026: RPM TP pakai kelasId + matcher toleran.
- * v5.8.3 29-12-2026: RPM mapel res.items + font.
+ * v5.8.6 30-12-2026: RPM - mapel cocokan nama+ID rombelTerkait; non-ASCII disapu (mojibake).
+ * v5.8.5 29-12-2026: RPM Prota fallback + durasi JP + 2 panel.
+ * v5.8.4 29-12-2026: RPM TP kelasId + matcher toleran.
  */
-const STAMP_CODE = 'CODE v5.8.5 · 29-12-2026';
+const STAMP_CODE = 'CODE v5.8.6 · 30-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = 'ðŸ’_WISNU_untuk_GURU_INDONESIA';

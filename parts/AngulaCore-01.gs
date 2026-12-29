@@ -2,8 +2,8 @@
  * ANGULA CORE â€” TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.8.4 29-12-2026: getRPMData/SLB — rombel terima id|nama, TP matcher toleran + diagnostik.
- * v5.8.3 29-12-2026: return += cp + profil.
+ * v5.8.5 29-12-2026: getRPMData/SLB — jumlahMinggu dari Prota (toleran key), jp/durasi/total, muridNames, profil+jenisSekolah.
+ * v5.8.4 29-12-2026: rombel terima id|nama + diagnostik.
  * v5.8.0 29-12-2026: getRPMData + getRPMDataSLB.
 const STAMP_ANGULACORE = 'ANGULACORE v5.8.5 · 29-12-2026';
 

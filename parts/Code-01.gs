@@ -2,9 +2,9 @@
  * ARTHA v.2 â€” Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.8.4 29-12-2026: RPM — TP pakai kelasId, matcher mapel toleran, error diagnostik field.
- * v5.8.3 29-12-2026: RPM mapel res.items + prompt utuh + font.
- * v5.8.1 29-12-2026: RPM self-heal + flow.
+ * v5.8.5 29-12-2026: RPM final — Prota shadowing fix + 2 panel + prompt .md utuh + durasi JP.
+ * v5.8.4 29-12-2026: RPM TP pakai kelasId + matcher toleran.
+ * v5.8.3 29-12-2026: RPM mapel res.items + font.
  */
 const STAMP_CODE = 'CODE v5.8.5 · 29-12-2026';
 

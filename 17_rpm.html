@@ -79,6 +79,7 @@ function loadHalamanRPM(){
       var o=document.createElement('option');
       o.value=r.namaKelas||r.id; o.textContent=r.namaKelas||r.id;
       o.dataset.tingkat=r.tingkat||''; o.dataset.semester=r.semester||'Ganjil';
+      o.dataset.id=r.id||'';
       sel.appendChild(o);
     });
   }).catch(function(e){console.error('[RPM] rombel:',e)});
@@ -115,33 +116,49 @@ function onRombelRPMChange(){
 
 function loadTPRPM(){
   var mapelVal=document.getElementById('selectMapelRPM').value;
-  var rombelVal=document.getElementById('selectRombelRPM').value;
+  var rSel=document.getElementById('selectRombelRPM');
+  var rOpt=rSel.options[rSel.selectedIndex]||{};
+  var kelasId=(rOpt.dataset&&rOpt.dataset.id)||'';
   var selTP=document.getElementById('selectTPRPM');
-  if(!mapelVal||!rombelVal){selTP.disabled=true;selTP.innerHTML='<option value="">— Pilih Mapel Dulu —</option>';return}
+  if(!mapelVal||!kelasId){selTP.disabled=true;selTP.innerHTML='<option value="">— Pilih Mapel Dulu —</option>';return}
   selTP.disabled=false; selTP.innerHTML='<option value="">Memuat TP...</option>';
   var sem=document.getElementById('rpmSemester').value||'Ganjil';
-  rpc('getTPIntraData',rombelVal,'2026/2027',sem).then(function(res){
-    rpmDataList=(res||[]).filter(function(t){return String(t.namaMapel||'')===mapelVal});
+  rpc('getTPIntraData',kelasId,'2026/2027',sem).then(function(res){
+    var arr=Array.isArray(res)?res:(res.tpList||res.items||[]);
+    rpmDataList=arr.filter(function(t){return rpmTpMatchMapel(t,mapelVal)});
     selTP.innerHTML='<option value="">— Pilih TP —</option>';
     rpmDataList.forEach(function(t){
       var o=document.createElement('option');
-      o.value=t.tpText; o.textContent=(t.tpNo?t.tpNo+'. ':'')+t.tpText;
+      o.value=t.tpText; o.textContent=(t.tpNo?t.tpNo+' ':'')+String(t.tpText||'').slice(0,80);
       selTP.appendChild(o);
     });
+    if(!rpmDataList.length && arr.length)
+      console.warn('[RPM] 0 TP utk mapel "'+mapelVal+'" — field TP:',Object.keys(arr[0]).join(','));
   }).catch(function(e){console.error('[RPM] TP:',e);selTP.innerHTML='<option value="">Gagal</option>'});
+}
+function rpmTpMatchMapel(t,mapelVal){
+  var m=String(mapelVal||'').trim().toLowerCase();
+  var cand=[t.namaMapel,t.mapel,t.namaKurikuler,t.kurikulerNama,t.mapelNama];
+  if(cand.some(function(c){return String(c||'').trim().toLowerCase()===m})) return true;
+  var hit=rpmMapelCache.find(function(x){return (x.namaKurikuler||x.nama)===mapelVal});
+  if(hit && (String(t.kurikulerId||'')===String(hit.id||'') || String(t.kodeKurikuler||'')===String(hit.kode||''))) return true;
+  return false;
 }
 
 function generateRPMPrompts(){
   var mapelVal=document.getElementById('selectMapelRPM').value;
   var tpVal=document.getElementById('selectTPRPM').value;
-  var rombelVal=document.getElementById('selectRombelRPM').value;
+  var rSel=document.getElementById('selectRombelRPM');
+  var rOpt=rSel.options[rSel.selectedIndex]||{};
+  var kelasId=(rOpt.dataset&&rOpt.dataset.id)||'';
+  var rombelVal=rSel.value;
   var tingkat=document.getElementById('rpmTingkat').value;
   var semester=document.getElementById('rpmSemester').value;
-  if(!mapelVal||!tpVal||!rombelVal){toast('Pilih Rombel, Mapel, dan TP.','warn');return}
+  if(!mapelVal||!tpVal||!kelasId){toast('Pilih Rombel, Mapel, dan TP.','warn');return}
   var fase=(rpmDataList.find(function(t){return t.tpText===tpVal})||{}).fase||'-';
   document.getElementById('rpmContainer').style.display='none';
   document.getElementById('rpmInfoBox').style.display='none';
-  rpc('getRPMData',mapelVal,fase,tpVal,tingkat,semester,rombelVal).then(function(res){
+  rpc('getRPMData',mapelVal,fase,tpVal,tingkat,semester,kelasId).then(function(res){
     rpmCurrentData=res;
     rpmCurrentParams={
       mapel:mapelVal,fase:fase,tpVal:tpVal,tpNo:res.tpNo||'',tingkat:tingkat,semester:semester,

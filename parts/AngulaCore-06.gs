@@ -1,5 +1,4 @@
-﻿      muridId: String(r.MuridID || ''),
-      k: k,
+﻿      k: k,
       catatan: String(r.Catatan || '')
     });
   });
@@ -398,3 +397,4 @@ function isiUlangDatabaseMapelFresh() {
     }
     const fresh = getDefaultMapelList_().map((nama, i) => {
       const isML  = /muatan lokal|keminangkabauan/i.test(nama);
+      const isKtr = /kelompok keterampilan/i.test(nama);

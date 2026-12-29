@@ -1,5 +1,4 @@
-﻿ *  Data lama disimpan di sheet *_lama_v1 (aman dihapus manual nanti). Idempoten. */
-function migrasiPerencanaanFase() {
+﻿function migrasiPerencanaanFase() {
   const ss = _getSpreadsheet_();
   const defs = [
     { name: 'PerencanaanCP', hdr: ['ID','Fase','TahunAjaran','KurikulerID','Elemen','Capaian','Urutan','UpdatedAt'] },
@@ -398,3 +397,4 @@ function saveSekolah(payload) {
     }
     const obj = { ID: id, Nama: String(payload.nama || ''), NPSN: npsn,
       JenisSekolah: String(payload.jenisSekolah || ''), Alamat: String(payload.alamat || ''),
+      KepalaSekolah: String(payload.kepalaSekolah || ''), NIPKepsek: String(payload.nipKepsek || ''),

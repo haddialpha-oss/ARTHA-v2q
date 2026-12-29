@@ -2,11 +2,10 @@
  * ANGULA CORE â€” TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.8.3 29-12-2026: getRPMData return += cp alias + profil.
- * v5.8.2 29-12-2026: profil inline di getRPMData.
+ * v5.8.4 29-12-2026: getRPMData/SLB — rombel terima id|nama, TP matcher toleran + diagnostik.
+ * v5.8.3 29-12-2026: return += cp + profil.
  * v5.8.0 29-12-2026: getRPMData + getRPMDataSLB.
- */
-const STAMP_ANGULACORE = 'ANGULACORE v5.8.3 · 29-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.8.4 · 29-12-2026';
 
 /* ================= MULTI-SEKOLAH TAHAP 1 HARI 2: FILTER SEKOLAHID ================= */
 const MULTI_SHEET_ = [
@@ -398,3 +397,4 @@ function saveMurid(payload) {
       fotoUrl = '';
       fotoFileId = '';
     } else if (payload.fotoData && payload.fotoData.dataBase64) {
+      const up = saveBase64Media_(

@@ -1,5 +1,4 @@
-﻿      const isKtr = /kelompok keterampilan/i.test(nama);
-      const isPem = /peminatan|kelompok mipa|kelompok ips|kelompok bahasa/i.test(nama);
+﻿      const isPem = /peminatan|kelompok mipa|kelompok ips|kelompok bahasa/i.test(nama);
       const isKhs = /program kebutuhan khusus|pengembangan (orientasi|komunikasi|diri)/i.test(nama);
       const kategori = isML ? 'Muatan Lokal' : isKtr ? 'Pilihan Keterampilan SLB' : isPem ? 'Peminatan SMA' : isKhs ? 'Kebutuhan Khusus' : 'Standar';
       return ['MP-FR-' + String(i + 1).padStart(3, '0'), String(nama).replace(/\s+/g, ' ').trim(), kategori, 'Sistem'];
@@ -398,3 +397,4 @@ function saveKelompokMapel(payload) {
     return { success: true, updated: updated };
   });
 }
+

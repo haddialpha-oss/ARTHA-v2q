@@ -1,5 +1,4 @@
-﻿    return { success: true, dplList: getDPLListMapped_(ss) };
-  });
+﻿  });
 }
 
 function saveKompetensiEkskul(payload) {
@@ -398,3 +397,4 @@ function getKaihRowsMapped_(ss, kelasId) {
       tahunAjaran: String(r.TahunAjaran || ''),
       semester: String(r.Semester || 'Ganjil'),
       tanggal: formatDateYMD_(r.Tanggal),
+      muridId: String(r.MuridID || ''),

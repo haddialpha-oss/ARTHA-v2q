@@ -1,5 +1,4 @@
-﻿
-/** Get enrollment + kelompok mapel data for a class/period. */
+﻿/** Get enrollment + kelompok mapel data for a class/period. */
 function getMapelMuridData(kelasId, tahunAjaran, semester) {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
@@ -398,3 +397,4 @@ function getPerencanaanATP(fase, kurikulerId) {
 }
 
 /** Sekali-jalan (jalankan dari editor GAS): skema PerencanaanCP/TP dari KelasID â†’ Fase.
+ *  Data lama disimpan di sheet *_lama_v1 (aman dihapus manual nanti). Idempoten. */

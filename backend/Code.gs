@@ -2,11 +2,10 @@
  * ARTHA v.2 â€” Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
-* v5.8.3 29-12-2026: RPM — mapel pakai res.items/namaKurikuler + cascade rombel; prompt ARUNDA lengkap; font RPM disamakan.
- * v5.8.2 29-12-2026: RPM prompt + fix duplikat + nama guru.
- * v5.8.1 29-12-2026: RPM fix layout self-heal + flow Rombel→Mapel→TP + sembunyikan RPM SLB.
- */
-const STAMP_CODE = 'CODE v5.8.3 · 29-12-2026';
+ * v5.8.4 29-12-2026: RPM — TP pakai kelasId, matcher mapel toleran, error diagnostik field.
+ * v5.8.3 29-12-2026: RPM mapel res.items + prompt utuh + font.
+ * v5.8.1 29-12-2026: RPM self-heal + flow.
+const STAMP_CODE = 'CODE v5.8.4 · 29-12-2026';
 
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = 'ðŸ’_WISNU_untuk_GURU_INDONESIA';

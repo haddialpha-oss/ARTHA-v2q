@@ -1,5 +1,4 @@
-﻿    'Mata Pelajaran Peminatan / Pendalaman (pilih satu kelompok saja)',
-    'Kelompok MIPA (Matematika Lanjut, Fisika, Kimia, Biologi)',
+﻿    'Kelompok MIPA (Matematika Lanjut, Fisika, Kimia, Biologi)',
     'Kelompok IPS (Ekonomi, Geografi, Sosiologi, Antropologi)',
     'Kelompok Bahasa & Budaya (Bahasa & Sastra Indonesia Lanjut, Bahasa & Sastra Inggris, Bahasa Asing Lain, Antropologi)',
     // === SMK ===
@@ -398,3 +397,4 @@ function saveDPLKokurikuler(payload) {
       sh.appendRow(headers.map(h => rowObj[h]));
     }
 
+    return { success: true, dplList: getDPLListMapped_(ss) };

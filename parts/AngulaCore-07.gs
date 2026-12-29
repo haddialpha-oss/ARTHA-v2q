@@ -19,7 +19,7 @@ function isiUlangDatabaseMapelDariApp() {
   });
 }
 
-/* ================= R3 PENILAIAN â€” MAPEL PER MURID ================= */
+/* ================= R3 PENILAIAN Ã¢â‚¬â€ MAPEL PER MURID ================= */
 
 const NILAI_HEADERS_INTRA_ = [
   'ID', 'KelasID', 'TahunAjaran', 'Semester', 'MuridID', 'KurikulerID',
@@ -223,7 +223,7 @@ function unassignMapelDariMurid(payload) {
 }
 
 /** Save nilai intrakurikuler. Kunci unik: ID = N|intra|kelasId|TA|semester|kurikulerId|muridId.
- *  Upsert via kecocokan ID (kolom A) â€” tidak pernah duplikat baris. */
+ *  Upsert via kecocokan ID (kolom A) Ã¢â‚¬â€ tidak pernah duplikat baris. */
 function saveNilaiIntraV2(payload) {
   const kurikulerId = String((payload && payload.kurikulerId) || '').trim();
   if (!kurikulerId) throw new Error('Mata pelajaran belum dipilih.');
@@ -257,7 +257,7 @@ function saveNilaiIntraV2(payload) {
     };
     const kosong = !Object.keys(tp).length && data.STS === '' && data.SAS === '' && !data.DeskripsiTP &&
                    data.NilaiMapel === '' && !data.DeskripsiMapel && data.KKTP === '';
-    // Cari baris via kolom ID (A) â€” bukan indeks kolom data yang rawan bergeser
+    // Cari baris via kolom ID (A) Ã¢â‚¬â€ bukan indeks kolom data yang rawan bergeser
     const lastRow = sh.getLastRow();
     let targetRow = -1;
     if (lastRow > 1) {

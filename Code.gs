@@ -2,7 +2,7 @@
  * ARTHA v.2 â€” Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.8.5 29-12-2026: RPM final — Prota shadowing fix + 2 panel + prompt .md utuh + durasi JP.
+ * v5.8.5 29-12-2026: RPM final — TP value=id, Prota minggu (urut===urutan), durasi JP, 2 panel, prompt .md utuh.
  * v5.8.4 29-12-2026: RPM TP pakai kelasId + matcher toleran.
  * v5.8.3 29-12-2026: RPM mapel res.items + font.
  */

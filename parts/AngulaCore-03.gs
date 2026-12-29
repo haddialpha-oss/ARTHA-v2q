@@ -43,7 +43,7 @@
   ['PerencanaanCP', 'PerencanaanTP'].forEach(nm => {
     try { const t = ss.getSheetByName(nm + '_tmp'); if (t) ss.deleteSheet(t); } catch (e) {}
   });
-  // ===== MIGRASI OTOMATIS PER-TENANT: PerencanaanCP/TP KelasID-based â†’ Fase-based =====
+  // ===== MIGRASI OTOMATIS PER-TENANT: PerencanaanCP/TP KelasID-based Ã¢â€ â€™ Fase-based =====
   [['PerencanaanCP', ['ID','Fase','TahunAjaran','KurikulerID','Elemen','Capaian','Urutan','UpdatedAt']],
    ['PerencanaanTP', ['ID','Fase','TahunAjaran','KurikulerID','CP_ID','KodeTP','DeskripsiTP','Urutan','UpdatedAt']]].forEach(pair => {
     const nm = pair[0], hdrNew = pair[1];
@@ -89,14 +89,14 @@
         tmp.getRange(2, 1, migrated.length, hdrNew.length).setValues(migrated);
         sh.setName(lamaNm);
         tmp.setName(nm);
-        Logger.log('âœ… ' + nm + ': ' + migrated.length + ' baris dimigrasi ke skema Fase.');
+        Logger.log('Ã¢Å“â€¦ ' + nm + ': ' + migrated.length + ' baris dimigrasi ke skema Fase.');
       } else {
         sh.setName(lamaNm);
         const baru = ss.insertSheet(nm);
         baru.getRange(1, 1, 1, hdrNew.length).setValues([hdrNew]);
-        Logger.log('âœ… ' + nm + ': sheet baru fase-based dibuat.');
+        Logger.log('Ã¢Å“â€¦ ' + nm + ': sheet baru fase-based dibuat.');
       }
-    } catch (e) { Logger.log('âš  migrasi ' + nm + ' gagal: ' + e.message); }
+    } catch (e) { Logger.log('Ã¢Å¡Â  migrasi ' + nm + ' gagal: ' + e.message); }
   });
   _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_ATP, [
     'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'ATPJson', 'UpdatedAt'
@@ -326,7 +326,7 @@ function driveFileToDataUrl_(fileId, fallbackMime) {
 }
 
 /* ================= KURIKULER & MASTER MAPEL (M3.4) ================= */
-/** Naikkan angka ini bila daftar getDefaultMapelList_() berubah â†’ semua guru ikut ter-update otomatis. */
+/** Naikkan angka ini bila daftar getDefaultMapelList_() berubah Ã¢â€ â€™ semua guru ikut ter-update otomatis. */
 const MAPEL_SEED_VERSION_ = 1;
 
 /*

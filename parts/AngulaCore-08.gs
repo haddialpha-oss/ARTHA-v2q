@@ -134,7 +134,7 @@ function autoSeedMapelMurid(payload) {
         const nama = _normStr_(mp.namaKurikuler || '');
         let ikut = false, sumber = 'AUTO_KELOMPOK';
         if (anggota.length === 1) {
-          ikut = true;                       // kelompok berisi 1 mapel â†’ semua murid ikut (PAI/SDB/KK generik)
+          ikut = true;                       // kelompok berisi 1 mapel Ã¢â€ â€™ semua murid ikut (PAI/SDB/KK generik)
         } else if (kel === 'AGAMA') {
           const kata = AGAMA_KATA_[agama] || [];
           ikut = kata.some(w => w.length > 2 && nama.indexOf(w) !== -1);
@@ -239,7 +239,7 @@ function saveNilaiEkskul(payload) {
     return { success: true, count: rows.length };
   });
 }
-/* ================= R4 PERENCANAAN (CP & TP manual â€” opsi B, fase-based) ================= */
+/* ================= R4 PERENCANAAN (CP & TP manual Ã¢â‚¬â€ opsi B, fase-based) ================= */
 function getPerencanaanData(fase) {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
@@ -396,5 +396,5 @@ function getPerencanaanATP(fase, kurikulerId) {
   return { success: true, atp: atp, tahunAjaran: ta, fase: f, kurikulerId: kid };
 }
 
-/** Sekali-jalan (jalankan dari editor GAS): skema PerencanaanCP/TP dari KelasID â†’ Fase.
+/** Sekali-jalan (jalankan dari editor GAS): skema PerencanaanCP/TP dari KelasID Ã¢â€ â€™ Fase.
  *  Data lama disimpan di sheet *_lama_v1 (aman dihapus manual nanti). Idempoten. */

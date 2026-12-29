@@ -1,8 +1,8 @@
 ﻿/**
- * ANGULA CORE â€” TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
- * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+ * ANGULA CORE Ã¢â‚¬â€ TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
+ * Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.8.5 29-12-2026: getRPMData/SLB — jumlahMinggu dari Prota (toleran key), jp/durasi/total, muridNames, profil+jenisSekolah.
+ * v5.8.5 29-12-2026: getRPMData — Prota urut===urutan, durasi JP regulasi, muridNames, lingkup fallback.
  * v5.8.4 29-12-2026: rombel terima id|nama + diagnostik.
  * v5.8.0 29-12-2026: getRPMData + getRPMDataSLB.
 const STAMP_ANGULACORE = 'ANGULACORE v5.8.5 · 29-12-2026';

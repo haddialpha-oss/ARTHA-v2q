@@ -107,14 +107,14 @@ function saveKaihHarian(payload) {
   });
 }
 
-/** DIAGNOSTIK 7KAIH â€” jalankan dari editor GAS (bukan browser). Pilih ujiKaihBackend â†’ Run. */
+/** DIAGNOSTIK 7KAIH Ã¢â‚¬â€ jalankan dari editor GAS (bukan browser). Pilih ujiKaihBackend Ã¢â€ â€™ Run. */
 function ujiKaihBackend() {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
   const rombel = getRombelList()[0];
-  if (!rombel) { Logger.log('âŒ Tidak ada rombel.'); return; }
+  if (!rombel) { Logger.log('Ã¢ÂÅ’ Tidak ada rombel.'); return; }
   const murid = getMuridListMapped_(ss, true).find(m => m.kelasId === rombel.id);
-  if (!murid) { Logger.log('âŒ Tidak ada murid di rombel ' + rombel.namaKelas); return; }
+  if (!murid) { Logger.log('Ã¢ÂÅ’ Tidak ada murid di rombel ' + rombel.namaKelas); return; }
   const tgl = formatDateYMD_(new Date());
   const res = saveKaihHarian({
     kelasId: rombel.id,
@@ -123,12 +123,12 @@ function ujiKaihBackend() {
     tanggal: tgl,
     entries: { [murid.id]: { k: [1,1,0,'','','',''], catatan: 'TEST UJI' } }
   });
-  Logger.log('âœ… SAVE OK â†’ jumlahTersimpan: ' + res.jumlahTersimpan);
+  Logger.log('Ã¢Å“â€¦ SAVE OK Ã¢â€ â€™ jumlahTersimpan: ' + res.jumlahTersimpan);
   const baca = getKaihRowsMapped_(ss, rombel.id).filter(r => r.tanggal === tgl);
-  Logger.log('ðŸ“– BACA ULANG (' + baca.length + ' baris): ' + JSON.stringify(baca));
+  Logger.log('Ã°Å¸â€œâ€“ BACA ULANG (' + baca.length + ' baris): ' + JSON.stringify(baca));
 }
 
-/* ================= PENGORGANISASIAN (M5.1) â€” pola ANGULA ================= */
+/* ================= PENGORGANISASIAN (M5.1) Ã¢â‚¬â€ pola ANGULA ================= */
 function getDefaultMingguEfektif(kelasId) {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
@@ -339,7 +339,7 @@ function kkNorm_(s) {
   return String(s == null ? '' : s).toLowerCase().trim().replace(/\s+/g, ' ');
 }
 
-/* ================= PENJADWALAN (M5.2 â€” port ANGULA) ================= */
+/* ================= PENJADWALAN (M5.2 Ã¢â‚¬â€ port ANGULA) ================= */
 function getPenjadwalanData() {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();

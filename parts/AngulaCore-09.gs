@@ -14,7 +14,7 @@
     sh.setName(lamaName);
     const baru = ss.insertSheet(d.name);
     baru.getRange(1, 1, 1, d.hdr.length).setValues([d.hdr]);
-    Logger.log('âœ… ' + d.name + ': lama â†’ ' + lamaName + ', baru (fase-based) dibuat.');
+    Logger.log('Ã¢Å“â€¦ ' + d.name + ': lama Ã¢â€ â€™ ' + lamaName + ', baru (fase-based) dibuat.');
   });
 }
 /* ================= R4.3 PROTA & PROMES ================= */
@@ -247,7 +247,7 @@ function ambilTPDariAnalisis(kelasId, semester) {
     const semKey = sem.toUpperCase();
     const tpAll = readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_TP)
       .filter(r => String(r.Fase || '').trim().toUpperCase() === fase && String(r.TahunAjaran || '') === ta);
-    if (!tpAll.length) throw new Error('Belum ada TP di Perencanaan untuk Fase ' + fase + ' TA ' + ta + '. Isi tab 2 Analisis CP→TP lalu Simpan TP.');
+    if (!tpAll.length) throw new Error('Belum ada TP di Perencanaan untuk Fase ' + fase + ' TA ' + ta + '. Isi tab 2 Analisis CPâ†’TP lalu Simpan TP.');
     const prefix = 'ATP|' + fase + '|' + ta + '|';
     const atpRows = readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_ATP)
       .filter(r => String(r.ID || '').indexOf(prefix) === 0);
@@ -280,7 +280,7 @@ function ambilTPDariAnalisis(kelasId, semester) {
     const tpRows = tpAll.filter(t => tpIdSet[String(t.ID || '')])
       .sort((a, b) => String(a.KurikulerID).localeCompare(String(b.KurikulerID)) ||
         (Number(pick(a, ['Urutan', 'Urut', 'urutan'])) || 0) - (Number(pick(b, ['Urutan', 'Urut', 'urutan'])) || 0));
-    // v5.4.45: fallback kode — TP-<NoElemen>.<NoUrutDalamElemen> bila KodeTP sumber kosong
+    // v5.4.45: fallback kode â€” TP-<NoElemen>.<NoUrutDalamElemen> bila KodeTP sumber kosong
     const cpRows = readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_CP)
       .filter(r => String(r.Fase || '').trim().toUpperCase() === fase && String(r.TahunAjaran || '') === ta)
       .sort((a, b) => (Number(a.Urutan) || 0) - (Number(b.Urutan) || 0));
@@ -297,7 +297,7 @@ function ambilTPDariAnalisis(kelasId, semester) {
       });
     if (!tpRows.length) throw new Error('Tidak ada TP untuk Tingkat ' + tingkat + ' Semester ' + sem + '. Cek kolom Tingkat (tab 2) / Semester (tab 3).');
     const shTP = ss.getSheetByName(SHEET_NAMES.TP_INTRA);
-    if (!shTP) throw new Error('Sheet TPIntrakurikuler tidak ditemukan — buka Kelengkapan Kurikuler sekali, lalu ulangi.');
+    if (!shTP) throw new Error('Sheet TPIntrakurikuler tidak ditemukan â€” buka Kelengkapan Kurikuler sekali, lalu ulangi.');
     const hdrs = shTP.getRange(1, 1, 1, Math.max(1, shTP.getLastColumn())).getValues()[0]
       .map(x => String(x == null ? '' : x).trim());
     const col = n => hdrs.indexOf(n);

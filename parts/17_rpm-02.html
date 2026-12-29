@@ -1,0 +1,104 @@
+﻿  rpc('getRPMData', mapelVal, fase, tpVal, tingkat, semester, rombelVal).then(res => {
+    rpmCurrentData = res;
+    rpmCurrentParams = {
+      mapel: mapelVal,
+      fase: fase,
+      tpVal: tpVal,
+      tpNo: res.tpNo,
+      tingkat: tingkat,
+      semester: semester,
+      rombel: rombelVal,
+      jp: res.jp,
+      elemen: res.elemen
+    };
+
+    document.getElementById('rpmJmlPertemuan').textContent = res.jumlahMinggu;
+    document.getElementById('rpmInfoBox').style.display = 'block';
+
+    const selPertemuan = document.getElementById('selectPertemuanRPM');
+    selPertemuan.innerHTML = '';
+    for (let i = 1; i <= res.jumlahMinggu; i++) {
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = 'Pertemuan ' + i + '/' + res.jumlahMinggu;
+      selPertemuan.appendChild(opt);
+    }
+
+    renderRPMPrompt(1);
+  }).catch(err => {
+    document.getElementById('rpmContainer').innerHTML = '<div class="alert alert-danger">' + err.message + '</div>';
+  });
+}
+
+function renderRPMPrompt(pertemuan) {
+  if (!rpmCurrentData || !rpmCurrentParams) return;
+
+  const params = rpmCurrentParams;
+  const res = rpmCurrentData;
+
+  const promptText = buildRPMPromptBody(params, res, pertemuan);
+
+  const container = document.getElementById('rpmContainer');
+  container.innerHTML = `
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px">
+        <h3 style="margin:0">Prompt Pertemuan ${pertemuan}</h3>
+        <div style="display:flex; gap:8px">
+          <button class="btn btn-white btn-sm" onclick="copyRPMPrompt()">
+            <span data-icon="copy"></span> Copy
+          </button>
+          <button class="btn btn-primary btn-sm" onclick="regenPerPertemuan()">
+            <span data-icon="refresh"></span> Regenerate
+          </button>
+        </div>
+      </div>
+      <textarea id="rpmPromptText" class="form-input" style="min-height:400px; font-family:monospace; font-size:12px" readonly>${promptText}</textarea>
+    </div>
+  `;
+  hydrateIcons(container);
+}
+
+function buildRPMPromptBody(params, res, pertemuan) {
+  return `BAGIAN 1. Buatkan Rencana Pembelajaran Mendalam (RPM) dengan sistematika sebagai berikut:
+
+RPM
+[IDENTITAS RPM]
+- Mata Pelajaran: ${params.mapel}
+- Fase/Kelas: ${params.fase} / ${params.tingkat}
+- Semester: ${params.semester}
+- Topik/TP: ${params.tpNo}. ${params.tpVal}
+- Alokasi Waktu: ${params.jp} JP (@40 menit)
+- Pertemuan ke: ${pertemuan} dari ${res.jumlahMinggu}
+- Elemen: ${params.elemen}
+
+BAGIAN 2. Materi Ajar
+[Deskripsi materi sesuai TP: ${params.tpVal}]
+
+BAGIAN 3. Media Pembelajaran
+[Saran media: video, gambar, alat peraga]
+
+BAGIAN 4. Langkah Pembelajaran
+- Pendahuluan (10 menit)
+- Inti (60 menit)
+- Penutup (10 menit)
+
+BAGIAN 5. Asesmen
+[Asesmen formatif & sumatif]
+
+Buat dalam 1 DOKUMEN/FILE yang terdiri dari BAGIAN 1-5.`;
+}
+
+function regenPerPertemuan() {
+  const pertemuan = parseInt(document.getElementById('selectPertemuanRPM').value) || 1;
+  renderRPMPrompt(pertemuan);
+}
+
+function copyRPMPrompt() {
+  const text = document.getElementById('rpmPromptText').value;
+  navigator.clipboard.writeText(text).then(() => {
+    alert('Prompt disalin ke clipboard!');
+  }).catch(err => {
+    console.error('Gagal copy:', err);
+  });
+}
+</script>

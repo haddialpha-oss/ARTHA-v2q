@@ -29,6 +29,8 @@ function showPage(id,btn){
   if(id==='penjadwalan') loadPenjadwalan();
   if(id==='penilaian') loadPenilaian();
   if(id==='perencanaan') loadPerencanaan();
+  if(id==='rpm') loadHalamanRPM();
+  if(id==='slb_rpm') loadHalamanRPMSLB();
   if(id==='segera') setText('segeraTitle', (btn && btn.dataset.title) || 'Fitur Segera Hadir');
   kkRestoreTab(id);
   setTimeout(refreshSekolahBrand, 200);

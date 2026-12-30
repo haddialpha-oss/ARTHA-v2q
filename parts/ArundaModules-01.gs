@@ -9,7 +9,7 @@
  * v3.0-placeholder (17/12/2026): kerangka modul ARUNDA.
  * ════════════════════════════════════════════════════════════
  */
-const STAMP_ARUNDAMODULES = 'ARUNDAMODULES v5.9.1 · 30-12-2026';
+const STAMP_ARUNDAMODULES = 'ARUNDAMODULES v5.9.3 · 30-12-2026';
 
 /** Stub: get analisis data (belum diimplementasikan). */
 function getAnalisisData(mapel, fase) {
@@ -56,6 +56,20 @@ function _slbEnsureSheet_(name, headers) {
   const sudahAda = !!ss.getSheetByName(name);
   const sh = _getOrCreateSheet_(ss, name, headers);
   return { sh: sh, created: !sudahAda };
+}
+function slbCheckAndSetupAll() {
+  return _withLock_(() => {
+    try {
+      const r1 = _slbEnsureSheet_(SLB_SHEET_DISABILITAS_, SLB_HDR_DISABILITAS_);
+      const r2 = _slbEnsureSheet_(SLB_SHEET_PERKEMBANGAN_, SLB_HDR_PERKEMBANGAN_);
+      const r3 = _slbEnsureSheet_(SLB_SHEET_GAYA_, SLB_HDR_GAYA_);
+      const created = [];
+      if (r1.created) created.push(SLB_SHEET_DISABILITAS_);
+      if (r2.created) created.push(SLB_SHEET_PERKEMBANGAN_);
+      if (r3.created) created.push(SLB_SHEET_GAYA_);
+      return { success: true, created: created };
+    } catch (e) { return { success: false, error: e.toString() }; }
+  });
 }
 function _slbStr_(v) { return v === undefined || v === null ? '' : String(v); }
 function _slbDate_(v) {
@@ -384,14 +398,3 @@ function getRekapAsesmenData(rombel) {
       };
     });
 
-    const hasil = muridList.map(m => ({
-      nama: m.namaPesertaDidik, nisn: m.nisn || '', fotoUrl: m.fotoUrl || '',
-      kebutuhanKhusus: m.jenisKebutuhanKhusus || 'Tidak Ada',
-      identifikasi: idData[m.namaPesertaDidik] || null,
-      perkembangan: perkData[m.namaPesertaDidik] || null,
-      gayaBelajar: gbData[m.namaPesertaDidik] || null
-    }));
-
-    return { success: true, rombel: namaRombel, profil: _slbProfil_(), data: hasil };
-  } catch (e) { return { success: false, error: e.toString() }; }
-}

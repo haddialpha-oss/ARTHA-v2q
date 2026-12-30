@@ -9,7 +9,7 @@
  * v3.0-placeholder (17/12/2026): kerangka modul ARUNDA.
  * ════════════════════════════════════════════════════════════
  */
-const STAMP_ARUNDAMODULES = 'ARUNDAMODULES v5.9.1 · 30-12-2026';
+const STAMP_ARUNDAMODULES = 'ARUNDAMODULES v5.9.2 · 30-12-2026';
 
 /** Stub: get analisis data (belum diimplementasikan). */
 function getAnalisisData(mapel, fase) {

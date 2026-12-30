@@ -3877,7 +3877,9 @@ function getRPMData(mapel, fase, tpVal, tingkat, semester, rombel) {
   const durasiJP = _getDurasiJP_(tingkat || rombelObj.tingkat, profil.jenisSekolah);
 
   // 4. Murid
-  const muridList = (getMuridData(kelasId)||[]).filter(m=>String(m.statusMurid||m.aktif||'Aktif')!=='Nonaktif');
+  const _mr = getMuridData(kelasId);
+  const muridArr = Array.isArray(_mr) ? _mr : ((_mr && (_mr.muridList || _mr.data || _mr.items)) || []);
+  const muridList = muridArr.filter(m => String(m.statusMurid || 'Aktif') !== 'Nonaktif');
 
   return {
     success:true, mapel, fase, tpText:tpVal, tpNo:String(tpObj.tpNo||'').replace(/^TP-?/i,''),

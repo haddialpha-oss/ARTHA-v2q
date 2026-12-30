@@ -1,0 +1,400 @@
+<!-- ================= SUITE SLB TAHAP 1: ASESMEN + PERANGKAT (SHELL) ================= -->
+<div class="page" id="page-slb_asesmen">
+  <div class="page-head">
+    <div>
+      <h1><span data-icon="activity"></span> Asesmen SLB</h1>
+      <p class="page-sub">Identifikasi disabilitas, perkembangan, dan gaya belajar per murid. Hasilnya terhubung ke Rekap Asesmen dan dipakai pada Perangkat SLB.</p>
+    </div>
+  </div>
+
+  <div class="tabs" id="slbMainTabs">
+    <button type="button" class="tab-btn active" onclick="slbMainTab('ident',this)"><span data-icon="search"></span> Asesmen Identifikasi Disabilitas</button>
+    <button type="button" class="tab-btn" onclick="slbMainTab('perk',this)"><span data-icon="layers"></span> Asesmen Perkembangan</button>
+    <button type="button" class="tab-btn" onclick="slbMainTab('gb',this)"><span data-icon="star"></span> Asesmen Gaya Belajar</button>
+    <button type="button" class="tab-btn" onclick="slbMainTab('rekap',this)"><span data-icon="grid"></span> Rekap Asesmen</button>
+  </div>
+
+  <!-- ===== TAB 1: IDENTIFIKASI DISABILITAS ===== -->
+  <section id="slbSec-ident" class="slb-sec">
+    <div class="card">
+      <h2><span data-icon="target"></span> Pilih Rombel dan Murid</h2>
+      <div class="slb-selector">
+        <div class="form-group"><label class="form-label">Pilih Rombel</label>
+          <select id="aid-rombel" class="form-input" onchange="slbFillMurid('aid-rombel','aid-murid');slbAidRiwayat()"><option value="">-- Pilih Rombel --</option></select></div>
+        <div class="form-group"><label class="form-label">Pilih Murid</label>
+          <select id="aid-murid" class="form-input" onchange="slbAidRiwayat()"><option value="">-- Pilih Murid --</option></select></div>
+        <div class="slb-selector-actions">
+          <button type="button" class="btn btn-primary" onclick="slbAidMulai()"><span data-icon="plus"></span> Asesmen Baru</button>
+          <button type="button" class="btn btn-white" onclick="slbSetupSheet('setupSheetAsesmenOnly')"><span data-icon="save"></span> Setup Sheet</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="aid-riwayat-card" style="display:none">
+      <h2><span data-icon="clock"></span> Riwayat Asesmen: <span id="aid-riwayat-nama">-</span></h2>
+      <div class="slb-tablewrap"><table class="slb-table">
+        <thead><tr><th>Tanggal</th><th>Asesor</th><th>Dugaan Disabilitas</th><th style="width:190px" class="slb-center">Aksi</th></tr></thead>
+        <tbody id="aid-riwayat-tbody"></tbody>
+      </table></div>
+    </div>
+
+    <div id="aid-form" style="display:none">
+      <div class="card slb-identitas">
+        <h2><span data-icon="user"></span> Identitas Asesmen</h2>
+        <div class="slb-idgrid">
+          <img id="aid-foto" class="slb-foto" alt="Foto murid">
+          <div class="slb-idcol">
+            <div class="slb-idrow"><span>Nama Murid</span><b id="aid-info-nama">-</b></div>
+            <div class="slb-idrow"><span>Tempat, Tgl Lahir</span><b id="aid-info-ttl">-</b></div>
+            <div class="slb-idrow"><span>Jenis Kelamin</span><b id="aid-info-jk">-</b></div>
+            <div class="slb-idrow"><span>Alamat Rumah</span><b id="aid-info-alamat">-</b></div>
+            <div class="slb-idrow"><span>Pelayanan Khusus</span><b id="aid-info-layanan">-</b></div>
+          </div>
+          <div class="slb-idcol">
+            <div class="slb-idrow"><span>Kelas / Rombel</span><b id="aid-info-kelas">-</b></div>
+            <div class="slb-idrow"><span>Tanggal Asesmen</span><input type="date" id="aid-tanggal" class="form-input slb-mini"></div>
+            <div class="slb-idrow"><span>Nama Asesor</span><input type="text" id="aid-asesor" class="form-input slb-mini" placeholder="Nama guru pengisi"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="slb-progress-head"><strong>Progres Pengisian</strong><span id="aid-progress-text">0 soal terjawab</span></div>
+        <div class="slb-progress"><div id="aid-progress-bar" class="slb-progress-fill"></div></div>
+        <div id="aid-cats" class="slb-subtabs"></div>
+        <div id="aid-items"></div>
+      </div>
+      <div class="card">
+        <h2><span data-icon="pie"></span> Hasil &amp; Kesimpulan</h2>
+        <div id="aid-summary"></div>
+      </div>
+      <div class="slb-actions no-print">
+        <button type="button" class="btn btn-white" onclick="slbAidBatal()">Batal</button>
+        <button type="button" class="btn btn-primary" id="aid-btn-simpan" onclick="slbAidSimpan(this)"><span data-icon="save"></span> Simpan Asesmen</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== TAB 2: PERKEMBANGAN ===== -->
+  <section id="slbSec-perk" class="slb-sec" style="display:none">
+    <div class="card">
+      <h2><span data-icon="target"></span> Pilih Rombel dan Murid</h2>
+      <p class="page-sub">6 instrumen · 14 sub-instrumen · 112 butir · skor maksimal 448.</p>
+      <div class="slb-selector">
+        <div class="form-group"><label class="form-label">Pilih Rombel</label>
+          <select id="pk-rombel" class="form-input" onchange="slbFillMurid('pk-rombel','pk-murid');slbPkRiwayat()"><option value="">-- Pilih Rombel --</option></select></div>
+        <div class="form-group"><label class="form-label">Pilih Murid</label>
+          <select id="pk-murid" class="form-input" onchange="slbPkRiwayat()"><option value="">-- Pilih Murid --</option></select></div>
+        <div class="slb-selector-actions">
+          <button type="button" class="btn btn-primary" onclick="slbPkMulai()"><span data-icon="plus"></span> Asesmen Baru</button>
+          <button type="button" class="btn btn-white" onclick="slbSetupSheet('setupSheetPerkembanganOnly')"><span data-icon="save"></span> Setup Sheet</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="pk-riwayat-card" style="display:none">
+      <h2><span data-icon="clock"></span> Riwayat Asesmen: <span id="pk-riwayat-nama">-</span></h2>
+      <div class="slb-tablewrap"><table class="slb-table">
+        <thead><tr><th>Tanggal</th><th>Asesor</th><th>Total Skor</th><th>Kategori</th><th style="width:210px" class="slb-center">Aksi</th></tr></thead>
+        <tbody id="pk-riwayat-tbody"></tbody>
+      </table></div>
+    </div>
+
+    <div id="pk-form" style="display:none">
+      <div class="card slb-identitas">
+        <h2><span data-icon="user"></span> Identitas Asesmen <span id="pk-draft-badge" class="badge" style="display:none">Draft dilanjutkan</span></h2>
+        <div class="slb-idgrid">
+          <img id="pk-foto" class="slb-foto" alt="Foto murid">
+          <div class="slb-idcol">
+            <div class="slb-idrow"><span>Nama Murid</span><b id="pk-info-nama">-</b></div>
+            <div class="slb-idrow"><span>Tempat, Tgl Lahir</span><b id="pk-info-ttl">-</b></div>
+            <div class="slb-idrow"><span>Jenis Kelamin</span><b id="pk-info-jk">-</b></div>
+            <div class="slb-idrow"><span>Alamat Rumah</span><b id="pk-info-alamat">-</b></div>
+            <div class="slb-idrow"><span>Pelayanan Khusus</span><b id="pk-info-layanan">-</b></div>
+          </div>
+          <div class="slb-idcol">
+            <div class="slb-idrow"><span>Kelas / Rombel</span><b id="pk-info-kelas">-</b></div>
+            <div class="slb-idrow"><span>Tanggal Asesmen</span><input type="date" id="pk-tanggal" class="form-input slb-mini"></div>
+            <div class="slb-idrow"><span>Nama Asesor</span><input type="text" id="pk-asesor" class="form-input slb-mini" placeholder="Nama guru pengisi"></div>
+            <div class="slb-idrow"><span>Diagnosis (Identifikasi)</span><b id="pk-info-diagnosis">-</b></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="slb-progress-head"><strong>Progres Keseluruhan</strong><span id="pk-progress-text">0/112</span></div>
+        <div class="slb-progress"><div id="pk-progress-bar" class="slb-progress-fill"></div></div>
+        <div id="pk-cats" class="slb-subtabs"></div>
+        <div id="pk-items"></div>
+        <div id="pk-summary" class="slb-summarybox"></div>
+      </div>
+      <div class="slb-actions no-print">
+        <button type="button" class="btn btn-white" onclick="slbPkBatal()">Batal</button>
+        <button type="button" class="btn btn-white" id="pk-btn-draft" onclick="slbPkSimpan(true,this)"><span data-icon="save"></span> Simpan Draft</button>
+        <button type="button" class="btn btn-primary" id="pk-btn-simpan" onclick="slbPkSimpan(false,this)"><span data-icon="check"></span> Simpan Asesmen</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== TAB 3: GAYA BELAJAR ===== -->
+  <section id="slbSec-gb" class="slb-sec" style="display:none">
+    <div class="card">
+      <h2><span data-icon="target"></span> Pilih Rombel dan Murid</h2>
+      <p class="page-sub">Visual, Auditori, Kinestetik · 34 butir. Skala: 1 Tidak Pernah, 2 Kadang-kadang, 3 Sering, 4 Selalu.</p>
+      <div class="slb-selector">
+        <div class="form-group"><label class="form-label">Pilih Rombel</label>
+          <select id="gb-rombel" class="form-input" onchange="slbFillMurid('gb-rombel','gb-murid');slbGbRiwayat()"><option value="">-- Pilih Rombel --</option></select></div>
+        <div class="form-group"><label class="form-label">Pilih Murid</label>
+          <select id="gb-murid" class="form-input" onchange="slbGbRiwayat()"><option value="">-- Pilih Murid --</option></select></div>
+        <div class="slb-selector-actions">
+          <button type="button" class="btn btn-primary" onclick="slbGbMulai()"><span data-icon="plus"></span> Asesmen Baru</button>
+          <button type="button" class="btn btn-white" onclick="slbSetupSheet('setupSheetGayaBelajarOnly')"><span data-icon="save"></span> Setup Sheet</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="gb-riwayat-card" style="display:none">
+      <h2><span data-icon="clock"></span> Riwayat Asesmen: <span id="gb-riwayat-nama">-</span></h2>
+      <div class="slb-tablewrap"><table class="slb-table">
+        <thead><tr><th>Tanggal</th><th>Asesor</th><th>Hasil Akhir</th><th style="width:210px" class="slb-center">Aksi</th></tr></thead>
+        <tbody id="gb-riwayat-tbody"></tbody>
+      </table></div>
+    </div>
+
+    <div id="gb-form" style="display:none">
+      <div class="card slb-identitas">
+        <h2><span data-icon="user"></span> Identitas Asesmen</h2>
+        <div class="slb-idgrid">
+          <img id="gb-foto" class="slb-foto" alt="Foto murid">
+          <div class="slb-idcol">
+            <div class="slb-idrow"><span>Nama Murid</span><b id="gb-info-nama">-</b></div>
+            <div class="slb-idrow"><span>Tempat, Tgl Lahir</span><b id="gb-info-ttl">-</b></div>
+            <div class="slb-idrow"><span>Jenis Kelamin</span><b id="gb-info-jk">-</b></div>
+            <div class="slb-idrow"><span>Alamat Rumah</span><b id="gb-info-alamat">-</b></div>
+            <div class="slb-idrow"><span>Pelayanan Khusus</span><b id="gb-info-layanan">-</b></div>
+          </div>
+          <div class="slb-idcol">
+            <div class="slb-idrow"><span>Kelas / Rombel</span><b id="gb-info-kelas">-</b></div>
+            <div class="slb-idrow"><span>Tanggal Asesmen</span><input type="date" id="gb-tanggal" class="form-input slb-mini"></div>
+            <div class="slb-idrow"><span>Nama Asesor</span><input type="text" id="gb-asesor" class="form-input slb-mini" placeholder="Nama guru pengisi"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="slb-progress-head"><strong>Progres Keseluruhan</strong><span id="gb-progress-text">0/34</span></div>
+        <div class="slb-progress"><div id="gb-progress-bar" class="slb-progress-fill"></div></div>
+        <div id="gb-cats" class="slb-subtabs"></div>
+        <div id="gb-items"></div>
+        <div id="gb-summary" class="slb-summarybox"></div>
+      </div>
+      <div class="slb-actions no-print">
+        <button type="button" class="btn btn-white" onclick="slbGbBatal()">Batal</button>
+        <button type="button" class="btn btn-primary" id="gb-btn-simpan" onclick="slbGbSimpan(this)"><span data-icon="save"></span> Simpan Asesmen</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== TAB 4: REKAP ===== -->
+  <section id="slbSec-rekap" class="slb-sec" style="display:none">
+    <div class="card no-print">
+      <h2><span data-icon="target"></span> Pilih Rombel</h2>
+      <div class="slb-selector">
+        <div class="form-group"><label class="form-label">Pilih Rombel</label>
+          <select id="rk-rombel" class="form-input"><option value="">-- Pilih Rombel --</option></select></div>
+        <div class="slb-selector-actions">
+          <button type="button" class="btn btn-primary" onclick="slbRkTampilkan()"><span data-icon="search"></span> Tampilkan</button>
+          <button type="button" class="btn btn-white" onclick="window.print()"><span data-icon="printer"></span> Cetak Rekap</button>
+        </div>
+      </div>
+    </div>
+    <div id="rk-hasil" style="display:none">
+      <div class="slb-stats">
+        <div class="card"><h2>Asesmen Identifikasi</h2><p class="slb-stat" id="rk-stat-ident">0/0</p><p class="page-sub">Murid sudah diasesmen</p></div>
+        <div class="card"><h2>Asesmen Perkembangan</h2><p class="slb-stat" id="rk-stat-perk">0/0</p><p class="page-sub">Murid sudah diasesmen</p></div>
+        <div class="card"><h2>Asesmen Gaya Belajar</h2><p class="slb-stat" id="rk-stat-gb">0/0</p><p class="page-sub">Murid sudah diasesmen</p></div>
+      </div>
+      <div class="card">
+        <h2><span data-icon="grid"></span> Rekap Asesmen — <span id="rk-rombel-label">-</span></h2>
+        <div class="slb-tablewrap"><table class="slb-table">
+          <thead><tr><th style="width:36px" class="slb-center">No</th><th style="width:70px" class="slb-center">Foto</th><th>Nama Murid / NISN</th><th>Asesmen Identifikasi Disabilitas</th><th>Asesmen Perkembangan</th><th>Asesmen Gaya Belajar</th></tr></thead>
+          <tbody id="rk-tbody"></tbody>
+        </table></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ================= PERANGKAT SLB (SHELL TAHAP 1) ================= -->
+<div class="page" id="page-slb_perangkat">
+  <div class="page-head">
+    <div>
+      <h1><span data-icon="layers"></span> Perangkat SLB</h1>
+      <p class="page-sub">Indikator TP, Asesmen Kesiapan Fase, PPI, dan RPM SLB — memakai data Asesmen SLB per murid.</p>
+    </div>
+  </div>
+  <div class="tabs" id="slbPerangkatTabs">
+    <button type="button" class="tab-btn active" onclick="slbPerangkatTab('indikator',this)"><span data-icon="target"></span> Indikator TP</button>
+    <button type="button" class="tab-btn" onclick="slbPerangkatTab('kesiapan',this)"><span data-icon="check"></span> Asesmen Kesiapan Fase</button>
+    <button type="button" class="tab-btn" onclick="slbPerangkatTab('ppi',this)"><span data-icon="file"></span> PPI</button>
+    <button type="button" class="tab-btn" onclick="slbPerangkatTab('rpm',this)"><span data-icon="book"></span> RPM SLB</button>
+  </div>
+  <div id="slbPer-indikator" class="slb-per-panel card"><h2>Indikator TP</h2><p class="page-sub">Segera hadir pada Tahap 2 Suite SLB.</p></div>
+  <div id="slbPer-kesiapan" class="slb-per-panel card" style="display:none"><h2>Asesmen Kesiapan Fase</h2><p class="page-sub">Segera hadir pada Tahap 2 Suite SLB (termasuk penskoran SOLO).</p></div>
+  <div id="slbPer-ppi" class="slb-per-panel card" style="display:none"><h2>PPI</h2><p class="page-sub">Segera hadir pada Tahap 3 Suite SLB — prompt editable, salin, dan cetak/simpan PDF memakai data asesmen murid.</p></div>
+  <div id="slbPer-rpm" class="slb-per-panel card" style="display:none"><h2>RPM SLB</h2><p class="page-sub">Segera hadir pada Tahap 3 Suite SLB — menyamakan perilaku RPM reguler (tab pertemuan, prompt editable, salin, unduh prompt &amp; bundle HTML offline).</p></div>
+</div>
+
+<!-- Modal laporan SLB -->
+<div class="modal-backdrop" id="slbModal">
+  <div class="modal-content">
+    <div class="modal-header"><span id="slbModalTitle">Laporan Asesmen</span><button type="button" class="modal-close" onclick="closeModal('slbModal')" data-icon="x"></button></div>
+    <div class="modal-body" id="slbModalBody"></div>
+    <div class="modal-footer"><button type="button" class="btn btn-white" onclick="closeModal('slbModal')">Tutup</button></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ===== v5.9.0: Suite SLB Tahap 1 — Asesmen (4 tab) + shell Perangkat SLB ===== */
+var _slbCache = null;
+var _slbToday = '';
+
+var AID_DATA = {
+    'A1': { name: 'Tunanetra | Buta', list: [
+        { no:1, text:'Tidak dapat melihat tetapi dapat membedakan sumber cahaya', bobot:100, tek:'Perintah' },
+        { no:2, text:'Tidak dapat melihat tetapi dapat memahami bayangan benda', bobot:100, tek:'Perintah' },
+        { no:3, text:'Tidak dapat melihat tetapi dapat membedakan benda bergerak', bobot:100, tek:'Perintah' },
+        { no:4, text:'Hanya dapat membedakan gelap dan terang', bobot:100, tek:'Perintah' },
+        { no:5, text:'Tidak dapat membedakan gelap dan terang', bobot:100, tek:'Perintah' }
+    ]},
+    'A': { name: 'Tunanetra | Low Vision', list: [
+        { no:1, text:'Kurang melihat (Kabur) tidak mampu menghitung jari asesor dalam jarak 1 m', bobot:60, tek:'Perintah' },
+        { no:2, text:'Kesulitan mengambil benda kecil di dekatnya', bobot:15, tek:'Perintah' },
+        { no:3, text:'Tidak dapat menulis mengikuti garis lurus', bobot:15, tek:'Perintah' },
+        { no:4, text:'Sering meraba dan tersandung waktu berjalan', bobot:15, tek:'Observasi' },
+        { no:5, text:'Bagian bola mata yang hitam bewarna keruh/ bersisik/kering', bobot:15, tek:'Observasi' },
+        { no:6, text:'Mata bergoyang terus (nistagmus)', bobot:15, tek:'Observasi' },
+        { no:7, text:'Peradangan hebat pada kedua bola mata', bobot:15, tek:'Observasi' },
+        { no:8, text:'Penglihatan periperal (melihat tepi), yang ditandai dengan kemampuan melihat bagian samping tetapi tidak mampu melihat bagian tengah (fokus)', bobot:20, tek:'Perintah' },
+        { no:9, text:'Penglihatan teropong, yang ditandai dengan kemampuan melihat seperti orang menggunakan teropong/ sempit', bobot:20, tek:'Perintah' }
+    ]},
+    'B1': { name: 'Tunarungu | Berat / Menyeluruh', list: [
+        { no:1, text:'Tidak memahami perintah (bicara sangat keras/ teriak) dalam jarak 1 m', bobot:100, tek:'Perintah' },
+        { no:2, text:'Ucapan kata tidak jelas dan sulit dipahami', bobot:100, tek:'Perintah' }
+    ]},
+    'B': { name: 'Tunarungu | Sedang / Sebagian', list: [
+        { no:1, text:'Tidak memahami perintah dalam jarak lebih 1 m', bobot:60, tek:'Perintah' },
+        { no:2, text:'Sering memiringkan kepala dalam usaha mendengar', bobot:10, tek:'Perintah' },
+        { no:3, text:'Banyak perhatian terhadap getaran', bobot:20, tek:'Observasi' },
+        { no:4, text:'Tidak ada reaksi terhadap bunyi di dekatnya lebih 1 meter', bobot:60, tek:'Perintah' },
+        { no:5, text:'Terlambat dalam perkembangan bahasa', bobot:40, tek:'Wawancara' },
+        { no:6, text:'Sering menggunakan isyarat dalam berkomunikasi', bobot:40, tek:'Perintah' },
+        { no:7, text:'Kurang atau tidak tanggap bila diajak bicara', bobot:20, tek:'Perintah' }
+    ]},
+    'C': { name: 'Tunagrahita', list: [
+        { no:1, text:'Tingkat kecerdasan jauh di bawah normal', bobot:20, tek:'Perintah' },
+        { no:2, text:'Mengalami kelambatan dalam segala hal kalau dibandingkan dengan anak-anak normal usia sebaya', bobot:20, tek:'Perintah' },
+        { no:3, text:'Tidak dapat konsentrasi terlalu lama (lekas bosan)', bobot:20, tek:'Perintah' },
+        { no:4, text:'Daya abstraksi sangat kurang', bobot:20, tek:'Perintah' },
+        { no:5, text:'Perbendaharaan kata sangat terbatas', bobot:20, tek:'Perintah' },
+        { no:6, text:'Perilakunya kurang luwes/fleksibel', bobot:20, tek:'Perintah' },
+        { no:7, text:'Pikiran, ingatan, kemauan, dan sifat-sifat mental lainnya terbelakang', bobot:20, tek:'Perintah' },
+        { no:8, text:'Jari kaki dan tangan pendek tebal', bobot:5, tek:'Observasi' },
+        { no:9, text:'Alis tumbuh mengikuti garis ke atas keluar (Epicantus)', bobot:5, tek:'Observasi' },
+        { no:10, text:'Mulut membuka', bobot:15, tek:'Observasi' },
+        { no:11, text:'Mulut berair liur', bobot:15, tek:'Observasi' },
+        { no:12, text:'Suara datar', bobot:15, tek:'Observasi' },
+        { no:13, text:'Bibir tebal', bobot:5, tek:'Observasi' },
+        { no:14, text:'Mata sipit', bobot:5, tek:'Observasi' },
+        { no:15, text:'Kepala bagian belakang pipih', bobot:10, tek:'Observasi' },
+        { no:16, text:'Rambut tegak kaku kasar', bobot:15, tek:'Observasi' }
+    ]},
+    'D': { name: 'Tunadaksa', list: [
+        { no:1, text:'Anggota gerak tubuh kaku/lemah/lumpuh', bobot:100, tek:'Observasi' },
+        { no:2, text:'Terdapat bagian anggota gerak yang berbeda dari biasa', bobot:100, tek:'Observasi' },
+        { no:3, text:'Terdapat anggota tubuh yang tremor/ bergerak-gerak terus', bobot:100, tek:'Observasi' },
+        { no:4, text:'Gangguan koordinasi gerak', bobot:100, tek:'Observasi' },
+        { no:5, text:'Kehilangan/ketidakmemperan sebagian anggota tubuh', bobot:100, tek:'Observasi' }
+    ]},
+    'E': { name: 'Tunalaras', list: [
+        { no:1, text:'Sering berbuat asusila', bobot:50, tek:'Perintah' },
+        { no:2, text:'Sering berkelahi', bobot:40, tek:'Perintah' },
+        { no:3, text:'Sering membolos', bobot:20, tek:'Perintah' },
+        { no:4, text:'Sering bicara cabul', bobot:20, tek:'Perintah' },
+        { no:5, text:'Sering mencuri', bobot:30, tek:'Perintah' },
+        { no:6, text:'Kecanduan minuman keras/narkoba', bobot:50, tek:'Perintah' },
+        { no:7, text:'Mudah terpancing emosi/emosional/mudah marah', bobot:20, tek:'Perintah' },
+        { no:8, text:'Sering melakukan tindakan agresif, merusak, mengganggu', bobot:30, tek:'Perintah' },
+        { no:9, text:'Sering bertindak melanggar norma sosial/norma susila/hukum', bobot:50, tek:'Perintah' }
+    ]},
+    'Q': { name: 'Autis', list: [
+        { no:1, text:'Tidak mau kontak mata, ekspresi muka kurang hidup', bobot:20, tek:'Dokumen' },
+        { no:2, text:'Tak dapat bermain dengan teman sebaya', bobot:10, tek:'Dokumen' },
+        { no:3, text:'Tak ada empati', bobot:10, tek:'Dokumen' },
+        { no:4, text:'Kurang mampu mengadakan hubungan sosial dan emosional timbal balik', bobot:20, tek:'Dokumen' },
+        { no:5, text:'Perkembangan bicara terlambat atau sama sekali tidak berkembang', bobot:10, tek:'Dokumen' },
+        { no:6, text:'Sering menggunakan bahasa yang aneh dan diulang-ulang', bobot:20, tek:'Dokumen' },
+        { no:7, text:'Cara bermain yang kurang variatif, kurang imajinatif', bobot:10, tek:'Dokumen' },
+        { no:8, text:'Mempertahankan satu minat atau lebih dengan cara yang sangat khas', bobot:10, tek:'Dokumen' },
+        { no:9, text:'Terpaku pada suatu kegiatan yang ritualistik atau rutinitas', bobot:20, tek:'Dokumen' },
+        { no:10, text:'Ada gerakan aneh yang khas dan diulang-ulang', bobot:20, tek:'Dokumen' },
+        { no:11, text:'Sering kali sangat terpaku pada bagian-bagian benda', bobot:10, tek:'Perintah' },
+        { no:12, text:'Tidak suka dipeluk', bobot:20, tek:'Perintah' },
+        { no:13, text:'Suka berjalan dengan "jinjit"', bobot:10, tek:'Perintah' }
+    ]},
+    'H': { name: 'ADHD (GPPH)', list: [
+        { no:1, text:'Tangan dan kaki sering tidak bisa diam', bobot:10, tek:'Observasi' },
+        { no:2, text:'Sering meninggalkan tempat duduk', bobot:17, tek:'Observasi' },
+        { no:3, text:'Sering berlari atau memanjat berlebihan', bobot:17, tek:'Observasi' },
+        { no:4, text:'Sering kesulitan bermain dengan tenang', bobot:17, tek:'Observasi' },
+        { no:5, text:'Sering dalam keadaan "siap bergerak"', bobot:17, tek:'Observasi' },
+        { no:6, text:'Sering bicara berlebihan', bobot:17, tek:'Gabungan' },
+        { no:7, text:'Sering melontarkan jawaban sebelum pertanyaan selesai', bobot:17, tek:'Gabungan' },
+        { no:8, text:'Sering sulit menunggu antrian', bobot:17, tek:'Gabungan' },
+        { no:9, text:'Sering menyela atau memaksakan diri', bobot:17, tek:'Gabungan' },
+        { no:10, text:'Sering membuat kesalahan pada hal kecil', bobot:17, tek:'Gabungan' },
+        { no:11, text:'Sering sulit mempertahankan perhatian', bobot:17, tek:'Gabungan' },
+        { no:12, text:'Sering seperti tidak mendengarkan saat diajak bicara', bobot:17, tek:'Gabungan' },
+        { no:13, text:'Sering gagal menyelesaikan pekerjaan', bobot:17, tek:'Gabungan' },
+        { no:14, text:'Sering sulit mengatur tugas dan kegiatan', bobot:17, tek:'Gabungan' },
+        { no:15, text:'Sering enggan terlibat dalam tugas yang memerlukan ketekunan', bobot:17, tek:'Gabungan' },
+        { no:16, text:'Sering menghilangkan benda yang diperlukan', bobot:17, tek:'Gabungan' },
+        { no:17, text:'Sering mudah teralih perhatian oleh rangsangan dari luar', bobot:17, tek:'Gabungan' },
+        { no:18, text:'Sering lupa dalam kegiatan sehari-hari', bobot:17, tek:'Gabungan' }
+    ]},
+    'SL': { name: 'Lamban Belajar (Slow Learner)', list: [
+        { no:1, text:'Pernah tidak naik kelas', bobot:20, tek:'Gabungan' },
+        { no:2, text:'Daya tangkap terhadap pelajaran lambat', bobot:30, tek:'Perintah' },
+        { no:3, text:'Sering lambat dalam menyelesaikan tugas-tugas akademik', bobot:30, tek:'Dokumen' },
+        { no:4, text:'Rata-rata prestasi belajar selalu rendah', bobot:30, tek:'Dokumen' },
+        { no:5, text:'Bisa membaca huruf gagal membaca kata', bobot:30, tek:'Perintah' },
+        { no:6, text:'Memahami perintah setelah diulang-ulang', bobot:30, tek:'Perintah' }
+    ]},
+    'K1': { name: 'Disleksia', list: [
+        { no:1, text:'Perkembangan kemampuan membaca terlambat', bobot:50, tek:'Dokumen' },
+        { no:2, text:'Kemampuan memahami isi bacaan rendah', bobot:50, tek:'Observasi' },
+        { no:3, text:'Sering salah membaca huruf b dengan p, p dengan q, v dengan u, dll', bobot:50, tek:'Observasi' }
+    ]},
+    'K2': { name: 'Disgrafia', list: [
+        { no:1, text:'Kalau menyali tulisan sering terlambat selesai', bobot:50, tek:'Dokumen' },
+        { no:2, text:'Sering salah menulis huruf b dengan p, p dengan q, v dengan u, dll', bobot:50, tek:'Dokumen' },
+        { no:3, text:'Tulisannya banyak salah/terbalik/huruf hilang', bobot:50, tek:'Dokumen' },
+        { no:4, text:'Sulit menulis dengan lurus pada kertas bergaris', bobot:50, tek:'Perintah' }
+    ]},
+    'K3': { name: 'Diskalkulia', list: [
+        { no:1, text:'Sulit membedakan tanda-tanda: +, -, x, :, <, >, =', bobot:50, tek:'Perintah' },
+        { no:2, text:'Sulit mengoperasikan hitungan/bilangan', bobot:50, tek:'Perintah' },
+        { no:3, text:'Sering salah membilang dengan urut', bobot:50, tek:'Dokumen' },
+        { no:4, text:'Sering salah membedakan angka 9 dengan 6; 17 dengan 71, dll', bobot:50, tek:'Dokumen' },
+        { no:5, text:'Sulit membedakan bangun geometri', bobot:50, tek:'Perintah' }
+    ]},
+    'I': { name: 'Cerdas Istimewa', list: [
+        { no:1, text:'Membaca pada usia kurang dari 6 tahun', bobot:10, tek:'Perintah' },
+        { no:2, text:'Membaca lebih cepat dan lebih banyak', bobot:10, tek:'Perintah' },
+        { no:3, text:'Memiliki perbendaharaan kata yang luas', bobot:10, tek:'Perintah' },
+        { no:4, text:'Mempunyai rasa ingin tahu yang kuat', bobot:10, tek:'Perintah' },
+        { no:5, text:'Mempunyai minat yang luas, juga terhadap masalah orang dewasa', bobot:10, tek:'Perintah' },
+        { no:6, text:'Mempunyai inisiatif dan dapat bekerja sendiri', bobot:10, tek:'Perintah' },
+        { no:7, text:'Menunjukkan keaslian (orisinalitas) dalam ungkapan verbal', bobot:10, tek:'Perintah' },
+        { no:8, text:'Memberi jawaban, jawaban yang baik', bobot:10, tek:'Perintah' },
+        { no:9, text:'Dapat memberikan banyak gagasan', bobot:10, tek:'Perintah' },
+        { no:10, text:'Luwes dalam berfikir', bobot:10, tek:'Perintah' },
+        { no:11, text:'Terbuka terhadap rangsangan-rangsangan dari lingkungan', bobot:10, tek:'Perintah' },

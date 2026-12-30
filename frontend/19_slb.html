@@ -1,0 +1,1395 @@
+<!-- ================= SUITE SLB TAHAP 1: ASESMEN + PERANGKAT (SHELL) ================= -->
+<div class="page" id="page-slb_asesmen">
+  <div class="page-head">
+    <div>
+      <h1><span data-icon="activity"></span> Asesmen SLB</h1>
+      <p class="page-sub">Identifikasi disabilitas, perkembangan, dan gaya belajar per murid. Hasilnya terhubung ke Rekap Asesmen dan dipakai pada Perangkat SLB.</p>
+    </div>
+  </div>
+
+  <div class="tabs" id="slbMainTabs">
+    <button type="button" class="tab-btn active" onclick="slbMainTab('ident',this)"><span data-icon="search"></span> Asesmen Identifikasi Disabilitas</button>
+    <button type="button" class="tab-btn" onclick="slbMainTab('perk',this)"><span data-icon="layers"></span> Asesmen Perkembangan</button>
+    <button type="button" class="tab-btn" onclick="slbMainTab('gb',this)"><span data-icon="star"></span> Asesmen Gaya Belajar</button>
+    <button type="button" class="tab-btn" onclick="slbMainTab('rekap',this)"><span data-icon="grid"></span> Rekap Asesmen</button>
+  </div>
+
+  <!-- ===== TAB 1: IDENTIFIKASI DISABILITAS ===== -->
+  <section id="slbSec-ident" class="slb-sec">
+    <div class="card">
+      <h2><span data-icon="target"></span> Pilih Rombel dan Murid</h2>
+      <div class="slb-selector">
+        <div class="form-group"><label class="form-label">Pilih Rombel</label>
+          <select id="aid-rombel" class="form-input" onchange="slbFillMurid('aid-rombel','aid-murid');slbAidRiwayat()"><option value="">-- Pilih Rombel --</option></select></div>
+        <div class="form-group"><label class="form-label">Pilih Murid</label>
+          <select id="aid-murid" class="form-input" onchange="slbAidRiwayat()"><option value="">-- Pilih Murid --</option></select></div>
+        <div class="slb-selector-actions">
+          <button type="button" class="btn btn-primary" onclick="slbAidMulai()"><span data-icon="plus"></span> Asesmen Baru</button>
+          <button type="button" class="btn btn-white" onclick="slbSetupSheet('setupSheetAsesmenOnly')"><span data-icon="save"></span> Setup Sheet</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="aid-riwayat-card" style="display:none">
+      <h2><span data-icon="clock"></span> Riwayat Asesmen: <span id="aid-riwayat-nama">-</span></h2>
+      <div class="slb-tablewrap"><table class="slb-table">
+        <thead><tr><th>Tanggal</th><th>Asesor</th><th>Dugaan Disabilitas</th><th style="width:190px" class="slb-center">Aksi</th></tr></thead>
+        <tbody id="aid-riwayat-tbody"></tbody>
+      </table></div>
+    </div>
+
+    <div id="aid-form" style="display:none">
+      <div class="card slb-identitas">
+        <h2><span data-icon="user"></span> Identitas Asesmen</h2>
+        <div class="slb-idgrid">
+          <img id="aid-foto" class="slb-foto" alt="Foto murid">
+          <div class="slb-idcol">
+            <div class="slb-idrow"><span>Nama Murid</span><b id="aid-info-nama">-</b></div>
+            <div class="slb-idrow"><span>Tempat, Tgl Lahir</span><b id="aid-info-ttl">-</b></div>
+            <div class="slb-idrow"><span>Jenis Kelamin</span><b id="aid-info-jk">-</b></div>
+            <div class="slb-idrow"><span>Alamat Rumah</span><b id="aid-info-alamat">-</b></div>
+            <div class="slb-idrow"><span>Pelayanan Khusus</span><b id="aid-info-layanan">-</b></div>
+          </div>
+          <div class="slb-idcol">
+            <div class="slb-idrow"><span>Kelas / Rombel</span><b id="aid-info-kelas">-</b></div>
+            <div class="slb-idrow"><span>Tanggal Asesmen</span><input type="date" id="aid-tanggal" class="form-input slb-mini"></div>
+            <div class="slb-idrow"><span>Nama Asesor</span><input type="text" id="aid-asesor" class="form-input slb-mini" placeholder="Nama guru pengisi"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="slb-progress-head"><strong>Progres Pengisian</strong><span id="aid-progress-text">0 soal terjawab</span></div>
+        <div class="slb-progress"><div id="aid-progress-bar" class="slb-progress-fill"></div></div>
+        <div id="aid-cats" class="slb-subtabs"></div>
+        <div id="aid-items"></div>
+      </div>
+      <div class="card">
+        <h2><span data-icon="pie"></span> Hasil &amp; Kesimpulan</h2>
+        <div id="aid-summary"></div>
+      </div>
+      <div class="slb-actions no-print">
+        <button type="button" class="btn btn-white" onclick="slbAidBatal()">Batal</button>
+        <button type="button" class="btn btn-primary" id="aid-btn-simpan" onclick="slbAidSimpan(this)"><span data-icon="save"></span> Simpan Asesmen</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== TAB 2: PERKEMBANGAN ===== -->
+  <section id="slbSec-perk" class="slb-sec" style="display:none">
+    <div class="card">
+      <h2><span data-icon="target"></span> Pilih Rombel dan Murid</h2>
+      <p class="page-sub">6 instrumen · 14 sub-instrumen · 112 butir · skor maksimal 448.</p>
+      <div class="slb-selector">
+        <div class="form-group"><label class="form-label">Pilih Rombel</label>
+          <select id="pk-rombel" class="form-input" onchange="slbFillMurid('pk-rombel','pk-murid');slbPkRiwayat()"><option value="">-- Pilih Rombel --</option></select></div>
+        <div class="form-group"><label class="form-label">Pilih Murid</label>
+          <select id="pk-murid" class="form-input" onchange="slbPkRiwayat()"><option value="">-- Pilih Murid --</option></select></div>
+        <div class="slb-selector-actions">
+          <button type="button" class="btn btn-primary" onclick="slbPkMulai()"><span data-icon="plus"></span> Asesmen Baru</button>
+          <button type="button" class="btn btn-white" onclick="slbSetupSheet('setupSheetPerkembanganOnly')"><span data-icon="save"></span> Setup Sheet</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="pk-riwayat-card" style="display:none">
+      <h2><span data-icon="clock"></span> Riwayat Asesmen: <span id="pk-riwayat-nama">-</span></h2>
+      <div class="slb-tablewrap"><table class="slb-table">
+        <thead><tr><th>Tanggal</th><th>Asesor</th><th>Total Skor</th><th>Kategori</th><th style="width:210px" class="slb-center">Aksi</th></tr></thead>
+        <tbody id="pk-riwayat-tbody"></tbody>
+      </table></div>
+    </div>
+
+    <div id="pk-form" style="display:none">
+      <div class="card slb-identitas">
+        <h2><span data-icon="user"></span> Identitas Asesmen <span id="pk-draft-badge" class="badge" style="display:none">Draft dilanjutkan</span></h2>
+        <div class="slb-idgrid">
+          <img id="pk-foto" class="slb-foto" alt="Foto murid">
+          <div class="slb-idcol">
+            <div class="slb-idrow"><span>Nama Murid</span><b id="pk-info-nama">-</b></div>
+            <div class="slb-idrow"><span>Tempat, Tgl Lahir</span><b id="pk-info-ttl">-</b></div>
+            <div class="slb-idrow"><span>Jenis Kelamin</span><b id="pk-info-jk">-</b></div>
+            <div class="slb-idrow"><span>Alamat Rumah</span><b id="pk-info-alamat">-</b></div>
+            <div class="slb-idrow"><span>Pelayanan Khusus</span><b id="pk-info-layanan">-</b></div>
+          </div>
+          <div class="slb-idcol">
+            <div class="slb-idrow"><span>Kelas / Rombel</span><b id="pk-info-kelas">-</b></div>
+            <div class="slb-idrow"><span>Tanggal Asesmen</span><input type="date" id="pk-tanggal" class="form-input slb-mini"></div>
+            <div class="slb-idrow"><span>Nama Asesor</span><input type="text" id="pk-asesor" class="form-input slb-mini" placeholder="Nama guru pengisi"></div>
+            <div class="slb-idrow"><span>Diagnosis (Identifikasi)</span><b id="pk-info-diagnosis">-</b></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="slb-progress-head"><strong>Progres Keseluruhan</strong><span id="pk-progress-text">0/112</span></div>
+        <div class="slb-progress"><div id="pk-progress-bar" class="slb-progress-fill"></div></div>
+        <div id="pk-cats" class="slb-subtabs"></div>
+        <div id="pk-items"></div>
+        <div id="pk-summary" class="slb-summarybox"></div>
+      </div>
+      <div class="slb-actions no-print">
+        <button type="button" class="btn btn-white" onclick="slbPkBatal()">Batal</button>
+        <button type="button" class="btn btn-white" id="pk-btn-draft" onclick="slbPkSimpan(true,this)"><span data-icon="save"></span> Simpan Draft</button>
+        <button type="button" class="btn btn-primary" id="pk-btn-simpan" onclick="slbPkSimpan(false,this)"><span data-icon="check"></span> Simpan Asesmen</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== TAB 3: GAYA BELAJAR ===== -->
+  <section id="slbSec-gb" class="slb-sec" style="display:none">
+    <div class="card">
+      <h2><span data-icon="target"></span> Pilih Rombel dan Murid</h2>
+      <p class="page-sub">Visual, Auditori, Kinestetik · 34 butir. Skala: 1 Tidak Pernah, 2 Kadang-kadang, 3 Sering, 4 Selalu.</p>
+      <div class="slb-selector">
+        <div class="form-group"><label class="form-label">Pilih Rombel</label>
+          <select id="gb-rombel" class="form-input" onchange="slbFillMurid('gb-rombel','gb-murid');slbGbRiwayat()"><option value="">-- Pilih Rombel --</option></select></div>
+        <div class="form-group"><label class="form-label">Pilih Murid</label>
+          <select id="gb-murid" class="form-input" onchange="slbGbRiwayat()"><option value="">-- Pilih Murid --</option></select></div>
+        <div class="slb-selector-actions">
+          <button type="button" class="btn btn-primary" onclick="slbGbMulai()"><span data-icon="plus"></span> Asesmen Baru</button>
+          <button type="button" class="btn btn-white" onclick="slbSetupSheet('setupSheetGayaBelajarOnly')"><span data-icon="save"></span> Setup Sheet</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="gb-riwayat-card" style="display:none">
+      <h2><span data-icon="clock"></span> Riwayat Asesmen: <span id="gb-riwayat-nama">-</span></h2>
+      <div class="slb-tablewrap"><table class="slb-table">
+        <thead><tr><th>Tanggal</th><th>Asesor</th><th>Hasil Akhir</th><th style="width:210px" class="slb-center">Aksi</th></tr></thead>
+        <tbody id="gb-riwayat-tbody"></tbody>
+      </table></div>
+    </div>
+
+    <div id="gb-form" style="display:none">
+      <div class="card slb-identitas">
+        <h2><span data-icon="user"></span> Identitas Asesmen</h2>
+        <div class="slb-idgrid">
+          <img id="gb-foto" class="slb-foto" alt="Foto murid">
+          <div class="slb-idcol">
+            <div class="slb-idrow"><span>Nama Murid</span><b id="gb-info-nama">-</b></div>
+            <div class="slb-idrow"><span>Tempat, Tgl Lahir</span><b id="gb-info-ttl">-</b></div>
+            <div class="slb-idrow"><span>Jenis Kelamin</span><b id="gb-info-jk">-</b></div>
+            <div class="slb-idrow"><span>Alamat Rumah</span><b id="gb-info-alamat">-</b></div>
+            <div class="slb-idrow"><span>Pelayanan Khusus</span><b id="gb-info-layanan">-</b></div>
+          </div>
+          <div class="slb-idcol">
+            <div class="slb-idrow"><span>Kelas / Rombel</span><b id="gb-info-kelas">-</b></div>
+            <div class="slb-idrow"><span>Tanggal Asesmen</span><input type="date" id="gb-tanggal" class="form-input slb-mini"></div>
+            <div class="slb-idrow"><span>Nama Asesor</span><input type="text" id="gb-asesor" class="form-input slb-mini" placeholder="Nama guru pengisi"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="slb-progress-head"><strong>Progres Keseluruhan</strong><span id="gb-progress-text">0/34</span></div>
+        <div class="slb-progress"><div id="gb-progress-bar" class="slb-progress-fill"></div></div>
+        <div id="gb-cats" class="slb-subtabs"></div>
+        <div id="gb-items"></div>
+        <div id="gb-summary" class="slb-summarybox"></div>
+      </div>
+      <div class="slb-actions no-print">
+        <button type="button" class="btn btn-white" onclick="slbGbBatal()">Batal</button>
+        <button type="button" class="btn btn-primary" id="gb-btn-simpan" onclick="slbGbSimpan(this)"><span data-icon="save"></span> Simpan Asesmen</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== TAB 4: REKAP ===== -->
+  <section id="slbSec-rekap" class="slb-sec" style="display:none">
+    <div class="card no-print">
+      <h2><span data-icon="target"></span> Pilih Rombel</h2>
+      <div class="slb-selector">
+        <div class="form-group"><label class="form-label">Pilih Rombel</label>
+          <select id="rk-rombel" class="form-input"><option value="">-- Pilih Rombel --</option></select></div>
+        <div class="slb-selector-actions">
+          <button type="button" class="btn btn-primary" onclick="slbRkTampilkan()"><span data-icon="search"></span> Tampilkan</button>
+          <button type="button" class="btn btn-white" onclick="window.print()"><span data-icon="printer"></span> Cetak Rekap</button>
+        </div>
+      </div>
+    </div>
+    <div id="rk-hasil" style="display:none">
+      <div class="slb-stats">
+        <div class="card"><h2>Asesmen Identifikasi</h2><p class="slb-stat" id="rk-stat-ident">0/0</p><p class="page-sub">Murid sudah diasesmen</p></div>
+        <div class="card"><h2>Asesmen Perkembangan</h2><p class="slb-stat" id="rk-stat-perk">0/0</p><p class="page-sub">Murid sudah diasesmen</p></div>
+        <div class="card"><h2>Asesmen Gaya Belajar</h2><p class="slb-stat" id="rk-stat-gb">0/0</p><p class="page-sub">Murid sudah diasesmen</p></div>
+      </div>
+      <div class="card">
+        <h2><span data-icon="grid"></span> Rekap Asesmen — <span id="rk-rombel-label">-</span></h2>
+        <div class="slb-tablewrap"><table class="slb-table">
+          <thead><tr><th style="width:36px" class="slb-center">No</th><th style="width:70px" class="slb-center">Foto</th><th>Nama Murid / NISN</th><th>Asesmen Identifikasi Disabilitas</th><th>Asesmen Perkembangan</th><th>Asesmen Gaya Belajar</th></tr></thead>
+          <tbody id="rk-tbody"></tbody>
+        </table></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ================= PERANGKAT SLB (SHELL TAHAP 1) ================= -->
+<div class="page" id="page-slb_perangkat">
+  <div class="page-head">
+    <div>
+      <h1><span data-icon="layers"></span> Perangkat SLB</h1>
+      <p class="page-sub">Indikator TP, Asesmen Kesiapan Fase, PPI, dan RPM SLB — memakai data Asesmen SLB per murid.</p>
+    </div>
+  </div>
+  <div class="tabs" id="slbPerangkatTabs">
+    <button type="button" class="tab-btn active" onclick="slbPerangkatTab('indikator',this)"><span data-icon="target"></span> Indikator TP</button>
+    <button type="button" class="tab-btn" onclick="slbPerangkatTab('kesiapan',this)"><span data-icon="check"></span> Asesmen Kesiapan Fase</button>
+    <button type="button" class="tab-btn" onclick="slbPerangkatTab('ppi',this)"><span data-icon="file"></span> PPI</button>
+    <button type="button" class="tab-btn" onclick="slbPerangkatTab('rpm',this)"><span data-icon="book"></span> RPM SLB</button>
+  </div>
+  <div id="slbPer-indikator" class="slb-per-panel card"><h2>Indikator TP</h2><p class="page-sub">Segera hadir pada Tahap 2 Suite SLB.</p></div>
+  <div id="slbPer-kesiapan" class="slb-per-panel card" style="display:none"><h2>Asesmen Kesiapan Fase</h2><p class="page-sub">Segera hadir pada Tahap 2 Suite SLB (termasuk penskoran SOLO).</p></div>
+  <div id="slbPer-ppi" class="slb-per-panel card" style="display:none"><h2>PPI</h2><p class="page-sub">Segera hadir pada Tahap 3 Suite SLB — prompt editable, salin, dan cetak/simpan PDF memakai data asesmen murid.</p></div>
+  <div id="slbPer-rpm" class="slb-per-panel card" style="display:none"><h2>RPM SLB</h2><p class="page-sub">Segera hadir pada Tahap 3 Suite SLB — menyamakan perilaku RPM reguler (tab pertemuan, prompt editable, salin, unduh prompt &amp; bundle HTML offline).</p></div>
+</div>
+
+<!-- Modal laporan SLB -->
+<div class="modal-backdrop" id="slbModal">
+  <div class="modal-content">
+    <div class="modal-header"><span id="slbModalTitle">Laporan Asesmen</span><button type="button" class="modal-close" onclick="closeModal('slbModal')" data-icon="x"></button></div>
+    <div class="modal-body" id="slbModalBody"></div>
+    <div class="modal-footer"><button type="button" class="btn btn-white" onclick="closeModal('slbModal')">Tutup</button></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ===== v5.9.0: Suite SLB Tahap 1 — Asesmen (4 tab) + shell Perangkat SLB ===== */
+var _slbCache = null;
+var _slbToday = '';
+
+var AID_DATA = {
+    'A1': { name: 'Tunanetra | Buta', list: [
+        { no:1, text:'Tidak dapat melihat tetapi dapat membedakan sumber cahaya', bobot:100, tek:'Perintah' },
+        { no:2, text:'Tidak dapat melihat tetapi dapat memahami bayangan benda', bobot:100, tek:'Perintah' },
+        { no:3, text:'Tidak dapat melihat tetapi dapat membedakan benda bergerak', bobot:100, tek:'Perintah' },
+        { no:4, text:'Hanya dapat membedakan gelap dan terang', bobot:100, tek:'Perintah' },
+        { no:5, text:'Tidak dapat membedakan gelap dan terang', bobot:100, tek:'Perintah' }
+    ]},
+    'A': { name: 'Tunanetra | Low Vision', list: [
+        { no:1, text:'Kurang melihat (Kabur) tidak mampu menghitung jari asesor dalam jarak 1 m', bobot:60, tek:'Perintah' },
+        { no:2, text:'Kesulitan mengambil benda kecil di dekatnya', bobot:15, tek:'Perintah' },
+        { no:3, text:'Tidak dapat menulis mengikuti garis lurus', bobot:15, tek:'Perintah' },
+        { no:4, text:'Sering meraba dan tersandung waktu berjalan', bobot:15, tek:'Observasi' },
+        { no:5, text:'Bagian bola mata yang hitam bewarna keruh/ bersisik/kering', bobot:15, tek:'Observasi' },
+        { no:6, text:'Mata bergoyang terus (nistagmus)', bobot:15, tek:'Observasi' },
+        { no:7, text:'Peradangan hebat pada kedua bola mata', bobot:15, tek:'Observasi' },
+        { no:8, text:'Penglihatan periperal (melihat tepi), yang ditandai dengan kemampuan melihat bagian samping tetapi tidak mampu melihat bagian tengah (fokus)', bobot:20, tek:'Perintah' },
+        { no:9, text:'Penglihatan teropong, yang ditandai dengan kemampuan melihat seperti orang menggunakan teropong/ sempit', bobot:20, tek:'Perintah' }
+    ]},
+    'B1': { name: 'Tunarungu | Berat / Menyeluruh', list: [
+        { no:1, text:'Tidak memahami perintah (bicara sangat keras/ teriak) dalam jarak 1 m', bobot:100, tek:'Perintah' },
+        { no:2, text:'Ucapan kata tidak jelas dan sulit dipahami', bobot:100, tek:'Perintah' }
+    ]},
+    'B': { name: 'Tunarungu | Sedang / Sebagian', list: [
+        { no:1, text:'Tidak memahami perintah dalam jarak lebih 1 m', bobot:60, tek:'Perintah' },
+        { no:2, text:'Sering memiringkan kepala dalam usaha mendengar', bobot:10, tek:'Perintah' },
+        { no:3, text:'Banyak perhatian terhadap getaran', bobot:20, tek:'Observasi' },
+        { no:4, text:'Tidak ada reaksi terhadap bunyi di dekatnya lebih 1 meter', bobot:60, tek:'Perintah' },
+        { no:5, text:'Terlambat dalam perkembangan bahasa', bobot:40, tek:'Wawancara' },
+        { no:6, text:'Sering menggunakan isyarat dalam berkomunikasi', bobot:40, tek:'Perintah' },
+        { no:7, text:'Kurang atau tidak tanggap bila diajak bicara', bobot:20, tek:'Perintah' }
+    ]},
+    'C': { name: 'Tunagrahita', list: [
+        { no:1, text:'Tingkat kecerdasan jauh di bawah normal', bobot:20, tek:'Perintah' },
+        { no:2, text:'Mengalami kelambatan dalam segala hal kalau dibandingkan dengan anak-anak normal usia sebaya', bobot:20, tek:'Perintah' },
+        { no:3, text:'Tidak dapat konsentrasi terlalu lama (lekas bosan)', bobot:20, tek:'Perintah' },
+        { no:4, text:'Daya abstraksi sangat kurang', bobot:20, tek:'Perintah' },
+        { no:5, text:'Perbendaharaan kata sangat terbatas', bobot:20, tek:'Perintah' },
+        { no:6, text:'Perilakunya kurang luwes/fleksibel', bobot:20, tek:'Perintah' },
+        { no:7, text:'Pikiran, ingatan, kemauan, dan sifat-sifat mental lainnya terbelakang', bobot:20, tek:'Perintah' },
+        { no:8, text:'Jari kaki dan tangan pendek tebal', bobot:5, tek:'Observasi' },
+        { no:9, text:'Alis tumbuh mengikuti garis ke atas keluar (Epicantus)', bobot:5, tek:'Observasi' },
+        { no:10, text:'Mulut membuka', bobot:15, tek:'Observasi' },
+        { no:11, text:'Mulut berair liur', bobot:15, tek:'Observasi' },
+        { no:12, text:'Suara datar', bobot:15, tek:'Observasi' },
+        { no:13, text:'Bibir tebal', bobot:5, tek:'Observasi' },
+        { no:14, text:'Mata sipit', bobot:5, tek:'Observasi' },
+        { no:15, text:'Kepala bagian belakang pipih', bobot:10, tek:'Observasi' },
+        { no:16, text:'Rambut tegak kaku kasar', bobot:15, tek:'Observasi' }
+    ]},
+    'D': { name: 'Tunadaksa', list: [
+        { no:1, text:'Anggota gerak tubuh kaku/lemah/lumpuh', bobot:100, tek:'Observasi' },
+        { no:2, text:'Terdapat bagian anggota gerak yang berbeda dari biasa', bobot:100, tek:'Observasi' },
+        { no:3, text:'Terdapat anggota tubuh yang tremor/ bergerak-gerak terus', bobot:100, tek:'Observasi' },
+        { no:4, text:'Gangguan koordinasi gerak', bobot:100, tek:'Observasi' },
+        { no:5, text:'Kehilangan/ketidakmemperan sebagian anggota tubuh', bobot:100, tek:'Observasi' }
+    ]},
+    'E': { name: 'Tunalaras', list: [
+        { no:1, text:'Sering berbuat asusila', bobot:50, tek:'Perintah' },
+        { no:2, text:'Sering berkelahi', bobot:40, tek:'Perintah' },
+        { no:3, text:'Sering membolos', bobot:20, tek:'Perintah' },
+        { no:4, text:'Sering bicara cabul', bobot:20, tek:'Perintah' },
+        { no:5, text:'Sering mencuri', bobot:30, tek:'Perintah' },
+        { no:6, text:'Kecanduan minuman keras/narkoba', bobot:50, tek:'Perintah' },
+        { no:7, text:'Mudah terpancing emosi/emosional/mudah marah', bobot:20, tek:'Perintah' },
+        { no:8, text:'Sering melakukan tindakan agresif, merusak, mengganggu', bobot:30, tek:'Perintah' },
+        { no:9, text:'Sering bertindak melanggar norma sosial/norma susila/hukum', bobot:50, tek:'Perintah' }
+    ]},
+    'Q': { name: 'Autis', list: [
+        { no:1, text:'Tidak mau kontak mata, ekspresi muka kurang hidup', bobot:20, tek:'Dokumen' },
+        { no:2, text:'Tak dapat bermain dengan teman sebaya', bobot:10, tek:'Dokumen' },
+        { no:3, text:'Tak ada empati', bobot:10, tek:'Dokumen' },
+        { no:4, text:'Kurang mampu mengadakan hubungan sosial dan emosional timbal balik', bobot:20, tek:'Dokumen' },
+        { no:5, text:'Perkembangan bicara terlambat atau sama sekali tidak berkembang', bobot:10, tek:'Dokumen' },
+        { no:6, text:'Sering menggunakan bahasa yang aneh dan diulang-ulang', bobot:20, tek:'Dokumen' },
+        { no:7, text:'Cara bermain yang kurang variatif, kurang imajinatif', bobot:10, tek:'Dokumen' },
+        { no:8, text:'Mempertahankan satu minat atau lebih dengan cara yang sangat khas', bobot:10, tek:'Dokumen' },
+        { no:9, text:'Terpaku pada suatu kegiatan yang ritualistik atau rutinitas', bobot:20, tek:'Dokumen' },
+        { no:10, text:'Ada gerakan aneh yang khas dan diulang-ulang', bobot:20, tek:'Dokumen' },
+        { no:11, text:'Sering kali sangat terpaku pada bagian-bagian benda', bobot:10, tek:'Perintah' },
+        { no:12, text:'Tidak suka dipeluk', bobot:20, tek:'Perintah' },
+        { no:13, text:'Suka berjalan dengan "jinjit"', bobot:10, tek:'Perintah' }
+    ]},
+    'H': { name: 'ADHD (GPPH)', list: [
+        { no:1, text:'Tangan dan kaki sering tidak bisa diam', bobot:10, tek:'Observasi' },
+        { no:2, text:'Sering meninggalkan tempat duduk', bobot:17, tek:'Observasi' },
+        { no:3, text:'Sering berlari atau memanjat berlebihan', bobot:17, tek:'Observasi' },
+        { no:4, text:'Sering kesulitan bermain dengan tenang', bobot:17, tek:'Observasi' },
+        { no:5, text:'Sering dalam keadaan "siap bergerak"', bobot:17, tek:'Observasi' },
+        { no:6, text:'Sering bicara berlebihan', bobot:17, tek:'Gabungan' },
+        { no:7, text:'Sering melontarkan jawaban sebelum pertanyaan selesai', bobot:17, tek:'Gabungan' },
+        { no:8, text:'Sering sulit menunggu antrian', bobot:17, tek:'Gabungan' },
+        { no:9, text:'Sering menyela atau memaksakan diri', bobot:17, tek:'Gabungan' },
+        { no:10, text:'Sering membuat kesalahan pada hal kecil', bobot:17, tek:'Gabungan' },
+        { no:11, text:'Sering sulit mempertahankan perhatian', bobot:17, tek:'Gabungan' },
+        { no:12, text:'Sering seperti tidak mendengarkan saat diajak bicara', bobot:17, tek:'Gabungan' },
+        { no:13, text:'Sering gagal menyelesaikan pekerjaan', bobot:17, tek:'Gabungan' },
+        { no:14, text:'Sering sulit mengatur tugas dan kegiatan', bobot:17, tek:'Gabungan' },
+        { no:15, text:'Sering enggan terlibat dalam tugas yang memerlukan ketekunan', bobot:17, tek:'Gabungan' },
+        { no:16, text:'Sering menghilangkan benda yang diperlukan', bobot:17, tek:'Gabungan' },
+        { no:17, text:'Sering mudah teralih perhatian oleh rangsangan dari luar', bobot:17, tek:'Gabungan' },
+        { no:18, text:'Sering lupa dalam kegiatan sehari-hari', bobot:17, tek:'Gabungan' }
+    ]},
+    'SL': { name: 'Lamban Belajar (Slow Learner)', list: [
+        { no:1, text:'Pernah tidak naik kelas', bobot:20, tek:'Gabungan' },
+        { no:2, text:'Daya tangkap terhadap pelajaran lambat', bobot:30, tek:'Perintah' },
+        { no:3, text:'Sering lambat dalam menyelesaikan tugas-tugas akademik', bobot:30, tek:'Dokumen' },
+        { no:4, text:'Rata-rata prestasi belajar selalu rendah', bobot:30, tek:'Dokumen' },
+        { no:5, text:'Bisa membaca huruf gagal membaca kata', bobot:30, tek:'Perintah' },
+        { no:6, text:'Memahami perintah setelah diulang-ulang', bobot:30, tek:'Perintah' }
+    ]},
+    'K1': { name: 'Disleksia', list: [
+        { no:1, text:'Perkembangan kemampuan membaca terlambat', bobot:50, tek:'Dokumen' },
+        { no:2, text:'Kemampuan memahami isi bacaan rendah', bobot:50, tek:'Observasi' },
+        { no:3, text:'Sering salah membaca huruf b dengan p, p dengan q, v dengan u, dll', bobot:50, tek:'Observasi' }
+    ]},
+    'K2': { name: 'Disgrafia', list: [
+        { no:1, text:'Kalau menyali tulisan sering terlambat selesai', bobot:50, tek:'Dokumen' },
+        { no:2, text:'Sering salah menulis huruf b dengan p, p dengan q, v dengan u, dll', bobot:50, tek:'Dokumen' },
+        { no:3, text:'Tulisannya banyak salah/terbalik/huruf hilang', bobot:50, tek:'Dokumen' },
+        { no:4, text:'Sulit menulis dengan lurus pada kertas bergaris', bobot:50, tek:'Perintah' }
+    ]},
+    'K3': { name: 'Diskalkulia', list: [
+        { no:1, text:'Sulit membedakan tanda-tanda: +, -, x, :, <, >, =', bobot:50, tek:'Perintah' },
+        { no:2, text:'Sulit mengoperasikan hitungan/bilangan', bobot:50, tek:'Perintah' },
+        { no:3, text:'Sering salah membilang dengan urut', bobot:50, tek:'Dokumen' },
+        { no:4, text:'Sering salah membedakan angka 9 dengan 6; 17 dengan 71, dll', bobot:50, tek:'Dokumen' },
+        { no:5, text:'Sulit membedakan bangun geometri', bobot:50, tek:'Perintah' }
+    ]},
+    'I': { name: 'Cerdas Istimewa', list: [
+        { no:1, text:'Membaca pada usia kurang dari 6 tahun', bobot:10, tek:'Perintah' },
+        { no:2, text:'Membaca lebih cepat dan lebih banyak', bobot:10, tek:'Perintah' },
+        { no:3, text:'Memiliki perbendaharaan kata yang luas', bobot:10, tek:'Perintah' },
+        { no:4, text:'Mempunyai rasa ingin tahu yang kuat', bobot:10, tek:'Perintah' },
+        { no:5, text:'Mempunyai minat yang luas, juga terhadap masalah orang dewasa', bobot:10, tek:'Perintah' },
+        { no:6, text:'Mempunyai inisiatif dan dapat bekerja sendiri', bobot:10, tek:'Perintah' },
+        { no:7, text:'Menunjukkan keaslian (orisinalitas) dalam ungkapan verbal', bobot:10, tek:'Perintah' },
+        { no:8, text:'Memberi jawaban, jawaban yang baik', bobot:10, tek:'Perintah' },
+        { no:9, text:'Dapat memberikan banyak gagasan', bobot:10, tek:'Perintah' },
+        { no:10, text:'Luwes dalam berfikir', bobot:10, tek:'Perintah' },
+        { no:11, text:'Terbuka terhadap rangsangan-rangsangan dari lingkungan', bobot:10, tek:'Perintah' },
+        { no:12, text:'Mempunyai pengamatan yang tajam', bobot:10, tek:'Perintah' },
+        { no:13, text:'Dapat Berkonsentrasi dalam jangka waktu yang panjang', bobot:10, tek:'Perintah' },
+        { no:14, text:'Berpikir kritis juga terhadap diri sendiri', bobot:10, tek:'Perintah' },
+        { no:15, text:'Senang mencoba hal-hal baru', bobot:10, tek:'Perintah' },
+        { no:16, text:'Mempunyai daya abstraksi, konseptualisasi dan sintetis yang tinggi', bobot:10, tek:'Perintah' },
+        { no:17, text:'Senang terhadap kegiatan intelektual dan pemecahan masalah', bobot:10, tek:'Perintah' },
+        { no:18, text:'Cepat menangkap hubungan sebab akibat', bobot:10, tek:'Perintah' },
+        { no:19, text:'Berprilaku terarah terhadap tujuan', bobot:10, tek:'Perintah' },
+        { no:20, text:'Mempunyai daya imajinasi yang kuat', bobot:10, tek:'Perintah' },
+        { no:21, text:'Mempunyai banyak kegemaran/hobi', bobot:10, tek:'Perintah' },
+        { no:22, text:'Mempunyai daya ingat yang kuat', bobot:10, tek:'Perintah' },
+        { no:23, text:'Tidak cepat puas dengan prestasinya', bobot:10, tek:'Perintah' },
+        { no:24, text:'Peka (sensitif) serta menggunakan firasat (intuisi)', bobot:10, tek:'Perintah' },
+        { no:25, text:'Menginginkan kebebasan dalam gerakan dan tindakan', bobot:10, tek:'Perintah' }
+    ]}
+};
+var AID_TABS = [
+  { k:'A',  label:'Tuna Netra',        subs:['A1','A'] },
+  { k:'B',  label:'Tuna Rungu',        subs:['B1','B'] },
+  { k:'C',  label:'Tuna Grahita',      subs:['C'] },
+  { k:'D',  label:'Tuna Daksa',        subs:['D'] },
+  { k:'E',  label:'Tunalaras',         subs:['E'] },
+  { k:'Q',  label:'Autis',             subs:['Q'] },
+  { k:'H',  label:'ADHD',              subs:['H'] },
+  { k:'SL', label:'Lamban Belajar',    subs:['SL'] },
+  { k:'K',  label:'Kesulitan Belajar', subs:['K1','K2','K3'] },
+  { k:'I',  label:'Cerdas Istimewa',   subs:['I'] }
+];
+var AID_LABELS = [
+  { key:'A1', name:'Tunanetra (Buta)', t:100 }, { key:'A', name:'Tunanetra (Low Vision)', t:100 },
+  { key:'B1', name:'Tunarungu (Berat)', t:100 }, { key:'B', name:'Tunarungu (Sedang)', t:100 },
+  { key:'C', name:'Tunagrahita', t:100 }, { key:'D', name:'Tunadaksa', t:100 },
+  { key:'E', name:'Tunalaras', t:100 }, { key:'Q', name:'Autis', t:70 },
+  { key:'H', name:'ADHD', t:100 }, { key:'SL', name:'Lamban Belajar', t:80 },
+  { key:'K1', name:'Disleksia', t:100 }, { key:'K2', name:'Disgrafia', t:100 },
+  { key:'K3', name:'Diskalkulia', t:100 }, { key:'I', name:'Cerdas Istimewa', t:100 }
+];
+var aidState = { tab:'A', jawaban:{}, editId:null };
+var aidRiwayat = [];
+
+var PK_STRUKTUR = {
+  A: {
+    nama: 'Asesmen Perkembangan Motorik',
+    sub: {
+      A1: { nama: 'Motorik Kasar', butir: 15, maks: 60 },
+      A2: { nama: 'Motorik Halus', butir: 10, maks: 40 }
+    },
+    totalButir: 25, totalMaks: 100
+  },
+  B: {
+    nama: 'Asesmen Kemampuan Persepsi',
+    sub: {
+      B1: { nama: 'Pendengaran (Persepsi Auditori)', butir: 13, maks: 52 },
+      B2: { nama: 'Perabaan (Kinestetik)', butir: 13, maks: 52 },
+      B3: { nama: 'Pengamatan (Persepsi Visual)', butir: 9, maks: 36 },
+      B4: { nama: 'Koordinasi Mata dan Tangan', butir: 6, maks: 24 },
+      B5: { nama: 'Koordinasi Mata dan Kaki', butir: 7, maks: 28 }
+    },
+    totalButir: 48, totalMaks: 192
+  },
+  C: {
+    nama: 'Asesmen Sosialisasi',
+    sub: {
+      C1: { nama: 'Sosialisasi', butir: 9, maks: 36 }
+    },
+    totalButir: 9, totalMaks: 36
+  },
+  D: {
+    nama: 'Asesmen Komunikasi',
+    sub: {
+      D1: { nama: 'Kemampuan Berbicara', butir: 4, maks: 16 },
+      D2: { nama: 'Kemampuan Mendengarkan', butir: 4, maks: 16 },
+      D3: { nama: 'Komunikasi Non Verbal', butir: 4, maks: 16 },
+      D4: { nama: 'Komunikasi Lisan', butir: 4, maks: 16 }
+    },
+    totalButir: 16, totalMaks: 64
+  },
+  E: {
+    nama: 'Perkembangan Emosi',
+    sub: {
+      E1: { nama: 'Perkembangan Emosi', butir: 4, maks: 16 }
+    },
+    totalButir: 4, totalMaks: 16
+  },
+  F: {
+    nama: 'Perkembangan Kemandirian',
+    sub: {
+      F1: { nama: 'Perkembangan Kemandirian', butir: 10, maks: 40 }
+    },
+    totalButir: 10, totalMaks: 40
+  }
+};
+var PK_BUTIR = [
+  // ===== A. MOTORIK =====
+  // A1 - Motorik Kasar (15)
+  { kode:'A1_1',  sub:'A1', ins:'A', teks:'Melompat dengan kedua kaki bersamaan' },
+  { kode:'A1_2',  sub:'A1', ins:'A', teks:'Melompat dengan satu kaki' },
+  { kode:'A1_3',  sub:'A1', ins:'A', teks:'Berjalan mengikuti garis lurus' },
+  { kode:'A1_4',  sub:'A1', ins:'A', teks:'Berjalan diatas papan titian' },
+  { kode:'A1_5',  sub:'A1', ins:'A', teks:'Mendaki dijalan tanjakan' },
+  { kode:'A1_6',  sub:'A1', ins:'A', teks:'Menuruni jalan turunan' },
+  { kode:'A1_7',  sub:'A1', ins:'A', teks:'Menangkap bola' },
+  { kode:'A1_8',  sub:'A1', ins:'A', teks:'Melempar bola' },
+  { kode:'A1_9',  sub:'A1', ins:'A', teks:'Mendorong dan menarik beban' },
+  { kode:'A1_10', sub:'A1', ins:'A', teks:'Merayap' },
+  { kode:'A1_11', sub:'A1', ins:'A', teks:'Memanjat' },
+  { kode:'A1_12', sub:'A1', ins:'A', teks:'Mengendarai sepeda (roda 3/roda 2/skuter)' },
+  { kode:'A1_13', sub:'A1', ins:'A', teks:'Sikap posisi jongkok dan melompat sejauh 50 cm' },
+  { kode:'A1_14', sub:'A1', ins:'A', teks:'Berdiri dengan satu kaki tegak' },
+  { kode:'A1_15', sub:'A1', ins:'A', teks:'Berdiri dengan satu kaki tegak berjingkat' },
+  // A2 - Motorik Halus (10)
+  { kode:'A2_1',  sub:'A2', ins:'A', teks:'Membuka dan menutup jari' },
+  { kode:'A2_2',  sub:'A2', ins:'A', teks:'Meremas kertas dengan jari' },
+  { kode:'A2_3',  sub:'A2', ins:'A', teks:'Mengacungkan jempol' },
+  { kode:'A2_4',  sub:'A2', ins:'A', teks:'Merapatkan/membuka restleting/kancing celana' },
+  { kode:'A2_5',  sub:'A2', ins:'A', teks:'Menggunting dengan terkontrol' },
+  { kode:'A2_6',  sub:'A2', ins:'A', teks:'Merobek kertas' },
+  { kode:'A2_7',  sub:'A2', ins:'A', teks:'Membuat bentuk dengan lilin platisin' },
+  { kode:'A2_8',  sub:'A2', ins:'A', teks:'Menyusun balok' },
+  { kode:'A2_9',  sub:'A2', ins:'A', teks:'Menuangkan air tanpa tumpah' },
+  { kode:'A2_10', sub:'A2', ins:'A', teks:'Menggunakan alat tulis dengan terkontrol' },
+
+  // ===== B. PERSEPSI =====
+  // B1 - Pendengaran (13)
+  { kode:'B1_1',  sub:'B1', ins:'B', teks:'Menoleh ketika dipanggil namanya' },
+  { kode:'B1_2',  sub:'B1', ins:'B', teks:'Membedakan suara tinggi dan rendah (gesture atau respon spontan terhadap suara)' },
+  { kode:'B1_3',  sub:'B1', ins:'B', teks:'Menuju sumber suara yang diperdengarkan' },
+  { kode:'B1_4',  sub:'B1', ins:'B', teks:'Menjawab apa ketika dipanggil' },
+  { kode:'B1_5',  sub:'B1', ins:'B', teks:'Memberi respon memberi ketika diminta benda yang ada di tangan' },
+  { kode:'B1_6',  sub:'B1', ins:'B', teks:'Fokus pada suara bel ketika musik dibunyikan (distraksi)' },
+  { kode:'B1_7',  sub:'B1', ins:'B', teks:'Mengulang lagi kata-kata sederhana yang didengarkan' },
+  { kode:'B1_8',  sub:'B1', ins:'B', teks:'Mengacungkan tangan ketika mendengarkan bunyi yang tidak terlihat (misalnya memukul gong di belakang anak)' },
+  { kode:'B1_9',  sub:'B1', ins:'B', teks:'Menirukan suara kucing' },
+  { kode:'B1_10', sub:'B1', ins:'B', teks:'Menirukan bunyi bel' },
+  { kode:'B1_11', sub:'B1', ins:'B', teks:'Menirukan gerakan kerincingan yang ditirukan' },
+  { kode:'B1_12', sub:'B1', ins:'B', teks:'Mengidentifikasi suara yang didengarkan (ayam dan kucing)' },
+  { kode:'B1_13', sub:'B1', ins:'B', teks:'Bergerak mengikuti irama musik' },
+  // B2 - Perabaan (13)
+  { kode:'B2_1',  sub:'B2', ins:'B', teks:'Menirukan gerakan yang ada di video' },
+  { kode:'B2_2',  sub:'B2', ins:'B', teks:'Membedakan sentuhan ringan (dengan menyentuh/menggenggam anak)' },
+  { kode:'B2_3',  sub:'B2', ins:'B', teks:'Membedakan sentuhan kuat (dengan menyentuh/menggenggam anak)' },
+  { kode:'B2_4',  sub:'B2', ins:'B', teks:'Membedakan benda berat (batu)' },
+  { kode:'B2_5',  sub:'B2', ins:'B', teks:'Membedakan benda ringan (kapas)' },
+  { kode:'B2_6',  sub:'B2', ins:'B', teks:'Membedakan benda kasar (amplas)' },
+  { kode:'B2_7',  sub:'B2', ins:'B', teks:'Membedakan benda halus (kapas/bulu ayam)' },
+  { kode:'B2_8',  sub:'B2', ins:'B', teks:'Benda keras (balok)' },
+  { kode:'B2_9',  sub:'B2', ins:'B', teks:'Benda lunak (lilin platisin)' },
+  { kode:'B2_10', sub:'B2', ins:'B', teks:'Merasakan panas (air panas)' },
+  { kode:'B2_11', sub:'B2', ins:'B', teks:'Merasakan dingin (batu es)' },
+  { kode:'B2_12', sub:'B2', ins:'B', teks:'Menirukan gerakan yang diperagakan' },
+  { kode:'B2_13', sub:'B2', ins:'B', teks:'Dapat menggunakan alat makan (benda sesuai fungsinya)' },
+  // B3 - Pengamatan (9)
+  { kode:'B3_1',  sub:'B3', ins:'B', teks:'Menyortir dua warna yang sama' },
+  { kode:'B3_2',  sub:'B3', ins:'B', teks:'Menyortir empat warna yang sama' },
+  { kode:'B3_3',  sub:'B3', ins:'B', teks:'Menyebutkan nama binatang yang ada pada gambar' },
+  { kode:'B3_4',  sub:'B3', ins:'B', teks:'Menyebutkan nama benda yang ada pada gambar' },
+  { kode:'B3_5',  sub:'B3', ins:'B', teks:'Membedakan macam-macam bentuk (persegi, segitiga, lingkaran)' },
+  { kode:'B3_6',  sub:'B3', ins:'B', teks:'Mengingat kembali gambar yang telah ditunjukkan' },
+  { kode:'B3_7',  sub:'B3', ins:'B', teks:'Membedakan bentuk besar-kecil' },
+  { kode:'B3_8',  sub:'B3', ins:'B', teks:'Melengkapi puzzle anggota tubuh manusia' },
+  { kode:'B3_9',  sub:'B3', ins:'B', teks:'Menyusun urutan benda menurut panjangnya' },
+  // B4 - Koordinasi Mata-Tangan (6)
+  { kode:'B4_1',  sub:'B4', ins:'B', teks:'Bermain puzzle dengan tepat' },
+  { kode:'B4_2',  sub:'B4', ins:'B', teks:'Melempar bola kecil' },
+  { kode:'B4_3',  sub:'B4', ins:'B', teks:'Menangkap bola kecil' },
+  { kode:'B4_4',  sub:'B4', ins:'B', teks:'Menghubungkan dua titik dengan pensil' },
+  { kode:'B4_5',  sub:'B4', ins:'B', teks:'Menempel benda dengan objek yang sama' },
+  { kode:'B4_6',  sub:'B4', ins:'B', teks:'Makan sendiri tanpa banyak tumpah' },
+  // B5 - Koordinasi Mata-Kaki (7)
+  { kode:'B5_1',  sub:'B5', ins:'B', teks:'Berjalan mengikuti satu garis lurus' },
+  { kode:'B5_2',  sub:'B5', ins:'B', teks:'Menendang bola ke satu arah' },
+  { kode:'B5_3',  sub:'B5', ins:'B', teks:'Berjalan lurus di atas balok kayu/papan titian' },
+  { kode:'B5_4',  sub:'B5', ins:'B', teks:'Melompat ke depan' },
+  { kode:'B5_5',  sub:'B5', ins:'B', teks:'Berjalan mengikuti tanda' },
+  { kode:'B5_6',  sub:'B5', ins:'B', teks:'Hentak kaki sesuai dengan tepuk tangan' },
+  { kode:'B5_7',  sub:'B5', ins:'B', teks:'Meniru gerakan kaki' },
+
+  // ===== C. SOSIALISASI (9) =====
+  { kode:'C1_1', sub:'C1', ins:'C', teks:'Mengenal nama-nama teman di lingkungannya' },
+  { kode:'C1_2', sub:'C1', ins:'C', teks:'Membalas sapaan orang lain' },
+  { kode:'C1_3', sub:'C1', ins:'C', teks:'Mengenal anggota keluarga inti (bapak, ibu, kakak, adik)' },
+  { kode:'C1_4', sub:'C1', ins:'C', teks:'Mengenal anggota keluarganya selain keluarga inti' },
+  { kode:'C1_5', sub:'C1', ins:'C', teks:'Menyapa temannya' },
+  { kode:'C1_6', sub:'C1', ins:'C', teks:'Bermain dengan aturan' },
+  { kode:'C1_7', sub:'C1', ins:'C', teks:'Bermain pura-pura memerankan sebuah peran' },
+  { kode:'C1_8', sub:'C1', ins:'C', teks:'Menunjukkan ekspresi emosi yang sesuai (marah, sedih, gembira)' },
+  { kode:'C1_9', sub:'C1', ins:'C', teks:'Berbagi dengan teman yang lain (makanan, mainan)' },
+
+  // ===== D. KOMUNIKASI =====
+  // D1 - Berbicara (4)
+  { kode:'D1_1', sub:'D1', ins:'D', teks:'Mampu mengucapkan kata dengan benar' },
+  { kode:'D1_2', sub:'D1', ins:'D', teks:'Mampu mengucapkan kata untuk berkomunikasi' },
+  { kode:'D1_3', sub:'D1', ins:'D', teks:'Mampu menyusun kata menjadi kalimat yang dipahami' },
+  { kode:'D1_4', sub:'D1', ins:'D', teks:'Mampu menyebutkan nama-nama benda yang ada di lingkungannya' },
+  // D2 - Mendengarkan (4)
+  { kode:'D2_1', sub:'D2', ins:'D', teks:'Mengenali bunyi dan suara yang ada di sekitarnya' },
+  { kode:'D2_2', sub:'D2', ins:'D', teks:'Mampu mengidentifikasi bunyi dan suara yang ada di lingkungannya' },
+  { kode:'D2_3', sub:'D2', ins:'D', teks:'Memahami perintah sederhana' },
+  { kode:'D2_4', sub:'D2', ins:'D', teks:'Mampu mengikuti instruksi yang diberikan' },
+  // D3 - Non Verbal (4)
+  { kode:'D3_1', sub:'D3', ins:'D', teks:'Mampu melakukan kontak mata saat komunikasi' },
+  { kode:'D3_2', sub:'D3', ins:'D', teks:'Mampu mengekspresikan emosi sesuai dengan ekspresi wajah dan pikiran serta gerakan tubuh saat berkomunikasi' },
+  { kode:'D3_3', sub:'D3', ins:'D', teks:'Mampu melakukan gerakan atau isyarat tubuh untuk menyampaikan suatu pesan (seperti mengangguk, melambai)' },
+  { kode:'D3_4', sub:'D3', ins:'D', teks:'Menampilkan sikap dan gestur tubuh yang wajar ketika berhadapan dengan lawan komunikasi' },
+  // D4 - Lisan (4)
+  { kode:'D4_1', sub:'D4', ins:'D', teks:'Mampu menyampaikan kalimat sederhana (contoh: Saya mau makan)' },
+  { kode:'D4_2', sub:'D4', ins:'D', teks:'Mampu menyebutkan 3 benda yang ada di sekitarnya' },
+  { kode:'D4_3', sub:'D4', ins:'D', teks:'Memahami pesan makna gambar atau simbol' },
+  { kode:'D4_4', sub:'D4', ins:'D', teks:'Mampu menyampaikan pesan melalui gambar atau simbol' },
+
+  // ===== E. EMOSI (4) =====
+  { kode:'E1_1', sub:'E1', ins:'E', teks:'Mampu mengenal emosi diri sendiri dan orang lain' },
+  { kode:'E1_2', sub:'E1', ins:'E', teks:'Mampu melakukan ekspresi emosi sesuai dengan konteksnya' },
+  { kode:'E1_3', sub:'E1', ins:'E', teks:'Mampu merasakan apa yang dirasakan oleh orang lain (empati)' },
+  { kode:'E1_4', sub:'E1', ins:'E', teks:'Mampu mengelola emosi dengan cara yang sesuai' },
+
+  // ===== F. KEMANDIRIAN (10) =====
+  { kode:'F1_1',  sub:'F1', ins:'F', teks:'Makan dan minum sendiri' },
+  { kode:'F1_2',  sub:'F1', ins:'F', teks:'Memakai dan melepas pakaian' },
+  { kode:'F1_3',  sub:'F1', ins:'F', teks:'Menggunakan toilet dan menjaga kebersihan diri' },
+  { kode:'F1_4',  sub:'F1', ins:'F', teks:'Merapikan barang milik sendiri' },
+  { kode:'F1_5',  sub:'F1', ins:'F', teks:'Mengungkapkan keinginan dan kebutuhan' },
+  { kode:'F1_6',  sub:'F1', ins:'F', teks:'Berinteraksi dengan orang lain' },
+  { kode:'F1_7',  sub:'F1', ins:'F', teks:'Mengikuti instruksi sederhana' },
+  { kode:'F1_8',  sub:'F1', ins:'F', teks:'Mengelola emosi sesuai kemampuan' },
+  { kode:'F1_9',  sub:'F1', ins:'F', teks:'Memilih dan melakukan aktivitas sendiri' },
+  { kode:'F1_10', sub:'F1', ins:'F', teks:'Melakukan keterampilan sederhana' }
+];
+var pkState = { tab:'A', jawaban:{}, isDraftOpen:false };
+var pkRiwayat = [];
+var pkLaporanCache = null;
+
+var GB_STRUKTUR = {
+  V: { nama: 'Visual', butir: 12, maks: 48 },
+  A: { nama: 'Auditori', butir: 9, maks: 36 },
+  K: { nama: 'Kinestetik', butir: 13, maks: 52 }
+};
+var GB_BUTIR = [
+  { kode:'V1', ins:'V', teks:'Anak mampu meletakkan benda secara rapi.' },
+  { kode:'V2', ins:'V', teks:'Anak mampu menyusun benda sesuai dengan jenisnya dengan tepat.' },
+  { kode:'V3', ins:'V', teks:'Anak mampu meletakkan benda secara teratur.' },
+  { kode:'V4', ins:'V', teks:'Anak mampu berbicara dengan cepat.' },
+  { kode:'V5', ins:'V', teks:'Anak mampu menjawab dengan singkat saat guru bertanya.' },
+  { kode:'V6', ins:'V', teks:'Anak mampu mengeja dalam menyebutkan kata-kata dengan baik.' },
+  { kode:'V7', ins:'V', teks:'Anak mampu mengeja kata-kata dengan tepat.' },
+  { kode:'V8', ins:'V', teks:'Konsentrasi anak tidak terganggu ketika di tengah keributan.' },
+  { kode:'V9', ins:'V', teks:'Anak lebih suka dibacakan sendiri daripada dibacakan guru.' },
+  { kode:'V10', ins:'V', teks:'Anak terlihat suka membaca yang diarahkan guru.' },
+  { kode:'V11', ins:'V', teks:'Anak lebih suka 3 dimensi daripada musik.' },
+  { kode:'V12', ins:'V', teks:'Anak terlihat menyukai seni.' },
+  { kode:'A1', ins:'A', teks:'Anak terlihat kurang fokus ketika mendengar suara baru didengar.' },
+  { kode:'A2', ins:'A', teks:'Anak mampu mengulang kembali lagu yang didengar.' },
+  { kode:'A3', ins:'A', teks:'Anak mampu menirukan lagu yang sudah didengar.' },
+  { kode:'A4', ins:'A', teks:'Anak terlihat senang ketika mendengar lagu.' },
+  { kode:'A5', ins:'A', teks:'Anak lebih suka mengeja nama sendiri daripada menuliskannya.' },
+  { kode:'A6', ins:'A', teks:'Anak terlihat semangat dalam mengeja.' },
+  { kode:'A7', ins:'A', teks:'Anak mampu menyebutkan kata-kata sendiri dengan suara yang nyaring.' },
+  { kode:'A8', ins:'A', teks:'Anak lebih suka bercerita daripada buku cerita.' },
+  { kode:'A9', ins:'A', teks:'Anak terlihat suka berkata-kata sambil tertawa.' },
+  { kode:'K1', ins:'K', teks:'Anak mampu berbicara dengan efektif ketika guru mengajak bercerita.' },
+  { kode:'K2', ins:'K', teks:'Anak mampu berbicara dengan mudah dimengerti oleh guru.' },
+  { kode:'K3', ins:'K', teks:'Anak terlihat memegang tangan guru untuk mendapatkan perhatian.' },
+  { kode:'K4', ins:'K', teks:'Anak menunjukkan gaya belajar kinestetik dengan terlihat senang.' },
+  { kode:'K5', ins:'K', teks:'Anak mampu melakukan kegiatan melibatkan banyak gerakan fisik.' },
+  { kode:'K6', ins:'K', teks:'Anak terlihat menyukai banyak melakukan gerakan.' },
+  { kode:'K7', ins:'K', teks:'Anak mampu mengingat sesuatu kegiatan dengan berjalan.' },
+  { kode:'K8', ins:'K', teks:'Anak terlihat tidak senang melakukan kegiatan dengan berjalan.' },
+  { kode:'K9', ins:'K', teks:'Anak mampu mengingat dengan melihat sambil berjalan.' },
+  { kode:'K10', ins:'K', teks:'Anak terlihat menikmati kegiatan dengan menggerakkan jarinya.' },
+  { kode:'K11', ins:'K', teks:'Anak mampu membaca dengan terlihat senang.' },
+  { kode:'K12', ins:'K', teks:'Anak mampu menggunakan banyak bahasa tubuh.' },
+  { kode:'K13', ins:'K', teks:'Anak terlihat banyak melakukan kegiatan.' }
+];
+var gbState = { tab:'V', jawaban:{} };
+var gbRiwayat = [];
+
+function slbToday_() {
+  var d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function slbFmtTgl_(s) {
+  if (!s) return '-';
+  var p = String(s).split('-'), d;
+  if (p.length === 3) { d = new Date(+p[0], +p[1] - 1, +p[2]); }
+  else { d = new Date(s); }
+  return isNaN(d.getTime()) ? String(s) : d.toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric' });
+}
+function slbTtl_(m) {
+  if (!m) return '-';
+  var t = [m.tempatLahir || '', m.tanggalLahir ? slbFmtTgl_(m.tanggalLahir) : ''].filter(Boolean).join(', ');
+  return t || '-';
+}
+function slbMurid_(rombelId, nama) {
+  if (!_slbCache) return null;
+  return (_slbCache.muridList || []).find(function(m) {
+    return String(m.namaPesertaDidik) === String(nama) &&
+      (!rombelId || String(m.kelasId) === String(rombelId) || String(m.namaKelas) === String(rombelId));
+  }) || null;
+}
+function slbFillMurid(rombelSelId, muridSelId) {
+  var rombelId = el(rombelSelId).value;
+  var sel = el(muridSelId);
+  sel.innerHTML = '<option value="">-- Pilih Murid --</option>';
+  if (!_slbCache || !rombelId) return;
+  (_slbCache.muridList || []).filter(function(m) {
+    return String(m.kelasId) === String(rombelId) || String(m.namaKelas) === String(rombelId);
+  }).forEach(function(m) {
+    var o = document.createElement('option');
+    o.value = m.namaPesertaDidik; o.textContent = m.namaPesertaDidik;
+    sel.appendChild(o);
+  });
+}
+function slbFillIdent_(p, m, rombelNama) {
+  var set = function(id, v) { var n = el(id); if (n) n.textContent = v || '-'; };
+  var foto = el(p + '-foto');
+  if (foto) foto.src = (m && m.fotoUrl) ? m.fotoUrl : '';
+  set(p + '-info-nama', m ? m.namaPesertaDidik : '-');
+  set(p + '-info-ttl', slbTtl_(m));
+  set(p + '-info-jk', m ? m.jenisKelamin : '-');
+  set(p + '-info-alamat', m ? m.alamatPesertaDidik : '-');
+  set(p + '-info-layanan', m ? (m.jenisKebutuhanKhusus || '-') : '-');
+  set(p + '-info-kelas', rombelNama || '-');
+  var t = el(p + '-tanggal'); if (t && !t.value) t.value = _slbToday;
+  var a = el(p + '-asesor');
+  if (a && !a.value && _slbCache && _slbCache.namaGuru) a.value = _slbCache.namaGuru;
+}
+function slbSetupSheet(fn) {
+  rpc(fn.trim()).then(function(res) {
+    if (res && res.success) toast(res.message || 'Sheet siap.', 'success');
+    else toast('Gagal: ' + ((res && res.error) || 'tidak diketahui'), 'error');
+  }).catch(function(e) { toast('Gagal: ' + e.message, 'error'); });
+}
+function slbMainTab(key, btn) {
+  document.querySelectorAll('#page-slb_asesmen .slb-sec').forEach(function(s) { s.style.display = 'none'; });
+  var sec = el('slbSec-' + key); if (sec) sec.style.display = '';
+  document.querySelectorAll('#slbMainTabs .tab-btn').forEach(function(b) { b.classList.remove('active'); });
+  if (btn) btn.classList.add('active');
+}
+function slbPerangkatTab(key, btn) {
+  document.querySelectorAll('.slb-per-panel').forEach(function(s) { s.style.display = 'none'; });
+  var p = el('slbPer-' + key); if (p) p.style.display = '';
+  document.querySelectorAll('#slbPerangkatTabs .tab-btn').forEach(function(b) { b.classList.remove('active'); });
+  if (btn) btn.classList.add('active');
+}
+function slbModalShow_(title, html) {
+  setText('slbModalTitle', title);
+  setHTML('slbModalBody', html);
+  openModal('slbModal');
+}
+function loadHalamanSlbAsesmen() {
+  _slbToday = slbToday_();
+  if (_slbCache) return;
+  rpc('getMuridData').then(function(res) {
+    _slbCache = {
+      rombelList: (res && res.rombelList) || [],
+      muridList: (res && res.muridList) || [],
+      namaGuru: ''
+    };
+    ['aid-rombel', 'pk-rombel', 'gb-rombel', 'rk-rombel'].forEach(function(id) {
+      var sel = el(id); if (!sel) return;
+      sel.innerHTML = '<option value="">-- Pilih Rombel --</option>';
+      _slbCache.rombelList.forEach(function(r) {
+        var o = document.createElement('option');
+        o.value = r.id;
+        o.textContent = r.namaKelas + (r.fase || r.tingkat ? ' (Fase ' + (r.fase || '-') + ' - Tingkat ' + (r.tingkat || '-') + ')' : '');
+        sel.appendChild(o);
+      });
+    });
+    return rpc('getProfilSettings').catch(function() { return null; }).then(function(st) {
+      if (st) _slbCache.namaGuru = st.NamaGuru || '';
+    });
+  }).catch(function(e) { toast('Gagal memuat data murid: ' + e.message, 'error'); });
+}
+function loadHalamanSlbPerangkat() { /* shell Tahap 1: tab statis */ }
+
+/* ---------- Identifikasi Disabilitas ---------- */
+function slbAidSkor_() {
+  var map = {};
+  Object.keys(AID_DATA).forEach(function(k) {
+    map[k] = 0;
+    (AID_DATA[k].list || []).forEach(function(q) {
+      if (aidState.jawaban[k] && aidState.jawaban[k][q.no]) map[k] += q.bobot;
+    });
+  });
+  return map;
+}
+function slbAidCounts_() {
+  var total = 0, terisi = 0;
+  Object.keys(AID_DATA).forEach(function(k) {
+    (AID_DATA[k].list || []).forEach(function(q) {
+      total++;
+      if (aidState.jawaban[k] && aidState.jawaban[k][q.no]) terisi++;
+    });
+  });
+  return { total: total, terisi: terisi };
+}
+function slbAidRenderTabs_() {
+  var host = el('aid-cats'); if (!host) return;
+  var c = slbAidCounts_();
+  host.innerHTML = AID_TABS.map(function(t) {
+    var tot = 0, isi = 0;
+    t.subs.forEach(function(sk) {
+      (AID_DATA[sk].list || []).forEach(function(q) {
+        tot++; if (aidState.jawaban[sk] && aidState.jawaban[sk][q.no]) isi++;
+      });
+    });
+    var aktif = aidState.tab === t.k ? ' active' : '';
+    return '<button type="button" class="slb-subtab' + aktif + '" onclick="slbAidTab(\'' + t.k + '\')">' +
+      '<b>' + t.k + '</b> ' + esc(t.label) + '<span>' + isi + '/' + tot + ' butir</span></button>';
+  }).join('');
+  var pt = el('aid-progress-text'), pb = el('aid-progress-bar');
+  if (pt) pt.textContent = c.terisi + ' soal terjawab';
+  if (pb) pb.style.width = (c.total ? Math.round(c.terisi / c.total * 100) : 0) + '%';
+}
+function slbAidTab(k) { aidState.tab = k; slbAidRenderTabs_(); slbAidRenderItems_(); }
+function slbAidRenderItems_() {
+  var host = el('aid-items'); if (!host) return;
+  var tab = AID_TABS.find(function(t) { return t.k === aidState.tab; }) || AID_TABS[0];
+  host.innerHTML = tab.subs.map(function(sk) {
+    var d = AID_DATA[sk]; if (!d) return '';
+    var rows = d.list.map(function(q) {
+      var checked = (aidState.jawaban[sk] && aidState.jawaban[sk][q.no]) ? ' checked' : '';
+      return '<tr><td class="slb-center">' + q.no + '</td><td>' + esc(q.text) + '</td>' +
+        '<td class="slb-center">' + esc(q.tek || '-') + '</td>' +
+        '<td class="slb-center"><input type="checkbox" data-sub="' + sk + '" data-no="' + q.no + '"' + checked +
+        ' onchange="slbAidToggle(this)"></td></tr>';
+    }).join('');
+    return '<h3 class="slb-subhead">' + esc(sk + ' · ' + d.name) + '</h3>' +
+      '<div class="slb-tablewrap"><table class="slb-table"><thead><tr><th class="slb-center" style="width:40px">No</th><th>Pernyataan</th><th class="slb-center" style="width:110px">Teknik</th><th class="slb-center" style="width:90px">Ya</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }).join('');
+}
+function slbAidToggle(chk) {
+  var sub = chk.getAttribute('data-sub'), no = +chk.getAttribute('data-no');
+  if (!aidState.jawaban[sub]) aidState.jawaban[sub] = {};
+  aidState.jawaban[sub][no] = chk.checked;
+  slbAidRenderTabs_(); slbAidSummary_();
+}
+function slbAidSummary_() {
+  var skor = slbAidSkor_();
+  var html = '<div class="slb-tablewrap"><table class="slb-table"><thead><tr><th>Kategori</th><th class="slb-center" style="width:100px">Skor</th><th style="width:200px">Kesimpulan</th></tr></thead><tbody>';
+  AID_LABELS.forEach(function(l) {
+    var v = Number(skor[l.key] || 0);
+    var diduga = v >= l.t;
+    html += '<tr><td>' + esc(l.name) + '</td><td class="slb-center"><b>' + v + '</b></td><td>' +
+      (diduga ? '<span class="badge slb-badge-danger">Diduga</span>' : '<span class="badge">Tidak Teridentifikasi</span>') + '</td></tr>';
+  });
+  setHTML('aid-summary', html + '</tbody></table></div>');
+}
+function slbAidDiagnosis_(item) {
+  if (!item) return '-';
+  var out = [];
+  AID_LABELS.forEach(function(l, i) { if (Number(item.skor[i] || 0) >= l.t) out.push(l.name); });
+  return out.length ? out.join(', ') : 'Tidak Teridentifikasi';
+}
+function slbAidRiwayat() {
+  var rombelId = el('aid-rombel').value, nama = el('aid-murid').value;
+  var card = el('aid-riwayat-card'), tbody = el('aid-riwayat-tbody');
+  if (!rombelId || !nama) { card.style.display = 'none'; return; }
+  var rombelNama = (el('aid-rombel').selectedOptions[0] || {}).textContent.split(' (')[0];
+  var m = slbMurid_(rombelId, nama);
+  if (m) rombelNama = m.namaKelas || rombelNama;
+  setText('aid-riwayat-nama', nama);
+  card.style.display = '';
+  tbody.innerHTML = '<tr><td colspan="4" class="slb-center">Memuat riwayat...</td></tr>';
+  rpc('getRiwayatAsesmen', rombelNama, nama).then(function(res) {
+    aidRiwayat = (res && res.data) || [];
+    if (!aidRiwayat.length) {
+      tbody.innerHTML = '<tr><td colspan="4" class="slb-center">Belum ada riwayat asesmen.</td></tr>'; return;
+    }
+    tbody.innerHTML = aidRiwayat.map(function(r, i) {
+      return '<tr><td>' + esc(slbFmtTgl_(r.tanggal)) + '</td><td>' + esc(r.asesor || '-') + '</td><td>' + esc(slbAidDiagnosis_(r)) + '</td>' +
+        '<td class="slb-center slb-row-actions"><button type="button" class="btn btn-white btn-sm" onclick="slbAidLihat(' + i + ')"><span data-icon="eye"></span> Lihat</button> ' +
+        '<button type="button" class="btn btn-white btn-sm" onclick="slbAidEdit(' + i + ')"><span data-icon="pen"></span> Edit</button> ' +
+        '<button type="button" class="btn btn-white btn-sm" onclick="slbAidHapus(' + i + ')"><span data-icon="trash"></span></button></td></tr>';
+    }).join('');
+    hydrateIcons(tbody);
+  }).catch(function(e) { tbody.innerHTML = '<tr><td colspan="4" class="slb-center">Gagal: ' + esc(e.message) + '</td></tr>'; });
+}
+function slbAidSiapkanForm_(m, rombelNama) {
+  slbFillIdent_('aid', m, rombelNama);
+  el('aid-form').style.display = '';
+  slbAidRenderTabs_(); slbAidRenderItems_(); slbAidSummary_();
+  window.scrollTo({ top: el('aid-form').offsetTop - 80, behavior: 'smooth' });
+}
+function slbAidMulai() {
+  var rombelId = el('aid-rombel').value, nama = el('aid-murid').value;
+  if (!rombelId || !nama) { toast('Pilih rombel dan murid terlebih dahulu.', 'warn'); return; }
+  var m = slbMurid_(rombelId, nama);
+  aidState = { tab:'A', jawaban:{}, editId:null };
+  el('aid-tanggal').value = _slbToday || slbToday_();
+  slbAidSiapkanForm_(m, m ? m.namaKelas : '');
+}
+function slbAidEdit(idx) {
+  var r = aidRiwayat[idx]; if (!r) return;
+  var m = slbMurid_(null, r.namaMurid);
+  aidState = { tab:'A', jawaban: r.jawaban || {}, editId: r.id };
+  el('aid-tanggal').value = r.tanggal || (_slbToday || slbToday_());
+  el('aid-asesor').value = r.asesor || '';
+  slbAidSiapkanForm_(m, r.rombel);
+  toast('Mode edit: perubahan akan menimpa data tanggal ' + slbFmtTgl_(r.tanggal) + '.', 'success');
+}
+function slbAidBatal() { el('aid-form').style.display = 'none'; aidState = { tab:'A', jawaban:{}, editId:null }; }
+function slbAidSimpan(btn) {
+  var m = slbMurid_(el('aid-rombel').value, el('aid-murid').value);
+  if (!m) { toast('Murid tidak ditemukan.', 'error'); return; }
+  var c = slbAidCounts_();
+  if (!c.terisi) { toast('Belum ada pernyataan yang ditandai.', 'warn'); return; }
+  var tanggal = el('aid-tanggal').value;
+  if (!tanggal) { toast('Tanggal asesmen wajib diisi.', 'warn'); return; }
+  var skor = slbAidSkor_();
+  var payload = {
+    rombel: m.namaKelas || el('aid-rombel').selectedOptions[0].textContent.split(' (')[0],
+    namaMurid: m.namaPesertaDidik, tanggal: tanggal,
+    asesor: el('aid-asesor').value.trim(), idEdit: aidState.editId,
+    skorA1: skor.A1, skorA: skor.A, skorB1: skor.B1, skorB: skor.B, skorC: skor.C,
+    skorD: skor.D, skorE: skor.E, skorQ: skor.Q, skorH: skor.H, skorSL: skor.SL,
+    skorK1: skor.K1, skorK2: skor.K2, skorK3: skor.K3, skorI: skor.I,
+    jawaban: aidState.jawaban
+  };
+  var old = btn ? btn.innerHTML : '';
+  if (btn) { btn.disabled = true; btn.innerHTML = 'Menyimpan...'; }
+  rpc('simpanAsesmen', payload).then(function(res) {
+    if (btn) { btn.disabled = false; btn.innerHTML = old; }
+    if (res && res.success) {
+      toast(res.message || 'Asesmen tersimpan.', 'success');
+      slbAidBatal(); slbAidRiwayat();
+    } else toast('Gagal: ' + ((res && res.error) || 'tidak diketahui'), 'error');
+  }).catch(function(e) {
+    if (btn) { btn.disabled = false; btn.innerHTML = old; }
+    toast('Gagal: ' + e.message, 'error');
+  });
+}
+function slbAidLihat(idx) {
+  var r = aidRiwayat[idx]; if (!r) return;
+  var rows = AID_LABELS.map(function(l, i) {
+    var v = Number(r.skor[i] || 0), diduga = v >= l.t;
+    return '<tr><td>' + esc(l.name) + '</td><td class="slb-center"><b>' + v + '</b></td><td>' + (diduga ? '<span class="badge slb-badge-danger">Diduga</span>' : '-') + '</td></tr>';
+  }).join('');
+  slbModalShow_('Laporan Identifikasi Disabilitas',
+    '<p><b>' + esc(r.namaMurid || '-') + '</b> · ' + esc(slbFmtTgl_(r.tanggal)) + ' · Asesor: ' + esc(r.asesor || '-') + '</p>' +
+    '<p><b>Dugaan:</b> ' + esc(slbAidDiagnosis_(r)) + '</p>' +
+    '<div class="slb-tablewrap"><table class="slb-table"><thead><tr><th>Kategori</th><th class="slb-center">Skor</th><th>Kesimpulan</th></tr></thead><tbody>' + rows + '</tbody></table></div>');
+}
+function slbAidHapus(idx) {
+  var r = aidRiwayat[idx]; if (!r) return;
+  confirmDialog('Hapus riwayat asesmen', 'Hapus asesmen ' + r.namaMurid + ' tanggal ' + slbFmtTgl_(r.tanggal) + '?').then(function(ok) {
+    if (!ok) return;
+    rpc('hapusAsesmen', r.id).then(function(res) {
+      if (res && res.success) { toast(res.message, 'success'); slbAidRiwayat(); }
+      else toast('Gagal: ' + ((res && res.error) || 'tidak diketahui'), 'error');
+    }).catch(function(e) { toast('Gagal: ' + e.message, 'error'); });
+  });
+}
+
+/* ---------- Asesmen Perkembangan ---------- */
+function pkKategori_(persen) {
+  if (persen < 60) return { nama:'Belum Berkembang', warna:'#dc3545' };
+  if (persen < 70) return { nama:'Mulai Berkembang', warna:'#fd7e14' };
+  if (persen < 80) return { nama:'Berkembang', warna:'#ffc107' };
+  return { nama:'Sangat Berkembang', warna:'#28a745' };
+}
+function pkHitung_(jawaban) {
+  var total = 0;
+  PK_BUTIR.forEach(function(b) { total += parseInt(jawaban[b.kode]) || 0; });
+  return total;
+}
+function pkUpdate_() {
+  Object.keys(PK_STRUKTUR).forEach(function(insK) {
+    var terisi = 0, tot = PK_STRUKTUR[insK].totalButir;
+    PK_BUTIR.filter(function(b) { return b.ins === insK; }).forEach(function(b) {
+      var v = parseInt(pkState.jawaban[b.kode]); if (v >= 1 && v <= 4) terisi++;
+    });
+    var countEl = el('pk-count-' + insK);
+    if (countEl) countEl.textContent = terisi + '/' + tot;
+  });
+  var terisiAll = Object.keys(pkState.jawaban).filter(function(k) {
+    var v = parseInt(pkState.jawaban[k]); return v >= 1 && v <= 4;
+  }).length;
+  var pt = el('pk-progress-text'), pb = el('pk-progress-bar');
+  if (pt) pt.textContent = terisiAll + '/112';
+  if (pb) pb.style.width = Math.round(terisiAll / 112 * 100) + '%';
+  var total = pkHitung_(pkState.jawaban);
+  var persen = Math.round(total / 448 * 100);
+  var kat = pkKategori_(persen);
+  var berj = el('pk-summary');
+  if (berj) berj.innerHTML = '<b>Total skor: ' + total + '/448 (' + persen + '%)</b> · Kategori saat ini: <span style="color:' + kat.warna + ';font-weight:700">' + kat.nama + '</span>' +
+    (terisiAll < 112 ? ' · ' + (112 - terisiAll) + ' butir belum dinilai.' : ' · Semua butir sudah dinilai.');
+}
+function slbPkRenderTabs_() {
+  var host = el('pk-cats'); if (!host) return;
+  host.innerHTML = Object.keys(PK_STRUKTUR).map(function(k) {
+    var aktif = pkState.tab === k ? ' active' : '';
+    return '<button type="button" class="slb-subtab' + aktif + '" onclick="slbPkTab(\'' + k + '\')"><b>' + k + '</b> ' +
+      esc(PK_STRUKTUR[k].nama.replace('Asesmen Perkembangan ', '').replace('Asesmen Kemampuan ', '')) +
+      '<span id="pk-count-' + k + '">0/' + PK_STRUKTUR[k].totalButir + '</span></button>';
+  }).join('');
+  pkUpdate_();
+}
+function slbPkTab(k) { pkState.tab = k; slbPkRenderTabs_(); slbPkRenderItems_(); }
+function pkSet_(kode, n, btn) {
+  pkState.jawaban[kode] = n;
+  var row = btn.closest('.slb-rate');
+  if (row) row.querySelectorAll('button').forEach(function(b) { b.classList.toggle('aktif', +b.getAttribute('data-nilai') === n); });
+  pkUpdate_();
+}
+function slbPkRenderItems_() {
+  var host = el('pk-items'); if (!host) return;
+  var ins = pkState.tab, struktur = PK_STRUKTUR[ins];
+  var html = '<h3 class="slb-subhead">' + ins + '. ' + esc(struktur.nama) + ' <span class="slb-muted">(' + struktur.totalButir + ' butir · maks ' + struktur.totalMaks + ' poin · skala 1-4)</span></h3>';
+  Object.keys(struktur.sub).forEach(function(subK) {
+    var list = PK_BUTIR.filter(function(b) { return b.sub === subK; });
+    html += '<h4 class="slb-subhead2">' + subK + ' · ' + esc(struktur.sub[subK].nama) + '</h4>' +
+      '<div class="slb-tablewrap"><table class="slb-table"><thead><tr><th class="slb-center" style="width:40px">No</th><th>Butir Penilaian</th><th class="slb-center" style="width:190px">Nilai 1-4</th></tr></thead><tbody>';
+    list.forEach(function(b, i) {
+      var cur = parseInt(pkState.jawaban[b.kode]) || 0;
+      var btns = [1, 2, 3, 4].map(function(n) {
+        return '<button type="button" data-nilai="' + n + '" class="' + (cur === n ? 'aktif' : '') + '" onclick="pkSet_(\'' + b.kode + '\',' + n + ',this)">' + n + '</button>';
+      }).join('');
+      html += '<tr><td class="slb-center">' + (i + 1) + '</td><td>' + esc(b.teks) + '</td><td class="slb-center"><span class="slb-rate">' + btns + '</span></td></tr>';
+    });
+    html += '</tbody></table></div>';
+  });
+  host.innerHTML = html;
+}
+function slbPkRiwayat() {
+  var rombelId = el('pk-rombel').value, nama = el('pk-murid').value;
+  var card = el('pk-riwayat-card'), tbody = el('pk-riwayat-tbody');
+  if (!rombelId || !nama) { card.style.display = 'none'; return; }
+  var m = slbMurid_(rombelId, nama);
+  setText('pk-riwayat-nama', nama);
+  card.style.display = '';
+  tbody.innerHTML = '<tr><td colspan="5" class="slb-center">Memuat riwayat...</td></tr>';
+  rpc('getRiwayatPerkembanganV2', m ? m.namaKelas : '', nama).then(function(res) {
+    pkRiwayat = (res && res.data) || [];
+    if (!pkRiwayat.length) { tbody.innerHTML = '<tr><td colspan="5" class="slb-center">Belum ada riwayat asesmen.</td></tr>'; return; }
+    tbody.innerHTML = pkRiwayat.map(function(r, i) {
+      var persen = Math.round((r.nilaiTotal || 0) / 448 * 100);
+      return '<tr><td>' + esc(slbFmtTgl_(r.tanggal)) + '</td><td>' + esc(r.asesor || '-') + '</td><td><b>' + r.nilaiTotal + '</b>/448 (' + persen + '%)</td>' +
+        '<td>' + esc(r.kategori || pkKategori_(persen).nama) + (r.isDraft ? ' <span class="badge">Draft</span>' : '') + '</td>' +
+        '<td class="slb-center slb-row-actions"><button type="button" class="btn btn-white btn-sm" onclick="slbPkLihat(' + i + ')"><span data-icon="eye"></span> Laporan</button> ' +
+        '<button type="button" class="btn btn-white btn-sm" onclick="slbPkEdit(' + i + ')"><span data-icon="pen"></span> Edit</button> ' +
+        '<button type="button" class="btn btn-white btn-sm" onclick="slbPkHapus(' + i + ')"><span data-icon="trash"></span></button></td></tr>';
+    }).join('');
+    hydrateIcons(tbody);
+  }).catch(function(e) { tbody.innerHTML = '<tr><td colspan="5" class="slb-center">Gagal: ' + esc(e.message) + '</td></tr>'; });
+}
+function slbPkSiapkanForm_(m, rombelNama) {
+  slbFillIdent_('pk', m, rombelNama);
+  el('pk-form').style.display = '';
+  el('pk-draft-badge').style.display = pkState.isDraftOpen ? '' : 'none';
+  slbPkRenderTabs_(); slbPkRenderItems_();
+  window.scrollTo({ top: el('pk-form').offsetTop - 80, behavior: 'smooth' });
+  if (m) {
+    rpc('getDiagnosisRingkas', rombelNama || m.namaKelas, m.namaPesertaDidik).then(function(res) {
+      var d = relDiag_(res);
+      var n = el('pk-info-diagnosis'); if (n) n.textContent = d || 'Belum ada asesmen identifikasi';
+    }).catch(function() { /* diagnosis opsional */ });
+  }
+}
+function relDiag_(res) {
+  if (!res || !res.diagnosis || !res.diagnosis.length) return '';
+  return res.diagnosis.map(function(d) { return d.nama; }).join(', ') + (res.tanggal ? ' (' + slbFmtTgl_(res.tanggal) + ')' : '');
+}
+function slbPkMulai() {
+  var rombelId = el('pk-rombel').value, nama = el('pk-murid').value;
+  if (!rombelId || !nama) { toast('Pilih rombel dan murid terlebih dahulu.', 'warn'); return; }
+  var m = slbMurid_(rombelId, nama);
+  pkState = { tab:'A', jawaban:{}, isDraftOpen:false };
+  el('pk-tanggal').value = _slbToday || slbToday_();
+  // Lanjutkan draft terbaru bila ada
+  var draft = pkRiwayat.find(function(r) { return r.isDraft; });
+  if (draft) {
+    pkState.jawaban = draft.detail || {};
+    pkState.isDraftOpen = true;
+    el('pk-tanggal').value = draft.tanggal || (_slbToday || slbToday_());
+    el('pk-asesor').value = draft.asesor || '';
+    toast('Draft ' + slbFmtTgl_(draft.tanggal) + ' dilanjutkan.', 'success');
+  }
+  slbPkSiapkanForm_(m, m ? m.namaKelas : '');
+}
+function slbPkEdit(idx) {
+  var r = pkRiwayat[idx]; if (!r) return;
+  var m = slbMurid_(null, r.namaMurid);
+  pkState = { tab:'A', jawaban: r.detail || {}, isDraftOpen: !!r.isDraft };
+  el('pk-tanggal').value = r.tanggal || (_slbToday || slbToday_());
+  el('pk-asesor').value = r.asesor || '';
+  slbPkSiapkanForm_(m, r.rombel);
+}
+function slbPkBatal() { el('pk-form').style.display = 'none'; pkState = { tab:'A', jawaban:{}, isDraftOpen:false }; }
+function slbPkSimpan(isDraft, btn) {
+  var m = slbMurid_(el('pk-rombel').value, el('pk-murid').value);
+  if (!m) { toast('Murid tidak ditemukan.', 'error'); return; }
+  var tanggal = el('pk-tanggal').value;
+  if (!tanggal) { toast('Tanggal asesmen wajib diisi.', 'warn'); return; }
+  var terisi = Object.keys(pkState.jawaban).filter(function(k) {
+    var v = parseInt(pkState.jawaban[k]); return v >= 1 && v <= 4;
+  }).length;
+  var doSave = function() {
+    var total = pkHitung_(pkState.jawaban);
+    var persen = Math.round(total / 448 * 100);
+    var payload = {
+      rombel: m.namaKelas, namaMurid: m.namaPesertaDidik, tanggal: tanggal,
+      kelas: m.namaKelas, ttl: slbTtl_(m), jenisKelamin: m.jenisKelamin || '',
+      asesor: el('pk-asesor').value.trim(),
+      nilaiTotal: total, kategori: pkKategori_(persen).nama,
+      isDraft: !!isDraft, detail: pkState.jawaban
+    };
+    var old = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.innerHTML = 'Menyimpan...'; }
+    rpc('simpanPerkembanganV2', payload).then(function(res) {
+      if (btn) { btn.disabled = false; btn.innerHTML = old; }
+      if (res && res.success) { toast(res.message || 'Asesmen tersimpan.', 'success'); slbPkBatal(); slbPkRiwayat(); }
+      else toast('Gagal: ' + ((res && res.error) || 'tidak diketahui'), 'error');
+    }).catch(function(e) {
+      if (btn) { btn.disabled = false; btn.innerHTML = old; }
+      toast('Gagal: ' + e.message, 'error');
+    });
+  };
+  if (!isDraft && terisi < 112) {
+    confirmDialog('Asesmen belum lengkap', 'Masih ada ' + (112 - terisi) + ' butir belum dinilai. Simpan sebagai draf saja?', 'Simpan Draft')
+      .then(function(ok) { if (ok) { isDraft = true; doSave(); } });
+    return;
+  }
+  if (!terisi) { toast('Belum ada butir yang dinilai.', 'warn'); return; }
+  doSave();
+}
+function slbPkLihat(idx) {
+  var r = pkRiwayat[idx]; if (!r) return;
+  rpc('getLaporanPerkembangan', r.id).then(function(res) {
+    if (!res || !res.success) { toast('Gagal: ' + ((res && res.error) || 'tidak diketahui'), 'error'); return; }
+    pkLaporanCache = res;
+    var d = res.data, detail = d.detail || {};
+    var rows = Object.keys(PK_STRUKTUR).map(function(insK) {
+      var skor = 0, maks = PK_STRUKTUR[insK].totalMaks;
+      PK_BUTIR.filter(function(b) { return b.ins === insK; }).forEach(function(b) { skor += parseInt(detail[b.kode]) || 0; });
+      var persen = Math.round(skor / maks * 100);
+      return '<tr><td>' + insK + '. ' + esc(PK_STRUKTUR[insK].nama) + '</td><td class="slb-center"><b>' + skor + '</b>/' + maks + '</td><td class="slb-center">' + persen + '%</td><td>' + esc(pkKategori_(persen).nama) + '</td></tr>';
+    }).join('');
+    var persenTotal = Math.round((d.nilaiTotal || 0) / 448 * 100);
+    slbModalShow_('Laporan Asesmen Perkembangan',
+      '<p><b>' + esc(d.namaMurid) + '</b> · ' + esc(d.rombel || '-') + ' · ' + esc(slbFmtTgl_(d.tanggal)) + '<br>Asesor: ' + esc(d.asesor || '-') + ' · TTL: ' + esc(d.ttl || '-') + '</p>' +
+      '<p><b>Total: ' + d.nilaiTotal + '/448 (' + persenTotal + '%)</b> · ' + esc(d.kategori || pkKategori_(persenTotal).nama) + (d.isDraft ? ' · <span class="badge">Draft</span>' : '') + '</p>' +
+      '<div class="slb-tablewrap"><table class="slb-table"><thead><tr><th>Instrumen</th><th class="slb-center">Skor</th><th class="slb-center">%</th><th>Kategori</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      '<div style="margin-top:12px;text-align:right"><button type="button" class="btn btn-primary" onclick="slbPkCetak()"><span data-icon="printer"></span> Cetak Laporan</button></div>');
+    hydrateIcons(el('slbModalBody'));
+  }).catch(function(e) { toast('Gagal: ' + e.message, 'error'); });
+}
+function slbPkCetak() {
+  var res = pkLaporanCache; if (!res || !res.data) return;
+  var d = res.data, profil = res.profil || {}, detail = d.detail || {};
+  var persenTotal = Math.round((d.nilaiTotal || 0) / 448 * 100);
+  var rowsIns = Object.keys(PK_STRUKTUR).map(function(insK) {
+    var skor = 0, maks = PK_STRUKTUR[insK].totalMaks;
+    PK_BUTIR.filter(function(b) { return b.ins === insK; }).forEach(function(b) { skor += parseInt(detail[b.kode]) || 0; });
+    var persen = Math.round(skor / maks * 100);
+    return '<tr><td>' + insK + '. ' + esc(PK_STRUKTUR[insK].nama) + '</td><td style="text-align:center">' + skor + '/' + maks + '</td><td style="text-align:center">' + persen + '%</td><td>' + esc(pkKategori_(persen).nama) + '</td></tr>';
+  }).join('');
+  var rowsSub = [];
+  Object.keys(PK_STRUKTUR).forEach(function(insK) {
+    Object.keys(PK_STRUKTUR[insK].sub).forEach(function(subK) {
+      var skor = 0;
+      PK_BUTIR.filter(function(b) { return b.sub === subK; }).forEach(function(b) { skor += parseInt(detail[b.kode]) || 0; });
+      var maks = PK_STRUKTUR[insK].sub[subK].maks, persen = Math.round(skor / maks * 100);
+      rowsSub.push('<tr><td>' + subK + '. ' + esc(PK_STRUKTUR[insK].sub[subK].nama) + '</td><td style="text-align:center">' + skor + '/' + maks + '</td><td style="text-align:center">' + persen + '%</td><td>' + esc(pkKategori_(persen).nama) + '</td></tr>');
+    });
+  });
+  var html = '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Laporan Asesmen Perkembangan</title>' +
+    '<style>body{font-family:Arial,sans-serif;margin:24px;color:#222}table{width:100%;border-collapse:collapse;margin:10px 0 18px}th,td{border:1px solid #999;padding:6px 8px;font-size:13px}th{background:#eee}.kop{text-align:center;border-bottom:3px double #333;padding-bottom:10px;margin-bottom:12px}</style></head><body>' +
+    '<div class="kop"><h2 style="margin:0">LAPORAN ASESMEN PERKEMBANGAN</h2><p style="margin:4px 0 0">' + esc(profil.NamaSekolah || '') + '</p></div>' +
+    '<p>Nama Murid: <b>' + esc(d.namaMurid) + '</b><br>Rombel: ' + esc(d.rombel || '-') + ' · TTL: ' + esc(d.ttl || '-') + ' · Jenis Kelamin: ' + esc(d.jenisKelamin || '-') + '<br>Tanggal Asesmen: ' + esc(slbFmtTgl_(d.tanggal)) + ' · Asesor: ' + esc(d.asesor || '-') + '<br><b>Total Skor: ' + d.nilaiTotal + '/448 (' + persenTotal + '%) — ' + esc(d.kategori || pkKategori_(persenTotal).nama) + '</b></p>' +
+    '<h3>Ringkasan per Instrumen</h3><table><thead><tr><th>Instrumen</th><th>Skor</th><th>%</th><th>Kategori</th></tr></thead><tbody>' + rowsIns + '</tbody></table>' +
+    '<h3>Ringkasan per Sub-Instrumen</h3><table><thead><tr><th>Sub-Instrumen</th><th>Skor</th><th>%</th><th>Kategori</th></tr></thead><tbody>' + rowsSub.join('') + '</tbody></table>' +
+    '<scr' + 'ipt>window.onload=function(){setTimeout(function(){window.print();},400);}<\/script></body></html>';
+  var w = window.open('', '_blank');
+  if (!w) { toast('Popup diblokir browser. Izinkan popup untuk mencetak laporan.', 'warn'); return; }
+  w.document.write(html); w.document.close();
+}
+function slbPkHapus(idx) {
+  var r = pkRiwayat[idx]; if (!r) return;
+  confirmDialog('Hapus asesmen', 'Hapus asesmen perkembangan ' + r.namaMurid + ' tanggal ' + slbFmtTgl_(r.tanggal) + '?').then(function(ok) {
+    if (!ok) return;
+    rpc('hapusPerkembanganV2', r.id).then(function(res) {
+      if (res && res.success) { toast(res.message, 'success'); slbPkRiwayat(); }
+      else toast('Gagal: ' + ((res && res.error) || 'tidak diketahui'), 'error');
+    }).catch(function(e) { toast('Gagal: ' + e.message, 'error'); });
+  });
+}
+
+/* ---------- Asesmen Gaya Belajar ---------- */
+function gbHitung_() {
+  var s = { V:0, A:0, K:0 };
+  GB_BUTIR.forEach(function(b) { s[b.ins] += parseInt(gbState.jawaban[b.kode]) || 0; });
+  var total = s.V + s.A + s.K;
+  var hasil = '-';
+  if (total > 0) {
+    var pV = Math.round(s.V / total * 100), pA = Math.round(s.A / total * 100), pK = Math.round(s.K / total * 100);
+    if (pV >= pA && pV >= pK) hasil = 'Visual (' + pV + '%)';
+    else if (pA >= pV && pA >= pK) hasil = 'Auditori (' + pA + '%)';
+    else hasil = 'Kinestetik (' + pK + '%)';
+    return { skorV:s.V, skorA:s.A, skorK:s.K, total:total, hasil:hasil };
+  }
+  return { skorV:s.V, skorA:s.A, skorK:s.K, total:total, hasil:hasil };
+}
+function gbUpdate_() {
+  var totalTerisi = 0;
+  Object.keys(GB_STRUKTUR).forEach(function(insK) {
+    var terisi = 0;
+    GB_BUTIR.filter(function(b) { return b.ins === insK; }).forEach(function(b) {
+      var v = parseInt(gbState.jawaban[b.kode]); if (v >= 1 && v <= 4) terisi++;
+    });
+    totalTerisi += terisi;
+    var c = el('gb-count-' + insK); if (c) c.textContent = terisi + '/' + GB_STRUKTUR[insK].butir;
+  });
+  var pt = el('gb-progress-text'), pb = el('gb-progress-bar');
+  if (pt) pt.textContent = totalTerisi + '/34';
+  if (pb) pb.style.width = Math.round(totalTerisi / 34 * 100) + '%';
+  var h = gbHitung_();
+  var sm = el('gb-summary');
+  if (sm) sm.innerHTML = '<b>Visual: ' + h.skorV + '/' + GB_STRUKTUR.V.maks + '</b> · <b>Auditori: ' + h.skorA + '/' + GB_STRUKTUR.A.maks + '</b> · <b>Kinestetik: ' + h.skorK + '/' + GB_STRUKTUR.K.maks + '</b>' +
+    (h.total ? ' · Hasil sementara: <b>' + esc(h.hasil) + '</b>' : '');
+}
+function slbGbRenderTabs_() {
+  var host = el('gb-cats'); if (!host) return;
+  host.innerHTML = Object.keys(GB_STRUKTUR).map(function(k) {
+    var aktif = gbState.tab === k ? ' active' : '';
+    return '<button type="button" class="slb-subtab' + aktif + '" onclick="slbGbTab(\'' + k + '\')"><b>' + k + '</b> ' + esc(GB_STRUKTUR[k].nama) + '<span id="gb-count-' + k + '">0/' + GB_STRUKTUR[k].butir + '</span></button>';
+  }).join('');
+  gbUpdate_();
+}
+function slbGbTab(k) { gbState.tab = k; slbGbRenderTabs_(); slbGbRenderItems_(); }
+function gbSet_(kode, n, btn) {
+  gbState.jawaban[kode] = n;
+  var row = btn.closest('.slb-rate');
+  if (row) row.querySelectorAll('button').forEach(function(b) { b.classList.toggle('aktif', +b.getAttribute('data-nilai') === n); });
+  gbUpdate_();
+}
+function slbGbRenderItems_() {
+  var host = el('gb-items'); if (!host) return;
+  var ins = gbState.tab;
+  var labels = { 1:'Tidak Pernah', 2:'Kadang-kadang', 3:'Sering', 4:'Selalu' };
+  var rows = GB_BUTIR.filter(function(b) { return b.ins === ins; }).map(function(b, i) {
+    var cur = parseInt(gbState.jawaban[b.kode]) || 0;
+    var btns = [1, 2, 3, 4].map(function(n) {
+      return '<button type="button" data-nilai="' + n + '" title="' + labels[n] + '" class="' + (cur === n ? 'aktif' : '') + '" onclick="gbSet_(\'' + b.kode + '\',' + n + ',this)">' + n + '</button>';
+    }).join('');
+    return '<tr><td class="slb-center">' + (i + 1) + '</td><td>' + esc(b.teks) + '</td><td class="slb-center"><span class="slb-rate">' + btns + '</span></td></tr>';
+  }).join('');
+  host.innerHTML = '<h3 class="slb-subhead">' + ins + '. ' + esc(GB_STRUKTUR[ins].nama) + ' <span class="slb-muted">(skala 1-4)</span></h3>' +
+    '<div class="slb-tablewrap"><table class="slb-table"><thead><tr><th class="slb-center" style="width:40px">No</th><th>Butir Pernyataan</th><th class="slb-center" style="width:190px">Nilai 1-4</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+}
+function slbGbRiwayat() {
+  var rombelId = el('gb-rombel').value, nama = el('gb-murid').value;
+  var card = el('gb-riwayat-card'), tbody = el('gb-riwayat-tbody');
+  if (!rombelId || !nama) { card.style.display = 'none'; return; }
+  var m = slbMurid_(rombelId, nama);
+  setText('gb-riwayat-nama', nama);
+  card.style.display = '';
+  tbody.innerHTML = '<tr><td colspan="4" class="slb-center">Memuat riwayat...</td></tr>';
+  rpc('getRiwayatGayaBelajarV2', m ? m.namaKelas : '', nama).then(function(res) {
+    gbRiwayat = (res && res.data) || [];
+    if (!gbRiwayat.length) { tbody.innerHTML = '<tr><td colspan="4" class="slb-center">Belum ada riwayat asesmen.</td></tr>'; return; }
+    tbody.innerHTML = gbRiwayat.map(function(r, i) {
+      return '<tr><td>' + esc(slbFmtTgl_(r.tanggal)) + '</td><td>' + esc(r.asesor || '-') + '</td><td>' + esc(r.hasilAkhir || '-') + '</td>' +
+        '<td class="slb-center slb-row-actions"><button type="button" class="btn btn-white btn-sm" onclick="slbGbLihat(' + i + ')"><span data-icon="eye"></span> Lihat</button> ' +
+        '<button type="button" class="btn btn-white btn-sm" onclick="slbGbEdit(' + i + ')"><span data-icon="pen"></span> Edit</button> ' +
+        '<button type="button" class="btn btn-white btn-sm" onclick="slbGbHapus(' + i + ')"><span data-icon="trash"></span></button></td></tr>';
+    }).join('');
+    hydrateIcons(tbody);
+  }).catch(function(e) { tbody.innerHTML = '<tr><td colspan="4" class="slb-center">Gagal: ' + esc(e.message) + '</td></tr>'; });
+}
+function slbGbSiapkanForm_(m, rombelNama) {
+  slbFillIdent_('gb', m, rombelNama);
+  el('gb-form').style.display = '';
+  slbGbRenderTabs_(); slbGbRenderItems_();
+  window.scrollTo({ top: el('gb-form').offsetTop - 80, behavior: 'smooth' });
+}
+function slbGbMulai() {
+  var rombelId = el('gb-rombel').value, nama = el('gb-murid').value;
+  if (!rombelId || !nama) { toast('Pilih rombel dan murid terlebih dahulu.', 'warn'); return; }
+  var m = slbMurid_(rombelId, nama);
+  gbState = { tab:'V', jawaban:{} };
+  el('gb-tanggal').value = _slbToday || slbToday_();
+  slbGbSiapkanForm_(m, m ? m.namaKelas : '');
+}
+function slbGbEdit(idx) {
+  var r = gbRiwayat[idx]; if (!r) return;
+  var m = slbMurid_(null, r.namaMurid);
+  gbState = { tab:'V', jawaban: r.detail || {} };
+  el('gb-tanggal').value = r.tanggal || (_slbToday || slbToday_());
+  el('gb-asesor').value = r.asesor || '';
+  slbGbSiapkanForm_(m, r.rombel);
+}
+function slbGbBatal() { el('gb-form').style.display = 'none'; gbState = { tab:'V', jawaban:{} }; }
+function slbGbSimpan(btn) {
+  var m = slbMurid_(el('gb-rombel').value, el('gb-murid').value);
+  if (!m) { toast('Murid tidak ditemukan.', 'error'); return; }
+  var terisi = Object.keys(gbState.jawaban).filter(function(k) {
+    var v = parseInt(gbState.jawaban[k]); return v >= 1 && v <= 4;
+  }).length;
+  if (!terisi) { toast('Belum ada butir yang diisi.', 'warn'); return; }
+  var tanggal = el('gb-tanggal').value;
+  if (!tanggal) { toast('Tanggal asesmen wajib diisi.', 'warn'); return; }
+  var doSave = function() {
+    var h = gbHitung_();
+    var payload = {
+      rombel: m.namaKelas, namaMurid: m.namaPesertaDidik, tanggal: tanggal,
+      kelas: m.namaKelas, ttl: slbTtl_(m), jenisKelamin: m.jenisKelamin || '',
+      asesor: el('gb-asesor').value.trim(),
+      skorV: h.skorV, skorA: h.skorA, skorK: h.skorK, hasilAkhir: h.hasil,
+      detail: gbState.jawaban
+    };
+    var old = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.innerHTML = 'Menyimpan...'; }
+    rpc('simpanGayaBelajarV2', payload).then(function(res) {
+      if (btn) { btn.disabled = false; btn.innerHTML = old; }
+      if (res && res.success) { toast(res.message || 'Asesmen tersimpan.', 'success'); slbGbBatal(); slbGbRiwayat(); }
+      else toast('Gagal: ' + ((res && res.error) || 'tidak diketahui'), 'error');
+    }).catch(function(e) {
+      if (btn) { btn.disabled = false; btn.innerHTML = old; }
+      toast('Gagal: ' + e.message, 'error');
+    });
+  };
+  if (terisi < 34) {
+    confirmDialog('Asesmen belum lengkap', 'Masih ada ' + (34 - terisi) + ' butir belum diisi. Tetap simpan?', 'Tetap Simpan')
+      .then(function(ok) { if (ok) doSave(); });
+    return;
+  }
+  doSave();
+}
+function slbGbLihat(idx) {
+  var r = gbRiwayat[idx]; if (!r) return;
+  var bar = function(label, v, maks, warna) {
+    var p = Math.min(100, Math.round(v / maks * 100));
+    return '<div class="slb-bar-row"><span>' + label + '</span><div class="slb-bar"><div style="width:' + p + '%;background:' + warna + '"></div></div><b>' + v + '/' + maks + '</b></div>';
+  };
+  slbModalShow_('Laporan Asesmen Gaya Belajar',
+    '<p><b>' + esc(r.namaMurid || '-') + '</b> · ' + esc(slbFmtTgl_(r.tanggal)) + ' · Asesor: ' + esc(r.asesor || '-') + '</p>' +
+    '<p><b>Hasil Akhir: ' + esc(r.hasilAkhir || '-') + '</b></p>' +
+    bar('Visual', r.skorV || 0, GB_STRUKTUR.V.maks, '#3B82F6') +
+    bar('Auditori', r.skorA || 0, GB_STRUKTUR.A.maks, '#0D9488') +
+    bar('Kinestetik', r.skorK || 0, GB_STRUKTUR.K.maks, '#DB2777'));
+}
+function slbGbHapus(idx) {
+  var r = gbRiwayat[idx]; if (!r) return;
+  confirmDialog('Hapus asesmen', 'Hapus asesmen gaya belajar ' + r.namaMurid + ' tanggal ' + slbFmtTgl_(r.tanggal) + '?').then(function(ok) {
+    if (!ok) return;
+    rpc('hapusGayaBelajarV2', r.id).then(function(res) {
+      if (res && res.success) { toast(res.message, 'success'); slbGbRiwayat(); }
+      else toast('Gagal: ' + ((res && res.error) || 'tidak diketahui'), 'error');
+    }).catch(function(e) { toast('Gagal: ' + e.message, 'error'); });
+  });
+}
+
+/* ---------- Rekap Asesmen ---------- */
+function slbRkTampilkan() {
+  var sel = el('rk-rombel');
+  var rombelId = sel.value;
+  if (!rombelId) { toast('Pilih rombel terlebih dahulu.', 'warn'); return; }
+  var m0 = (_slbCache && _slbCache.muridList || []).find(function(m) { return String(m.kelasId) === String(rombelId); });
+  var rombelNama = m0 ? m0.namaKelas : sel.selectedOptions[0].textContent.split(' (')[0];
+  setText('rk-rombel-label', rombelNama);
+  el('rk-hasil').style.display = '';
+  el('rk-tbody').innerHTML = '<tr><td colspan="6" class="slb-center">Memuat rekap...</td></tr>';
+  rpc('getRekapAsesmenData', rombelNama).then(function(res) {
+    if (!res || !res.success) {
+      el('rk-tbody').innerHTML = '<tr><td colspan="6" class="slb-center">' + esc((res && res.error) || 'Gagal memuat rekap.') + '</td></tr>';
+      return;
+    }
+    var data = res.data || [];
+    var nIdent = data.filter(function(d) { return d.identifikasi; }).length;
+    var nPerk = data.filter(function(d) { return d.perkembangan; }).length;
+    var nGb = data.filter(function(d) { return d.gayaBelajar; }).length;
+    setText('rk-stat-ident', nIdent + '/' + data.length);
+    setText('rk-stat-perk', nPerk + '/' + data.length);
+    setText('rk-stat-gb', nGb + '/' + data.length);
+    el('rk-tbody').innerHTML = data.map(function(d, i) {
+      var ident = d.identifikasi
+        ? '<b>' + esc(d.identifikasi.diagnosisText || '-') + '</b><br><span class="slb-muted">' + esc(slbFmtTgl_(d.identifikasi.tanggal)) + ' · ' + esc(d.identifikasi.asesor || '-') + '</span>'
+        : '<span class="slb-muted">Belum diasesmen</span>';
+      var perk = d.perkembangan
+        ? '<b>' + d.perkembangan.nilaiTotal + '/448 (' + d.perkembangan.persen + '%)</b><br>' + esc(d.perkembangan.kategori || '-') + '<br><span class="slb-muted">' + esc(slbFmtTgl_(d.perkembangan.tanggal)) + ' · ' + esc(d.perkembangan.asesor || '-') + '</span>'
+        : '<span class="slb-muted">Belum diasesmen</span>';
+      var gb = d.gayaBelajar
+        ? '<b>' + esc(d.gayaBelajar.hasilAkhir || '-') + '</b><br><span class="slb-muted">V ' + d.gayaBelajar.skorV + ' · A ' + d.gayaBelajar.skorA + ' · K ' + d.gayaBelajar.skorK + '<br>' + esc(slbFmtTgl_(d.gayaBelajar.tanggal)) + '</span>'
+        : '<span class="slb-muted">Belum diasesmen</span>';
+      var foto = d.fotoUrl ? '<img class="slb-thumb" src="' + esc(d.fotoUrl) + '" alt="">' : '-';
+      return '<tr><td class="slb-center">' + (i + 1) + '</td><td class="slb-center">' + foto + '</td>' +
+        '<td><b>' + esc(d.nama || '-') + '</b><br><span class="slb-muted">NISN: ' + esc(d.nisn || '-') + '<br>' + esc(d.kebutuhanKhusus || '-') + '</span></td>' +
+        '<td>' + ident + '</td><td>' + perk + '</td><td>' + gb + '</td></tr>';
+    }).join('');
+  }).catch(function(e) {
+    el('rk-tbody').innerHTML = '<tr><td colspan="6" class="slb-center">Gagal: ' + esc(e.message) + '</td></tr>';
+  });
+}
+</script>

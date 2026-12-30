@@ -1,0 +1,195 @@
+  }
+  return { skorV:s.V, skorA:s.A, skorK:s.K, total:total, hasil:hasil };
+}
+function gbUpdate_() {
+  var totalTerisi = 0;
+  Object.keys(GB_STRUKTUR).forEach(function(insK) {
+    var terisi = 0;
+    GB_BUTIR.filter(function(b) { return b.ins === insK; }).forEach(function(b) {
+      var v = parseInt(gbState.jawaban[b.kode]); if (v >= 1 && v <= 4) terisi++;
+    });
+    totalTerisi += terisi;
+    var c = el('gb-count-' + insK); if (c) c.textContent = terisi + '/' + GB_STRUKTUR[insK].butir;
+  });
+  var pt = el('gb-progress-text'), pb = el('gb-progress-bar');
+  if (pt) pt.textContent = totalTerisi + '/34';
+  if (pb) pb.style.width = Math.round(totalTerisi / 34 * 100) + '%';
+  var h = gbHitung_();
+  var sm = el('gb-summary');
+  if (sm) sm.innerHTML = '<b>Visual: ' + h.skorV + '/' + GB_STRUKTUR.V.maks + '</b> · <b>Auditori: ' + h.skorA + '/' + GB_STRUKTUR.A.maks + '</b> · <b>Kinestetik: ' + h.skorK + '/' + GB_STRUKTUR.K.maks + '</b>' +
+    (h.total ? ' · Hasil sementara: <b>' + esc(h.hasil) + '</b>' : '');
+}
+function slbGbRenderTabs_() {
+  var host = el('gb-cats'); if (!host) return;
+  host.innerHTML = Object.keys(GB_STRUKTUR).map(function(k) {
+    var aktif = gbState.tab === k ? ' active' : '';
+    return '<button type="button" class="slb-subtab' + aktif + '" onclick="slbGbTab(\'' + k + '\')"><b>' + k + '</b> ' + esc(GB_STRUKTUR[k].nama) + '<span id="gb-count-' + k + '">0/' + GB_STRUKTUR[k].butir + '</span></button>';
+  }).join('');
+  gbUpdate_();
+}
+function slbGbTab(k) { gbState.tab = k; slbGbRenderTabs_(); slbGbRenderItems_(); }
+function gbSet_(kode, n, btn) {
+  gbState.jawaban[kode] = n;
+  var row = btn.closest('.slb-rate');
+  if (row) row.querySelectorAll('button').forEach(function(b) { b.classList.toggle('aktif', +b.getAttribute('data-nilai') === n); });
+  gbUpdate_();
+}
+function slbGbRenderItems_() {
+  var host = el('gb-items'); if (!host) return;
+  var ins = gbState.tab;
+  var labels = { 1:'Tidak Pernah', 2:'Kadang-kadang', 3:'Sering', 4:'Selalu' };
+  var rows = GB_BUTIR.filter(function(b) { return b.ins === ins; }).map(function(b, i) {
+    var cur = parseInt(gbState.jawaban[b.kode]) || 0;
+    var btns = [1, 2, 3, 4].map(function(n) {
+      return '<button type="button" data-nilai="' + n + '" title="' + labels[n] + '" class="' + (cur === n ? 'aktif' : '') + '" onclick="gbSet_(\'' + b.kode + '\',' + n + ',this)">' + n + '</button>';
+    }).join('');
+    return '<tr><td class="slb-center">' + (i + 1) + '</td><td>' + esc(b.teks) + '</td><td class="slb-center"><span class="slb-rate">' + btns + '</span></td></tr>';
+  }).join('');
+  host.innerHTML = '<h3 class="slb-subhead">' + ins + '. ' + esc(GB_STRUKTUR[ins].nama) + ' <span class="slb-muted">(skala 1-4)</span></h3>' +
+    '<div class="slb-tablewrap"><table class="slb-table"><thead><tr><th class="slb-center" style="width:40px">No</th><th>Butir Pernyataan</th><th class="slb-center" style="width:190px">Nilai 1-4</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+}
+function slbGbRiwayat() {
+  var rombelId = el('gb-rombel').value, nama = el('gb-murid').value;
+  var card = el('gb-riwayat-card'), tbody = el('gb-riwayat-tbody');
+  if (!rombelId || !nama) { card.style.display = 'none'; return; }
+  var m = slbMurid_(rombelId, nama);
+  setText('gb-riwayat-nama', nama);
+  card.style.display = '';
+  tbody.innerHTML = '<tr><td colspan="4" class="slb-center">Memuat riwayat...</td></tr>';
+  rpc('getRiwayatGayaBelajarV2', m ? m.namaKelas : '', nama).then(function(res) {
+    gbRiwayat = (res && res.data) || [];
+    if (!gbRiwayat.length) { tbody.innerHTML = '<tr><td colspan="4" class="slb-center">Belum ada riwayat asesmen.</td></tr>'; return; }
+    tbody.innerHTML = gbRiwayat.map(function(r, i) {
+      return '<tr><td>' + esc(slbFmtTgl_(r.tanggal)) + '</td><td>' + esc(r.asesor || '-') + '</td><td>' + esc(r.hasilAkhir || '-') + '</td>' +
+        '<td class="slb-center slb-row-actions"><button type="button" class="btn btn-white btn-sm" onclick="slbGbLihat(' + i + ')"><span data-icon="eye"></span> Lihat</button> ' +
+        '<button type="button" class="btn btn-white btn-sm" onclick="slbGbEdit(' + i + ')"><span data-icon="pen"></span> Edit</button> ' +
+        '<button type="button" class="btn btn-white btn-sm" onclick="slbGbHapus(' + i + ')"><span data-icon="trash"></span></button></td></tr>';
+    }).join('');
+    hydrateIcons(tbody);
+  }).catch(function(e) { tbody.innerHTML = '<tr><td colspan="4" class="slb-center">Gagal: ' + esc(e.message) + '</td></tr>'; });
+}
+function slbGbSiapkanForm_(m, rombelNama) {
+  slbFillIdent_('gb', m, rombelNama);
+  el('gb-form').style.display = '';
+  slbGbRenderTabs_(); slbGbRenderItems_();
+  window.scrollTo({ top: el('gb-form').offsetTop - 80, behavior: 'smooth' });
+}
+function slbGbMulai() {
+  var rombelId = el('gb-rombel').value, nama = el('gb-murid').value;
+  if (!rombelId || !nama) { toast('Pilih rombel dan murid terlebih dahulu.', 'warn'); return; }
+  var m = slbMurid_(rombelId, nama);
+  gbState = { tab:'V', jawaban:{} };
+  el('gb-tanggal').value = _slbToday || slbToday_();
+  slbGbSiapkanForm_(m, m ? m.namaKelas : '');
+}
+function slbGbEdit(idx) {
+  var r = gbRiwayat[idx]; if (!r) return;
+  var m = slbMurid_(null, r.namaMurid);
+  gbState = { tab:'V', jawaban: r.detail || {} };
+  el('gb-tanggal').value = r.tanggal || (_slbToday || slbToday_());
+  el('gb-asesor').value = r.asesor || '';
+  slbGbSiapkanForm_(m, r.rombel);
+}
+function slbGbBatal() { el('gb-form').style.display = 'none'; gbState = { tab:'V', jawaban:{} }; }
+function slbGbSimpan(btn) {
+  var m = slbMurid_(el('gb-rombel').value, el('gb-murid').value);
+  if (!m) { toast('Murid tidak ditemukan.', 'error'); return; }
+  var terisi = Object.keys(gbState.jawaban).filter(function(k) {
+    var v = parseInt(gbState.jawaban[k]); return v >= 1 && v <= 4;
+  }).length;
+  if (!terisi) { toast('Belum ada butir yang diisi.', 'warn'); return; }
+  var tanggal = el('gb-tanggal').value;
+  if (!tanggal) { toast('Tanggal asesmen wajib diisi.', 'warn'); return; }
+  var doSave = function() {
+    var h = gbHitung_();
+    var payload = {
+      rombel: m.namaKelas, namaMurid: m.namaPesertaDidik, tanggal: tanggal,
+      kelas: m.namaKelas, ttl: slbTtl_(m), jenisKelamin: m.jenisKelamin || '',
+      asesor: el('gb-asesor').value.trim(),
+      skorV: h.skorV, skorA: h.skorA, skorK: h.skorK, hasilAkhir: h.hasil,
+      detail: gbState.jawaban
+    };
+    var old = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.innerHTML = 'Menyimpan...'; }
+    rpc('simpanGayaBelajarV2', payload).then(function(res) {
+      if (btn) { btn.disabled = false; btn.innerHTML = old; }
+      if (res && res.success) { toast(res.message || 'Asesmen tersimpan.', 'success'); slbGbBatal(); slbGbRiwayat(); }
+      else toast('Gagal: ' + ((res && res.error) || 'tidak diketahui'), 'error');
+    }).catch(function(e) {
+      if (btn) { btn.disabled = false; btn.innerHTML = old; }
+      toast('Gagal: ' + e.message, 'error');
+    });
+  };
+  if (terisi < 34) {
+    confirmDialog('Asesmen belum lengkap', 'Masih ada ' + (34 - terisi) + ' butir belum diisi. Tetap simpan?', 'Tetap Simpan')
+      .then(function(ok) { if (ok) doSave(); });
+    return;
+  }
+  doSave();
+}
+function slbGbLihat(idx) {
+  var r = gbRiwayat[idx]; if (!r) return;
+  var bar = function(label, v, maks, warna) {
+    var p = Math.min(100, Math.round(v / maks * 100));
+    return '<div class="slb-bar-row"><span>' + label + '</span><div class="slb-bar"><div style="width:' + p + '%;background:' + warna + '"></div></div><b>' + v + '/' + maks + '</b></div>';
+  };
+  slbModalShow_('Laporan Asesmen Gaya Belajar',
+    '<p><b>' + esc(r.namaMurid || '-') + '</b> · ' + esc(slbFmtTgl_(r.tanggal)) + ' · Asesor: ' + esc(r.asesor || '-') + '</p>' +
+    '<p><b>Hasil Akhir: ' + esc(r.hasilAkhir || '-') + '</b></p>' +
+    bar('Visual', r.skorV || 0, GB_STRUKTUR.V.maks, '#3B82F6') +
+    bar('Auditori', r.skorA || 0, GB_STRUKTUR.A.maks, '#0D9488') +
+    bar('Kinestetik', r.skorK || 0, GB_STRUKTUR.K.maks, '#DB2777'));
+}
+function slbGbHapus(idx) {
+  var r = gbRiwayat[idx]; if (!r) return;
+  confirmDialog('Hapus asesmen', 'Hapus asesmen gaya belajar ' + r.namaMurid + ' tanggal ' + slbFmtTgl_(r.tanggal) + '?').then(function(ok) {
+    if (!ok) return;
+    rpc('hapusGayaBelajarV2', r.id).then(function(res) {
+      if (res && res.success) { toast(res.message, 'success'); slbGbRiwayat(); }
+      else toast('Gagal: ' + ((res && res.error) || 'tidak diketahui'), 'error');
+    }).catch(function(e) { toast('Gagal: ' + e.message, 'error'); });
+  });
+}
+
+/* ---------- Rekap Asesmen ---------- */
+function slbRkTampilkan() {
+  var sel = el('rk-rombel');
+  var rombelId = sel.value;
+  if (!rombelId) { toast('Pilih rombel terlebih dahulu.', 'warn'); return; }
+  var m0 = (_slbCache && _slbCache.muridList || []).find(function(m) { return String(m.kelasId) === String(rombelId); });
+  var rombelNama = m0 ? m0.namaKelas : sel.selectedOptions[0].textContent.split(' (')[0];
+  setText('rk-rombel-label', rombelNama);
+  el('rk-hasil').style.display = '';
+  el('rk-tbody').innerHTML = '<tr><td colspan="6" class="slb-center">Memuat rekap...</td></tr>';
+  rpc('getRekapAsesmenData', rombelNama).then(function(res) {
+    if (!res || !res.success) {
+      el('rk-tbody').innerHTML = '<tr><td colspan="6" class="slb-center">' + esc((res && res.error) || 'Gagal memuat rekap.') + '</td></tr>';
+      return;
+    }
+    var data = res.data || [];
+    var nIdent = data.filter(function(d) { return d.identifikasi; }).length;
+    var nPerk = data.filter(function(d) { return d.perkembangan; }).length;
+    var nGb = data.filter(function(d) { return d.gayaBelajar; }).length;
+    setText('rk-stat-ident', nIdent + '/' + data.length);
+    setText('rk-stat-perk', nPerk + '/' + data.length);
+    setText('rk-stat-gb', nGb + '/' + data.length);
+    el('rk-tbody').innerHTML = data.map(function(d, i) {
+      var ident = d.identifikasi
+        ? '<b>' + esc(d.identifikasi.diagnosisText || '-') + '</b><br><span class="slb-muted">' + esc(slbFmtTgl_(d.identifikasi.tanggal)) + ' · ' + esc(d.identifikasi.asesor || '-') + '</span>'
+        : '<span class="slb-muted">Belum diasesmen</span>';
+      var perk = d.perkembangan
+        ? '<b>' + d.perkembangan.nilaiTotal + '/448 (' + d.perkembangan.persen + '%)</b><br>' + esc(d.perkembangan.kategori || '-') + '<br><span class="slb-muted">' + esc(slbFmtTgl_(d.perkembangan.tanggal)) + ' · ' + esc(d.perkembangan.asesor || '-') + '</span>'
+        : '<span class="slb-muted">Belum diasesmen</span>';
+      var gb = d.gayaBelajar
+        ? '<b>' + esc(d.gayaBelajar.hasilAkhir || '-') + '</b><br><span class="slb-muted">V ' + d.gayaBelajar.skorV + ' · A ' + d.gayaBelajar.skorA + ' · K ' + d.gayaBelajar.skorK + '<br>' + esc(slbFmtTgl_(d.gayaBelajar.tanggal)) + '</span>'
+        : '<span class="slb-muted">Belum diasesmen</span>';
+      var foto = d.fotoUrl ? '<img class="slb-thumb" src="' + esc(d.fotoUrl) + '" alt="">' : '-';
+      return '<tr><td class="slb-center">' + (i + 1) + '</td><td class="slb-center">' + foto + '</td>' +
+        '<td><b>' + esc(d.nama || '-') + '</b><br><span class="slb-muted">NISN: ' + esc(d.nisn || '-') + '<br>' + esc(d.kebutuhanKhusus || '-') + '</span></td>' +
+        '<td>' + ident + '</td><td>' + perk + '</td><td>' + gb + '</td></tr>';
+    }).join('');
+  }).catch(function(e) {
+    el('rk-tbody').innerHTML = '<tr><td colspan="6" class="slb-center">Gagal: ' + esc(e.message) + '</td></tr>';
+  });
+}
+</script>

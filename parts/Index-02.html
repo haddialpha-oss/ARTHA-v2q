@@ -1,3 +1,15 @@
+  </div>
+
+  <!-- ===== ROMBEL ===== -->
+  <div id="page-rombel" class="page">
+    <div class="header">
+      <div><h1>Rombongan Belajar</h1><p>Kelola kelas dan rombongan belajar</p></div>
+      <div class="header-actions"><button class="btn btn-primary" onclick="openModalRombel()"><span data-icon="plus"></span> Tambah Rombel</button></div>
+    </div>
+    <div class="card">
+      <div class="toolbar">
+        <div class="search-box"><span data-icon="search"></span><input id="rombelSearch" placeholder="Cari kelas..." oninput="renderRombel()"></div>
+        <div id="rombelPills" style="display:flex;gap:6px;flex-wrap:wrap;margin-left:auto"></div>
       </div>
       <div id="rombelStatus"><div class="loading"><span class="spinner"></span>Memuat data...</div></div>
       <div class="table-wrap" id="rombelTableWrap" style="display:none">
@@ -386,15 +398,3 @@
       </div>
       <div class="form-group" style="margin:0">
         <label class="form-label">Minggu Efektif Sem 2</label>
-        <input type="number" class="form-input" id="orgMingguSem2" min="1" max="20" onchange="onUpdateOrgWeeks('mingguSem2',this.value)">
-      </div>
-      <div class="form-group" style="margin:0">
-        <label class="form-label">Minggu Intra Sem 1 (Jadwal 1)</label>
-        <input type="number" class="form-input" id="orgIntraSem1" min="1" max="20" onchange="onUpdateOrgWeeks('intraSem1',this.value)">
-      </div>
-      <div class="form-group" style="margin:0">
-        <label class="form-label">Minggu Intra Sem 2 (Jadwal 1)</label>
-        <input type="number" class="form-input" id="orgIntraSem2" min="1" max="20" onchange="onUpdateOrgWeeks('intraSem2',this.value)">
-      </div>
-    </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">

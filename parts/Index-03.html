@@ -1,3 +1,15 @@
+        <input type="number" class="form-input" id="orgMingguSem2" min="1" max="20" onchange="onUpdateOrgWeeks('mingguSem2',this.value)">
+      </div>
+      <div class="form-group" style="margin:0">
+        <label class="form-label">Minggu Intra Sem 1 (Jadwal 1)</label>
+        <input type="number" class="form-input" id="orgIntraSem1" min="1" max="20" onchange="onUpdateOrgWeeks('intraSem1',this.value)">
+      </div>
+      <div class="form-group" style="margin:0">
+        <label class="form-label">Minggu Intra Sem 2 (Jadwal 1)</label>
+        <input type="number" class="form-input" id="orgIntraSem2" min="1" max="20" onchange="onUpdateOrgWeeks('intraSem2',this.value)">
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       <span class="badge badge-aktif" id="orgInfoPill" style="padding:6px 12px">-</span>
       <button class="btn btn-white btn-sm" onclick="syncMatrixWithKurikuler()"><span data-icon="refresh"></span> Sinkron Mapel Kurikuler</button>
       <button class="btn btn-white btn-sm" onclick="autoDistributeJP(false)"><span data-icon="layers"></span> Ratakan Otomatis (Min 2 JP)</button>
@@ -386,15 +398,3 @@
             <span data-icon="plus"></span> Tambah Mapel Baru
           </button>
           <div class="search-box" style="margin-left:auto">
-            <span data-icon="search"></span>
-            <input id="masterMapelSearch" placeholder="Cari mapel..." oninput="renderMasterMapel()">
-          </div>
-        </div>
-        <div id="masterMapelStatus">
-          <div class="loading"><span class="spinner"></span>Memuat...</div>
-        </div>
-        <div class="table-wrap" id="masterMapelTableWrap" style="display:none">
-          <table>
-            <thead>
-              <tr>
-                <th style="width:40px">No</th>

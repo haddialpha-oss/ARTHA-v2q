@@ -1,0 +1,400 @@
+        { no:12, text:'Mempunyai pengamatan yang tajam', bobot:10, tek:'Perintah' },
+        { no:13, text:'Dapat Berkonsentrasi dalam jangka waktu yang panjang', bobot:10, tek:'Perintah' },
+        { no:14, text:'Berpikir kritis juga terhadap diri sendiri', bobot:10, tek:'Perintah' },
+        { no:15, text:'Senang mencoba hal-hal baru', bobot:10, tek:'Perintah' },
+        { no:16, text:'Mempunyai daya abstraksi, konseptualisasi dan sintetis yang tinggi', bobot:10, tek:'Perintah' },
+        { no:17, text:'Senang terhadap kegiatan intelektual dan pemecahan masalah', bobot:10, tek:'Perintah' },
+        { no:18, text:'Cepat menangkap hubungan sebab akibat', bobot:10, tek:'Perintah' },
+        { no:19, text:'Berprilaku terarah terhadap tujuan', bobot:10, tek:'Perintah' },
+        { no:20, text:'Mempunyai daya imajinasi yang kuat', bobot:10, tek:'Perintah' },
+        { no:21, text:'Mempunyai banyak kegemaran/hobi', bobot:10, tek:'Perintah' },
+        { no:22, text:'Mempunyai daya ingat yang kuat', bobot:10, tek:'Perintah' },
+        { no:23, text:'Tidak cepat puas dengan prestasinya', bobot:10, tek:'Perintah' },
+        { no:24, text:'Peka (sensitif) serta menggunakan firasat (intuisi)', bobot:10, tek:'Perintah' },
+        { no:25, text:'Menginginkan kebebasan dalam gerakan dan tindakan', bobot:10, tek:'Perintah' }
+    ]}
+};
+var AID_TABS = [
+  { k:'A',  label:'Tuna Netra',        subs:['A1','A'] },
+  { k:'B',  label:'Tuna Rungu',        subs:['B1','B'] },
+  { k:'C',  label:'Tuna Grahita',      subs:['C'] },
+  { k:'D',  label:'Tuna Daksa',        subs:['D'] },
+  { k:'E',  label:'Tunalaras',         subs:['E'] },
+  { k:'Q',  label:'Autis',             subs:['Q'] },
+  { k:'H',  label:'ADHD',              subs:['H'] },
+  { k:'SL', label:'Lamban Belajar',    subs:['SL'] },
+  { k:'K',  label:'Kesulitan Belajar', subs:['K1','K2','K3'] },
+  { k:'I',  label:'Cerdas Istimewa',   subs:['I'] }
+];
+var AID_LABELS = [
+  { key:'A1', name:'Tunanetra (Buta)', t:100 }, { key:'A', name:'Tunanetra (Low Vision)', t:100 },
+  { key:'B1', name:'Tunarungu (Berat)', t:100 }, { key:'B', name:'Tunarungu (Sedang)', t:100 },
+  { key:'C', name:'Tunagrahita', t:100 }, { key:'D', name:'Tunadaksa', t:100 },
+  { key:'E', name:'Tunalaras', t:100 }, { key:'Q', name:'Autis', t:70 },
+  { key:'H', name:'ADHD', t:100 }, { key:'SL', name:'Lamban Belajar', t:80 },
+  { key:'K1', name:'Disleksia', t:100 }, { key:'K2', name:'Disgrafia', t:100 },
+  { key:'K3', name:'Diskalkulia', t:100 }, { key:'I', name:'Cerdas Istimewa', t:100 }
+];
+var aidState = { tab:'A', jawaban:{}, editId:null };
+var aidRiwayat = [];
+
+var PK_STRUKTUR = {
+  A: {
+    nama: 'Asesmen Perkembangan Motorik',
+    sub: {
+      A1: { nama: 'Motorik Kasar', butir: 15, maks: 60 },
+      A2: { nama: 'Motorik Halus', butir: 10, maks: 40 }
+    },
+    totalButir: 25, totalMaks: 100
+  },
+  B: {
+    nama: 'Asesmen Kemampuan Persepsi',
+    sub: {
+      B1: { nama: 'Pendengaran (Persepsi Auditori)', butir: 13, maks: 52 },
+      B2: { nama: 'Perabaan (Kinestetik)', butir: 13, maks: 52 },
+      B3: { nama: 'Pengamatan (Persepsi Visual)', butir: 9, maks: 36 },
+      B4: { nama: 'Koordinasi Mata dan Tangan', butir: 6, maks: 24 },
+      B5: { nama: 'Koordinasi Mata dan Kaki', butir: 7, maks: 28 }
+    },
+    totalButir: 48, totalMaks: 192
+  },
+  C: {
+    nama: 'Asesmen Sosialisasi',
+    sub: {
+      C1: { nama: 'Sosialisasi', butir: 9, maks: 36 }
+    },
+    totalButir: 9, totalMaks: 36
+  },
+  D: {
+    nama: 'Asesmen Komunikasi',
+    sub: {
+      D1: { nama: 'Kemampuan Berbicara', butir: 4, maks: 16 },
+      D2: { nama: 'Kemampuan Mendengarkan', butir: 4, maks: 16 },
+      D3: { nama: 'Komunikasi Non Verbal', butir: 4, maks: 16 },
+      D4: { nama: 'Komunikasi Lisan', butir: 4, maks: 16 }
+    },
+    totalButir: 16, totalMaks: 64
+  },
+  E: {
+    nama: 'Perkembangan Emosi',
+    sub: {
+      E1: { nama: 'Perkembangan Emosi', butir: 4, maks: 16 }
+    },
+    totalButir: 4, totalMaks: 16
+  },
+  F: {
+    nama: 'Perkembangan Kemandirian',
+    sub: {
+      F1: { nama: 'Perkembangan Kemandirian', butir: 10, maks: 40 }
+    },
+    totalButir: 10, totalMaks: 40
+  }
+};
+var PK_BUTIR = [
+  // ===== A. MOTORIK =====
+  // A1 - Motorik Kasar (15)
+  { kode:'A1_1',  sub:'A1', ins:'A', teks:'Melompat dengan kedua kaki bersamaan' },
+  { kode:'A1_2',  sub:'A1', ins:'A', teks:'Melompat dengan satu kaki' },
+  { kode:'A1_3',  sub:'A1', ins:'A', teks:'Berjalan mengikuti garis lurus' },
+  { kode:'A1_4',  sub:'A1', ins:'A', teks:'Berjalan diatas papan titian' },
+  { kode:'A1_5',  sub:'A1', ins:'A', teks:'Mendaki dijalan tanjakan' },
+  { kode:'A1_6',  sub:'A1', ins:'A', teks:'Menuruni jalan turunan' },
+  { kode:'A1_7',  sub:'A1', ins:'A', teks:'Menangkap bola' },
+  { kode:'A1_8',  sub:'A1', ins:'A', teks:'Melempar bola' },
+  { kode:'A1_9',  sub:'A1', ins:'A', teks:'Mendorong dan menarik beban' },
+  { kode:'A1_10', sub:'A1', ins:'A', teks:'Merayap' },
+  { kode:'A1_11', sub:'A1', ins:'A', teks:'Memanjat' },
+  { kode:'A1_12', sub:'A1', ins:'A', teks:'Mengendarai sepeda (roda 3/roda 2/skuter)' },
+  { kode:'A1_13', sub:'A1', ins:'A', teks:'Sikap posisi jongkok dan melompat sejauh 50 cm' },
+  { kode:'A1_14', sub:'A1', ins:'A', teks:'Berdiri dengan satu kaki tegak' },
+  { kode:'A1_15', sub:'A1', ins:'A', teks:'Berdiri dengan satu kaki tegak berjingkat' },
+  // A2 - Motorik Halus (10)
+  { kode:'A2_1',  sub:'A2', ins:'A', teks:'Membuka dan menutup jari' },
+  { kode:'A2_2',  sub:'A2', ins:'A', teks:'Meremas kertas dengan jari' },
+  { kode:'A2_3',  sub:'A2', ins:'A', teks:'Mengacungkan jempol' },
+  { kode:'A2_4',  sub:'A2', ins:'A', teks:'Merapatkan/membuka restleting/kancing celana' },
+  { kode:'A2_5',  sub:'A2', ins:'A', teks:'Menggunting dengan terkontrol' },
+  { kode:'A2_6',  sub:'A2', ins:'A', teks:'Merobek kertas' },
+  { kode:'A2_7',  sub:'A2', ins:'A', teks:'Membuat bentuk dengan lilin platisin' },
+  { kode:'A2_8',  sub:'A2', ins:'A', teks:'Menyusun balok' },
+  { kode:'A2_9',  sub:'A2', ins:'A', teks:'Menuangkan air tanpa tumpah' },
+  { kode:'A2_10', sub:'A2', ins:'A', teks:'Menggunakan alat tulis dengan terkontrol' },
+
+  // ===== B. PERSEPSI =====
+  // B1 - Pendengaran (13)
+  { kode:'B1_1',  sub:'B1', ins:'B', teks:'Menoleh ketika dipanggil namanya' },
+  { kode:'B1_2',  sub:'B1', ins:'B', teks:'Membedakan suara tinggi dan rendah (gesture atau respon spontan terhadap suara)' },
+  { kode:'B1_3',  sub:'B1', ins:'B', teks:'Menuju sumber suara yang diperdengarkan' },
+  { kode:'B1_4',  sub:'B1', ins:'B', teks:'Menjawab apa ketika dipanggil' },
+  { kode:'B1_5',  sub:'B1', ins:'B', teks:'Memberi respon memberi ketika diminta benda yang ada di tangan' },
+  { kode:'B1_6',  sub:'B1', ins:'B', teks:'Fokus pada suara bel ketika musik dibunyikan (distraksi)' },
+  { kode:'B1_7',  sub:'B1', ins:'B', teks:'Mengulang lagi kata-kata sederhana yang didengarkan' },
+  { kode:'B1_8',  sub:'B1', ins:'B', teks:'Mengacungkan tangan ketika mendengarkan bunyi yang tidak terlihat (misalnya memukul gong di belakang anak)' },
+  { kode:'B1_9',  sub:'B1', ins:'B', teks:'Menirukan suara kucing' },
+  { kode:'B1_10', sub:'B1', ins:'B', teks:'Menirukan bunyi bel' },
+  { kode:'B1_11', sub:'B1', ins:'B', teks:'Menirukan gerakan kerincingan yang ditirukan' },
+  { kode:'B1_12', sub:'B1', ins:'B', teks:'Mengidentifikasi suara yang didengarkan (ayam dan kucing)' },
+  { kode:'B1_13', sub:'B1', ins:'B', teks:'Bergerak mengikuti irama musik' },
+  // B2 - Perabaan (13)
+  { kode:'B2_1',  sub:'B2', ins:'B', teks:'Menirukan gerakan yang ada di video' },
+  { kode:'B2_2',  sub:'B2', ins:'B', teks:'Membedakan sentuhan ringan (dengan menyentuh/menggenggam anak)' },
+  { kode:'B2_3',  sub:'B2', ins:'B', teks:'Membedakan sentuhan kuat (dengan menyentuh/menggenggam anak)' },
+  { kode:'B2_4',  sub:'B2', ins:'B', teks:'Membedakan benda berat (batu)' },
+  { kode:'B2_5',  sub:'B2', ins:'B', teks:'Membedakan benda ringan (kapas)' },
+  { kode:'B2_6',  sub:'B2', ins:'B', teks:'Membedakan benda kasar (amplas)' },
+  { kode:'B2_7',  sub:'B2', ins:'B', teks:'Membedakan benda halus (kapas/bulu ayam)' },
+  { kode:'B2_8',  sub:'B2', ins:'B', teks:'Benda keras (balok)' },
+  { kode:'B2_9',  sub:'B2', ins:'B', teks:'Benda lunak (lilin platisin)' },
+  { kode:'B2_10', sub:'B2', ins:'B', teks:'Merasakan panas (air panas)' },
+  { kode:'B2_11', sub:'B2', ins:'B', teks:'Merasakan dingin (batu es)' },
+  { kode:'B2_12', sub:'B2', ins:'B', teks:'Menirukan gerakan yang diperagakan' },
+  { kode:'B2_13', sub:'B2', ins:'B', teks:'Dapat menggunakan alat makan (benda sesuai fungsinya)' },
+  // B3 - Pengamatan (9)
+  { kode:'B3_1',  sub:'B3', ins:'B', teks:'Menyortir dua warna yang sama' },
+  { kode:'B3_2',  sub:'B3', ins:'B', teks:'Menyortir empat warna yang sama' },
+  { kode:'B3_3',  sub:'B3', ins:'B', teks:'Menyebutkan nama binatang yang ada pada gambar' },
+  { kode:'B3_4',  sub:'B3', ins:'B', teks:'Menyebutkan nama benda yang ada pada gambar' },
+  { kode:'B3_5',  sub:'B3', ins:'B', teks:'Membedakan macam-macam bentuk (persegi, segitiga, lingkaran)' },
+  { kode:'B3_6',  sub:'B3', ins:'B', teks:'Mengingat kembali gambar yang telah ditunjukkan' },
+  { kode:'B3_7',  sub:'B3', ins:'B', teks:'Membedakan bentuk besar-kecil' },
+  { kode:'B3_8',  sub:'B3', ins:'B', teks:'Melengkapi puzzle anggota tubuh manusia' },
+  { kode:'B3_9',  sub:'B3', ins:'B', teks:'Menyusun urutan benda menurut panjangnya' },
+  // B4 - Koordinasi Mata-Tangan (6)
+  { kode:'B4_1',  sub:'B4', ins:'B', teks:'Bermain puzzle dengan tepat' },
+  { kode:'B4_2',  sub:'B4', ins:'B', teks:'Melempar bola kecil' },
+  { kode:'B4_3',  sub:'B4', ins:'B', teks:'Menangkap bola kecil' },
+  { kode:'B4_4',  sub:'B4', ins:'B', teks:'Menghubungkan dua titik dengan pensil' },
+  { kode:'B4_5',  sub:'B4', ins:'B', teks:'Menempel benda dengan objek yang sama' },
+  { kode:'B4_6',  sub:'B4', ins:'B', teks:'Makan sendiri tanpa banyak tumpah' },
+  // B5 - Koordinasi Mata-Kaki (7)
+  { kode:'B5_1',  sub:'B5', ins:'B', teks:'Berjalan mengikuti satu garis lurus' },
+  { kode:'B5_2',  sub:'B5', ins:'B', teks:'Menendang bola ke satu arah' },
+  { kode:'B5_3',  sub:'B5', ins:'B', teks:'Berjalan lurus di atas balok kayu/papan titian' },
+  { kode:'B5_4',  sub:'B5', ins:'B', teks:'Melompat ke depan' },
+  { kode:'B5_5',  sub:'B5', ins:'B', teks:'Berjalan mengikuti tanda' },
+  { kode:'B5_6',  sub:'B5', ins:'B', teks:'Hentak kaki sesuai dengan tepuk tangan' },
+  { kode:'B5_7',  sub:'B5', ins:'B', teks:'Meniru gerakan kaki' },
+
+  // ===== C. SOSIALISASI (9) =====
+  { kode:'C1_1', sub:'C1', ins:'C', teks:'Mengenal nama-nama teman di lingkungannya' },
+  { kode:'C1_2', sub:'C1', ins:'C', teks:'Membalas sapaan orang lain' },
+  { kode:'C1_3', sub:'C1', ins:'C', teks:'Mengenal anggota keluarga inti (bapak, ibu, kakak, adik)' },
+  { kode:'C1_4', sub:'C1', ins:'C', teks:'Mengenal anggota keluarganya selain keluarga inti' },
+  { kode:'C1_5', sub:'C1', ins:'C', teks:'Menyapa temannya' },
+  { kode:'C1_6', sub:'C1', ins:'C', teks:'Bermain dengan aturan' },
+  { kode:'C1_7', sub:'C1', ins:'C', teks:'Bermain pura-pura memerankan sebuah peran' },
+  { kode:'C1_8', sub:'C1', ins:'C', teks:'Menunjukkan ekspresi emosi yang sesuai (marah, sedih, gembira)' },
+  { kode:'C1_9', sub:'C1', ins:'C', teks:'Berbagi dengan teman yang lain (makanan, mainan)' },
+
+  // ===== D. KOMUNIKASI =====
+  // D1 - Berbicara (4)
+  { kode:'D1_1', sub:'D1', ins:'D', teks:'Mampu mengucapkan kata dengan benar' },
+  { kode:'D1_2', sub:'D1', ins:'D', teks:'Mampu mengucapkan kata untuk berkomunikasi' },
+  { kode:'D1_3', sub:'D1', ins:'D', teks:'Mampu menyusun kata menjadi kalimat yang dipahami' },
+  { kode:'D1_4', sub:'D1', ins:'D', teks:'Mampu menyebutkan nama-nama benda yang ada di lingkungannya' },
+  // D2 - Mendengarkan (4)
+  { kode:'D2_1', sub:'D2', ins:'D', teks:'Mengenali bunyi dan suara yang ada di sekitarnya' },
+  { kode:'D2_2', sub:'D2', ins:'D', teks:'Mampu mengidentifikasi bunyi dan suara yang ada di lingkungannya' },
+  { kode:'D2_3', sub:'D2', ins:'D', teks:'Memahami perintah sederhana' },
+  { kode:'D2_4', sub:'D2', ins:'D', teks:'Mampu mengikuti instruksi yang diberikan' },
+  // D3 - Non Verbal (4)
+  { kode:'D3_1', sub:'D3', ins:'D', teks:'Mampu melakukan kontak mata saat komunikasi' },
+  { kode:'D3_2', sub:'D3', ins:'D', teks:'Mampu mengekspresikan emosi sesuai dengan ekspresi wajah dan pikiran serta gerakan tubuh saat berkomunikasi' },
+  { kode:'D3_3', sub:'D3', ins:'D', teks:'Mampu melakukan gerakan atau isyarat tubuh untuk menyampaikan suatu pesan (seperti mengangguk, melambai)' },
+  { kode:'D3_4', sub:'D3', ins:'D', teks:'Menampilkan sikap dan gestur tubuh yang wajar ketika berhadapan dengan lawan komunikasi' },
+  // D4 - Lisan (4)
+  { kode:'D4_1', sub:'D4', ins:'D', teks:'Mampu menyampaikan kalimat sederhana (contoh: Saya mau makan)' },
+  { kode:'D4_2', sub:'D4', ins:'D', teks:'Mampu menyebutkan 3 benda yang ada di sekitarnya' },
+  { kode:'D4_3', sub:'D4', ins:'D', teks:'Memahami pesan makna gambar atau simbol' },
+  { kode:'D4_4', sub:'D4', ins:'D', teks:'Mampu menyampaikan pesan melalui gambar atau simbol' },
+
+  // ===== E. EMOSI (4) =====
+  { kode:'E1_1', sub:'E1', ins:'E', teks:'Mampu mengenal emosi diri sendiri dan orang lain' },
+  { kode:'E1_2', sub:'E1', ins:'E', teks:'Mampu melakukan ekspresi emosi sesuai dengan konteksnya' },
+  { kode:'E1_3', sub:'E1', ins:'E', teks:'Mampu merasakan apa yang dirasakan oleh orang lain (empati)' },
+  { kode:'E1_4', sub:'E1', ins:'E', teks:'Mampu mengelola emosi dengan cara yang sesuai' },
+
+  // ===== F. KEMANDIRIAN (10) =====
+  { kode:'F1_1',  sub:'F1', ins:'F', teks:'Makan dan minum sendiri' },
+  { kode:'F1_2',  sub:'F1', ins:'F', teks:'Memakai dan melepas pakaian' },
+  { kode:'F1_3',  sub:'F1', ins:'F', teks:'Menggunakan toilet dan menjaga kebersihan diri' },
+  { kode:'F1_4',  sub:'F1', ins:'F', teks:'Merapikan barang milik sendiri' },
+  { kode:'F1_5',  sub:'F1', ins:'F', teks:'Mengungkapkan keinginan dan kebutuhan' },
+  { kode:'F1_6',  sub:'F1', ins:'F', teks:'Berinteraksi dengan orang lain' },
+  { kode:'F1_7',  sub:'F1', ins:'F', teks:'Mengikuti instruksi sederhana' },
+  { kode:'F1_8',  sub:'F1', ins:'F', teks:'Mengelola emosi sesuai kemampuan' },
+  { kode:'F1_9',  sub:'F1', ins:'F', teks:'Memilih dan melakukan aktivitas sendiri' },
+  { kode:'F1_10', sub:'F1', ins:'F', teks:'Melakukan keterampilan sederhana' }
+];
+var pkState = { tab:'A', jawaban:{}, isDraftOpen:false };
+var pkRiwayat = [];
+var pkLaporanCache = null;
+
+var GB_STRUKTUR = {
+  V: { nama: 'Visual', butir: 12, maks: 48 },
+  A: { nama: 'Auditori', butir: 9, maks: 36 },
+  K: { nama: 'Kinestetik', butir: 13, maks: 52 }
+};
+var GB_BUTIR = [
+  { kode:'V1', ins:'V', teks:'Anak mampu meletakkan benda secara rapi.' },
+  { kode:'V2', ins:'V', teks:'Anak mampu menyusun benda sesuai dengan jenisnya dengan tepat.' },
+  { kode:'V3', ins:'V', teks:'Anak mampu meletakkan benda secara teratur.' },
+  { kode:'V4', ins:'V', teks:'Anak mampu berbicara dengan cepat.' },
+  { kode:'V5', ins:'V', teks:'Anak mampu menjawab dengan singkat saat guru bertanya.' },
+  { kode:'V6', ins:'V', teks:'Anak mampu mengeja dalam menyebutkan kata-kata dengan baik.' },
+  { kode:'V7', ins:'V', teks:'Anak mampu mengeja kata-kata dengan tepat.' },
+  { kode:'V8', ins:'V', teks:'Konsentrasi anak tidak terganggu ketika di tengah keributan.' },
+  { kode:'V9', ins:'V', teks:'Anak lebih suka dibacakan sendiri daripada dibacakan guru.' },
+  { kode:'V10', ins:'V', teks:'Anak terlihat suka membaca yang diarahkan guru.' },
+  { kode:'V11', ins:'V', teks:'Anak lebih suka 3 dimensi daripada musik.' },
+  { kode:'V12', ins:'V', teks:'Anak terlihat menyukai seni.' },
+  { kode:'A1', ins:'A', teks:'Anak terlihat kurang fokus ketika mendengar suara baru didengar.' },
+  { kode:'A2', ins:'A', teks:'Anak mampu mengulang kembali lagu yang didengar.' },
+  { kode:'A3', ins:'A', teks:'Anak mampu menirukan lagu yang sudah didengar.' },
+  { kode:'A4', ins:'A', teks:'Anak terlihat senang ketika mendengar lagu.' },
+  { kode:'A5', ins:'A', teks:'Anak lebih suka mengeja nama sendiri daripada menuliskannya.' },
+  { kode:'A6', ins:'A', teks:'Anak terlihat semangat dalam mengeja.' },
+  { kode:'A7', ins:'A', teks:'Anak mampu menyebutkan kata-kata sendiri dengan suara yang nyaring.' },
+  { kode:'A8', ins:'A', teks:'Anak lebih suka bercerita daripada buku cerita.' },
+  { kode:'A9', ins:'A', teks:'Anak terlihat suka berkata-kata sambil tertawa.' },
+  { kode:'K1', ins:'K', teks:'Anak mampu berbicara dengan efektif ketika guru mengajak bercerita.' },
+  { kode:'K2', ins:'K', teks:'Anak mampu berbicara dengan mudah dimengerti oleh guru.' },
+  { kode:'K3', ins:'K', teks:'Anak terlihat memegang tangan guru untuk mendapatkan perhatian.' },
+  { kode:'K4', ins:'K', teks:'Anak menunjukkan gaya belajar kinestetik dengan terlihat senang.' },
+  { kode:'K5', ins:'K', teks:'Anak mampu melakukan kegiatan melibatkan banyak gerakan fisik.' },
+  { kode:'K6', ins:'K', teks:'Anak terlihat menyukai banyak melakukan gerakan.' },
+  { kode:'K7', ins:'K', teks:'Anak mampu mengingat sesuatu kegiatan dengan berjalan.' },
+  { kode:'K8', ins:'K', teks:'Anak terlihat tidak senang melakukan kegiatan dengan berjalan.' },
+  { kode:'K9', ins:'K', teks:'Anak mampu mengingat dengan melihat sambil berjalan.' },
+  { kode:'K10', ins:'K', teks:'Anak terlihat menikmati kegiatan dengan menggerakkan jarinya.' },
+  { kode:'K11', ins:'K', teks:'Anak mampu membaca dengan terlihat senang.' },
+  { kode:'K12', ins:'K', teks:'Anak mampu menggunakan banyak bahasa tubuh.' },
+  { kode:'K13', ins:'K', teks:'Anak terlihat banyak melakukan kegiatan.' }
+];
+var gbState = { tab:'V', jawaban:{} };
+var gbRiwayat = [];
+
+function slbToday_() {
+  var d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function slbFmtTgl_(s) {
+  if (!s) return '-';
+  var p = String(s).split('-'), d;
+  if (p.length === 3) { d = new Date(+p[0], +p[1] - 1, +p[2]); }
+  else { d = new Date(s); }
+  return isNaN(d.getTime()) ? String(s) : d.toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric' });
+}
+function slbTtl_(m) {
+  if (!m) return '-';
+  var t = [m.tempatLahir || '', m.tanggalLahir ? slbFmtTgl_(m.tanggalLahir) : ''].filter(Boolean).join(', ');
+  return t || '-';
+}
+function slbMurid_(rombelId, nama) {
+  if (!_slbCache) return null;
+  return (_slbCache.muridList || []).find(function(m) {
+    return String(m.namaPesertaDidik) === String(nama) &&
+      (!rombelId || String(m.kelasId) === String(rombelId) || String(m.namaKelas) === String(rombelId));
+  }) || null;
+}
+function slbFillMurid(rombelSelId, muridSelId) {
+  var rombelId = el(rombelSelId).value;
+  var sel = el(muridSelId);
+  sel.innerHTML = '<option value="">-- Pilih Murid --</option>';
+  if (!_slbCache || !rombelId) return;
+  (_slbCache.muridList || []).filter(function(m) {
+    return String(m.kelasId) === String(rombelId) || String(m.namaKelas) === String(rombelId);
+  }).forEach(function(m) {
+    var o = document.createElement('option');
+    o.value = m.namaPesertaDidik; o.textContent = m.namaPesertaDidik;
+    sel.appendChild(o);
+  });
+}
+function slbFillIdent_(p, m, rombelNama) {
+  var set = function(id, v) { var n = el(id); if (n) n.textContent = v || '-'; };
+  var foto = el(p + '-foto');
+  if (foto) foto.src = (m && m.fotoUrl) ? m.fotoUrl : '';
+  set(p + '-info-nama', m ? m.namaPesertaDidik : '-');
+  set(p + '-info-ttl', slbTtl_(m));
+  set(p + '-info-jk', m ? m.jenisKelamin : '-');
+  set(p + '-info-alamat', m ? m.alamatPesertaDidik : '-');
+  set(p + '-info-layanan', m ? (m.jenisKebutuhanKhusus || '-') : '-');
+  set(p + '-info-kelas', rombelNama || '-');
+  var t = el(p + '-tanggal'); if (t && !t.value) t.value = _slbToday;
+  var a = el(p + '-asesor');
+  if (a && !a.value && _slbCache && _slbCache.namaGuru) a.value = _slbCache.namaGuru;
+}
+function slbSetupSheet(fn) {
+  rpc(fn.trim()).then(function(res) {
+    if (res && res.success) toast(res.message || 'Sheet siap.', 'success');
+    else toast('Gagal: ' + ((res && res.error) || 'tidak diketahui'), 'error');
+  }).catch(function(e) { toast('Gagal: ' + e.message, 'error'); });
+}
+function slbMainTab(key, btn) {
+  document.querySelectorAll('#page-slb_asesmen .slb-sec').forEach(function(s) { s.style.display = 'none'; });
+  var sec = el('slbSec-' + key); if (sec) sec.style.display = '';
+  document.querySelectorAll('#slbMainTabs .tab-btn').forEach(function(b) { b.classList.remove('active'); });
+  if (btn) btn.classList.add('active');
+}
+function slbPerangkatTab(key, btn) {
+  document.querySelectorAll('.slb-per-panel').forEach(function(s) { s.style.display = 'none'; });
+  var p = el('slbPer-' + key); if (p) p.style.display = '';
+  document.querySelectorAll('#slbPerangkatTabs .tab-btn').forEach(function(b) { b.classList.remove('active'); });
+  if (btn) btn.classList.add('active');
+}
+function slbModalShow_(title, html) {
+  setText('slbModalTitle', title);
+  setHTML('slbModalBody', html);
+  openModal('slbModal');
+}
+function loadHalamanSlbAsesmen() {
+  _slbToday = slbToday_();
+  if (_slbCache) return;
+  rpc('getMuridData').then(function(res) {
+    _slbCache = {
+      rombelList: (res && res.rombelList) || [],
+      muridList: (res && res.muridList) || [],
+      namaGuru: ''
+    };
+    ['aid-rombel', 'pk-rombel', 'gb-rombel', 'rk-rombel'].forEach(function(id) {
+      var sel = el(id); if (!sel) return;
+      sel.innerHTML = '<option value="">-- Pilih Rombel --</option>';
+      _slbCache.rombelList.forEach(function(r) {
+        var o = document.createElement('option');
+        o.value = r.id;
+        o.textContent = r.namaKelas + (r.fase || r.tingkat ? ' (Fase ' + (r.fase || '-') + ' - Tingkat ' + (r.tingkat || '-') + ')' : '');
+        sel.appendChild(o);
+      });
+    });
+    return rpc('getProfilSettings').catch(function() { return null; }).then(function(st) {
+      if (st) _slbCache.namaGuru = st.NamaGuru || '';
+    });
+  }).catch(function(e) { toast('Gagal memuat data murid: ' + e.message, 'error'); });
+}
+function loadHalamanSlbPerangkat() { /* shell Tahap 1: tab statis */ }
+
+/* ---------- Identifikasi Disabilitas ---------- */
+function slbAidSkor_() {
+  var map = {};
+  Object.keys(AID_DATA).forEach(function(k) {
+    map[k] = 0;
+    (AID_DATA[k].list || []).forEach(function(q) {
+      if (aidState.jawaban[k] && aidState.jawaban[k][q.no]) map[k] += q.bobot;
+    });
+  });
+  return map;
+}
+function slbAidCounts_() {
+  var total = 0, terisi = 0;
+  Object.keys(AID_DATA).forEach(function(k) {
+    (AID_DATA[k].list || []).forEach(function(q) {
+      total++;
+      if (aidState.jawaban[k] && aidState.jawaban[k][q.no]) terisi++;
+    });
+  });
+  return { total: total, terisi: terisi };
+}
+function slbAidRenderTabs_() {
+  var host = el('aid-cats'); if (!host) return;
+  var c = slbAidCounts_();
+  host.innerHTML = AID_TABS.map(function(t) {

@@ -1,6 +1,3 @@
-        { no:12, text:'Mempunyai pengamatan yang tajam', bobot:10, tek:'Perintah' },
-        { no:13, text:'Dapat Berkonsentrasi dalam jangka waktu yang panjang', bobot:10, tek:'Perintah' },
-        { no:14, text:'Berpikir kritis juga terhadap diri sendiri', bobot:10, tek:'Perintah' },
         { no:15, text:'Senang mencoba hal-hal baru', bobot:10, tek:'Perintah' },
         { no:16, text:'Mempunyai daya abstraksi, konseptualisasi dan sintetis yang tinggi', bobot:10, tek:'Perintah' },
         { no:17, text:'Senang terhadap kegiatan intelektual dan pemecahan masalah', bobot:10, tek:'Perintah' },
@@ -349,6 +346,9 @@ function slbModalShow_(title, html) {
 }
 function loadHalamanSlbAsesmen() {
   _slbToday = slbToday_();
+  slbSetupSheet('setupSheetAsesmenOnly');
+  slbSetupSheet('setupSheetPerkembanganOnly');
+  slbSetupSheet('setupSheetGayaBelajarOnly');
   if (_slbCache) return;
   rpc('getMuridData').then(function(res) {
     _slbCache = {

@@ -25,7 +25,6 @@
           <select id="aid-murid" class="form-input" onchange="slbAidRiwayat()"><option value="">-- Pilih Murid --</option></select></div>
         <div class="slb-selector-actions">
           <button type="button" class="btn btn-primary" onclick="slbAidMulai()"><span data-icon="plus"></span> Asesmen Baru</button>
-          <button type="button" class="btn btn-white" onclick="slbSetupSheet('setupSheetAsesmenOnly')"><span data-icon="save"></span> Setup Sheet</button>
         </div>
       </div>
     </div>
@@ -86,7 +85,6 @@
           <select id="pk-murid" class="form-input" onchange="slbPkRiwayat()"><option value="">-- Pilih Murid --</option></select></div>
         <div class="slb-selector-actions">
           <button type="button" class="btn btn-primary" onclick="slbPkMulai()"><span data-icon="plus"></span> Asesmen Baru</button>
-          <button type="button" class="btn btn-white" onclick="slbSetupSheet('setupSheetPerkembanganOnly')"><span data-icon="save"></span> Setup Sheet</button>
         </div>
       </div>
     </div>
@@ -146,7 +144,6 @@
           <select id="gb-murid" class="form-input" onchange="slbGbRiwayat()"><option value="">-- Pilih Murid --</option></select></div>
         <div class="slb-selector-actions">
           <button type="button" class="btn btn-primary" onclick="slbGbMulai()"><span data-icon="plus"></span> Asesmen Baru</button>
-          <button type="button" class="btn btn-white" onclick="slbSetupSheet('setupSheetGayaBelajarOnly')"><span data-icon="save"></span> Setup Sheet</button>
         </div>
       </div>
     </div>
@@ -749,6 +746,9 @@ function slbModalShow_(title, html) {
 }
 function loadHalamanSlbAsesmen() {
   _slbToday = slbToday_();
+  slbSetupSheet('setupSheetAsesmenOnly');
+  slbSetupSheet('setupSheetPerkembanganOnly');
+  slbSetupSheet('setupSheetGayaBelajarOnly');
   if (_slbCache) return;
   rpc('getMuridData').then(function(res) {
     _slbCache = {

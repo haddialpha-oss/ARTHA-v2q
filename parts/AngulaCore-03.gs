@@ -1,7 +1,7 @@
-﻿        shPT.getRange(1, hPT.length + 1).setValue('Fase').setFontWeight('bold');
+        shPT.getRange(1, hPT.length + 1).setValue('Fase').setFontWeight('bold');
       }
     }
-  } catch (e) {}
+  } catch (e) { Logger.log('⚠ aditif kolom Fase Prota: ' + e.message); }
   // ===== TAHAP 1 MULTI-SEKOLAH: sheet Sekolah + aditif SekolahID di Rombel + seed default =====
   _getOrCreateSheet_(ss, SHEET_NAMES.SEKOLAH, [
     'ID','Nama','NPSN','JenisSekolah','Alamat','KepalaSekolah','NIPKepsek','Aktif','UpdatedAt','LogoSekolah','LogoKepala']);
@@ -12,7 +12,7 @@
         .map(x => String(x == null ? '' : x).trim());
       if (hR.indexOf('SekolahID') === -1) shR.getRange(1, hR.length + 1).setValue('SekolahID').setFontWeight('bold');
     }
-  } catch (e) {}
+  } catch (e) { Logger.log('⚠ aditif kolom SekolahID Rombel: ' + e.message); }
   try {
     const shS = ss.getSheetByName('Sekolah');
     if (shS && shS.getLastRow() <= 1) {
@@ -26,7 +26,7 @@
         saveSettingsMap_(ss, st);
       }
     }
-  } catch (e) {}
+  } catch (e) { Logger.log('⚠ seed sheet Sekolah: ' + e.message); }
   // Aditif: kolom logo di sheet Sekolah (v5.5.2)
   try {
     const shSek = ss.getSheetByName('Sekolah');
@@ -38,12 +38,12 @@
         if (hS.indexOf(w) === -1) { at++; shSek.getRange(1, at).setValue(w).setFontWeight('bold'); }
       });
     }
-  } catch (e) {}
+  } catch (e) { Logger.log('⚠ aditif kolom logo Sekolah: ' + e.message); }
   // ===== REPAIR: hapus sheet sisa migrasi yang menggantung =====
   ['PerencanaanCP', 'PerencanaanTP'].forEach(nm => {
-    try { const t = ss.getSheetByName(nm + '_tmp'); if (t) ss.deleteSheet(t); } catch (e) {}
+    try { const t = ss.getSheetByName(nm + '_tmp'); if (t) ss.deleteSheet(t); } catch (e) { Logger.log('⚠ hapus sheet tmp: ' + e.message); }
   });
-  // ===== MIGRASI OTOMATIS PER-TENANT: PerencanaanCP/TP KelasID-based Ã¢â€ â€™ Fase-based =====
+  // ===== MIGRASI OTOMATIS PER-TENANT: PerencanaanCP/TP KelasID-based → Fase-based =====
   [['PerencanaanCP', ['ID','Fase','TahunAjaran','KurikulerID','Elemen','Capaian','Urutan','UpdatedAt']],
    ['PerencanaanTP', ['ID','Fase','TahunAjaran','KurikulerID','CP_ID','KodeTP','DeskripsiTP','Urutan','UpdatedAt']]].forEach(pair => {
     const nm = pair[0], hdrNew = pair[1];
@@ -53,7 +53,7 @@
       .map(x => String(x == null ? '' : x).trim());
     if (hdr.indexOf('Fase') !== -1) return;
     const lamaNm = nm + '_lama_v1';
-    try { const lama = ss.getSheetByName(lamaNm); if (lama) ss.deleteSheet(lama); } catch (e) {}
+    try { const lama = ss.getSheetByName(lamaNm); if (lama) ss.deleteSheet(lama); } catch (e) { Logger.log('⚠ hapus sheet lama migrasi: ' + e.message); }
     try {
       let migrated = [];
       if (sh.getLastRow() > 1) {
@@ -89,14 +89,14 @@
         tmp.getRange(2, 1, migrated.length, hdrNew.length).setValues(migrated);
         sh.setName(lamaNm);
         tmp.setName(nm);
-        Logger.log('Ã¢Å“â€¦ ' + nm + ': ' + migrated.length + ' baris dimigrasi ke skema Fase.');
+        Logger.log('✅ ' + nm + ': ' + migrated.length + ' baris dimigrasi ke skema Fase.');
       } else {
         sh.setName(lamaNm);
         const baru = ss.insertSheet(nm);
         baru.getRange(1, 1, 1, hdrNew.length).setValues([hdrNew]);
-        Logger.log('Ã¢Å“â€¦ ' + nm + ': sheet baru fase-based dibuat.');
+        Logger.log('✅ ' + nm + ': sheet baru fase-based dibuat.');
       }
-    } catch (e) { Logger.log('Ã¢Å¡Â  migrasi ' + nm + ' gagal: ' + e.message); }
+    } catch (e) { Logger.log('⚠ migrasi ' + nm + ' gagal: ' + e.message); }
   });
   _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_ATP, [
     'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'ATPJson', 'UpdatedAt'
@@ -116,7 +116,7 @@
 
   try {
     CacheService.getUserCache().put(schemaKey, '1', 21600);
-  } catch (e) {}
+  } catch (e) { Logger.log('⚠ cache skema: ' + e.message); }
   } finally {
     globalThis.__ARTHA_INIT__ = false;
   }
@@ -193,7 +193,7 @@ function deleteDriveFileSafe_(fileId) {
   if (!fileId) return;
   try {
     DriveApp.getFileById(fileId).setTrashed(true);
-  } catch (e) {}
+  } catch (e) { Logger.log('⚠ hapus media lama: ' + e.message); }
 }
 
 function saveBase64Media_(ss, prefix, fileName, mimeType, dataBase64, oldFileId) {
@@ -326,7 +326,7 @@ function driveFileToDataUrl_(fileId, fallbackMime) {
 }
 
 /* ================= KURIKULER & MASTER MAPEL (M3.4) ================= */
-/** Naikkan angka ini bila daftar getDefaultMapelList_() berubah Ã¢â€ â€™ semua guru ikut ter-update otomatis. */
+/** Naikkan angka ini bila daftar getDefaultMapelList_() berubah → semua guru ikut ter-update otomatis. */
 const MAPEL_SEED_VERSION_ = 1;
 
 /*

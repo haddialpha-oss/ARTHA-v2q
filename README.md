@@ -11,11 +11,11 @@ https://script.google.com/macros/s/AKfycbwHk4y9bL2P1jloYTIO_XCxOzVMBta_9Sc5eawtD
 > Deployment lama `AKfycbwJbWTXKq0BWAjupwE5v…` rusak / bertipe Library → diarsipkan, JANGAN dipakai.
 
 ## Struktur Repo
-- `backend/` — kode Apps Script (6 file .gs, sumber kebenaran)
-- `frontend/` — mirror HTML untuk referensi GitHub
-- File di root = sumber kebenaran untuk `clasp push`
+- File di root = **sumber kebenaran** untuk `clasp push`
+- `backend/` — mirror kode Apps Script untuk referensi GitHub (sinkron dari root)
+- `frontend/` — mirror HTML untuk referensi GitHub (sinkron dari root)
 - `REFERENSI_ARTHA/` — aset & referensi (ARTHA_logo.png, TutWuri_Logo.png, Design.md, kode ANGULA/ARUNDA)
-- `parts/` — pecahan file besar (baca per-part)
+- `parts/` — pecahan file > 400 baris, **generated** via `tools/split-parts.ps1` (jangan diedit manual)
 
 ## Modul Backend
 | File | Isi |

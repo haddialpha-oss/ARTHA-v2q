@@ -1,4 +1,4 @@
-﻿    'Kelompok MIPA (Matematika Lanjut, Fisika, Kimia, Biologi)',
+    'Kelompok MIPA (Matematika Lanjut, Fisika, Kimia, Biologi)',
     'Kelompok IPS (Ekonomi, Geografi, Sosiologi, Antropologi)',
     'Kelompok Bahasa & Budaya (Bahasa & Sastra Indonesia Lanjut, Bahasa & Sastra Inggris, Bahasa Asing Lain, Antropologi)',
     // === SMK ===

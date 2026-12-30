@@ -1,8 +1,3 @@
-﻿/** Get enrollment + kelompok mapel data for a class/period. */
-function getMapelMuridData(kelasId, tahunAjaran, semester) {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  const kelasIdN = String(kelasId || '').trim();
   const ta = String(tahunAjaran || '').trim();
   const sem = String(semester || 'Ganjil').trim();
   const mapelKelompok = getMapelKelompokLangsung_(ss);
@@ -134,7 +129,7 @@ function autoSeedMapelMurid(payload) {
         const nama = _normStr_(mp.namaKurikuler || '');
         let ikut = false, sumber = 'AUTO_KELOMPOK';
         if (anggota.length === 1) {
-          ikut = true;                       // kelompok berisi 1 mapel Ã¢â€ â€™ semua murid ikut (PAI/SDB/KK generik)
+          ikut = true;                       // kelompok berisi 1 mapel → semua murid ikut (PAI/SDB/KK generik)
         } else if (kel === 'AGAMA') {
           const kata = AGAMA_KATA_[agama] || [];
           ikut = kata.some(w => w.length > 2 && nama.indexOf(w) !== -1);
@@ -239,7 +234,7 @@ function saveNilaiEkskul(payload) {
     return { success: true, count: rows.length };
   });
 }
-/* ================= R4 PERENCANAAN (CP & TP manual Ã¢â‚¬â€ opsi B, fase-based) ================= */
+/* ================= R4 PERENCANAAN (CP & TP manual — opsi B, fase-based) ================= */
 function getPerencanaanData(fase) {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
@@ -396,5 +391,10 @@ function getPerencanaanATP(fase, kurikulerId) {
   return { success: true, atp: atp, tahunAjaran: ta, fase: f, kurikulerId: kid };
 }
 
-/** Sekali-jalan (jalankan dari editor GAS): skema PerencanaanCP/TP dari KelasID Ã¢â€ â€™ Fase.
+/** Sekali-jalan (jalankan dari editor GAS): skema PerencanaanCP/TP dari KelasID → Fase.
  *  Data lama disimpan di sheet *_lama_v1 (aman dihapus manual nanti). Idempoten. */
+function migrasiPerencanaanFase() {
+  const ss = _getSpreadsheet_();
+  const defs = [
+    { name: 'PerencanaanCP', hdr: ['ID','Fase','TahunAjaran','KurikulerID','Elemen','Capaian','Urutan','UpdatedAt'] },
+    { name: 'PerencanaanTP', hdr: ['ID','Fase','TahunAjaran','KurikulerID','CP_ID','KodeTP','DeskripsiTP','Urutan','UpdatedAt'] }

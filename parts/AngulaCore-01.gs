@@ -1,11 +1,11 @@
-﻿/**
- * ANGULA CORE Ã¢â‚¬â€ TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
- * Ã¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢ÂÃ¢â€¢Â
+/**
+ * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
+ * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.8.9 30-12-2026: S0 - pulihkan mojibake + hapus parseJsonSafe_ duplikat + log catch kosong.
  * v5.8.6 30-12-2026: (tanpa perubahan - UI-only).
  * v5.8.5 29-12-2026: getRPMData Prota(minggu via urut) + durasiJP + muridNames.
- * v5.8.4 29-12-2026: rombel terima id|nama + diagnostik.
-const STAMP_ANGULACORE = 'ANGULACORE v5.8.6 · 30-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.8.9 · 30-12-2026';
 
 /* ================= MULTI-SEKOLAH TAHAP 1 HARI 2: FILTER SEKOLAHID ================= */
 const MULTI_SHEET_ = [
@@ -25,7 +25,7 @@ function _addSekolahIDCols_(ss) {
       if (h.indexOf('SekolahID') === -1) {
         sh.getRange(1, h.length + 1).setValue('SekolahID').setFontWeight('bold');
       }
-    } catch (e) {}
+    } catch (e) { Logger.log('⚠ _addSekolahIDCols_: ' + e.message); }
   });
 }
 

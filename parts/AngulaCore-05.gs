@@ -1,4 +1,4 @@
-﻿  });
+  });
 }
 
 function saveKompetensiEkskul(payload) {
@@ -72,16 +72,11 @@ function saveKompetensiEkskul(payload) {
   });
 }
 
-/* ================= PRESENSI (M4.1 Ã¢â‚¬â€ port ANGULA) =================
+/* ================= PRESENSI (M4.1 — port ANGULA) =================
 Satu baris = satu murid pada satu sesi. Sesi = (tanggal + label).
 Status: H/S/I/A. Baris penanda sesi kosong memakai MuridID='' agar
 sesi tanpa isian tetap tercatat.
 */
-function parseJsonSafe_(str, fallback) {
-  if (!str) return fallback;
-  try { return JSON.parse(String(str)); } catch (e) { return fallback; }
-}
-
 /** true bila isi baris lama berbeda dengan baru pada kolom selain skipIdx. */
 function barisBerbeda_(lama, baru, skipIdx, kolomTanggal) {
   for (let j = 0; j < baru.length; j++) {
@@ -247,7 +242,7 @@ function getPenjadwalanListMapped_(ss) {
   }));
 }
 
-/* ================= JURNAL KELAS (M4.2 Ã¢â‚¬â€ port ANGULA) =================
+/* ================= JURNAL KELAS (M4.2 — port ANGULA) =================
 Satu baris = satu jurnal untuk satu rombel pada satu tanggal.
 EntriesJson = array entri pembelajaran: [{ id, jam, mapel, materi, kegiatan, catatan }]
 Kehadiran TIDAK disimpan di sini: dibaca langsung dari sheet Presensi saat ditampilkan.
@@ -372,12 +367,12 @@ function saveJurnalKelas(payload) {
   });
 }
 
-/* ================= 7KAIH (M4.3 Ã¢â‚¬â€ port ANGULA) =================
+/* ================= 7KAIH (M4.3 — port ANGULA) =================
 Satu baris = satu murid pada satu tanggal.
 K1..K7: 1 = terlaksana, 0 = belum, '' = belum diisi (tidak dihitung).
 Urutan: 1 Bangun Pagi, 2 Beribadah, 3 Berolahraga, 4 Makan Sehat & Bergizi,
         5 Gemar Belajar, 6 Bermasyarakat, 7 Tidur Cepat.
-Catatan: KAIH_HEADERS_ sudah didefinisikan di atas file Ã¢â‚¬â€ jangan ulang.
+Catatan: KAIH_HEADERS_ sudah didefinisikan di atas file — jangan ulang.
 */
 function kaihNormCell_(v) {
   if (v === '' || v === null || v === undefined) return '';
@@ -398,3 +393,8 @@ function getKaihRowsMapped_(ss, kelasId) {
       semester: String(r.Semester || 'Ganjil'),
       tanggal: formatDateYMD_(r.Tanggal),
       muridId: String(r.MuridID || ''),
+      k: k,
+      catatan: String(r.Catatan || '')
+    });
+  });
+  return out;

@@ -20,12 +20,14 @@
 <!-- ================= SIDEBAR ================= -->
 <aside class="sidebar" id="sidebar">
   <button class="collapse-btn" onclick="toggleCollapse()" title="Ciutkan sidebar" data-icon="chev-left"></button>
-  <div class="brand">
+  <div class="sidebar-brand" id="sidebarSekolahBrand" onclick="modalPilihSekolah()" title="Ganti sekolah aktif" style="cursor:pointer;display:flex;align-items:center;gap:8px;padding:6px 10px">
     <div class="brand-icon" id="brandLogo">A</div>
-    <div class="brand-text">
-      <h1 id="brandTitle">ARTHA v.2</h1>
-      <p class="brand-npsn" id="brandNpsn">NPSN: -</p>
+    <div class="brand-text" style="min-width:0;flex:1">
+      <div style="font-size:9px;letter-spacing:.09em;opacity:.7;font-weight:700">SEKOLAH AKTIF</div>
+      <div class="sb-name" style="font-weight:800;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">SLBN 1 LUBUK BASUNG</div>
+      <div class="sb-npsn" style="font-size:10px;opacity:.85">NPSN: 10300459</div>
     </div>
+    <span class="sb-chev" style="margin-left:auto;opacity:.8;flex:none"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
   </div>
 
   <nav class="sidebar-nav">
@@ -40,8 +42,12 @@
     <div class="menu-group">
       <div class="menu-label">Data Administrasi</div>
       <button class="menu-item" data-page="profil" onclick="showPage('profil',this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V7l8-4 8 4v14"/><path d="M9 21v-6h6v6"/></svg>
-        <span class="mi-text">Profil Sekolah &amp; Guru</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span class="mi-text">Profil Guru</span>
+      </button>
+      <button class="menu-item" data-page="sekolah" onclick="showPage('sekolah',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M9 6h.01M15 6h.01M12 6h.01M9 10h.01M15 10h.01M12 10h.01M9 14h.01M15 14h.01M12 14h.01"/></svg>
+        <span class="mi-text">Profil Sekolah</span>
       </button>
       <button class="menu-item" data-page="tahun-ajaran" onclick="showPage('tahun-ajaran',this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
@@ -76,13 +82,23 @@
     <div class="menu-group">
       <div class="menu-label">Perencanaan</div>
       <button class="menu-item" data-page="perencanaan" onclick="showPage('perencanaan',this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6"/><path d="M9 16h6"/></svg>
         <span class="mi-text">Perencanaan Pembelajaran</span>
       </button>
       <button class="menu-item" data-page="kelengkapan" onclick="showPage('kelengkapan',this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
         <span class="mi-text">Kelengkapan Kurikuler</span>
       </button>
+      <button class="menu-item" data-page="rpm" onclick="showPage('rpm',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"/></svg>
+        <span class="mi-text">RPM (Prompt Only)</span>
+      </button>
+      <!-- RPM SLB ditunda — akan masuk MENU SLB (Perencanaan SLB → Tab RPM SLB)
+      <button class="menu-item" data-page="slb_rpm" onclick="showPage('slb_rpm',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        <span class="mi-text">RPM SLB</span>
+      </button>
+      -->
     </div>
 
     <div class="menu-group">
@@ -198,3 +214,187 @@
           <button class="btn btn-white" onclick="gotoPage('murid')"><span data-icon="user"></span> Kelola Murid</button>
         </div>
       </div>
+      <div class="card">
+        <h2><span data-icon="info"></span> Status Build Backend</h2>
+        <div class="build-grid" id="buildGridDash"><div class="loading"><span class="spinner"></span>Memuat...</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PROFIL SEKOLAH & GURU (pola ANGULA: 2 tab, layout 2 kolom) ===== -->
+  <div id="page-profil" class="page">
+    <div class="header">
+      <div>
+        <h1>Profil Guru</h1>
+        <p>Identitas resmi untuk tanda tangan rapor dan administrasi guru.</p>
+      </div>
+    </div>
+
+    <!-- Banner Periode Aktif -->
+    <div class="banner">
+      <div class="banner-icon" data-icon="calendar" data-size="22"></div>
+      <div class="banner-body">
+        <div class="banner-label">Status Periode Aktif</div>
+        <div class="banner-value" id="bannerPeriode">Tahun Ajaran - — Semester -</div>
+        <div class="banner-meta">
+          <span>Kurikulum Operasional</span>
+          <span class="chip-light" id="bannerKurikulum">Kurikulum Merdeka</span>
+          <span class="chip-light" id="bannerKelas">Kelas Aktif: -</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab -->
+    <div class="tabs">
+      <button class="tab-btn active" id="tabBtnGuru" onclick="showProfilTab('guru')">
+        <span data-icon="user"></span> Profil Guru
+      </button>
+    </div>
+
+    <form id="form-profil" onsubmit="return false">
+
+<!-- ===== TAB PROFIL GURU ===== -->
+      <div class="tab-panel" id="profilTabGuru">
+        <div class="workspace-grid">
+          <!-- Panel Kiri: Upload Foto & TTD -->
+          <div class="panel-left">
+            <div class="card">
+              <h2><span data-icon="camera"></span> Foto &amp; Tanda Tangan</h2>
+              <div class="upload-box" style="margin-bottom:14px">
+                <div class="media-preview round" id="prev-fotoGuru">G</div>
+                <div class="media-name">Foto Profil Guru</div>
+                <div class="media-desc">PNG, JPG, WEBP • Maks 5 MB</div>
+                <div class="upload-actions">
+                  <label class="btn btn-sm btn-white" style="cursor:pointer">Ganti File
+                    <input type="file" accept="image/*" style="display:none" onchange="pilihFileProfil('fotoGuru',this)">
+                  </label>
+                  <button type="button" class="btn btn-sm btn-danger" onclick="hapusProfilFile('fotoGuru')">Hapus</button>
+                </div>
+              </div>
+              <div class="upload-box">
+                <div class="media-preview" id="prev-ttdGuru">T</div>
+                <div class="media-name">Tanda Tangan Digital</div>
+                <div class="media-desc">Wajib PNG transparan • Maks 5 MB</div>
+                <div class="upload-actions">
+                  <label class="btn btn-sm btn-white" style="cursor:pointer">Pilih File
+                    <input type="file" accept="image/png,image/*" style="display:none" onchange="pilihFileProfil('ttdGuru',this)">
+                  </label>
+                  <button type="button" class="btn btn-sm btn-danger" onclick="hapusProfilFile('ttdGuru')">Hapus</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Panel Kanan: Form Biodata Guru -->
+          <div class="panel-right">
+            <div class="card">
+              <h2><span data-icon="user"></span> Biodata &amp; Penugasan Guru</h2>
+              <div class="form-group">
+                <label class="form-label">Nama Lengkap (Beserta Gelar)</label>
+                <input class="form-input" name="NamaGuru" placeholder="Contoh: Wisnu Hadi Santoso, S.Pd.">
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">NIP</label>
+                  <input class="form-input" name="NIP">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">NUPTK</label>
+                  <input class="form-input" name="NUPTK">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Jenis Kelamin</label>
+                  <select class="form-input" name="JenisKelaminGuru">
+                    <option value="">-- Pilih --</option>
+                    <option>Laki-laki</option>
+                    <option>Perempuan</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Jabatan / Penugasan</label>
+                  <select class="form-input" name="Penugasan">
+                    <option>Guru Kelas</option>
+                    <option>Guru Mata Pelajaran</option>
+                    <option>Guru Pembimbing Khusus (GPK)</option>
+                    <option>Wali Kelas</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">No. Handphone / WhatsApp</label>
+                  <input class="form-input" name="NoHPGuru" placeholder="08xxxxxxxxxx">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Media Sosial / Website</label>
+                  <input class="form-input" name="Sosmed" placeholder="@username">
+                </div>
+              </div>
+
+              <div class="form-section-title"><span data-icon="calendar"></span> Periode Akademik Aktif</div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Tahun Ajaran Aktif</label>
+                  <input class="form-input" name="TahunAjaranAktif" placeholder="Contoh: 2026/2027">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Semester Aktif</label>
+                  <select class="form-input" name="SemesterAktif">
+                    <option value="Ganjil">Ganjil</option>
+                    <option value="Genap">Genap</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-section-title"><span data-icon="pen"></span> Penandatanganan Dokumen</div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Tempat TTD (Kota)</label>
+                  <input class="form-input" name="TempatTTD" placeholder="Contoh: Lubuk Basung">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Tanggal TTD (Format Teks)</label>
+                  <input class="form-input" name="TanggalTTD" placeholder="Contoh: 18 Desember 2026">
+                </div>
+              </div>
+
+              <div style="display:flex;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--border-light)">
+                <button type="button" class="btn btn-primary" onclick="simpanProfil('guru')">
+                  <span data-icon="save"></span> Simpan Profil Guru
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </form>
+  </div>
+
+  <!-- ===== TAHUN AJARAN ===== -->
+  <div id="page-tahun-ajaran" class="page">
+    <div class="header">
+      <div><h1>Tahun Ajaran</h1><p>Kelola periode akademik</p></div>
+      <div class="header-actions"><button class="btn btn-primary" onclick="openModalTA()"><span data-icon="plus"></span> Tambah Tahun Ajaran</button></div>
+    </div>
+    <div class="card">
+      <div class="toolbar"><div class="search-box"><span data-icon="search"></span><input id="taSearch" placeholder="Cari tahun ajaran..." oninput="renderTA()"></div></div>
+      <div id="taStatus"><div class="loading"><span class="spinner"></span>Memuat data...</div></div>
+      <div class="table-wrap" id="taTableWrap" style="display:none">
+        <table><thead><tr><th>Tahun Ajaran</th><th>Semester</th><th>Tanggal Mulai</th><th>Tanggal Selesai</th><th>Status</th><th style="width:110px">Aksi</th></tr></thead><tbody id="taTbody"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ROMBEL ===== -->
+  <div id="page-rombel" class="page">
+    <div class="header">
+      <div><h1>Rombongan Belajar</h1><p>Kelola kelas dan rombongan belajar</p></div>
+      <div class="header-actions"><button class="btn btn-primary" onclick="openModalRombel()"><span data-icon="plus"></span> Tambah Rombel</button></div>
+    </div>
+    <div class="card">
+      <div class="toolbar">
+        <div class="search-box"><span data-icon="search"></span><input id="rombelSearch" placeholder="Cari kelas..." oninput="renderRombel()"></div>
+        <div id="rombelPills" style="display:flex;gap:6px;flex-wrap:wrap;margin-left:auto"></div>

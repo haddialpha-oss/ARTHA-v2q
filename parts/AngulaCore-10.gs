@@ -1,8 +1,3 @@
-﻿      NSS: String(payload.nss || ''), KodePos: String(payload.kodePos || ''),
-      Desa: String(payload.desa || ''), Kecamatan: String(payload.kecamatan || ''),
-      Kabupaten: String(payload.kabupaten || ''), Provinsi: String(payload.provinsi || ''),
-      EmailSekolah: String(payload.email || ''),
-      Aktif: payload.aktif === false ? 'FALSE' : 'TRUE', UpdatedAt: new Date().toISOString() };
     let target = -1, existing = null;
     if (sh.getLastRow() > 1) {
       const data = sh.getRange(2, 1, sh.getLastRow() - 1, nCol).getValues();
@@ -101,17 +96,17 @@ function saveSekolahLogo(sekolahId, jenis, dataBase64, mime) {
   });
 }
 
-/** Diagnostik izin tulis TPIntrakurikuler â€” jalankan dari editor GAS (Run) sebagai pemilik. */
+/** Diagnostik izin tulis TPIntrakurikuler — jalankan dari editor GAS (Run) sebagai pemilik. */
 function ujiIzinTPIntra() {
   const ss = _getSpreadsheet_();
   const sh = ss.getSheetByName(SHEET_NAMES.TP_INTRA);
   Logger.log('Sheet: ' + (sh ? sh.getName() + ' rows=' + sh.getMaxRows() + ' last=' + sh.getLastRow() : 'TIDAK ADA'));
-  try { sh.getRange(sh.getMaxRows(), 1, 1, 1).setValue(''); Logger.log('âœ… setValues OK'); }
-  catch (e) { Logger.log('âŒ setValues: ' + e.message); }
-  try { sh.appendRow(['DIAG', '', '', '', '', '', '', '', '']); Logger.log('âœ… appendRow OK'); }
-  catch (e) { Logger.log('âŒ appendRow: ' + e.message); }
-  try { sh.deleteRow(sh.getLastRow()); Logger.log('âœ… deleteRow OK'); }
-  catch (e) { Logger.log('âŒ deleteRow: ' + e.message); }
+  try { sh.getRange(sh.getMaxRows(), 1, 1, 1).setValue(''); Logger.log('✅ setValues OK'); }
+  catch (e) { Logger.log('❌ setValues: ' + e.message); }
+  try { sh.appendRow(['DIAG', '', '', '', '', '', '', '', '']); Logger.log('✅ appendRow OK'); }
+  catch (e) { Logger.log('❌ appendRow: ' + e.message); }
+  try { sh.deleteRow(sh.getLastRow()); Logger.log('✅ deleteRow OK'); }
+  catch (e) { Logger.log('❌ deleteRow: ' + e.message); }
 }
 /** TEST: jalankan dari editor GAS (pilih fungsi -> Run). */
 function ujiKelompokParalelBackend() {
@@ -123,7 +118,7 @@ function ujiKelompokParalelBackend() {
   const hdrs = shKur.getRange(1, 1, 1, shKur.getLastColumn()).getValues()[0];
   const idxKel = hdrs.findIndex(h => String(h || '').trim() === 'Kelompok');
   Logger.log('Kolom Kelompok di Kurikuler: ' + (idxKel >= 0 ? 'ADA (kolom ' + (idxKel + 1) + ')' : 'TIDAK ADA'));
-  if (idxKel >= 0 && idxKel !== 12) Logger.log('Ã¢Å¡Â  Kelompok di kolom ' + (idxKel + 1) + ' (idealnya 13) Ã¢â‚¬â€ cek urutan header saveKurikuler');
+  if (idxKel >= 0 && idxKel !== 12) Logger.log('⚠ Kelompok di kolom ' + (idxKel + 1) + ' (idealnya 13) — cek urutan header saveKurikuler');
   const rombelList = getRombelList();
   if (rombelList.length) {
     const kid = rombelList[0].id;

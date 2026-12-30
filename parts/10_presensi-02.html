@@ -1,0 +1,23 @@
+      '<td><strong>'+esc(x.m.namaPesertaDidik)+'</strong></td>'+
+      '<td style="text-align:center">'+x.r.h+'</td><td style="text-align:center">'+x.r.s+'</td>'+
+      '<td style="text-align:center">'+x.r.i+'</td><td style="text-align:center">'+x.r.a+'</td>'+
+      '<td style="text-align:center"><strong>'+x.r.total+'</strong></td>'+
+      '<td style="text-align:center"><span class="pres-pct '+presLevel_(x.r.pctH)+'">'+(x.r.total?x.r.pctH+'%':'-')+'</span></td>'+
+      '<td>'+(pred ? '<span class="badge" style="background:'+pred.bg+';color:'+pred.fg+'">'+pred.label+'</span>' : '<span style="color:#94a3b8;font-size:12px">Belum ada data</span>')+'</td></tr>';
+  }).join('') || '<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--text-muted)">Belum ada murid / sesi.</td></tr>');
+}
+
+function setPresTab(tab, btn) {
+  presState.tab = tab;
+  document.querySelectorAll('#page-presensi .tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#page-presensi .tab-panel').forEach(p => p.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const pnl = el('presTab' + tab.charAt(0).toUpperCase() + tab.slice(1));
+  if (pnl) pnl.classList.add('active');
+}
+
+/* ============================================================
+   JURNAL KELAS (M4.2) — pola ANGULA
+   ============================================================ */
+
+</script>

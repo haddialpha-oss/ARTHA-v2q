@@ -22,7 +22,7 @@ function loadKaih() {
       if (s.tanggal) kaihState.tanggal = s.tanggal;
       if (s.semester) kaihState.semester = s.semester;
     }
-  } catch (e) {}
+  } catch (e) { /* state lokal rusak/tidak tersedia: pakai default */ }
 
   setHTML('kaihStatus','<div class="loading"><span class="spinner"></span>Memuat...</div>');
   rpc('getKaihData', kaihState.kelasId).then(res => {
@@ -68,7 +68,7 @@ function kaihKelasChange() {
   const batal = () => { const a=el('kaihKelas'); if(a) a.value=kaihState.kelasId; const b=el('kaihSmt'); if(b) b.value=kaihState.semester; };
   izinBuang_(kaihState.dirty, () => {
     kaihState.kelasId=kBaru; kaihState.semester=sBaru;
-    try { localStorage.setItem('kaihState', JSON.stringify({kelasId:kBaru, semester:sBaru, tanggal:kaihState.tanggal})); } catch(e){}
+    try { localStorage.setItem('kaihState', JSON.stringify({kelasId:kBaru, semester:sBaru, tanggal:kaihState.tanggal})); } catch(e){/* localStorage diblokir: abaikan */}
     kaihBuildDraft(); renderKaih();
   }, batal);
 }
@@ -197,9 +197,7 @@ function simpanKaih() {
     tanggal: kaihState.tanggal,
     entries: kaihState.draft
   };
-  console.log('ðŸ“¤ KAIH payload:', JSON.stringify(payload).slice(0, 400));
   rpc('saveKaihHarian', payload).then(res => {
-    console.log('ðŸ“¥ KAIH respons:', JSON.stringify(res || {}).slice(0, 400));
     if (res && (res.success || res.kaihList)) {
       kaihData.kaihList = res.kaihList || [];
       if (res.settings) kaihData.settings = res.settings;

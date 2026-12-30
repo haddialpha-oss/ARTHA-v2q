@@ -2,14 +2,14 @@
 'use strict';
 function bootData(){
   loadDashboard();
-  rpc('getProfilSettings').then(s=>{ S.profil=s||{}; updateSidebarWidget(s); }).catch(()=>{});
-  rpc('getTahunAjaranList').then(l=>{ S.ta=l||[]; setText('badgeTa',S.ta.length); }).catch(()=>{});
-  rpc('getRombelList').then(l=>{ S.rombel=l||[]; setText('badgeRombel',S.rombel.length); fillKelasSelects(); }).catch(()=>{});
-  rpc('getMuridData').then(r=>{ S.murid=(r&&r.muridList)||[]; S.riwayat=(r&&r.riwayatList)||[]; setText('badgeMurid',S.murid.filter(m=>m.statusMurid==='Aktif').length); }).catch(()=>{});
+  rpc('getProfilSettings').then(s=>{ S.profil=s||{}; updateSidebarWidget(s); }).catch(e=>console.warn('[boot] profil:', e));
+  rpc('getTahunAjaranList').then(l=>{ S.ta=l||[]; setText('badgeTa',S.ta.length); }).catch(e=>console.warn('[boot] tahun ajaran:', e));
+  rpc('getRombelList').then(l=>{ S.rombel=l||[]; setText('badgeRombel',S.rombel.length); fillKelasSelects(); }).catch(e=>console.warn('[boot] rombel:', e));
+  rpc('getMuridData').then(r=>{ S.murid=(r&&r.muridList)||[]; S.riwayat=(r&&r.riwayatList)||[]; setText('badgeMurid',S.murid.filter(m=>m.statusMurid==='Aktif').length); }).catch(e=>console.warn('[boot] murid:', e));
   rpc('getKurikulerData').then(res => {
     kurikulerData = res || { items: [], masterMapel: [], rombelList: [] };
     setText('badgeKurikuler', kurikulerData.items.length);
-  }).catch(()=>{});
+  }).catch(e=>console.warn('[boot] kurikuler:', e));
 }
 window.addEventListener('load',function(){
   console.log('%c🎨 ARTHA UI ' + window.ARTHA_UI_VERSION, 'color:#6b52a8;font-weight:800');
@@ -21,7 +21,7 @@ window.addEventListener('load',function(){
       setDisplay('setupScreen',false); setDisplay('dashContent',true);
       bootData();
       let last = 'dashboard';
-      try { last = localStorage.getItem('ARTHA_PAGE') || 'dashboard'; } catch (e) {}
+      try { last = localStorage.getItem('ARTHA_PAGE') || 'dashboard'; } catch (e) { /* localStorage tidak tersedia */ }
       if (last !== 'dashboard') showPage(last);
     } else {
       setDisplay('setupScreen',true); setDisplay('dashContent',false);

@@ -1,200 +1,93 @@
-
-    <div class="tab-panel active" id="kaihTabHarian">
-      <div class="card">
-        <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
-          <button class="btn btn-white btn-sm" onclick="kaihShiftTanggal(-1)">‹</button>
-          <input type="date" class="form-input" style="width:auto" id="kaihTanggal" onchange="kaihGantiTanggal(this.value)">
-          <button class="btn btn-white btn-sm" onclick="kaihShiftTanggal(1)">›</button>
-          <button class="btn btn-white btn-sm" onclick="kaihGantiTanggal(presToday_())">Hari Ini</button>
-          <span style="font-size:12.5px;color:var(--text-muted);margin-left:6px" id="kaihTanggalLabel">-</span>
-        </div>
-        <div id="kaihStatus"><div class="loading"><span class="spinner"></span>Memuat...</div></div>
-        <div class="table-wrap" id="kaihTableWrap" style="display:none">
-          <table>
-            <thead><tr>
-              <th style="width:44px">No</th><th>Nama Murid</th>
-              <th style="width:96px;text-align:center"><span class="kaih-no">1</span><div class="kaih-nama">Bangun Pagi</div><button class="kaih-semua" onclick="kaihIsiKolom(0)">Semua ✓</button></th>
-              <th style="width:96px;text-align:center"><span class="kaih-no">2</span><div class="kaih-nama">Beribadah</div><button class="kaih-semua" onclick="kaihIsiKolom(1)">Semua ✓</button></th>
-              <th style="width:96px;text-align:center"><span class="kaih-no">3</span><div class="kaih-nama">Berolahraga</div><button class="kaih-semua" onclick="kaihIsiKolom(2)">Semua ✓</button></th>
-              <th style="width:96px;text-align:center"><span class="kaih-no">4</span><div class="kaih-nama">Makan Sehat &amp; Bergizi</div><button class="kaih-semua" onclick="kaihIsiKolom(3)">Semua ✓</button></th>
-              <th style="width:96px;text-align:center"><span class="kaih-no">5</span><div class="kaih-nama">Gemar Belajar</div><button class="kaih-semua" onclick="kaihIsiKolom(4)">Semua ✓</button></th>
-              <th style="width:96px;text-align:center"><span class="kaih-no">6</span><div class="kaih-nama">Bermasyarakat</div><button class="kaih-semua" onclick="kaihIsiKolom(5)">Semua ✓</button></th>
-              <th style="width:96px;text-align:center"><span class="kaih-no">7</span><div class="kaih-nama">Tidur Cepat</div><button class="kaih-semua" onclick="kaihIsiKolom(6)">Semua ✓</button></th>
-              <th style="width:104px;text-align:center">Skor</th>
-              <th style="min-width:170px">Catatan</th>
-            </tr></thead>
-            <tbody id="kaihTbody"></tbody>
-            <tfoot><tr>
-              <td></td><td colspan="2" style="font-weight:700;color:var(--text-heading)">Terlaksana (✓)</td>
-              <td style="text-align:center" id="kaihFoot_1">0</td><td style="text-align:center" id="kaihFoot_2">0</td>
-              <td style="text-align:center" id="kaihFoot_3">0</td><td style="text-align:center" id="kaihFoot_4">0</td>
-              <td style="text-align:center" id="kaihFoot_5">0</td><td style="text-align:center" id="kaihFoot_6">0</td>
-              <td style="text-align:center" id="kaihFoot_7">0</td><td></td><td></td>
-            </tr></tfoot>
-          </table>
-        </div>
-        <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:11.5px;color:var(--text-muted)">
-          <span><span class="pres-cell pres-cell-H">✓</span> terlaksana</span>
-          <span><span class="pres-cell pres-cell-A">–</span> belum</span>
-          <span><span class="pres-cell pres-cell-x">·</span> belum diisi</span>
-          <span style="margin-left:auto">K1 Bangun Pagi · K2 Beribadah · K3 Berolahraga · K4 Makan Sehat · K5 Gemar Belajar · K6 Bermasyarakat · K7 Tidur Cepat</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="tab-panel" id="kaihTabRekap">
-      <div class="card">
-        <div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
-          <select class="form-input" style="width:auto" id="kaihRekapMode" onchange="renderKaihRekap()">
-            <option value="bulan">Per Bulan</option><option value="semester">Per Semester</option>
-          </select>
-          <input type="month" class="form-input" style="width:auto" id="kaihRekapBulan" onchange="renderKaihRekap()">
-          <button class="btn btn-white btn-sm" onclick="window.print()"><span data-icon="printer"></span> Cetak</button>
-        </div>
-        <div id="kaihBars" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px"></div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr>
-              <th style="width:44px">No</th><th>Nama Murid</th>
-              <th style="width:50px;text-align:center">K1</th><th style="width:50px;text-align:center">K2</th>
-              <th style="width:50px;text-align:center">K3</th><th style="width:50px;text-align:center">K4</th>
-              <th style="width:50px;text-align:center">K5</th><th style="width:50px;text-align:center">K6</th>
-              <th style="width:50px;text-align:center">K7</th>
-              <th style="width:80px;text-align:center">%</th><th style="width:140px">Predikat</th>
-            </tr></thead>
-            <tbody id="kaihRekapTbody"></tbody>
+                <th>Nama Mata Pelajaran</th>
+                <th style="width:130px">Kategori</th>
+                <th style="width:90px">Sumber</th>
+                <th style="width:90px">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="masterMapelTbody"></tbody>
           </table>
         </div>
       </div>
-      <div class="pres-print-sign">
-        <div class="pp-sign">
-          <div id="kaihPrintKota">-</div>
-          <div id="kaihPrintLabel">Wali Kelas,</div>
-          <div class="pp-sign-space"></div>
-          <div class="pp-sign-name" id="kaihPrintGuru">-</div>
-          <div class="pp-sign-nip">NIP. <span id="kaihPrintNip">-</span></div>
+    </div>
+  </div>
+
+  <!-- Modal Tambah Mapel Baru -->
+  <div id="modal-tambah-mapel" class="modal-backdrop">
+    <div class="modal-content narrow">
+      <div class="modal-header">
+        <span>Tambah Mata Pelajaran Baru</span>
+        <button class="modal-close" onclick="closeModal('modal-tambah-mapel')" data-icon="x"></button>
+      </div>
+      <div class="modal-body">
+        <form id="form-tambah-mapel" onsubmit="return false">
+          <div class="form-group">
+            <label class="form-label">Nama Mata Pelajaran *</label>
+            <input class="form-input" name="namaMapel" placeholder="Contoh: Muatan Lokal Daerah" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Kategori</label>
+            <select class="form-input" name="kategori">
+              <option>Muatan Lokal</option>
+              <option>Tambahan Satuan Pendidikan</option>
+              <option>Standar</option>
+            </select>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-white" onclick="closeModal('modal-tambah-mapel')">Batal</button>
+        <button class="btn btn-primary" onclick="simpanMasterMapel()">
+          <span data-icon="plus"></span> Tambahkan ke Database
+        </button>
+      </div>
+  </div>
+</div>
+
+<!-- Modal Tambah/Edit Entri Jurnal -->
+<div id="modal-entri-jurnal" class="modal-backdrop">
+  <div class="modal-content">
+    <div class="modal-header"><span id="modal-entri-jurnal-title">Tambah Entri</span><button class="modal-close" onclick="closeModal('modal-entri-jurnal')" data-icon="x"></button></div>
+    <div class="modal-body">
+      <form id="form-entri-jurnal" onsubmit="return false">
+        <input type="hidden" name="id">
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Jam Ke-</label><input class="form-input" name="jam" placeholder="Contoh: 1-2"></div>
+          <div class="form-group"><label class="form-label">Mata Pelajaran</label><select class="form-input" name="mapel" id="entriMapelSelect"><option value="">-- Pilih --</option></select></div>
         </div>
-      </div>
+        <div class="form-group"><label class="form-label">Materi Pembelajaran</label><textarea class="form-input" name="materi" rows="2"></textarea></div>
+        <div class="form-group"><label class="form-label">Kegiatan / Metode</label><textarea class="form-input" name="kegiatan" rows="2" placeholder="Contoh: Diskusi kelompok, praktikum, presentasi..."></textarea></div>
+        <div class="form-group"><label class="form-label">Catatan Entri</label><textarea class="form-input" name="catatan" rows="2"></textarea></div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-white" onclick="closeModal('modal-entri-jurnal')">Batal</button>
+      <button class="btn btn-primary" onclick="simpanEntriJurnal()"><span data-icon="save"></span> Simpan Entri</button>
     </div>
   </div>
+</div>
 
-  <!-- ===== KURIKULER (pola ANGULA: 3 tab + filter fase + tabel 12 kolom) ===== -->
-  <div id="page-kurikuler" class="page">
-    <div class="header">
-      <div>
-        <h1>Data Kurikuler</h1>
-        <p>Master data Intrakurikuler, Kokurikuler, dan Ekstrakurikuler (berlaku lintas tahun ajaran).</p>
-      </div>
-      <div class="header-actions">
-        <button class="btn btn-white" onclick="openModalMasterMapel()">
-          <span data-icon="book"></span> Database Mapel
-        </button>
-        <button class="btn btn-primary" onclick="openModalKurikuler()">
-          <span data-icon="plus"></span> Tambah Data
-        </button>
-      </div>
-    </div>
+</main>
+<?!= include('modals') ?>
 
-    <!-- Tab Jenis Kurikuler -->
-    <div class="tabs" id="kurikulerTabs">
-      <button class="tab-btn active" data-jenis="Intrakurikuler" onclick="setKurikulerJenis('Intrakurikuler', this)">
-        <span data-icon="book"></span> Intrakurikuler <span class="tab-count" id="countIntra">0</span>
-      </button>
-      <button class="tab-btn" data-jenis="Kokurikuler" onclick="setKurikulerJenis('Kokurikuler', this)">
-        <span data-icon="layers"></span> Kokurikuler <span class="tab-count" id="countKoku">0</span>
-      </button>
-      <button class="tab-btn" data-jenis="Ekstrakurikuler" onclick="setKurikulerJenis('Ekstrakurikuler', this)">
-        <span data-icon="award"></span> Ekstrakurikuler <span class="tab-count" id="countEkskul">0</span>
-      </button>
-    </div>
-
-    <!-- Filter Fase + Search -->
-    <div class="toolbar">
-      <div id="faseFilterContainer" style="display:flex;gap:6px;flex-wrap:wrap">
-        <!-- Diisi JS -->
-      </div>
-      <div id="tingkatFilterContainer" style="display:flex;gap:6px;flex-wrap:wrap"></div>
-      <div style="margin-left:auto"></div>
-      <div class="search-box">
-        <span data-icon="search"></span>
-        <input id="kurikulerSearch" placeholder="Cari intrakurikuler..." oninput="renderKurikuler()">
-      </div>
-    </div>
-
-    <!-- Tabel Kurikuler -->
-    <div class="card" style="padding:0;overflow:hidden">
-      <div id="kurikulerStatus">
-        <div class="loading"><span class="spinner"></span>Memuat data...</div>
-      </div>
-      <div class="table-wrap" id="kurikulerTableWrap" style="display:none;border:none;border-radius:0">
-        <table>
-          <thead>
-            <tr>
-              <th style="width:40px">NO</th>
-              <th style="width:70px">FASE</th>
-              <th style="width:70px">TINGKAT</th>
-              <th>NAMA MATA PELAJARAN</th>
-              <th style="width:110px">KODE MAPEL</th>
-              <th>NAMA GURU MAPEL</th>
-              <th style="width:110px;text-align:right">ALOKASI INTRA/THN</th>
-              <th style="width:110px;text-align:right">ALOKASI KOKU/THN</th>
-              <th style="width:80px;text-align:right">TOTAL JP</th>
-              <th style="width:80px;text-align:right">KKTP / KKM</th>
-              <th style="width:90px">ROMBEL</th>
-              <th style="width:100px">AKSI</th>
-            </tr>
-          </thead>
-          <tbody id="kurikulerTbody"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-<!-- ===== JURNAL KELAS (M4.2 — pola ANGULA) ===== -->
-<div id="page-jurnal" class="page">
-  <div class="jurnal-print-kop">
-    <div class="jpk-title">JURNAL KELAS</div>
-    <div class="jpk-sub" id="jpkMeta">-</div>
-  </div>
-  <div class="header">
-    <div><h1>Jurnal Kelas</h1><p>Catatan pembelajaran harian + ringkasan kehadiran</p></div>
-    <div class="header-actions">
-      <button class="btn btn-white" onclick="window.print()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Cetak</button>
-      <button class="btn btn-white btn-sm" onclick="jurnalIsiDariJadwal()"><span data-icon="calendar"></span> Isi dari Jadwal</button>
-      <button class="btn btn-slate" onclick="simpanJurnal()"><span data-icon="save"></span> Simpan Jurnal</button>
-    </div>
-  </div>
-
-  <div class="card no-print" style="padding:16px 20px">
-    <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
-      <div class="form-group" style="margin:0;min-width:220px">
-        <label class="form-label">Rombel / Kelas</label>
-        <select class="form-input" id="jurnalKelas" onchange="jurnalKelasChange()"><option value="">-- Pilih Rombel --</option></select>
-      </div>
-      <div class="form-group" style="margin:0;min-width:140px">
-        <label class="form-label">Tanggal</label>
-        <input type="date" class="form-input" id="jurnalTanggal" onchange="jurnalTanggalChange()">
-      </div>
-      <span class="badge badge-aktif" id="jurnalInfoPill" style="padding:8px 14px;font-size:12px">TA: - • 0 entri</span>
-      <span class="badge badge-warm" id="jurnalDirtyBadge" style="display:none;padding:8px 14px;font-size:12px">◝ Belum disimpan</span>
-    </div>
-  </div>
-
-  <div class="tabs no-print">
-    <button class="tab-btn active" onclick="showJurnalTab('entri',this)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Entri Pembelajaran</button>
-    <button class="tab-btn" onclick="showJurnalTab('kehadiran',this)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg> Ringkasan Kehadiran</button>
-    <button class="tab-btn" onclick="showJurnalTab('daftar',this)"><span data-icon="printer"></span> Daftar &amp; Cetak Bulanan</button>
-  </div>
-
-  <!-- Tab Entri -->
-  <div class="tab-panel active" id="jurnalTabEntri">
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-        <h2 style="margin:0"><span data-icon="layers"></span> Daftar Kegiatan Pembelajaran</h2>
-        <button class="btn btn-primary btn-sm" onclick="tambahEntriJurnal()"><span data-icon="plus"></span> Tambah Entri</button>
-      </div>
-      <div id="jurnalEntriStatus"><div class="loading"><span class="spinner"></span>Memuat...</div></div>
-      <div id="jurnalEntriList"></div>
-      <div class="form-section-title">Catatan Umum</div>
-      <textarea class="form-input" id="jurnalCatatanUmum" rows="3" placeholder="Catatan umum pembelajaran hari ini..." oninput="jurnalDirty()"></textarea>
-      <div class="form-section-title">Tindak Lanjut</div>
+<?!= include('00_helpers'); ?>
+<?!= include('01_state'); ?>
+<?!= include('02_dashboard'); ?>
+<?!= include('03_profil'); ?>
+<?!= include('16_sekolah'); ?>
+<?!= include('17_rpm'); ?>
+<?!= include('18_rpm_slb'); ?>
+<?!= include('04_ta_rombel'); ?>
+<?!= include('05_murid'); ?>
+<?!= include('06_kurikuler'); ?>
+<?!= include('07_kelengkapan'); ?>
+<?!= include('08_pengorganisasian'); ?>
+<?!= include('09_penjadwalan'); ?>
+<?!= include('10_presensi'); ?>
+<?!= include('11_kaih'); ?>
+<?!= include('12_jurnal'); ?>
+<?!= include('13_penilaian'); ?>
+<?!= include('14_perencanaan'); ?>
+<?!= include('15_perencanaan2'); ?>
+<?!= include('90_boot'); ?>
+</body>
+</html>

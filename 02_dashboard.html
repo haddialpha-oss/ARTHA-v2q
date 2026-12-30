@@ -1,7 +1,7 @@
 <script>
 'use strict';
 function showPage(id,btn){
-  try { localStorage.setItem('ARTHA_PAGE', id); } catch (e) {}
+  try { localStorage.setItem('ARTHA_PAGE', id); } catch (e) { /* localStorage tidak tersedia */ }
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   const p=el('page-'+id); if(p) p.classList.add('active');
   document.querySelectorAll('.menu-item').forEach(b=>b.classList.remove('active'));

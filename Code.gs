@@ -1,15 +1,16 @@
 /**
- * ARTHA v.2 â€” Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
- * â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+ * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
+ * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.8.9 30-12-2026: S0 - mojibake, folder parent aman (emoji + fallback legacy), log catch kosong.
  * v5.8.6 30-12-2026: RPM - mapel cocokan nama+ID rombelTerkait; non-ASCII disapu (mojibake).
  * v5.8.5 29-12-2026: RPM Prota fallback + durasi JP + 2 panel.
- * v5.8.4 29-12-2026: RPM TP kelasId + matcher toleran.
  */
-const STAMP_CODE = 'CODE v5.8.6 · 30-12-2026';
-
+const STAMP_CODE = 'CODE v5.8.9 · 30-12-2026';
 const APP_NAME = 'ARTHA v.2';
-const PARENT_FOLDER_NAME = 'ðŸ’_WISNU_untuk_GURU_INDONESIA';
+const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
+// Nama folder lama yang terlanjur ter-mojibake (v3.0–v5.8.9); dipakai sebagai fallback agar data pengguna lama tidak terpecah.
+const PARENT_FOLDER_NAME_LEGACY = '\u00f0\u0178\u2019\u009d_WISNU_untuk_GURU_INDONESIA';
 const APP_FOLDER_NAME = 'ARTHA';
 const DB_NAME = 'Artha_database';
 
@@ -62,7 +63,7 @@ function doGet() {
   const url = FAVICON_URL_;
   try { out.setFaviconUrl(url); }
   catch (e) {
-    try { out.setFaviconUrl(FAVICON_FALLBACK_); } catch (e2) {}
+    try { out.setFaviconUrl(FAVICON_FALLBACK_); } catch (e2) { /* favicon opsional: fallback juga gagal, abaikan */ }
     Logger.log('Favicon gagal: ' + e.message);
   }
   return out;
@@ -86,9 +87,12 @@ function _ensureFolder_(parent, name) {
   return it.hasNext() ? it.next() : parent.createFolder(name);
 }
 
-/** Helper: pastikan folder ðŸ’_WISNU.../ARTHA ada di Drive guru ini. */
+/** Helper: pastikan folder 💝_WISNU.../ARTHA ada di Drive guru ini (fallback nama lama). */
 function _getAppFolder_() {
   const root = DriveApp.getRootFolder();
+  // Pengguna lama: pakai folder bernama lama agar data tidak terpecah; pengguna baru memakai nama benar.
+  const legacy = root.getFoldersByName(PARENT_FOLDER_NAME_LEGACY);
+  if (legacy.hasNext()) return _ensureFolder_(legacy.next(), APP_FOLDER_NAME);
   const master = _ensureFolder_(root, PARENT_FOLDER_NAME);
   return _ensureFolder_(master, APP_FOLDER_NAME);
 }
@@ -130,7 +134,7 @@ function setupWorkspace() {
   if (!ss) {
     ss = SpreadsheetApp.create(DB_NAME);
     DriveApp.getFileById(ss.getId()).moveTo(appFolder);
-    try { ss.setSpreadsheetTimeZone('Asia/Jakarta'); } catch (e) {}
+    try { ss.setSpreadsheetTimeZone('Asia/Jakarta'); } catch (e) { Logger.log('⚠ set timezone gagal: ' + e.message); }
     baru = true;
   }
 
@@ -142,7 +146,7 @@ function setupWorkspace() {
   // Buang sheet kosong bawaan "Sheet1" hanya saat database baru dibuat.
   if (baru) {
     const s1 = ss.getSheetByName('Sheet1');
-    if (s1 && ss.getSheets().length > 1) { try { ss.deleteSheet(s1); } catch (e) {} }
+    if (s1 && ss.getSheets().length > 1) { try { ss.deleteSheet(s1); } catch (e) { Logger.log('⚠ hapus Sheet1 gagal: ' + e.message); } }
   }
 
   // Simpan pointer ke UserProperties (terpisah per guru).
@@ -224,7 +228,7 @@ function _findRowById_(sh, id) {
 }
 
 /**
- * DIAGNOSTIK â€” laporkan versi tiap file backend yang TERPASANG di GAS.
+ * DIAGNOSTIK — laporkan versi tiap file backend yang TERPASANG di GAS.
  * Panggil dari Console browser:
  *   google.script.run.withSuccessHandler(console.log).getBuildInfo();
  */
@@ -232,11 +236,11 @@ function getBuildInfo() {
   return {
     app: APP_NAME,
     dicekPada: Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss'),
-    code:          (typeof STAMP_CODE !== 'undefined')          ? STAMP_CODE          : 'âŒ TIDAK TERPUSH',
-    wisnuLib:      (typeof STAMP_WISNULIB !== 'undefined')      ? STAMP_WISNULIB      : 'âŒ TIDAK TERPUSH',
-    angulaCore:    (typeof STAMP_ANGULACORE !== 'undefined')    ? STAMP_ANGULACORE    : 'âŒ TIDAK TERPUSH',
-    dashboard:     (typeof STAMP_DASHBOARD !== 'undefined')     ? STAMP_DASHBOARD     : 'âŒ TIDAK TERPUSH',
-    arundaModules: (typeof STAMP_ARUNDAMODULES !== 'undefined') ? STAMP_ARUNDAMODULES : 'âŒ TIDAK TERPUSH',
-    backup:        (typeof STAMP_BACKUP !== 'undefined')        ? STAMP_BACKUP        : 'âŒ TIDAK TERPUSH'
+    code:          (typeof STAMP_CODE !== 'undefined')          ? STAMP_CODE          : '❌ TIDAK TERPUSH',
+    wisnuLib:      (typeof STAMP_WISNULIB !== 'undefined')      ? STAMP_WISNULIB      : '❌ TIDAK TERPUSH',
+    angulaCore:    (typeof STAMP_ANGULACORE !== 'undefined')    ? STAMP_ANGULACORE    : '❌ TIDAK TERPUSH',
+    dashboard:     (typeof STAMP_DASHBOARD !== 'undefined')     ? STAMP_DASHBOARD     : '❌ TIDAK TERPUSH',
+    arundaModules: (typeof STAMP_ARUNDAMODULES !== 'undefined') ? STAMP_ARUNDAMODULES : '❌ TIDAK TERPUSH',
+    backup:        (typeof STAMP_BACKUP !== 'undefined')        ? STAMP_BACKUP        : '❌ TIDAK TERPUSH'
   };
 }

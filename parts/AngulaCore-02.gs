@@ -1,4 +1,4 @@
-﻿        ss,
+        ss,
         'murid_' + id,
         payload.fotoData.fileName,
         payload.fotoData.mimeType,
@@ -202,7 +202,7 @@ function ensureSheetsInitialized_() {
     SHEET_NAMES.PERENCANAAN_PROMES, SHEET_NAMES.KKTP_PER_TP
   ];
     if (required.every(n => ada[n]) && CacheService.getUserCache().get(schemaKey)) return;
-  } catch (e) {}
+  } catch (e) { Logger.log('⚠ cek skema cepat: ' + e.message); }
   
   const shSet = _getOrCreateSheet_(ss, SHEET_NAMES.SETTINGS, ['Key', 'Value']);
   if (shSet.getLastRow() <= 1) {
@@ -286,7 +286,7 @@ function ensureSheetsInitialized_() {
         shK.getRange(1, insertAt).setValue('Kelompok');
       }
     }
-  } catch (e) {}
+  } catch (e) { Logger.log('⚠ migrasi kolom Kelompok: ' + e.message); }
   const shMapel = _getOrCreateSheet_(ss, SHEET_NAMES.MASTER_MAPEL, [
     'ID', 'NamaMapel', 'Kategori', 'Sumber'
   ]);
@@ -363,7 +363,7 @@ function ensureSheetsInitialized_() {
         if (hTP.indexOf(w) === -1) { at++; shTP.getRange(1, at).setValue(w).setFontWeight('bold'); }
       });
     }
-    } catch (e) {}
+    } catch (e) { Logger.log('⚠ aditif kolom TP: ' + e.message); }
   // ===== ADITIF: kolom Fase di PerencanaanATP (fase-based) =====
   try {
     const shATP = ss.getSheetByName(SHEET_NAMES.PERENCANAAN_ATP);
@@ -372,7 +372,7 @@ function ensureSheetsInitialized_() {
         .map(x => String(x == null ? '' : x).trim());
       if (hA.indexOf('Fase') === -1) shATP.getRange(1, hA.length + 1).setValue('Fase').setFontWeight('bold');
     }
-  } catch (e) {}
+  } catch (e) { Logger.log('⚠ aditif kolom Fase ATP: ' + e.message); }
   // ===== ADITIF: kolom Fase di KKTPPerTP (fase-based) =====
   try {
     const shKTP = ss.getSheetByName(SHEET_NAMES.KKTP_PER_TP);
@@ -381,7 +381,7 @@ function ensureSheetsInitialized_() {
         .map(x => String(x == null ? '' : x).trim());
       if (hKTP.indexOf('Fase') === -1) shKTP.getRange(1, hKTP.length + 1).setValue('Fase').setFontWeight('bold');
     }
-  } catch (e) {}
+  } catch (e) { Logger.log('⚠ aditif kolom Fase KKTP: ' + e.message); }
   // Aditif: kolom IntervalJson di KKTPPerTP (nama murid per interval + catatan)
   try {
     const shK2 = ss.getSheetByName(SHEET_NAMES.KKTP_PER_TP);
@@ -390,7 +390,7 @@ function ensureSheetsInitialized_() {
         .map(x => String(x == null ? '' : x).trim());
       if (h2.indexOf('IntervalJson') === -1) shK2.getRange(1, h2.length + 1).setValue('IntervalJson').setFontWeight('bold');
     }
-  } catch (e) {}
+  } catch (e) { Logger.log('⚠ aditif kolom IntervalJson: ' + e.message); }
   // ===== ADITIF: kolom Fase di PerencanaanProta (fase-based) =====
   try {
     const shPT = ss.getSheetByName(SHEET_NAMES.PERENCANAAN_PROTA);

@@ -85,7 +85,7 @@ function loadHalamanRPM(){
   rpc('getProfilSettings').then(function(s){
     var n=s&&(s.namaGuru||s.NamaGuru||(s.profil&&(s.profil.namaGuru||s.profil.NamaGuru)));
     if(n) document.getElementById('rpmUserName').textContent=n;
-  }).catch(function(){});
+  }).catch(function(e){console.warn('[RPM] profil:',e)});
   rpc('getRombelList').then(function(res){
     var sel=document.getElementById('selectRombelRPM');
     sel.innerHTML='<option value="">— Pilih Rombel —</option>';
@@ -121,8 +121,6 @@ function rpmRebuildMapel(){
     o.value=nm; o.textContent=nm+(m.fase?' ('+m.fase+')':'');
     sel.appendChild(o); added++;
   });
-  console.log('[RPM] cache='+(rpmMapelCache||[]).length+' added='+added+
-    ' rombel="'+rNama+'" id="'+rId+'" contohRombelTerkait='+JSON.stringify((rpmMapelCache[0]||{}).rombelTerkait));
 }
 function onRombelRPMChange(){
   var sel=document.getElementById('selectRombelRPM');
@@ -187,7 +185,7 @@ function generateRPMPrompts(){
     rpmCurrentParams={mapel:mapelVal,fase:fase,tpVal:tpVal,tpNo:res.tpNo,tingkat:tingkat,semester:semester,rombel:rombelNama,jp:res.jpPerPertemuan,durasiJP:res.durasiJP,elemen:res.elemen};
     document.getElementById('rpmJmlPertemuan').textContent=res.jumlahMinggu;
     document.getElementById('rpmProtaNote').innerHTML=res.sumberJumlahMinggu==='Prota'?'':
-      ' — Berdasarkan TP. <a href="#" onclick="showPage(\'perencanaan\',document.querySelector(\'[data-page=\\\'perencanaan\\\']\'));setTimeout(function(){try{rencGantiTab(\'prota\')}catch(e){}},200);return false" style="color:var(--brand);font-weight:700">Isi di Program Tahunan (Prota) →</a>';
+      ' — Berdasarkan TP. <a href="#" onclick="showPage(\'perencanaan\',document.querySelector(\'[data-page=\\\'perencanaan\\\']\'));setTimeout(function(){try{rencGantiTab(\'prota\')}catch(e){console.warn(e)}},200);return false" style="color:var(--brand);font-weight:700">Isi di Program Tahunan (Prota) →</a>';
     document.getElementById('rpmInfoBox').style.display='block';
     var sp=document.getElementById('selectPertemuanRPM'); sp.innerHTML='';
     for(var i=1;i<=res.jumlahMinggu;i++){var o=document.createElement('option');o.value=i;o.textContent='Pertemuan Ke-'+String(i).padStart(2,'0');sp.appendChild(o)}

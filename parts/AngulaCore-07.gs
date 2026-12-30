@@ -1,8 +1,3 @@
-﻿      const isPem = /peminatan|kelompok mipa|kelompok ips|kelompok bahasa/i.test(nama);
-      const isKhs = /program kebutuhan khusus|pengembangan (orientasi|komunikasi|diri)/i.test(nama);
-      const kategori = isML ? 'Muatan Lokal' : isKtr ? 'Pilihan Keterampilan SLB' : isPem ? 'Peminatan SMA' : isKhs ? 'Kebutuhan Khusus' : 'Standar';
-      return ['MP-FR-' + String(i + 1).padStart(3, '0'), String(nama).replace(/\s+/g, ' ').trim(), kategori, 'Sistem'];
-    });
     if (fresh.length) sh.getRange(sh.getLastRow() + 1, 1, fresh.length, 4).setValues(fresh);
     Logger.log('Selesai: ' + fresh.length + ' mapel fresh ditulis ke MasterMapel.');
     return fresh.length;
@@ -19,7 +14,7 @@ function isiUlangDatabaseMapelDariApp() {
   });
 }
 
-/* ================= R3 PENILAIAN Ã¢â‚¬â€ MAPEL PER MURID ================= */
+/* ================= R3 PENILAIAN — MAPEL PER MURID ================= */
 
 const NILAI_HEADERS_INTRA_ = [
   'ID', 'KelasID', 'TahunAjaran', 'Semester', 'MuridID', 'KurikulerID',
@@ -60,7 +55,7 @@ function getMapelKelompokLangsung_(ss) {
         rombelTerkait: String(r[iRb] || ''), kelompok: kel
       });
     });
-  } catch (e) {}
+  } catch (e) { Logger.log('⚠ getMapelKelompokLangsung_: ' + e.message); }
   return out;
 }
 
@@ -213,7 +208,7 @@ function unassignMapelDariMurid(payload) {
     const nilaiMapel = row[col('NilaiMapel')];
     const tpJson = row[col('NilaiTPJson')];
     let tpAda = false;
-    try { tpAda = Object.keys(JSON.parse(tpJson || '{}')).length > 0; } catch (e) {}
+    try { tpAda = Object.keys(JSON.parse(tpJson || '{}')).length > 0; } catch (e) { /* JSON TP kosong/rusak: anggap belum ada TP */ }
     if (sts !== '' || sas !== '' || nilaiMapel !== '' || tpAda) {
       throw new Error('Mapel ini sudah memiliki nilai. Hapus manual dari menu Nilai Intrakurikuler.');
     }
@@ -223,7 +218,7 @@ function unassignMapelDariMurid(payload) {
 }
 
 /** Save nilai intrakurikuler. Kunci unik: ID = N|intra|kelasId|TA|semester|kurikulerId|muridId.
- *  Upsert via kecocokan ID (kolom A) Ã¢â‚¬â€ tidak pernah duplikat baris. */
+ *  Upsert via kecocokan ID (kolom A) — tidak pernah duplikat baris. */
 function saveNilaiIntraV2(payload) {
   const kurikulerId = String((payload && payload.kurikulerId) || '').trim();
   if (!kurikulerId) throw new Error('Mata pelajaran belum dipilih.');
@@ -257,7 +252,7 @@ function saveNilaiIntraV2(payload) {
     };
     const kosong = !Object.keys(tp).length && data.STS === '' && data.SAS === '' && !data.DeskripsiTP &&
                    data.NilaiMapel === '' && !data.DeskripsiMapel && data.KKTP === '';
-    // Cari baris via kolom ID (A) Ã¢â‚¬â€ bukan indeks kolom data yang rawan bergeser
+    // Cari baris via kolom ID (A) — bukan indeks kolom data yang rawan bergeser
     const lastRow = sh.getLastRow();
     let targetRow = -1;
     if (lastRow > 1) {
@@ -349,7 +344,7 @@ function getPenilaianData(kelasId) {
         enrMap[mid].push(String(o.KurikulerID || ''));
       });
     }
-  } catch (e) {}
+  } catch (e) { Logger.log('⚠ getPenilaianData enrollment: ' + e.message); }
   return {
     success: true,
     settings: kk.settings || {},
@@ -398,3 +393,8 @@ function saveKelompokMapel(payload) {
   });
 }
 
+/** Get enrollment + kelompok mapel data for a class/period. */
+function getMapelMuridData(kelasId, tahunAjaran, semester) {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const kelasIdN = String(kelasId || '').trim();

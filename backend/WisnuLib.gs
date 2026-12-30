@@ -44,7 +44,7 @@ function wisnuEnsureParentFolder() {
     while (semua.hasNext()) {
       const f = semua.next();
       let pemilik = '';
-      try { pemilik = String(f.getOwner().getEmail() || '').toLowerCase(); } catch (e) {}
+      try { pemilik = String(f.getOwner().getEmail() || '').toLowerCase(); } catch (e) { /* pemilik tidak terbaca (Shared Drive): lewati file */ }
       if (!f.isTrashed() && pemilik && pemilik === saya) { folder = f; break; }
     }
   }

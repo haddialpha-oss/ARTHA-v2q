@@ -1,8 +1,3 @@
-﻿function migrasiPerencanaanFase() {
-  const ss = _getSpreadsheet_();
-  const defs = [
-    { name: 'PerencanaanCP', hdr: ['ID','Fase','TahunAjaran','KurikulerID','Elemen','Capaian','Urutan','UpdatedAt'] },
-    { name: 'PerencanaanTP', hdr: ['ID','Fase','TahunAjaran','KurikulerID','CP_ID','KodeTP','DeskripsiTP','Urutan','UpdatedAt'] }
   ];
   defs.forEach(d => {
     const sh = ss.getSheetByName(d.name);
@@ -14,7 +9,7 @@
     sh.setName(lamaName);
     const baru = ss.insertSheet(d.name);
     baru.getRange(1, 1, 1, d.hdr.length).setValues([d.hdr]);
-    Logger.log('Ã¢Å“â€¦ ' + d.name + ': lama Ã¢â€ â€™ ' + lamaName + ', baru (fase-based) dibuat.');
+    Logger.log('✅ ' + d.name + ': lama → ' + lamaName + ', baru (fase-based) dibuat.');
   });
 }
 /* ================= R4.3 PROTA & PROMES ================= */
@@ -116,7 +111,7 @@ function getKKTPData(fase, kurikulerId) {
   const kid = String(kurikulerId || '').trim();
   const SKALA_DEFAULT_ = [[1, 70], [71, 74], [75, 85], [86, 100]];
   let skala = SKALA_DEFAULT_;
-  try { const p = JSON.parse(settings.KKTPSkala || 'null'); if (Array.isArray(p) && p.length === 4) skala = p; } catch (e) {}
+  try { const p = JSON.parse(settings.KKTPSkala || 'null'); if (Array.isArray(p) && p.length === 4) skala = p; } catch (e) { /* KKTP skala tidak valid: pakai SKALA_DEFAULT_ */ }
   const overrides = [];
   const sh = ss.getSheetByName(SHEET_NAMES.KKTP_PER_TP);
   if (sh && sh.getLastRow() > 1) {
@@ -126,7 +121,7 @@ function getKKTPData(fase, kurikulerId) {
       if (String(r[col('Fase')] || '').trim().toUpperCase() !== f) return;
       if (String(r[col('TahunAjaran')] || '') !== ta || String(r[col('KurikulerID')] || '') !== kid) return;
       let names = ['', '', '', '']; let ket = ''; let skala = null;
-      try { const j = JSON.parse(String(r[col('IntervalJson')] || '{}')); names = j.names || names; ket = j.ket || ''; skala = Array.isArray(j.skala) && j.skala.length === 3 ? j.skala : null; } catch (e) {}
+      try { const j = JSON.parse(String(r[col('IntervalJson')] || '{}')); names = j.names || names; ket = j.ket || ''; skala = Array.isArray(j.skala) && j.skala.length === 3 ? j.skala : null; } catch (e) { /* IntervalJson kosong/rusak: pakai default */ }
       overrides.push({ tpId: String(r[col('TP_ID')] || ''), kktp: String(r[col('KKTP')] || ''), names: names, ket: ket, skala: skala });
     });
   }
@@ -247,14 +242,14 @@ function ambilTPDariAnalisis(kelasId, semester) {
     const semKey = sem.toUpperCase();
     const tpAll = readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_TP)
       .filter(r => String(r.Fase || '').trim().toUpperCase() === fase && String(r.TahunAjaran || '') === ta);
-    if (!tpAll.length) throw new Error('Belum ada TP di Perencanaan untuk Fase ' + fase + ' TA ' + ta + '. Isi tab 2 Analisis CPâ†’TP lalu Simpan TP.');
+    if (!tpAll.length) throw new Error('Belum ada TP di Perencanaan untuk Fase ' + fase + ' TA ' + ta + '. Isi tab 2 Analisis CP→TP lalu Simpan TP.');
     const prefix = 'ATP|' + fase + '|' + ta + '|';
     const atpRows = readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_ATP)
       .filter(r => String(r.ID || '').indexOf(prefix) === 0);
     const tpIdSet = {}; const kidAtpOk = {}; let fromAtp = 0, fromTp = 0;
     atpRows.forEach(r => {
       let list = [];
-      try { list = JSON.parse(String(r.ATPJson || '[]')); } catch (e) {}
+      try { list = JSON.parse(String(r.ATPJson || '[]')); } catch (e) { /* ATPJson kosong/rusak: lewati baris */ }
       if (!Array.isArray(list) || !list.length) return;
       kidAtpOk[String(r.KurikulerID || '')] = true;
       list.forEach(a => {
@@ -280,7 +275,7 @@ function ambilTPDariAnalisis(kelasId, semester) {
     const tpRows = tpAll.filter(t => tpIdSet[String(t.ID || '')])
       .sort((a, b) => String(a.KurikulerID).localeCompare(String(b.KurikulerID)) ||
         (Number(pick(a, ['Urutan', 'Urut', 'urutan'])) || 0) - (Number(pick(b, ['Urutan', 'Urut', 'urutan'])) || 0));
-    // v5.4.45: fallback kode â€” TP-<NoElemen>.<NoUrutDalamElemen> bila KodeTP sumber kosong
+    // v5.4.45: fallback kode — TP-<NoElemen>.<NoUrutDalamElemen> bila KodeTP sumber kosong
     const cpRows = readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_CP)
       .filter(r => String(r.Fase || '').trim().toUpperCase() === fase && String(r.TahunAjaran || '') === ta)
       .sort((a, b) => (Number(a.Urutan) || 0) - (Number(b.Urutan) || 0));
@@ -297,7 +292,7 @@ function ambilTPDariAnalisis(kelasId, semester) {
       });
     if (!tpRows.length) throw new Error('Tidak ada TP untuk Tingkat ' + tingkat + ' Semester ' + sem + '. Cek kolom Tingkat (tab 2) / Semester (tab 3).');
     const shTP = ss.getSheetByName(SHEET_NAMES.TP_INTRA);
-    if (!shTP) throw new Error('Sheet TPIntrakurikuler tidak ditemukan â€” buka Kelengkapan Kurikuler sekali, lalu ulangi.');
+    if (!shTP) throw new Error('Sheet TPIntrakurikuler tidak ditemukan — buka Kelengkapan Kurikuler sekali, lalu ulangi.');
     const hdrs = shTP.getRange(1, 1, 1, Math.max(1, shTP.getLastColumn())).getValues()[0]
       .map(x => String(x == null ? '' : x).trim());
     const col = n => hdrs.indexOf(n);
@@ -398,3 +393,8 @@ function saveSekolah(payload) {
     const obj = { ID: id, Nama: String(payload.nama || ''), NPSN: npsn,
       JenisSekolah: String(payload.jenisSekolah || ''), Alamat: String(payload.alamat || ''),
       KepalaSekolah: String(payload.kepalaSekolah || ''), NIPKepsek: String(payload.nipKepsek || ''),
+      NSS: String(payload.nss || ''), KodePos: String(payload.kodePos || ''),
+      Desa: String(payload.desa || ''), Kecamatan: String(payload.kecamatan || ''),
+      Kabupaten: String(payload.kabupaten || ''), Provinsi: String(payload.provinsi || ''),
+      EmailSekolah: String(payload.email || ''),
+      Aktif: payload.aktif === false ? 'FALSE' : 'TRUE', UpdatedAt: new Date().toISOString() };

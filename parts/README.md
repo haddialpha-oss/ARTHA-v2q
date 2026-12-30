@@ -17,7 +17,7 @@ Daftar bagian:
 - `14_perencanaan.html` (447 baris) -> 2 bagian
 - `15_perencanaan2.html` (528 baris) -> 2 bagian
 - `17_rpm.html` (800 baris) -> 2 bagian
-- `19_slb.html` (1395 baris) -> 4 bagian
+- `19_slb.html` (1410 baris) -> 4 bagian
 - `AngulaCore.gs` (4074 baris) -> 11 bagian
 - `Index.html` (1308 baris) -> 4 bagian
 - `styles.html` (814 baris) -> 3 bagian

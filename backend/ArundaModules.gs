@@ -51,6 +51,12 @@ function _slbSheet_(name, headers) {
   const ss = _getSpreadsheet_();
   return _getOrCreateSheet_(ss, name, headers);
 }
+function _slbEnsureSheet_(name, headers) {
+  const ss = _getSpreadsheet_();
+  const sudahAda = !!ss.getSheetByName(name);
+  const sh = _getOrCreateSheet_(ss, name, headers);
+  return { sh: sh, created: !sudahAda };
+}
 function _slbStr_(v) { return v === undefined || v === null ? '' : String(v); }
 function _slbDate_(v) {
   if (Object.prototype.toString.call(v) === '[object Date]') {

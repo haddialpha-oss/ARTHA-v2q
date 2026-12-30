@@ -1,3 +1,18 @@
+}
+function slbAidCounts_() {
+  var total = 0, terisi = 0;
+  Object.keys(AID_DATA).forEach(function(k) {
+    (AID_DATA[k].list || []).forEach(function(q) {
+      total++;
+      if (aidState.jawaban[k] && aidState.jawaban[k][q.no]) terisi++;
+    });
+  });
+  return { total: total, terisi: terisi };
+}
+function slbAidRenderTabs_() {
+  var host = el('aid-cats'); if (!host) return;
+  var c = slbAidCounts_();
+  host.innerHTML = AID_TABS.map(function(t) {
     var tot = 0, isi = 0;
     t.subs.forEach(function(sk) {
       (AID_DATA[sk].list || []).forEach(function(q) {
@@ -383,18 +398,3 @@ function slbPkHapus(idx) {
       if (res && res.success) { toast(res.message, 'success'); slbPkRiwayat(); }
       else toast('Gagal: ' + ((res && res.error) || 'tidak diketahui'), 'error');
     }).catch(function(e) { toast('Gagal: ' + e.message, 'error'); });
-  });
-}
-
-/* ---------- Asesmen Gaya Belajar ---------- */
-function gbHitung_() {
-  var s = { V:0, A:0, K:0 };
-  GB_BUTIR.forEach(function(b) { s[b.ins] += parseInt(gbState.jawaban[b.kode]) || 0; });
-  var total = s.V + s.A + s.K;
-  var hasil = '-';
-  if (total > 0) {
-    var pV = Math.round(s.V / total * 100), pA = Math.round(s.A / total * 100), pK = Math.round(s.K / total * 100);
-    if (pV >= pA && pV >= pK) hasil = 'Visual (' + pV + '%)';
-    else if (pA >= pV && pA >= pK) hasil = 'Auditori (' + pA + '%)';
-    else hasil = 'Kinestetik (' + pK + '%)';
-    return { skorV:s.V, skorA:s.A, skorK:s.K, total:total, hasil:hasil };

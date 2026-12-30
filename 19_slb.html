@@ -746,6 +746,21 @@ function slbModalShow_(title, html) {
 }
 function loadHalamanSlbAsesmen() {
   _slbToday = slbToday_();
+  // Ensure sheets dan tampilkan notifikasi hanya jika baru dibuat
+  const ss = _getSpreadsheet_();
+  const sheetNames = ['Asesmen_Disabilitas', 'Asesmen_Perkembangan', 'Asesmen_Gaya_Belajar'];
+  const created = [];
+  sheetNames.forEach(name => {
+    const sudah = !!ss.getSheetByName(name);
+    const sh = _slbSheet_(name, null);
+    if (!sudah) created.push(name);
+  });
+  if (created.length) {
+    toast('Sheet baru dibuat: ' + created.join(', '), 'success');
+  } else {
+    // Sheet sudah ada — tidak perlu notifikasi
+    toast('Sheet sudah siap.', 'info');
+  }
   slbSetupSheet('setupSheetAsesmenOnly');
   slbSetupSheet('setupSheetPerkembanganOnly');
   slbSetupSheet('setupSheetGayaBelajarOnly');

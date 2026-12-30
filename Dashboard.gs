@@ -20,9 +20,9 @@ function getDashboardData() {
   }
   const ss = _getSpreadsheet_();
   const taList = readSheetObjects_(ss, SHEET_NAMES.TAHUN_AJARAN);
-  const rombelList = readSheetObjects_(ss, SHEET_NAMES.ROMBEL);
-  const muridList = readSheetObjects_(ss, SHEET_NAMES.MURID);
-  const kurikulerList = readSheetObjects_(ss, SHEET_NAMES.KURIKULER);
+  const rombelList = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.ROMBEL));
+  const muridList = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.MURID));
+  const kurikulerList = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.KURIKULER));
 
   const settings = getSettingsMap_(ss);
   hydrateSettingsMedia_(settings);

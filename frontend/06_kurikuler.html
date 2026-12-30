@@ -154,6 +154,14 @@ function openModalKurikuler(id) {
   const f = el('form-kurikuler'); if (!f) return;
   f.reset();
   setText('modal-kurikuler-title', id ? 'Edit Data Kurikuler' : 'Tambah Data Kurikuler');
+  rpc('getSekolahList').then(res => {
+    const sch = (res.sekolahList || []).find(s => String(s.ID) === String(res.sekolahAktif));
+    const sn = el('kurikulerSekolahNama'); if (sn) sn.value = sch ? (sch.Nama || sch.nama || '') : 'Sekolah Aktif';
+    if (f.sekolahId && !f.sekolahId.value) f.sekolahId.value = res.sekolahAktif || 'SCH-001';
+  }).catch(() => {
+    const sn = el('kurikulerSekolahNama'); if (sn) sn.value = 'Sekolah Aktif';
+    if (f.sekolahId && !f.sekolahId.value) f.sekolahId.value = 'SCH-001';
+  });
   fillKurikulerSelect();
   if (id) {
     const x = (kurikulerData.items || []).find(t => t.id === id);

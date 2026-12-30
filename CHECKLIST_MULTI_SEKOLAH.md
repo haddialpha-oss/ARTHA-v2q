@@ -1,10 +1,20 @@
 # ARTHA v2q - Perbaikan Multi-Sekolah & Hirarki Data
 
-- [x] **Backend - Save Rombel**: Tambahkan field `SekolahID` (v5.9.5).
-- [x] **Backend - Rombel Filter**: Modifikasi `getRombelList` untuk memfilter berdasarkan `sekolahAktif` (v5.9.6).
-- [x] **Frontend - Modal Rombel**: Tambahkan input `SekolahID` otomatis (readonly) (v5.9.6).
-- [x] **Backend - Murid**: `saveMurid` simpan `SekolahID`; `getMuridListMapped_` filter per sekolah aktif (v5.9.7).
-- [x] **Frontend - Form Murid**: `sekolahId` otomatis terisi dari sekolah aktif (v5.9.8) + field Sekolah readonly (v5.9.9).
-- [x] **Backend - Kurikuler**: `saveKurikuler` simpan `SekolahID`; `getKurikulerItemsMapped_` filter per sekolah aktif; migrasi SekolahID untuk Rombel/Murid/Kurikuler (v5.9.10).
-- [x] **Frontend - Kurikuler**: Field Sekolah readonly di modal Kurikuler + `sekolahId` otomatis (v5.9.10).
-- [ ] **Modul Lain (Jadwal/Presensi/KAIH/Jurnal/Nilai/Rapor)**: Integrasikan filter `SekolahID`.
+## Sprint A - Stabilisasi Multi-Sekolah (v5.9.11)
+- [x] **Backend - Save Rombel/Murid/Kurikuler**: `SekolahID` tersimpan & terbaca per sekolah aktif.
+- [x] **Auto-migrasi SekolahID**: `_autoMigrasiSekolahID_` menambah kolom & mengisi baris lama dengan sekolah aktif (flag `Settings.MigrasiSekolahIDv1`), dipanggil dari `getSekolahList` & init.
+- [x] **Header kanonik**: Rombel/Murid/Kurikuler kini dibuat dengan `SekolahID`.
+- [x] **Tulis baris aman per nama header** (`_ensureSheetHeaders_` / `_writeRowObjByHeader_`) untuk Rombel, Murid, Mutasi Murid, Kurikuler, TP, DPL, Ekskul, MapelMurid.
+- [x] **Stempel SekolahID**: `saveTPIntrakurikuler`, `saveDPLKokurikuler`, `saveKompetensiEkskul`, `saveMapelMurid`, `mutasiMurid`.
+- [x] **Dashboard**: statistik difilter per sekolah aktif.
+- [x] **Mirror `backend/` & `frontend/` disinkronkan** dari root.
+- [x] **Branch di-merge ke `main`** & di-push ke GitHub.
+- [x] **Versi tunggal**: 5.9.11 (UI, CODE, ANGULACORE, ARUNDAMODULES).
+
+## Sisa / Sprint Berikutnya
+- [ ] Saklar indikator sekolah aktif sudah ada di sidebar (nama/NPSN/logo, klik untuk ganti) + reload halaman saat ganti sekolah.
+- [ ] Audit modul Perencanaan (CP/TP/ATP/Prota/Promes/KKTP) & Rapor untuk SekolahID.
+- [ ] Sprint B: Penilaian Final & Rapor.
+- [ ] Sprint C: Suite SLB.
+- [ ] Sprint D: Dokumen, Dashboard Hidup, Backup/Restore.
+- [ ] Sprint E: QA + rilis v1.0.

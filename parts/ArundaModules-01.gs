@@ -2,6 +2,8 @@
  * ARUNDA MODULES — Fitur dari ARUNDA
  * ════════════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.9.4 30-12-2026: Pastikan modul ini ter-push ke GAS (hapus duplikat .js konflik);
+ *        tambah slbCheckAndSetupAll (setup sheet otomatis, notifikasi hanya jika baru dibuat).
  * v5.9.0 30-12-2026: Suite SLB Tahap 1 — backend Asesmen Identifikasi Disabilitas,
  *        Asesmen Perkembangan, Asesmen Gaya Belajar, Rekap Asesmen (sheet baru,
  *        lazy-create; tidak mengubah sheet lama).
@@ -9,7 +11,7 @@
  * v3.0-placeholder (17/12/2026): kerangka modul ARUNDA.
  * ════════════════════════════════════════════════════════════
  */
-const STAMP_ARUNDAMODULES = 'ARUNDAMODULES v5.9.3 · 30-12-2026';
+const STAMP_ARUNDAMODULES = 'ARUNDAMODULES v5.9.4 · 30-12-2026';
 
 /** Stub: get analisis data (belum diimplementasikan). */
 function getAnalisisData(mapel, fase) {
@@ -396,5 +398,3 @@ function getRekapAsesmenData(rombel) {
         skorV: Number(row[8] || 0), skorA: Number(row[9] || 0), skorK: Number(row[10] || 0),
         hasilAkhir: _slbStr_(row[11])
       };
-    });
-

@@ -187,7 +187,7 @@ function generateRPMPrompts(){
     rpmCurrentParams={mapel:mapelVal,fase:fase,tpVal:tpVal,tpNo:res.tpNo,tingkat:tingkat,semester:semester,rombel:rombelNama,jp:res.jpPerPertemuan,durasiJP:res.durasiJP,elemen:res.elemen};
     document.getElementById('rpmJmlPertemuan').textContent=res.jumlahMinggu;
     document.getElementById('rpmProtaNote').innerHTML=res.sumberJumlahMinggu==='Prota'?'':
-      ' — Berdasarkan TP. <a href="#" onclick="showPage(\'perencanaan\',document.querySelector(\'[data-page=\\\'perencanaan\\\']\'));return false" style="color:var(--brand);font-weight:700">Isi Jumlah Minggu di Program Tahunan (Prota) →</a>';
+      ' — Berdasarkan TP. <a href="#" onclick="showPage(\'perencanaan\',document.querySelector(\'[data-page=\\\'perencanaan\\\']\'));setTimeout(function(){try{rencGantiTab(\'prota\')}catch(e){}},200);return false" style="color:var(--brand);font-weight:700">Isi di Program Tahunan (Prota) →</a>';
     document.getElementById('rpmInfoBox').style.display='block';
     var sp=document.getElementById('selectPertemuanRPM'); sp.innerHTML='';
     for(var i=1;i<=res.jumlahMinggu;i++){var o=document.createElement('option');o.value=i;o.textContent='Pertemuan Ke-'+String(i).padStart(2,'0');sp.appendChild(o)}

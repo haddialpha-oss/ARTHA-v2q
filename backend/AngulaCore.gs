@@ -295,11 +295,24 @@ function deleteRombel(id) {
 
 // === MURID ===
 function getMuridListMapped_(ss, skipFoto, rombelList) {
+  const st = getSettingsMap_(ss);
+  const sekolahAktif = String(st.SekolahAktif || 'SCH-001');
   const rombels = rombelList || getRombelList();
   const rombelMap = {};
   rombels.forEach(r => { rombelMap[r.id] = r.namaKelas; });
   const rows = readSheetObjects_(ss, SHEET_NAMES.MURID);
-  return rows.map(r => {
+  return rows
+    .filter(r => {
+      const sid = String(r.SekolahID || '').trim();
+      if (sid && sid !== sekolahAktif) return false;
+      // Jika SekolahID kosong, kita cocokan dengan KelasID milik sekolahAktif
+      if (!sid) {
+        const kid = String(r.KelasID || '');
+        if (kid && !rombels.some(rb => rb.id === kid)) return false;
+      }
+      return true;
+    })
+    .map(r => {
     const kelasId = String(r.KelasID || '');
     let fotoUrl = String(r.FotoUrl || '');
     if (fotoUrl.indexOf('data:') === 0 && skipFoto) fotoUrl = '';
@@ -310,6 +323,7 @@ function getMuridListMapped_(ss, skipFoto, rombelList) {
     }
     return {
       id: String(r.ID || ''),
+      sekolahId: String(r.SekolahID || 'SCH-001'),
       namaPesertaDidik: String(r.NamaPesertaDidik || ''),
       nipd: String(r.NIPD || ''),
       nisn: String(r.NISN || ''),
@@ -375,8 +389,9 @@ function saveMurid(payload) {
   return _withLock_(() => {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
+    const st = getSettingsMap_(ss);
     const headers = [
-      'ID', 'NamaPesertaDidik', 'NIPD', 'NISN', 'JenisKelamin', 'Agama',
+      'ID', 'SekolahID', 'NamaPesertaDidik', 'NIPD', 'NISN', 'JenisKelamin', 'Agama',
       'TempatLahir', 'TanggalLahir', 'JenisKebutuhanKhusus', 'PendidikanSebelumnya',
       'AlamatPesertaDidik', 'KelasID', 'StatusMurid', 'TahunAjaran', 'Semester',
       'NamaAyah', 'PekerjaanAyah', 'NoHPAyah', 'NamaIbu', 'PekerjaanIbu', 'NoHPIbu',
@@ -390,6 +405,7 @@ function saveMurid(payload) {
     const namaMurid = String(payload.namaPesertaDidik || '').trim();
     const nipd = String(payload.nipd || '').trim();
     const nisn = String(payload.nisn || '').trim();
+    const sekolahId = String(payload.sekolahId || st.SekolahAktif || 'SCH-001').trim();
     
     if (!namaMurid) throw new Error('Nama peserta didik wajib diisi.');
     
@@ -423,6 +439,7 @@ function saveMurid(payload) {
     
     const rowObj = {
       ID: id,
+      SekolahID: sekolahId,
       NamaPesertaDidik: namaMurid,
       NIPD: nipd,
       NISN: nisn,

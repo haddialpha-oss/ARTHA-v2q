@@ -1,0 +1,400 @@
+<!-- ================= HALAMAN: RPM (PROMPT ONLY) v5.8.11 ================= -->
+<!-- LOG v5.8.11 30-12-2026: UI RPM dirapikan, hasil pakai tab, unduh prompt TP & bundle HTML offline (tanpa nama murid opsional). -->
+<div class="page" id="page-rpm">
+  <div class="page-head">
+    <div>
+      <h2><span data-icon="book"></span> RPM (Prompt Only)</h2>
+      <p class="page-sub">Hai, <span id="rpmUserName">Guru</span> — hasilkan prompt siap pakai untuk ChatGPT/Gemini, lalu unduh sebagai file HTML offline.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span data-icon="info"></span> Parameter RPM</h2>
+    <div class="rpm-form-grid">
+      <div class="form-group">
+        <label class="form-label">Rombel / Kelas</label>
+        <select id="selectRombelRPM" class="form-input" onchange="onRombelRPMChange()">
+          <option value="">— Pilih Rombel —</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Semester</label>
+        <select id="selectSemesterRPM" class="form-input" onchange="onSemesterRPMChange()">
+          <option value="Ganjil">Ganjil</option>
+          <option value="Genap">Genap</option>
+          <option value="Semua">Semua</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Mata Pelajaran</label>
+        <select id="selectMapelRPM" class="form-input" onchange="onMapelRPMChange()" disabled>
+          <option value="">— Pilih Rombel Dulu —</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Topik / TP</label>
+        <select id="selectTPRPM" class="form-input" onchange="onTPRPMChange()" disabled>
+          <option value="">— Pilih Mapel Dulu —</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tingkat</label>
+        <input type="text" id="rpmTingkat" class="form-input" readonly placeholder="-">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Fase</label>
+        <input type="text" id="rpmFase" class="form-input" readonly placeholder="-">
+      </div>
+      <div class="rpm-form-actions">
+        <button id="btnGenerateRPM" class="btn btn-primary" onclick="generateRPMPrompts()" style="min-width:190px">
+          <span data-icon="star"></span> <span id="btnGenerateRPMText">Generate RPM</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="rpmInfoBox" style="display:none;margin-top:20px">
+    <div class="card rpm-info-card">
+      <div id="rpmSummaryText" style="font-size:12.5px;margin-bottom:10px"></div>
+      <div class="rpm-stat-grid" id="rpmStatGrid"></div>
+      <div id="rpmProtaNote" style="font-size:12px;margin-top:10px"></div>
+    </div>
+  </div>
+
+  <div id="rpmContainer" style="display:none;margin-top:20px"></div>
+</div>
+
+<!-- MODAL UNDUH BUNDLE RPM -->
+<div id="modal-rpm-bundle" class="modal-backdrop" onclick="if(event.target===this)closeRPMBundleModal()">
+  <div class="modal-content wide">
+    <div class="modal-header">
+      <span id="rpmBundleTitle">Unduh Bundle RPM</span>
+      <button class="modal-close" type="button" onclick="closeRPMBundleModal()" data-icon="x"></button>
+    </div>
+    <div class="modal-body">
+      <p class="rpm-bundle-intro" id="rpmBundleIntro"></p>
+      <div class="rpm-bundle-tools">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+          <input type="checkbox" id="rpmBundleAll" checked onchange="rpmBundleToggleAll(this.checked)" style="width:16px;height:16px;accent-color:var(--brand-frame)">
+          Pilih semua TP
+        </label>
+        <span id="rpmBundleCount" style="font-weight:600;color:var(--text-muted)"></span>
+      </div>
+      <div id="rpmBundleTPList" class="rpm-bundle-tp-list"></div>
+      <label class="rpm-check-row">
+        <input type="checkbox" id="rpmBundleWithNames" checked>
+        <span><strong>Sertakan nama murid</strong> di prompt</span>
+      </label>
+      <div class="rpm-bundle-hint">Jika dimatikan, prompt memakai <code>[NAMA-NAMA MURID]</code> tanpa daftar nama asli.</div>
+      <div id="rpmBundleProgress" class="rpm-bundle-progress" style="display:none">
+        <span class="spinner"></span> <span id="rpmBundleProgressText"></span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-white" type="button" id="rpmBundleCancelBtn" onclick="closeRPMBundleModal()">Batal</button>
+      <button class="btn btn-primary" type="button" id="rpmBundleDownloadBtn" onclick="rpmBundleDoDownload()">
+        <span data-icon="download"></span> Unduh File HTML
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Self-heal: pastikan #page-rpm berada di dalam kontainer konten */
+(function(){
+  var pg=document.getElementById('page-rpm');
+  var ref=document.getElementById('page-profil')||document.getElementById('page-sekolah')
+        ||document.getElementById('page-dashboard')||document.getElementById('page-kurikuler');
+  if(pg&&ref&&ref.parentElement&&pg.parentElement!==ref.parentElement){ref.parentElement.appendChild(pg);}
+})();
+var rpmMapelCache=[], rpmDataList=[], rpmCurrentData=null, rpmCurrentParams=null;
+var rpmTahunAjaran='2026/2027';
+var rpmActiveTab='per', rpmCurrentPertemuan=1, rpmTPReqId=0, rpmGenerating=false;
+var rpmBundleMode='all', rpmBundleBusy=false, rpmBundleCache=null;
+var ROMAN={I:1,II:2,III:3,IV:4,V:5,VI:6,VII:7,VIII:8,IX:9,X:10,XI:11,XII:12};
+var RPM_ICON_COPY='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+var RPM_ICON_SPARK='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>';
+function faseDariTingkat(t){
+  var r=ROMAN[String(t||'').toUpperCase().replace(/[^IVX]/g,'')];
+  return r?(r<=2?'A':r<=4?'B':r<=6?'C':r<=9?'D':r<=10?'E':'F'):'';
+}
+var FASE_MAP={1:'A',2:'A',3:'B',4:'B',5:'C',6:'C',7:'D',8:'D',9:'D',10:'E',11:'F',12:'F'};
+
+function loadHalamanRPM(){
+  rpmDataList=[]; rpmBundleCache=null; rpmTPReqId++;
+  rpmHideResults();
+  var tpSel=document.getElementById('selectTPRPM');
+  if(tpSel){ tpSel.disabled=true; tpSel.innerHTML='<option value="">— Pilih Mapel Dulu —</option>'; }
+  var rt=document.getElementById('rpmTingkat'); if(rt) rt.value='';
+  var rf=document.getElementById('rpmFase'); if(rf) rf.value='';
+  rpc('getProfilSettings').then(function(s){
+    var n=s&&(s.namaGuru||s.NamaGuru||(s.profil&&(s.profil.namaGuru||s.profil.NamaGuru)));
+    if(n) document.getElementById('rpmUserName').textContent=n;
+    var ta=s&&(s.TahunAjaranAktif||s.tahunAjaranAktif);
+    if(ta) rpmTahunAjaran=String(ta).trim();
+  }).catch(function(e){console.warn('[RPM] profil:',e)});
+  rpc('getRombelList').then(function(res){
+    var sel=document.getElementById('selectRombelRPM');
+    sel.innerHTML='<option value="">— Pilih Rombel —</option>';
+    (res||[]).forEach(function(r){
+      var o=document.createElement('option');
+      o.value=r.id; o.textContent=r.namaKelas||r.id;
+      o.dataset.tingkat=r.tingkat||''; o.dataset.semester=r.semester||'Ganjil';
+      o.dataset.nama=r.namaKelas||r.id; o.dataset.tahunAjaran=r.tahunAjaran||'';
+      sel.appendChild(o);
+    });
+  }).catch(function(e){console.error('[RPM] rombel:',e)});
+  rpc('getKurikulerData').then(function(res){
+    rpmMapelCache=(res.items||[]).filter(function(m){return /intra/i.test(String(m.jenis||''))});
+    rpmRebuildMapel();
+  }).catch(function(e){console.error('[RPM] mapel:',e)});
+}
+function rpmRebuildMapel(){
+  var sel=document.getElementById('selectMapelRPM');
+  var rSel=document.getElementById('selectRombelRPM');
+  var rId=rSel.value||'';
+  var rOpt=rSel.options[rSel.selectedIndex]||{};
+  var rNama=((rOpt.dataset&&rOpt.dataset.nama)||rOpt.textContent||'').trim();
+  sel.innerHTML='<option value="">'+(rId?'— Pilih Mapel —':'— Pilih Rombel Dulu —')+'</option>';
+  if(!rId){sel.disabled=true;return}
+  sel.disabled=false;
+  (rpmMapelCache||[]).forEach(function(m){
+    var rt=String(m.rombelTerkait||'').trim();
+    var nm=m.namaKurikuler||m.nama||'';
+    if(!nm)return;
+    if(rt && rt.indexOf(rNama)<0 && rt.indexOf(rId)<0) return;
+    var o=document.createElement('option');
+    o.value=nm; o.textContent=nm+(m.fase?' ('+m.fase+')':'');
+    sel.appendChild(o);
+  });
+}
+function rpmHideResults(){
+  var box=document.getElementById('rpmContainer'); if(box) box.style.display='none';
+  var info=document.getElementById('rpmInfoBox'); if(info) info.style.display='none';
+}
+function onRombelRPMChange(){
+  var sel=document.getElementById('selectRombelRPM');
+  var opt=sel.options[sel.selectedIndex]||{}; var d=opt.dataset||{};
+  var tingkat=d.tingkat||'';
+  document.getElementById('rpmTingkat').value=tingkat;
+  document.getElementById('rpmFase').value=faseDariTingkat(tingkat);
+  document.getElementById('selectSemesterRPM').value=d.semester||'Ganjil';
+  rpmRebuildMapel();
+  var tp=document.getElementById('selectTPRPM');
+  tp.disabled=true; tp.innerHTML='<option value="">— Pilih Mapel Dulu —</option>';
+  rpmDataList=[]; rpmBundleCache=null;
+  rpmHideResults();
+}
+function onSemesterRPMChange(){ rpmBundleCache=null; rpmHideResults(); loadTPRPM(); }
+function onMapelRPMChange(){ rpmBundleCache=null; rpmHideResults(); loadTPRPM(); }
+function onTPRPMChange(){ rpmHideResults(); }
+
+function loadTPRPM(){
+  var mapelVal=document.getElementById('selectMapelRPM').value;
+  var kelasId=document.getElementById('selectRombelRPM').value;
+  var semester=document.getElementById('selectSemesterRPM').value;
+  var selTP=document.getElementById('selectTPRPM');
+  if(!mapelVal||!kelasId){selTP.disabled=true;selTP.innerHTML='<option value="">— Pilih Mapel Dulu —</option>';rpmDataList=[];return}
+  selTP.disabled=false; selTP.innerHTML='<option value="">Memuat TP...</option>';
+  var reqId=++rpmTPReqId;
+  var ta=rpmTahunAjaran;
+  rpc('getTPIntraData',kelasId,ta,semester==='Semua'?'Ganjil':semester).then(function(res){
+    if(reqId!==rpmTPReqId) return;
+    var arr=Array.isArray(res)?res:(res.tpList||res.items||[]);
+    var filtered=arr.filter(function(t){return String(t.namaMapel||'').trim().toLowerCase()===mapelVal.trim().toLowerCase()});
+    if(semester==='Semua'){
+      rpc('getTPIntraData',kelasId,ta,'Genap').then(function(res2){
+        if(reqId!==rpmTPReqId) return;
+        var arr2=Array.isArray(res2)?res2:(res2.tpList||res2.items||[]);
+        filtered=filtered.concat(arr2.filter(function(t){return String(t.namaMapel||'').trim().toLowerCase()===mapelVal.trim().toLowerCase()}));
+        rpmDataList=filtered.sort(function(a,b){return Number(a.urutan||0)-Number(b.urutan||0)});
+        renderTPDropdown();
+      }).catch(function(e){console.error('[RPM] TP Genap:',e);if(reqId===rpmTPReqId)selTP.innerHTML='<option value="">Gagal memuat TP</option>'});
+    } else {
+      rpmDataList=filtered.sort(function(a,b){return Number(a.urutan||0)-Number(b.urutan||0)});
+      renderTPDropdown();
+    }
+  }).catch(function(e){console.error('[RPM] TP:',e);if(reqId===rpmTPReqId)selTP.innerHTML='<option value="">Gagal memuat TP</option>'});
+}
+function renderTPDropdown(){
+  var selTP=document.getElementById('selectTPRPM');
+  selTP.innerHTML='<option value="">— Pilih TP —</option>';
+  if(!rpmDataList.length){
+    selTP.innerHTML='<option value="">— Belum ada TP untuk mapel ini —</option>';
+    return;
+  }
+  rpmDataList.forEach(function(t){
+    var o=document.createElement('option');
+    o.value=t.tpText; o.textContent=(t.tpNo?t.tpNo+' ':'')+String(t.tpText||'').slice(0,110);
+    selTP.appendChild(o);
+  });
+}
+
+function rpmSetGenerateBusy(busy){
+  rpmGenerating=!!busy;
+  var btn=document.getElementById('btnGenerateRPM');
+  if(!btn) return;
+  btn.disabled=!!busy;
+  if(busy){
+    btn.innerHTML='<span class="spinner"></span> Menyusun Prompt...';
+  }else{
+    btn.innerHTML=RPM_ICON_SPARK+' Generate RPM';
+  }
+}
+
+function generateRPMPrompts(){
+  if(rpmGenerating) return;
+  var mapelVal=document.getElementById('selectMapelRPM').value;
+  var tpVal=document.getElementById('selectTPRPM').value;
+  var kelasId=document.getElementById('selectRombelRPM').value;
+  var rSel=document.getElementById('selectRombelRPM');
+  var rOpt=rSel.options[rSel.selectedIndex]||{};
+  var rombelNama=((rOpt.dataset&&rOpt.dataset.nama)||rOpt.textContent||'').trim();
+  var tingkat=document.getElementById('rpmTingkat').value;
+  var fase=document.getElementById('rpmFase').value;
+  var semester=document.getElementById('selectSemesterRPM').value;
+  if(!mapelVal||!tpVal||!kelasId){toast('Pilih Rombel, Mapel, dan TP.','warn');return}
+  var c=document.getElementById('rpmContainer');
+  document.getElementById('rpmInfoBox').style.display='none';
+  c.style.display='block';
+  c.innerHTML='<div class="card"><div class="loading" style="padding:26px 10px"><span class="spinner"></span>Menyusun prompt RPM...</div></div>';
+  rpmSetGenerateBusy(true);
+  rpc('getRPMData',mapelVal,fase,tpVal,tingkat,semester,kelasId).then(function(res){
+    var tpItem=null;
+    for(var i=0;i<rpmDataList.length;i++){ if(_rpmNorm(rpmDataList[i].tpText)===_rpmNorm(tpVal)){ tpItem=rpmDataList[i]; break; } }
+    rpmCurrentData=res;
+    rpmCurrentParams={
+      mapel:mapelVal, fase:fase, tpVal:tpVal, tpNo:res.tpNo,
+      tpCode:(tpItem&&tpItem.tpNo)||(res.tpNo?('TP-'+String(res.tpNo).replace(/^TP-?/i,'')):''),
+      tingkat:tingkat, semester:semester, rombel:rombelNama, kelasId:kelasId,
+      tahunAjaran:rpmTahunAjaran, jp:res.jpPerPertemuan, durasiJP:res.durasiJP, elemen:res.elemen
+    };
+    renderRPMSummary(res);
+    renderRPMResult(1);
+  }).catch(function(e){
+    c.style.display='block';
+    c.innerHTML='<div class="card" style="border-color:#fecaca;background:#fef2f2;color:#b91c1c;font-size:12.5px"><strong>Gagal menyusun RPM:</strong> '+esc(e&&e.message?e.message:e)+'</div>';
+  }).then(function(){ rpmSetGenerateBusy(false); });
+}
+
+function _rpmNorm(s){ return String(s||'').trim().toLowerCase().replace(/\s+/g,' '); }
+function _rpmPad2(n){ return String(n).padStart(2,'0'); }
+function _rpmFmtDate(){
+  try{ return new Date().toLocaleDateString('id-ID',{day:'2-digit',month:'long',year:'numeric'}); }
+  catch(e){ return new Date().toISOString().slice(0,10); }
+}
+function renderRPMSummary(res){
+  var p=rpmCurrentParams||{};
+  var code=p.tpCode||'';
+  var st=document.getElementById('rpmStatGrid');
+  var sum=document.getElementById('rpmSummaryText');
+  if(sum) sum.innerHTML='<strong>'+esc(code||'TP')+'</strong> — '+esc(p.tpVal||'')+' <span style="color:var(--text-muted)">('+esc(p.mapel||'')+', '+esc(p.rombel||'')+', Semester '+esc(p.semester||'')+')</span>';
+  var stats=[
+    {label:'Jumlah Pertemuan',value:res.jumlahMinggu+' pertemuan',sub:'Alokasi '+res.alokasiJP+' JP'},
+    {label:'JP / Pertemuan',value:res.jpPerPertemuan+' JP',sub:'Per pertemuan (minggu)'},
+    {label:'Durasi 1 JP',value:res.durasiJP+' menit',sub:'Total '+res.totalMenit+' menit/pertemuan'},
+    {label:'Sumber Jumlah',value:res.sumberJumlahMinggu||'TP',sub:res.sumberJumlahMinggu==='Prota'?'Dari Program Tahunan':'Dari TP (belum di Prota)'}
+  ];
+  if(st) st.innerHTML=stats.map(function(x){
+    return '<div class="rpm-stat"><div class="rpm-stat-label">'+esc(x.label)+'</div><div class="rpm-stat-value">'+esc(x.value)+'</div><div class="rpm-stat-sub">'+esc(x.sub)+'</div></div>';
+  }).join('');
+  var note=document.getElementById('rpmProtaNote');
+  if(note){
+    note.innerHTML=(res.sumberJumlahMinggu==='Prota')?'':'<a href="#" onclick="rpmGoProta();return false" style="color:var(--brand);font-weight:700">Jumlah pertemuan berdasarkan TP — isi di Program Tahunan (Prota) →</a>';
+  }
+  document.getElementById('rpmInfoBox').style.display='block';
+}
+function rpmGoProta(){
+  try{
+    showPage('perencanaan',document.querySelector('.menu-item[data-page="perencanaan"]'));
+    setTimeout(function(){ try{ rencGantiTab('prota'); }catch(e){ console.warn('[RPM] buka tab Prota:',e); } },200);
+  }catch(e){ console.warn('[RPM] pindah ke Perencanaan:',e); }
+}
+
+function renderRPMResult(pertemuan){
+  if(!rpmCurrentData||!rpmCurrentParams) return;
+  rpmCurrentPertemuan=pertemuan||1;
+  var params=rpmCurrentParams, res=rpmCurrentData;
+  var per=buildRPMPromptBody(params,res,rpmCurrentPertemuan,'per');
+  var all=buildRPMPromptBody(params,res,rpmCurrentPertemuan,'all');
+  var c=document.getElementById('rpmContainer');
+  var code=params.tpCode||'';
+  var opts='';
+  for(var i=1;i<=res.jumlahMinggu;i++){
+    opts+='<option value="'+i+'"'+(i===rpmCurrentPertemuan?' selected':'')+'>Pertemuan Ke-'+_rpmPad2(i)+'</option>';
+  }
+  c.style.display='block';
+  c.innerHTML=
+    '<div class="card">'+
+      '<div class="rpm-result-head">'+
+        '<div class="rpm-result-title">'+
+          '<h3>Prompt RPM '+(code?'<span class="badge badge-aktif">'+esc(code)+'</span>':'')+'</h3>'+
+          '<p>'+esc(params.tpVal||'')+'</p>'+
+        '</div>'+
+        '<div class="rpm-result-actions">'+
+          '<button class="btn btn-white btn-sm" type="button" onclick="openRPMBundleModal(\'one\')"><span data-icon="download"></span> Download Prompt TP Ini</button>'+
+          '<button class="btn btn-white btn-sm" type="button" onclick="openRPMBundleModal(\'all\')"><span data-icon="layers"></span> Download Bundle (Semua TP)</button>'+
+        '</div>'+
+      '</div>'+
+      '<div class="rpm-tabs">'+
+        '<button type="button" class="tab-btn active" id="rpmTabPer" onclick="switchRPMTab(\'per\')">Per Pertemuan</button>'+
+        '<button type="button" class="tab-btn" id="rpmTabAll" onclick="switchRPMTab(\'all\')">Semua Pertemuan</button>'+
+      '</div>'+
+      '<div id="rpmPanePer" class="rpm-tab-pane active">'+
+        '<div class="rpm-prompt-toolbar">'+
+          '<label for="selectPertemuanRPM" style="font-weight:700;color:#475569">Pilih Pertemuan</label>'+
+          '<select id="selectPertemuanRPM" class="form-input" onchange="regenPerPertemuan()">'+opts+'</select>'+
+          '<button class="btn btn-primary btn-sm" type="button" id="btnCopyRpmPer" onclick="copyRPMPrompt(\'rpmPromptPer\', this)">'+RPM_ICON_COPY+' Salin</button>'+
+        '</div>'+
+        '<textarea id="rpmPromptPer" class="form-input rpm-textarea" spellcheck="false"></textarea>'+
+      '</div>'+
+      '<div id="rpmPaneAll" class="rpm-tab-pane">'+
+        '<div class="rpm-prompt-toolbar">'+
+          '<span>Prompt lengkap untuk <strong>'+res.jumlahMinggu+'</strong> pertemuan</span>'+
+          '<button class="btn btn-primary btn-sm" type="button" id="btnCopyRpmAll" onclick="copyRPMPrompt(\'rpmPromptAll\', this)">'+RPM_ICON_COPY+' Salin</button>'+
+        '</div>'+
+        '<textarea id="rpmPromptAll" class="form-input rpm-textarea" spellcheck="false"></textarea>'+
+      '</div>'+
+      '<div style="font-size:11px;color:var(--text-muted);margin-top:10px">Prompt bisa diedit langsung sebelum disalin. Perubahan teks tidak mengubah data TP di spreadsheet.</div>'+
+    '</div>';
+  hydrateIcons(c);
+  rpmActiveTab='per';
+  document.getElementById('rpmPromptPer').value=per;
+  document.getElementById('rpmPromptAll').value=all;
+}
+
+function switchRPMTab(tab){
+  rpmActiveTab=(tab==='all')?'all':'per';
+  var bt=document.getElementById('rpmTabPer'), ba=document.getElementById('rpmTabAll');
+  var pp=document.getElementById('rpmPanePer'), pa=document.getElementById('rpmPaneAll');
+  if(bt) bt.classList.toggle('active',rpmActiveTab==='per');
+  if(ba) ba.classList.toggle('active',rpmActiveTab==='all');
+  if(pp) pp.classList.toggle('active',rpmActiveTab==='per');
+  if(pa) pa.classList.toggle('active',rpmActiveTab==='all');
+}
+function regenPerPertemuan(){
+  if(!rpmCurrentData||!rpmCurrentParams) return;
+  var sel=document.getElementById('selectPertemuanRPM');
+  var p=parseInt(sel&&sel.value,10)||1;
+  rpmCurrentPertemuan=p;
+  var ta=document.getElementById('rpmPromptPer');
+  if(ta) ta.value=buildRPMPromptBody(rpmCurrentParams,rpmCurrentData,p,'per');
+}
+
+function rpmCopyText_(txt, textarea){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    return navigator.clipboard.writeText(txt).catch(function(){ return rpmCopyFallback_(txt, textarea); });
+  }
+  return rpmCopyFallback_(txt, textarea);
+}
+function rpmCopyFallback_(txt, textarea){
+  return new Promise(function(resolve,reject){
+    var temp=null;
+    try{
+      var ta=textarea;
+      if(!ta){
+        ta=document.createElement('textarea');
+        ta.value=txt;
+        ta.style.position='fixed'; ta.style.left='-9999px'; ta.style.top='0';
+        document.body.appendChild(ta);
+        temp=ta;

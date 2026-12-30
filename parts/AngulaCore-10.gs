@@ -346,16 +346,55 @@ function getRPMData(mapel, fase, tpVal, tingkat, semester, rombel) {
 }
 
 
-function getRPMDataSLB(mapel, fase, tpVal, tingkat, semester, rombel) {
-  const base = getRPMData(mapel, fase, tpVal, tingkat, semester, rombel);
-  const ss = _getSpreadsheet_(); const st = getSettingsMap_(ss);
+/**
+ * v5.8.11: Ambil data RPM SEMUA TP untuk 1 mapel + 1 rombel + 1 semester sekaligus.
+ * Dipakai fitur Download Bundle RPM (1 RPC; shape tiap item sama dengan getRPMData).
+ * @param {string} mapel - Nama mapel
+ * @param {string} fase - Fase (A/B/C/D/E/F)
+ * @param {string} tingkat - Tingkat kelas
+ * @param {string} semester - Ganjil/Genap/Semua
+ * @param {string} rombel - ID atau nama rombel
+ */
+function getRPMBundleData(mapel, fase, tingkat, semester, rombel) {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const st = getSettingsMap_(ss);
   const sekolahAktif = String(st.SekolahAktif || 'SCH-001');
-  const rombelObj = getRombelList().find(r=>String(r.id)===String(rombel)||String(r.namaKelas||'')===String(rombel));
-  const kelasId = rombelObj ? rombelObj.id : '';
-  base.muridList = (getMuridData(kelasId)||[]).map(m => ({
-    nama: String(m.namaPesertaDidik||''), hambatan: String(m.jenisKebutuhanKhusus||'Tidak Ada'),
-    kebutuhan: String(m.catatan||'')
-  })).filter(x=>x.nama);
-  return base;
-}
+  const tahunAjaran = String(st.TahunAjaranAktif || '2026/2027');
+  const semNorm = _normTP_(semester);
 
+  // 1. Rombel -> kelasId
+  const rombelList = getRombelList().filter(r => String(r.SekolahID||'')===sekolahAktif || String(r.SekolahID||'')==='');
+  const rombelObj = rombelList.find(r => String(r.id)===String(rombel) || String(r.namaKelas||'')===String(rombel));
+  if (!rombelObj) throw new Error('Rombel tidak ditemukan: ' + rombel);
+  const kelasId = rombelObj.id;
+  const tingkatN = String(tingkat || rombelObj.tingkat || '').trim();
+  const faseN = String(fase || rombelObj.fase || '').trim().toUpperCase();
+
+  // 2. Semua TP satu mapel (gabung Ganjil+Genap bila semester Semua)
+  const _m = _normTP_(mapel);
+  let tpList = getTPIntraData(kelasId, tahunAjaran, semester === 'Semua' ? 'Ganjil' : semester)
+    .filter(t => _normTP_(t.namaMapel) === _m);
+  if (semester === 'Semua') {
+    tpList = tpList.concat(
+      getTPIntraData(kelasId, tahunAjaran, 'Genap').filter(t => _normTP_(t.namaMapel) === _m)
+    );
+  }
+  const seen = {};
+  const tpUniq = [];
+  tpList.forEach(t => {
+    const k = _normTP_(t.tpText);
+    if (seen[k]) return;
+    seen[k] = true;
+    tpUniq.push(t);
+  });
+  if (!tpUniq.length) throw new Error('Belum ada TP untuk mapel "' + mapel + '" / semester "' + semester + '".');
+  tpUniq.sort((a, b) => Number(a.urutan || 0) - Number(b.urutan || 0));
+
+  // 3. Profil + murid + durasi JP dihitung sekali
+  const profilBase = _getProfilSekolah_(ss, sekolahAktif, st);
+  const durasiJP = _getDurasiJP_(tingkatN, profilBase.jenisSekolah);
+  const _mr = getMuridData(kelasId);
+  const muridArr = Array.isArray(_mr) ? _mr : ((_mr && (_mr.muridList || _mr.data || _mr.items)) || []);
+  const muridNames = muridArr.filter(m=>String(m.statusMurid||'Aktif')!=='Nonaktif')
+    .map(m=>String(m.namaPesertaDidik||'')).filter(Boolean);

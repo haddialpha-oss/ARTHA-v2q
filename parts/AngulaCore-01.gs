@@ -2,11 +2,11 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.8.11 30-12-2026: RPM bundle - getRPMBundleData (semua TP satu mapel sekaligus).
  * v5.8.10 30-12-2026: kode TP RPM = Prota (KodeTP Perencanaan) + tutup blok LOG.
  * v5.8.9 30-12-2026: S0 - pulihkan mojibake + hapus parseJsonSafe_ duplikat + log catch kosong.
- * v5.8.6 30-12-2026: (tanpa perubahan - UI-only).
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.8.10 · 30-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.8.11 · 30-12-2026';
 
 /* ================= MULTI-SEKOLAH TAHAP 1 HARI 2: FILTER SEKOLAHID ================= */
 const MULTI_SHEET_ = [

@@ -16,6 +16,7 @@ Daftar bagian:
 - `13_penilaian.html` (842 baris) -> 3 bagian
 - `14_perencanaan.html` (447 baris) -> 2 bagian
 - `15_perencanaan2.html` (528 baris) -> 2 bagian
-- `AngulaCore.gs` (3961 baris) -> 10 bagian
+- `17_rpm.html` (800 baris) -> 2 bagian
+- `AngulaCore.gs` (4074 baris) -> 11 bagian
 - `Index.html` (1293 baris) -> 4 bagian
-- `styles.html` (722 baris) -> 2 bagian
+- `styles.html` (764 baris) -> 2 bagian

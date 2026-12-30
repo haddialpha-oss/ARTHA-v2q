@@ -14,8 +14,8 @@ Daftar bagian:
 - `09_penjadwalan.html` (744 baris) -> 2 bagian
 - `10_presensi.html` (423 baris) -> 2 bagian
 - `13_penilaian.html` (842 baris) -> 3 bagian
-- `14_perencanaan.html` (440 baris) -> 2 bagian
+- `14_perencanaan.html` (447 baris) -> 2 bagian
 - `15_perencanaan2.html` (528 baris) -> 2 bagian
-- `AngulaCore.gs` (3923 baris) -> 10 bagian
+- `AngulaCore.gs` (3961 baris) -> 10 bagian
 - `Index.html` (1293 baris) -> 4 bagian
 - `styles.html` (722 baris) -> 2 bagian

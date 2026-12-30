@@ -1,3 +1,4 @@
+    });
     if (fresh.length) sh.getRange(sh.getLastRow() + 1, 1, fresh.length, 4).setValues(fresh);
     Logger.log('Selesai: ' + fresh.length + ' mapel fresh ditulis ke MasterMapel.');
     return fresh.length;
@@ -397,4 +398,3 @@ function saveKelompokMapel(payload) {
 function getMapelMuridData(kelasId, tahunAjaran, semester) {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
-  const kelasIdN = String(kelasId || '').trim();

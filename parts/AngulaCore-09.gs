@@ -1,3 +1,4 @@
+    { name: 'PerencanaanTP', hdr: ['ID','Fase','TahunAjaran','KurikulerID','CP_ID','KodeTP','DeskripsiTP','Urutan','UpdatedAt'] }
   ];
   defs.forEach(d => {
     const sh = ss.getSheetByName(d.name);
@@ -397,4 +398,3 @@ function saveSekolah(payload) {
       Desa: String(payload.desa || ''), Kecamatan: String(payload.kecamatan || ''),
       Kabupaten: String(payload.kabupaten || ''), Provinsi: String(payload.provinsi || ''),
       EmailSekolah: String(payload.email || ''),
-      Aktif: payload.aktif === false ? 'FALSE' : 'TRUE', UpdatedAt: new Date().toISOString() };

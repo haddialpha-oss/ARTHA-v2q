@@ -2,8 +2,15 @@
 /* ============================================================
    R4 PERENCANAAN PEMBELAJARAN  -  CP & TP manual (opsi B)
    PAI & PAKR punya rencana masing-masing (per KurikulerID)
+   v5.8.10: kode TP kanonik (KodeTP) dipakai juga di ATP/Prota/RPM
    ============================================================ */
 const TINGKAT_BY_FASE_ = { A:['I','II'], B:['III','IV'], C:['V','VI'], D:['VII','VIII','IX'], E:['X'], F:['XI','XII'] };
+/** Kode TP kanonik = KodeTP dari tab Analisis CP->TP (fallback TP-<elemen>.<urut>). */
+function rencKodeTP(t, ci, noTP) {
+  const k = String((t && t.kodeTP) || '').trim();
+  if (k) return k;
+  return 'TP-' + ((Number(ci) || 0) + 1) + '.' + (Number(noTP) || 1);
+}
 /** Selalu kembalikan array tingkat utk fase aktif  -  kebal terhadap konstanta tersalin string. */
 function rencTingkatArr() {
   const raw = (typeof TINGKAT_BY_FASE_ !== 'undefined') ? TINGKAT_BY_FASE_[rencData.fase] : null;
@@ -287,14 +294,14 @@ function rencTabATP() {
   const allRows = [];
   cps.forEach((c, ci) => {
     const ct = tps.filter(t => t.cpId === c.id);
-    ct.forEach((t, ti) => { allRows.push({ t: t, c: c, ci: ci, ti: ti + 1, label: (ci + 1) + '.' + (ti + 1) }); });
+    ct.forEach((t, ti) => { allRows.push({ t: t, c: c, ci: ci, ti: ti + 1, label: rencKodeTP(t, ci, ti + 1) }); });
   });
   const seq = allRows.slice().sort((a, b) => {
     const ua = Number(a.t.urutTP) || 9999, ub = Number(b.t.urutTP) || 9999;
     if (ua !== ub) return ua - ub;
     return String(a.t.kodeTP).localeCompare(String(b.t.kodeTP));
   }).map(r => ({
-    label: (r.ci + 1) + '.' + r.ti,
+    label: rencKodeTP(r.t, r.ci, r.ti),
     text: r.t.deskripsiTP || r.t.kodeTP || '-',
     tingkat: (atpByTp[r.t.id] && atpByTp[r.t.id].tingkat) || r.t.tingkat || ''
   }));
@@ -308,8 +315,8 @@ function rencTabATP() {
       '<td style="text-align:center;font-weight:700;color:var(--text-muted)">' + no + '</td>' +
       '<td style="font-weight:700;vertical-align:top">' + esc(r.c.elemen) + '</td>' +
       '<td style="vertical-align:top;font-size:11.5px">' + esc(r.c.capaian || '-') + '</td>' +
-      '<td style="font-size:11.5px;vertical-align:top"><strong>' + r.label + '.</strong> ' + esc(r.t.deskripsiTP || r.t.kodeTP || '-') + '</td>' +
-      '<td style="font-size:11.5px;vertical-align:top"><strong>' + no + '. ' + (s.label || '-') + '.</strong> ' + esc(s.text || '-') +
+      '<td style="font-size:11.5px;vertical-align:top"><strong>' + esc(r.label) + '</strong> ' + esc(r.t.deskripsiTP || r.t.kodeTP || '-') + '</td>' +
+      '<td style="font-size:11.5px;vertical-align:top"><strong>' + esc(s.label || '-') + '</strong> ' + esc(s.text || '-') +
         ' <span class="badge badge-aktif" style="font-size:9px">' + esc(s.tingkat || '-') + '</span></td>' +
       '<td><input class="form-input" style="padding:4px 6px;font-size:11px" value="' + esc(a.ket || '') + '" placeholder="Catatan" onchange="rencATPSetKet(\'' + esc(r.t.id) + '\',this.value)"></td>' +
       '</tr>';

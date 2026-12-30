@@ -1,3 +1,4 @@
+      const up = saveBase64Media_(
         ss,
         'murid_' + id,
         payload.fotoData.fileName,
@@ -397,4 +398,3 @@ function ensureSheetsInitialized_() {
     if (shPT && shPT.getLastRow() >= 1) {
       const hPT = shPT.getRange(1, 1, 1, Math.max(1, shPT.getLastColumn())).getValues()[0]
         .map(x => String(x == null ? '' : x).trim());
-      if (hPT.indexOf('Fase') === -1) {

@@ -1,3 +1,4 @@
+    return { success: true, dplList: getDPLListMapped_(ss) };
   });
 }
 
@@ -397,4 +398,3 @@ function getKaihRowsMapped_(ss, kelasId) {
       catatan: String(r.Catatan || '')
     });
   });
-  return out;

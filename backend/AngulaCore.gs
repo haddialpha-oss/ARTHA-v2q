@@ -2,10 +2,11 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.8.10 30-12-2026: kode TP RPM = Prota (KodeTP Perencanaan) + tutup blok LOG.
  * v5.8.9 30-12-2026: S0 - pulihkan mojibake + hapus parseJsonSafe_ duplikat + log catch kosong.
  * v5.8.6 30-12-2026: (tanpa perubahan - UI-only).
- * v5.8.5 29-12-2026: getRPMData Prota(minggu via urut) + durasiJP + muridNames.
-const STAMP_ANGULACORE = 'ANGULACORE v5.8.9 · 30-12-2026';
+ */
+const STAMP_ANGULACORE = 'ANGULACORE v5.8.10 · 30-12-2026';
 
 /* ================= MULTI-SEKOLAH TAHAP 1 HARI 2: FILTER SEKOLAHID ================= */
 const MULTI_SHEET_ = [
@@ -3745,19 +3746,56 @@ function getTPIntraData(kelasId, tahunAjaran, semester) {
   const items = getKurikulerItemsMapped_(ss);
   const itemMap = {};
   items.forEach(it => { itemMap[it.id] = it; });
+
+  // v5.8.10: kode TP disamakan dengan Perencanaan/Prota (KodeTP; fallback TP-<elemen>.<urut>)
+  const kodeCanon = {};
+  try {
+    const rm = getRombelList().find(r => String(r.id) === kelasIdN);
+    const fase = String((rm && rm.fase) || '').trim().toUpperCase();
+    if (fase) {
+      const taOk = r => !ta || !String(r.TahunAjaran || '').trim() || String(r.TahunAjaran || '').trim() === ta;
+      const cpRows = readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_CP)
+        .filter(r => String(r.Fase || '').trim().toUpperCase() === fase && taOk(r) && String(r.ID || '').trim())
+        .sort((a, b) => String(a.KurikulerID || '').localeCompare(String(b.KurikulerID || '')) ||
+          (Number(a.Urutan) || 0) - (Number(b.Urutan) || 0));
+      const cpNoByKid = {};
+      cpRows.forEach(c => {
+        const kid = String(c.KurikulerID || '').trim();
+        const map = cpNoByKid[kid] = cpNoByKid[kid] || {};
+        map[String(c.ID).trim()] = Object.keys(map).length + 1;
+      });
+      const tpRows = readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_TP)
+        .filter(r => String(r.Fase || '').trim().toUpperCase() === fase && taOk(r))
+        .sort((a, b) => String(a.KurikulerID || '').localeCompare(String(b.KurikulerID || '')) ||
+          (Number(a.Urutan) || 0) - (Number(b.Urutan) || 0));
+      const seq = {};
+      tpRows.forEach(r => {
+        const kid = String(r.KurikulerID || '').trim();
+        const key = _normTP_(kid) + '|' + _normTP_(r.DeskripsiTP);
+        const kode = String(r.KodeTP || '').trim();
+        if (kode) { kodeCanon[key] = kode; return; }
+        const cp = String(r.CP_ID || '').trim();
+        const sk = kid + '|' + cp;
+        seq[sk] = (seq[sk] || 0) + 1;
+        kodeCanon[key] = 'TP-' + ((cpNoByKid[kid] || {})[cp] || 1) + '.' + seq[sk];
+      });
+    }
+  } catch (e) { Logger.log('⚠ getTPIntraData kode Prota: ' + e.message); }
+
   return getTPListMapped_(ss).filter(t =>
     String(t.kelasId) === kelasIdN &&
     String(t.tahunAjaran) === ta &&
     String(t.semester) === sem
   ).map(t => {
     const it = itemMap[t.kurikulerId] || {};
+    const kode = kodeCanon[_normTP_(t.kurikulerId) + '|' + _normTP_(t.deskripsiTP)] || t.kodeTP || '';
     return {
       id: t.id,
       kelasId: t.kelasId,
       tahunAjaran: t.tahunAjaran,
       semester: t.semester,
       kurikulerId: t.kurikulerId,
-      kodeTP: t.kodeTP,
+      kodeTP: kode,
       deskripsiTP: t.deskripsiTP,
       urutan: t.urutan,
       namaMapel: it.namaKurikuler || '',
@@ -3766,7 +3804,7 @@ function getTPIntraData(kelasId, tahunAjaran, semester) {
       elemen: '',
       cpText: '',
       jumlahMinggu: 2,
-      tpNo: t.kodeTP || '',
+      tpNo: kode,
       tpText: t.deskripsiTP || ''
     };
   });

@@ -1,3 +1,4 @@
+      if (hPT.indexOf('Fase') === -1) {
         shPT.getRange(1, hPT.length + 1).setValue('Fase').setFontWeight('bold');
       }
     }
@@ -397,4 +398,3 @@ function getDefaultMapelList_() {
     'Bahasa Mandarin',
     'Bahasa Prancis',
     // === KELOMPOK PEMINATAN SMA ===
-    'Mata Pelajaran Peminatan / Pendalaman (pilih satu kelompok saja)',

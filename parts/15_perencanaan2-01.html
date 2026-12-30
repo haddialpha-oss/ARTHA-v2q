@@ -1,5 +1,5 @@
 <script>
-/* ============ R4.3: PROTA & PROMES (dipisah dari 14_perencanaan) ============ */
+/* ============ R4.3: PROTA & PROMES (dipisah dari 14_perencanaan)  -  v5.8.10: kode TP ikut KodeTP ============ */
 const KKTP_SKALA_DEFAULT = [[1,70],[71,74],[75,85],[86,100]];
 function prmTingkatNow() {
   const rm = (rencData.rombelList || []).find(r => r.id === rencState.promesKelas) || {};
@@ -95,7 +95,7 @@ function rencTabProta() {
     rows += '<tr class="prm-row" data-lv="' + esc(a.tingkat || '') + '">' +
       '<td style="text-align:center;font-weight:700;color:var(--text-muted)">' + (idx + 1) + '</td>' +
       '<td style="font-weight:700;vertical-align:top"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:' + rencElemColor(ci) + ';margin-right:6px"></span>' + esc(c.elemen || '-') + '</td>' +
-      '<td style="font-size:11.5px;vertical-align:top"><strong>' + (idx + 1) + '. ' + (ci + 1) + '.' + (t._noTP || 1) + '.</strong> ' + esc(t.deskripsiTP || t.kodeTP || '-') + '</td>' +
+      '<td style="font-size:11.5px;vertical-align:top"><strong>' + esc(rencKodeTP(t, ci, t._noTP)) + '</strong> ' + esc(t.deskripsiTP || t.kodeTP || '-') + '</td>' +
       '<td style="text-align:center;font-weight:700">' + esc(a.tingkat || '-') + '</td>' +
       '<td style="text-align:center"><select class="form-input prm-sem" style="padding:4px 6px;font-size:11px;font-weight:800;background:' + semCol + ';border-color:transparent" onchange="rencATPSet(\'' + esc(t.id) + '\',\'semester\',this.value)">' +
       ['GANJIL', 'GENAP'].map(x => '<option' + ((a.semester || 'GANJIL') === x ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></td>' +
@@ -197,7 +197,7 @@ function rencTabATPGrafis() {
     items += '<div class="atp-tl-item">' +
       '<div class="atp-tl-node" style="background:' + col + '">' + (idx + 1) + '</div>' +
       '<div class="atp-tl-card">' +
-      '<span class="atp-tp-badge" style="background:' + col + '">' + (ci + 1) + '.' + (t._noTP || 1) + '</span>' +
+      '<span class="atp-tp-badge" style="background:' + col + '">' + esc(rencKodeTP(t, ci, t._noTP)) + '</span>' +
       '<span class="atp-ting-chip">Tingkat ' + esc(a.tingkat || t.tingkat || '-') + '</span>' +
       '<div class="atp-tp-desc">' + esc(t.deskripsiTP || t.kodeTP || '-') + '</div>' +
       '<span class="atp-elem-badge" style="background:' + col + '">' + esc(c.elemen || '-') + '</span>' +
@@ -254,7 +254,7 @@ function rencTabPromes() {
         'onclick="prmToggle(\'' + esc(t.id) + '\',' + w + ')" title="' + esc(t.deskripsiTP || '') + '">' + (on ? '&#10003;' : '') + '</td>';
     }));
     rows += '<tr><td style="text-align:center;font-weight:700;color:var(--text-muted)">' + (ri + 1) + '</td>' +
-      '<td style="font-size:10.5px;text-align:left"><strong>' + (ci + 1) + '.' + (t._noTP || 1) + '.</strong> ' + esc((t.deskripsiTP || '').slice(0, 80)) + '</td>' +
+      '<td style="font-size:10.5px;text-align:left"><strong>' + esc(rencKodeTP(t, ci, t._noTP)) + '</strong> ' + esc((t.deskripsiTP || '').slice(0, 80)) + '</td>' +
       '<td style="text-align:center;font-weight:700">' + (Number(a.minggu) || 0) + '</td>' + cells + '</tr>';
   });
   [['STS', rencState.promesSts], ['SAS', rencState.promesSas]].forEach(([label, wk]) => {

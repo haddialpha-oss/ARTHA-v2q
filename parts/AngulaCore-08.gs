@@ -1,3 +1,4 @@
+  const kelasIdN = String(kelasId || '').trim();
   const ta = String(tahunAjaran || '').trim();
   const sem = String(semester || 'Ganjil').trim();
   const mapelKelompok = getMapelKelompokLangsung_(ss);
@@ -397,4 +398,3 @@ function migrasiPerencanaanFase() {
   const ss = _getSpreadsheet_();
   const defs = [
     { name: 'PerencanaanCP', hdr: ['ID','Fase','TahunAjaran','KurikulerID','Elemen','Capaian','Urutan','UpdatedAt'] },
-    { name: 'PerencanaanTP', hdr: ['ID','Fase','TahunAjaran','KurikulerID','CP_ID','KodeTP','DeskripsiTP','Urutan','UpdatedAt'] }

@@ -69,16 +69,9 @@ function doGet() {
   return out;
 }
 
-/** Helper: include file HTML dengan cache untuk mengurangi evaluasi template per page load. */
+/** Helper: include file HTML. Tanpa cache, agar hasil deploy langsung terlihat. */
 function include(filename) {
-  const cache = CacheService.getScriptCache();
-  const key = 'ARTHA_INC_v2_' + filename;
-  let html = cache.get(key);
-  if (!html) {
-    html = HtmlService.createTemplateFromFile(filename).evaluate().getContent();
-    cache.put(key, html, 3600);
-  }
-  return html;
+  return HtmlService.createTemplateFromFile(filename).evaluate().getContent();
 }
 
 /** Helper: cari subfolder dengan nama tsb, buat jika belum ada. */

@@ -34,11 +34,11 @@ const SLB_SHEET_GAYA_ = 'Asesmen_Gaya_Belajar';
 
 const SLB_HDR_DISABILITAS_ = ['ID_ASESMEN','TANGGAL','ROMBEL','NAMA_MURID','ASESOR',
   'SKOR_A1','SKOR_A','SKOR_B1','SKOR_B','SKOR_C','SKOR_D','SKOR_E','SKOR_Q','SKOR_H',
-  'SKOR_SL','SKOR_K1','SKOR_K2','SKOR_K3','SKOR_I','DETAIL_JAWABAN'];
+  'SKOR_SL','SKOR_K1','SKOR_K2','SKOR_K3','SKOR_I','DETAIL_JAWABAN','SekolahID'];
 const SLB_HDR_PERKEMBANGAN_ = ['ID_ASESMEN','TANGGAL','ROMBEL','NAMA_MURID','KELAS','TTL',
-  'JENIS_KELAMIN','ASESOR','NILAI_TOTAL','KATEGORI','DETAIL_JAWABAN'];
+  'JENIS_KELAMIN','ASESOR','NILAI_TOTAL','KATEGORI','DETAIL_JAWABAN','SekolahID'];
 const SLB_HDR_GAYA_ = ['ID_ASESMEN','TANGGAL','ROMBEL','NAMA_MURID','KELAS','TTL',
-  'JENIS_KELAMIN','ASESOR','SKOR_VISUAL','SKOR_AUDITORI','SKOR_KINESTETIK','HASIL_AKHIR','DETAIL_JAWABAN'];
+  'JENIS_KELAMIN','ASESOR','SKOR_VISUAL','SKOR_AUDITORI','SKOR_KINESTETIK','HASIL_AKHIR','DETAIL_JAWABAN','SekolahID'];
 
 const SLB_DIAGNOSIS_LABELS_ = [
   {nama:'Tunanetra (Buta)', t:100}, {nama:'Tunanetra (Low Vision)', t:100},
@@ -49,14 +49,24 @@ const SLB_DIAGNOSIS_LABELS_ = [
   {nama:'Cerdas Istimewa', t:100}
 ];
 
+function _slbSekolahAktif_() {
+  return String(getSettingsMap_(_getSpreadsheet_()).SekolahAktif || 'SCH-001');
+}
+/** Baris tanpa SekolahID = data lama, tetap tampil. */
+function _slbMilikSekolah_(nilai, aktif) {
+  const sid = String(nilai || '').trim();
+  return sid === '' || sid === aktif;
+}
 function _slbSheet_(name, headers) {
-  const ss = _getSpreadsheet_();
-  return _getOrCreateSheet_(ss, name, headers);
+  const sh = _getOrCreateSheet_(_getSpreadsheet_(), name, headers);
+  // Sheet lama belum punya kolom SekolahID: tambahkan header di kolom terakhir.
+  const sel = sh.getRange(1, headers.length);
+  if (String(sel.getValue()).trim() !== 'SekolahID') sel.setValue('SekolahID');
+  return sh;
 }
 function _slbEnsureSheet_(name, headers) {
-  const ss = _getSpreadsheet_();
-  const sudahAda = !!ss.getSheetByName(name);
-  const sh = _getOrCreateSheet_(ss, name, headers);
+  const sudahAda = !!_getSpreadsheet_().getSheetByName(name);
+  const sh = _slbSheet_(name, headers);
   return { sh: sh, created: !sudahAda };
 }
 function slbCheckAndSetupAll() {
@@ -80,16 +90,28 @@ function _slbDate_(v) {
   }
   return String(v === undefined || v === null ? '' : v);
 }
-function _slbRows_(name, headers, cols) {
+function _slbRows_(name, headers) {
   const sh = _slbSheet_(name, headers);
   if (sh.getLastRow() < 2) return { sh: sh, rows: [] };
-  return { sh: sh, rows: sh.getRange(2, 1, sh.getLastRow() - 1, cols).getValues() };
+  const aktif = _slbSekolahAktif_();
+  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, headers.length).getValues()
+    .filter(row => _slbMilikSekolah_(row[headers.length - 1], aktif));
+  return { sh: sh, rows: rows };
 }
+/** Cari ID hanya di sekolah aktif; baris sekolah ini didahulukan dari baris lama. */
 function _slbFindRow_(sh, id) {
   if (sh.getLastRow() < 2) return -1;
-  const ids = sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues();
-  for (let i = 0; i < ids.length; i++) if (String(ids[i][0]) === String(id)) return i + 2;
-  return -1;
+  const data = sh.getDataRange().getValues();
+  const c = data[0].indexOf('SekolahID');
+  const aktif = _slbSekolahAktif_();
+  let lama = -1;
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][0]) !== String(id)) continue;
+    const sid = String(c > -1 ? data[i][c] : '').trim();
+    if (sid === aktif) return i + 1;
+    if (sid === '' && lama === -1) lama = i + 1;
+  }
+  return lama;
 }
 function _slbProfil_() { try { return getProfilSettings() || {}; } catch (e) { return {}; } }
 function _slbParseJson_(s) { try { return s ? JSON.parse(s) : {}; } catch (e) { return {}; } }
@@ -124,7 +146,7 @@ function setupSheetGayaBelajarOnly() {
 /* ---------- 1. ASESMEN IDENTIFIKASI DISABILITAS ---------- */
 function getRiwayatAsesmen(rombel, namaMurid) {
   try {
-    const r = _slbRows_(SLB_SHEET_DISABILITAS_, SLB_HDR_DISABILITAS_, 20);
+    const r = _slbRows_(SLB_SHEET_DISABILITAS_, SLB_HDR_DISABILITAS_);
     const data = r.rows
       .filter(row => _eqNorm_(row[2], rombel) && _eqNorm_(row[3], namaMurid))
       .map(row => ({
@@ -154,8 +176,9 @@ function simpanAsesmen(data) {
         Number(data.skorB || 0), Number(data.skorC || 0), Number(data.skorD || 0),
         Number(data.skorE || 0), Number(data.skorQ || 0), Number(data.skorH || 0),
         Number(data.skorSL || 0), Number(data.skorK1 || 0), Number(data.skorK2 || 0),
-        Number(data.skorK3 || 0), Number(data.skorI || 0),
-        JSON.stringify(data.jawaban || {})
+        Number(data.skorK3 || 0),         Number(data.skorI || 0),
+        JSON.stringify(data.jawaban || {}),
+        _slbSekolahAktif_()
       ]);
       return { success: true, message: 'Data asesmen berhasil disimpan!' };
     } catch (e) { return { success: false, error: e.toString() }; }
@@ -176,7 +199,7 @@ function hapusAsesmen(idAsesmen) {
 
 function getDiagnosisRingkas(rombel, namaMurid) {
   try {
-    const r = _slbRows_(SLB_SHEET_DISABILITAS_, SLB_HDR_DISABILITAS_, 20);
+    const r = _slbRows_(SLB_SHEET_DISABILITAS_, SLB_HDR_DISABILITAS_);
     const filtered = r.rows.filter(row => _eqNorm_(row[2], rombel) && _eqNorm_(row[3], namaMurid));
     if (!filtered.length) return { success: true, diagnosis: [], tanggal: '' };
     filtered.sort((a, b) => new Date(b[1]) - new Date(a[1]));
@@ -201,7 +224,8 @@ function simpanPerkembanganV2(data) {
       const row = [
         idAsesmen, data.tanggal, data.rombel, data.namaMurid,
         data.kelas || '', data.ttl || '', data.jenisKelamin || '', data.asesor || '',
-        Number(data.nilaiTotal || 0), data.kategori || '', JSON.stringify(detailObj)
+        Number(data.nilaiTotal || 0), data.kategori || '', JSON.stringify(detailObj),
+        _slbSekolahAktif_()
       ];
       const lama = _slbFindRow_(sh, idAsesmen);
       if (lama > -1) {
@@ -216,7 +240,7 @@ function simpanPerkembanganV2(data) {
 
 function getRiwayatPerkembanganV2(rombel, namaMurid) {
   try {
-    const r = _slbRows_(SLB_SHEET_PERKEMBANGAN_, SLB_HDR_PERKEMBANGAN_, 11);
+    const r = _slbRows_(SLB_SHEET_PERKEMBANGAN_, SLB_HDR_PERKEMBANGAN_);
     const data = r.rows
       .filter(row => _eqNorm_(row[2], rombel) && _eqNorm_(row[3], namaMurid))
       .map(row => {
@@ -237,7 +261,7 @@ function getRiwayatPerkembanganV2(rombel, namaMurid) {
 
 function getLaporanPerkembangan(idAsesmen) {
   try {
-    const r = _slbRows_(SLB_SHEET_PERKEMBANGAN_, SLB_HDR_PERKEMBANGAN_, 11);
+    const r = _slbRows_(SLB_SHEET_PERKEMBANGAN_, SLB_HDR_PERKEMBANGAN_);
     const row = r.rows.find(x => String(x[0]) === String(idAsesmen));
     if (!row) return { success: false, error: 'Data tidak ditemukan.' };
     const detail = _slbParseJson_(row[10]);
@@ -279,7 +303,8 @@ function simpanGayaBelajarV2(data) {
         idAsesmen, data.tanggal, data.rombel, data.namaMurid,
         data.kelas || '', data.ttl || '', data.jenisKelamin || '', data.asesor || '',
         Number(data.skorV || 0), Number(data.skorA || 0), Number(data.skorK || 0),
-        data.hasilAkhir || '', JSON.stringify(data.detail || {})
+        data.hasilAkhir || '', JSON.stringify(data.detail || {}),
+        _slbSekolahAktif_()
       ];
       const lama = _slbFindRow_(sh, idAsesmen);
       if (lama > -1) {
@@ -294,7 +319,7 @@ function simpanGayaBelajarV2(data) {
 
 function getRiwayatGayaBelajarV2(rombel, namaMurid) {
   try {
-    const r = _slbRows_(SLB_SHEET_GAYA_, SLB_HDR_GAYA_, 13);
+    const r = _slbRows_(SLB_SHEET_GAYA_, SLB_HDR_GAYA_);
     const data = r.rows
       .filter(row => _eqNorm_(row[2], rombel) && _eqNorm_(row[3], namaMurid))
       .map(row => ({
@@ -310,7 +335,7 @@ function getRiwayatGayaBelajarV2(rombel, namaMurid) {
 
 function getLaporanGayaBelajar(idAsesmen) {
   try {
-    const r = _slbRows_(SLB_SHEET_GAYA_, SLB_HDR_GAYA_, 13);
+    const r = _slbRows_(SLB_SHEET_GAYA_, SLB_HDR_GAYA_);
     const row = r.rows.find(x => String(x[0]) === String(idAsesmen));
     if (!row) return { success: false, error: 'Data tidak ditemukan.' };
     return {
@@ -352,7 +377,7 @@ function getRekapAsesmenData(rombel) {
 
     // 1) Identifikasi — terbaru per murid
     const idData = {};
-    _slbRows_(SLB_SHEET_DISABILITAS_, SLB_HDR_DISABILITAS_, 20).rows.forEach(row => {
+    _slbRows_(SLB_SHEET_DISABILITAS_, SLB_HDR_DISABILITAS_).rows.forEach(row => {
       if (!_eqNorm_(row[2], namaRombel)) return;
       const nama = _slbStr_(row[3]);
       const tglMs = new Date(_slbDate_(row[1])).getTime();
@@ -369,7 +394,7 @@ function getRekapAsesmenData(rombel) {
 
     // 2) Perkembangan — terbaru per murid, draft dilewati
     const perkData = {};
-    _slbRows_(SLB_SHEET_PERKEMBANGAN_, SLB_HDR_PERKEMBANGAN_, 11).rows.forEach(row => {
+    _slbRows_(SLB_SHEET_PERKEMBANGAN_, SLB_HDR_PERKEMBANGAN_).rows.forEach(row => {
       if (!_eqNorm_(row[2], namaRombel)) return;
       const nama = _slbStr_(row[3]);
       const tglMs = new Date(_slbDate_(row[1])).getTime();
@@ -388,7 +413,7 @@ function getRekapAsesmenData(rombel) {
 
     // 3) Gaya Belajar — terbaru per murid
     const gbData = {};
-    _slbRows_(SLB_SHEET_GAYA_, SLB_HDR_GAYA_, 13).rows.forEach(row => {
+    _slbRows_(SLB_SHEET_GAYA_, SLB_HDR_GAYA_).rows.forEach(row => {
       if (!_eqNorm_(row[2], namaRombel)) return;
       const nama = _slbStr_(row[3]);
       const tglMs = new Date(_slbDate_(row[1])).getTime();
@@ -409,5 +434,23 @@ function getRekapAsesmenData(rombel) {
     }));
 
     return { success: true, rombel: namaRombel, profil: _slbProfil_(), data: hasil };
-  } catch (e) { return { success: false, error: e.toString() }; }
+  } catch (e) { return { success: false, error: e.toString() } }
+}
+
+/** Sekali jalan dari editor: baris lama tanpa SekolahID diberi sekolah yang SEDANG aktif. */
+function slbMigrasiSekolahID() {
+  return _withLock_(() => {
+    const aktif = _slbSekolahAktif_();
+    [[SLB_SHEET_DISABILITAS_, SLB_HDR_DISABILITAS_],
+     [SLB_SHEET_PERKEMBANGAN_, SLB_HDR_PERKEMBANGAN_],
+     [SLB_SHEET_GAYA_, SLB_HDR_GAYA_]].forEach(p => {
+      const sh = _slbSheet_(p[0], p[1]);
+      let n = 0;
+      for (let r = 2; r <= sh.getLastRow(); r++) {
+        const sel = sh.getRange(r, p[1].length);
+        if (String(sel.getValue()).trim() === '') { sel.setValue(aktif); n++; }
+      }
+      Logger.log(p[0] + ': ' + n + ' baris diisi ' + aktif);
+    });
+  });
 }

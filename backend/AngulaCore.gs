@@ -3804,78 +3804,104 @@ function getMuridListByKelas_(kelasId) {
  * @param {string} semester - Ganjil/Genap
  * @param {string} rombel - Nama rombel
  */
+/* ================= RPM HELPERS ================= */
+function _getDurasiJP_(tingkat, jenisSekolah) {
+  const t = String(tingkat||'').toUpperCase();
+  const rn = {I:1,II:2,III:3,IV:4,V:5,VI:6,VII:7,VIII:8,IX:9,X:10,XI:11,XII:12}[t.replace(/[^IVX]/g,'')] || 0;
+  const slb = /slb|luar biasa/i.test(String(jenisSekolah||''));
+  if (slb) return rn <= 6 ? 30 : (rn <= 9 ? 35 : 40);
+  return rn <= 6 ? 35 : (rn <= 9 ? 40 : 45);
+}
+function _norm_(s){return String(s||'').trim().toUpperCase();}
+function _getProfilSekolah_(ss, sekolahAktif, st) {
+  const sh = ss.getSheetByName('Sekolah');
+  let namaSek='', kepsek='', nipKep='', jenisSek='';
+  if (sh && sh.getLastRow() > 1) {
+    const hs = sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(x=>String(x==null?'':x).trim());
+    const iId=hs.indexOf('ID'),iN=hs.indexOf('Nama'),iK=hs.indexOf('KepalaSekolah'),iNk=hs.indexOf('NIPKepsek'),iJ=hs.indexOf('JenisSekolah');
+    const rows=sh.getRange(2,1,sh.getLastRow()-1,Math.max(1,hs.length)).getValues();
+    for (let i=0;i<rows.length;i++) if (String(rows[i][iId])===sekolahAktif) {
+      namaSek=String(rows[i][iN]||''); kepsek=iK>=0?String(rows[i][iK]||''):'';
+      nipKep=iNk>=0?String(rows[i][iNk]||''):''; jenisSek=iJ>=0?String(rows[i][iJ]||''):''; break;
+    }
+  }
+  return { namaSekolah:namaSek, namaGuru:String(st.NamaGuru||''), nipGuru:String(st.NIP||''),
+           namaKepalaSekolah:kepsek, nipKepalaSekolah:nipKep, tempatTTD:String(st.TempatTTD||st.KotaTTD||''),
+           jenisSekolah:jenisSek };
+}
+
+/* ================= RPM DATA ================= */
 function getRPMData(mapel, fase, tpVal, tingkat, semester, rombel) {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
   const st = getSettingsMap_(ss);
   const sekolahAktif = String(st.SekolahAktif || 'SCH-001');
   const tahunAjaran = String(st.TahunAjaranAktif || '2026/2027');
+  const semNorm = _norm_(semester); // 'GANJIL' / 'GENAP' / 'SEMUA'
+
   const rombelList = getRombelList().filter(r => String(r.SekolahID||'')===sekolahAktif || String(r.SekolahID||'')==='');
   const rombelObj = rombelList.find(r => String(r.id)===String(rombel) || String(r.namaKelas||'')===String(rombel));
   if (!rombelObj) throw new Error('Rombel tidak ditemukan: ' + rombel);
   const kelasId = rombelObj.id;
 
-  const tpList = getTPIntraData(kelasId, tahunAjaran, semester);
-  const _m = String(mapel||'').trim().toLowerCase();
-  const tpObj = tpList.find(t => String(t.tpText||'').trim()===String(tpVal).trim() &&
-    String(t.namaMapel||'').trim().toLowerCase()===_m) ||
-    tpList.find(t => String(t.tpText||'').trim()===String(tpVal).trim());
-  if (!tpObj) throw new Error('TP tidak ditemukan utk mapel "'+mapel+'". Field: '+(tpList[0]?Object.keys(tpList[0]).join(','):'(kosong)'));
+  // 1. Ambil TP, filter semester
+  const tpAll = getTPIntraData(kelasId, tahunAjaran, semester === 'Semua' ? 'Ganjil' : semester);
+  const _m = _norm_(mapel);
+  let tpList = tpAll.filter(t => _norm_(t.namaMapel) === _m);
+  if (semester === 'Semua') {
+    const tpGenap = getTPIntraData(kelasId, tahunAjaran, 'Genap').filter(t => _norm_(t.namaMapel) === _m);
+    tpList = tpList.concat(tpGenap);
+  }
 
-  // JUMLAH PERTEMUAN â† PROTA (urut === urutan), fallback TP.jumlahMinggu
-  let jumlahMinggu = tpObj.jumlahMinggu || 1, sumber = 'TP';
+  const tpObj = tpList.find(t => String(t.tpText||'').trim() === String(tpVal).trim());
+  if (!tpObj) throw new Error('TP tidak ditemukan utk mapel "'+mapel+'" semester "'+semester+'".');
+
+  // 2. Ambil Prota, match by urut === urutan
+  let jumlahMinggu = tpObj.jumlahMinggu || 2, sumber = 'TP';
+  let jpPerPertemuan = tpObj.alokasiJP || 0;
   try {
     const pr = getProtaData(fase, tpObj.kurikulerId);
-    const rows = (pr && pr.prota) || [];
-    const hit = rows.find(p => Number(p.urut) === Number(tpObj.urutan));
-    if (hit && hit.minggu) { jumlahMinggu = Number(hit.minggu); sumber = 'Prota'; }
-  } catch (e) {}
-
-  const alokasiJP = tpObj.alokasiJP || (jumlahMinggu * 2);
-  const jpPerPertemuan = Math.max(1, Math.round(alokasiJP / jumlahMinggu));
-
-  // DURASI per JP (tabel regulasi, tanpa konstanta)
-  const rn = {I:1,II:2,III:3,IV:4,V:5,VI:6,VII:7,VIII:8,IX:9,X:10,XI:11,XII:12}[String(tingkat||'').toUpperCase().replace(/[^IVX]/g,'')] || 0;
-  const shSek = ss.getSheetByName('Sekolah');
-  let namaSek='', kepsek='', nipKep='', jenisSek='';
-  if (shSek && shSek.getLastRow() > 1) {
-    const hs = shSek.getRange(1,1,1,shSek.getLastColumn()).getValues()[0].map(x=>String(x==null?'':x).trim());
-    const iId=hs.indexOf('ID'),iN=hs.indexOf('Nama'),iK=hs.indexOf('KepalaSekolah'),iNk=hs.indexOf('NIPKepsek'),iJ=hs.indexOf('JenisSekolah');
-    const rows=shSek.getRange(2,1,shSek.getLastRow()-1,Math.max(1,hs.length)).getValues();
-    for (let i=0;i<rows.length;i++) if (String(rows[i][iId])===sekolahAktif) {
-      namaSek=String(rows[i][iN]||''); kepsek=iK>=0?String(rows[i][iK]||''):''; nipKep=iNk>=0?String(rows[i][iNk]||''):''; jenisSek=iJ>=0?String(rows[i][iJ]||''):''; break;
+    const protaRows = (pr && pr.prota) || [];
+    const hit = protaRows.find(p => Number(p.urut) === Number(tpObj.urutan) &&
+      (semNorm === 'SEMUA' || _norm_(p.semester) === semNorm));
+    if (hit) {
+      if (hit.minggu) { jumlahMinggu = Number(hit.minggu); sumber = 'Prota'; }
+      const jp = hit.jp || hit.alokasiJP;
+      if (jp) jpPerPertemuan = Number(jp);
     }
-  }
-  const slb = /slb|luar biasa/i.test(jenisSek);
-  const durasiJP = slb ? (rn<=6?30:(rn<=9?35:40)) : (rn<=6?35:(rn<=9?40:45));
+  } catch (e) {}
+  if (!jpPerPertemuan) jpPerPertemuan = Math.max(1, Math.round((tpObj.alokasiJP||2) / jumlahMinggu));
 
-  const allMurid = getMuridListMapped_(ss, false, [rombelObj]);
-  const muridList = allMurid.filter(m => String(m.kelasId) === String(kelasId) && String(m.statusMurid||'Aktif')!=='Nonaktif');
-  const muridNames = muridList.map(m => String(m.namaPesertaDidik || '')).filter(Boolean);
+  // 3. Durasi JP dari jenis sekolah
+  const profil = _getProfilSekolah_(ss, sekolahAktif, st);
+  const durasiJP = _getDurasiJP_(tingkat || rombelObj.tingkat, profil.jenisSekolah);
+
+  // 4. Murid
+  const muridList = (getMuridData(kelasId)||[]).filter(m=>String(m.statusMurid||m.aktif||'Aktif')!=='Nonaktif');
 
   return {
-    success:true, mapel:mapel, fase:fase, tpText:tpVal, tpNo:String(tpObj.tpNo||'').replace(/^TP-?/i,''),
-    tingkat:tingkat, semester:semester, rombel:rombelObj.namaKelas||rombel,
-    jumlahMinggu:jumlahMinggu, sumberJumlahMinggu:sumber, jpPerPertemuan:jpPerPertemuan, alokasiJP:alokasiJP, durasiJP:durasiJP,
-    totalMenit: jpPerPertemuan*durasiJP,
-    elemen: tpObj.elemen||'', cpText: tpObj.cpText||'',
+    success:true, mapel, fase, tpText:tpVal, tpNo:String(tpObj.tpNo||'').replace(/^TP-?/i,''),
+    tingkat, semester, rombel:rombelObj.namaKelas||rombel,
+    jumlahMinggu, sumberJumlahMinggu:sumber, jpPerPertemuan, durasiJP, totalMenit:jpPerPertemuan*durasiJP,
+    elemen:tpObj.elemen||'', cpText:tpObj.cpText||'',
     lingkupMateri: tpObj.elemen || tpObj.deskripsiTP || tpVal,
-    muridNames: muridNames,
-    profil: { namaSekolah:namaSek, namaGuru:String(st.NamaGuru||''), nipGuru:String(st.NIP||''),
-              namaKepalaSekolah:kepsek, nipKepalaSekolah:nipKep, tempatTTD:String(st.TempatTTD||st.KotaTTD||'') }
+    muridNames: muridList.map(m=>String(m.namaPesertaDidik||'')).filter(Boolean),
+    profil: { namaSekolah:profil.namaSekolah, namaGuru:profil.namaGuru, nipGuru:profil.nipGuru,
+              namaKepalaSekolah:profil.namaKepalaSekolah, nipKepalaSekolah:profil.nipKepalaSekolah,
+              tempatTTD:profil.tempatTTD }
   };
 }
 
 function getRPMDataSLB(mapel, fase, tpVal, tingkat, semester, rombel) {
   const base = getRPMData(mapel, fase, tpVal, tingkat, semester, rombel);
-  const ss = _getSpreadsheet_();
-  const kelasId = (getRombelList().find(r=>String(r.id)===String(rombel)||String(r.namaKelas||'')===String(rombel))||{}).id;
-  const allMurid = getMuridListMapped_(ss, false, []);
-  const muridList = allMurid.filter(m => String(m.kelasId) === String(kelasId) && String(m.statusMurid||'Aktif')!=='Nonaktif');
-  base.muridList = muridList.map(m => ({
-    nama: String(m.namaPesertaDidik||''),
-    hambatan: String(m.jenisKebutuhanKhusus||'Tidak Ada'),
+  const ss = _getSpreadsheet_(); const st = getSettingsMap_(ss);
+  const sekolahAktif = String(st.SekolahAktif || 'SCH-001');
+  const rombelObj = getRombelList().find(r=>String(r.id)===String(rombel)||String(r.namaKelas||'')===String(rombel));
+  const kelasId = rombelObj ? rombelObj.id : '';
+  base.muridList = (getMuridData(kelasId)||[]).map(m => ({
+    nama: String(m.namaPesertaDidik||''), hambatan: String(m.jenisKebutuhanKhusus||'Tidak Ada'),
     kebutuhan: String(m.catatan||'')
   })).filter(x=>x.nama);
   return base;
 }
+

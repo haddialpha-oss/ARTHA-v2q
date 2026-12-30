@@ -66,7 +66,19 @@
 </div>
 
 <script>
+/* Self-heal: pastikan #page-rpm berada di dalam kontainer konten */
+(function(){
+  var pg=document.getElementById('page-rpm');
+  var ref=document.getElementById('page-profil')||document.getElementById('page-sekolah')
+        ||document.getElementById('page-dashboard')||document.getElementById('page-kurikuler');
+  if(pg&&ref&&ref.parentElement&&pg.parentElement!==ref.parentElement){ref.parentElement.appendChild(pg);}
+})();
 var rpmMapelCache=[], rpmDataList=[], rpmCurrentData=null, rpmCurrentParams=null;
+var ROMAN={I:1,II:2,III:3,IV:4,V:5,VI:6,VII:7,VIII:8,IX:9,X:10,XI:11,XII:12};
+function faseDariTingkat(t){
+  var r=ROMAN[String(t||'').toUpperCase().replace(/[^IVX]/g,'')];
+  return r?(r<=2?'A':r<=4?'B':r<=6?'C':r<=9?'D':r<=10?'E':'F'):'';
+}
 var FASE_MAP={1:'A',2:'A',3:'B',4:'B',5:'C',6:'C',7:'D',8:'D',9:'D',10:'E',11:'F',12:'F'};
 
 function loadHalamanRPM(){
@@ -81,6 +93,7 @@ function loadHalamanRPM(){
       var o=document.createElement('option');
       o.value=r.id; o.textContent=r.namaKelas||r.id;
       o.dataset.tingkat=r.tingkat||''; o.dataset.semester=r.semester||'Ganjil';
+      o.dataset.nama=r.namaKelas||r.id;
       sel.appendChild(o);
     });
   }).catch(function(e){console.error('[RPM] rombel:',e)});
@@ -91,25 +104,32 @@ function loadHalamanRPM(){
 }
 function rpmRebuildMapel(){
   var sel=document.getElementById('selectMapelRPM');
-  var rId=document.getElementById('selectRombelRPM').value;
+  var rSel=document.getElementById('selectRombelRPM');
+  var rId=rSel.value||'';
+  var rOpt=rSel.options[rSel.selectedIndex]||{};
+  var rNama=((rOpt.dataset&&rOpt.dataset.nama)||rOpt.textContent||'').trim();
   sel.innerHTML='<option value="">'+(rId?'— Pilih Mapel —':'— Pilih Rombel Dulu —')+'</option>';
   if(!rId){sel.disabled=true;return}
   sel.disabled=false;
-  rpmMapelCache.forEach(function(m){
+  var added=0;
+  (rpmMapelCache||[]).forEach(function(m){
     var rt=String(m.rombelTerkait||'').trim();
-    if(rt && rt.indexOf(rId)<0) return;
-    var nm=m.namaKurikuler||m.nama||''; if(!nm)return;
+    var nm=m.namaKurikuler||m.nama||'';
+    if(!nm)return;
+    if(rt && rt.indexOf(rNama)<0 && rt.indexOf(rId)<0) return;
     var o=document.createElement('option');
     o.value=nm; o.textContent=nm+(m.fase?' ('+m.fase+')':'');
-    sel.appendChild(o);
+    sel.appendChild(o); added++;
   });
+  console.log('[RPM] cache='+(rpmMapelCache||[]).length+' added='+added+
+    ' rombel="'+rNama+'" id="'+rId+'" contohRombelTerkait='+JSON.stringify((rpmMapelCache[0]||{}).rombelTerkait));
 }
 function onRombelRPMChange(){
   var sel=document.getElementById('selectRombelRPM');
   var opt=sel.options[sel.selectedIndex]||{}; var d=opt.dataset||{};
   var tingkat=d.tingkat||'';
   document.getElementById('rpmTingkat').value=tingkat;
-  document.getElementById('rpmFase').value=FASE_MAP[parseInt(tingkat)]||'';
+  document.getElementById('rpmFase').value=faseDariTingkat(tingkat);
   document.getElementById('selectSemesterRPM').value=d.semester||'Ganjil';
   rpmRebuildMapel();
   var tp=document.getElementById('selectTPRPM');

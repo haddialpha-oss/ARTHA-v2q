@@ -87,6 +87,9 @@ function openModalMurid(id){
   S.muridFoto=null; S.muridHapusFoto=false;
   const pv=el('muridFotoPreview'); if(pv) pv.innerHTML='?';
   setText('modal-murid-title',id?'Edit Murid':'Tambah Murid');
+  rpc('getSekolahList').then(res => {
+    if (f.sekolahId && !f.sekolahId.value) f.sekolahId.value = res.sekolahAktif || 'SCH-001';
+  }).catch(()=>{ if (f.sekolahId && !f.sekolahId.value) f.sekolahId.value = 'SCH-001'; });
   fillKelasSelects();
   if(id){
     const m=S.murid.find(x=>x.id===id);

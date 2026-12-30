@@ -1,6 +1,6 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.9.11 · 31-12-2026'; // LOG: Sprint A — auto-migrasi SekolahID semua sheet multi-sekolah, stempel SekolahID TP/DPL/Ekskul/MapelMurid, tulis baris aman per header (mutasi murid, dll), Dashboard terfilter sekolah, header kanonik Rombel/Murid/Kurikuler + SekolahID.
+window.ARTHA_UI_VERSION = '5.9.12 · 31-12-2026'; // LOG: Fix multi-sekolah — filter SekolahID dikembalikan ke backend root (Rombel/Murid/Kurikuler/TP/DPL/Ekskul/MapelMurid), auto-migrasi data lama ke SCH-001, edit data tidak memindahkan sekolah, ganti sekolah tanpa layar blank (muat ulang data langsung).
 /* ===== v5.6.4: polish Profil Guru — banner hide + VIEW GAMBAR TTD 2:1 (bukan dashed) ===== */
 function profilGuruPolish_() {
   const pg = document.getElementById('page-profil'); if (!pg) return;
@@ -188,7 +188,11 @@ function pilihSekolah(id) {
   rpc('setSekolahAktif', id).then(res => {
     closeModal('modal-pilih-sekolah');
     toast('Sekolah aktif: ' + id, 'success');
-    setTimeout(() => { window.location.reload(); }, 400);
+    try { refreshSekolahBrand(); } catch (e) { /* brand opsional */ }
+    try { if (typeof bootData === 'function') bootData(); } catch (e) { /* boot opsional */ }
+    let cur = 'dashboard';
+    try { cur = localStorage.getItem('ARTHA_PAGE') || 'dashboard'; } catch (e) { /* localStorage tidak tersedia */ }
+    try { if (typeof showPage === 'function') showPage(cur); } catch (e) { /* halaman opsional */ }
   }).catch(e => toast('Gagal: ' + e.message, 'error'));
 }
 

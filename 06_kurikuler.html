@@ -155,18 +155,19 @@ function openModalKurikuler(id) {
   f.reset();
   setText('modal-kurikuler-title', id ? 'Edit Data Kurikuler' : 'Tambah Data Kurikuler');
   rpc('getSekolahList').then(res => {
-    const sch = (res.sekolahList || []).find(s => String(s.ID) === String(res.sekolahAktif));
-    const sn = el('kurikulerSekolahNama'); if (sn) sn.value = sch ? (sch.Nama || sch.nama || '') : 'Sekolah Aktif';
     if (f.sekolahId && !f.sekolahId.value) f.sekolahId.value = res.sekolahAktif || 'SCH-001';
+    const sid = String((f.sekolahId && f.sekolahId.value) || res.sekolahAktif || 'SCH-001');
+    const sch = (res.sekolahList || []).find(s => String(s.ID) === sid);
+    const sn = el('kurikulerSekolahNama'); if (sn) sn.value = sch ? (sch.Nama || sch.nama || '') : sid;
   }).catch(() => {
-    const sn = el('kurikulerSekolahNama'); if (sn) sn.value = 'Sekolah Aktif';
+    const sn = el('kurikulerSekolahNama'); if (sn) sn.value = (f.sekolahId && f.sekolahId.value) || 'Sekolah Aktif';
     if (f.sekolahId && !f.sekolahId.value) f.sekolahId.value = 'SCH-001';
   });
   fillKurikulerSelect();
   if (id) {
     const x = (kurikulerData.items || []).find(t => t.id === id);
     if (x) {
-      f.id.value = x.id; f.jenis.value = x.jenis || 'Intrakurikuler';
+      f.id.value = x.id; if (f.sekolahId) f.sekolahId.value = x.sekolahId || ''; f.jenis.value = x.jenis || 'Intrakurikuler';
       f.fase.value = x.fase || ''; f.tingkat.value = x.tingkat || '';
       f.kode.value = x.kode || ''; f.guruMapel.value = x.guruMapel || '';
       f.alokasiIntra.value = x.alokasiIntra || 0; f.alokasiKoku.value = x.alokasiKoku || 0;

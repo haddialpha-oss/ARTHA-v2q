@@ -1,18 +1,24 @@
 # ARTHA v2q - Perbaikan Multi-Sekolah & Hirarki Data
 
+## Perbaikan v5.9.12 (bug pasca Sprint A)
+- [x] **Filter SekolahID dikembalikan ke backend root** (`AngulaCore.gs` yang di-push ke GAS sempat kehilangan perubahan v5.9.6–v5.9.11 karena tertimpa sinkronisasi mirror).
+  - Rombel, Murid, Kurikuler, TP, DPL, Ekskul, MapelMurid, Presensi, Penjadwalan, Jurnal, KAIH, Pengorganisasian, Nilai, Dashboard kini terfilter per sekolah aktif.
+- [x] **Edit data tidak memindahkan pemilik**: `saveRombel`, `saveMurid`, `mutasiMurid`, `saveKurikuler` mempertahankan `SekolahID` baris lama (hanya data baru yang memakai sekolah aktif).
+- [x] **Auto-migrasi data lama** (baris tanpa SekolahID) diisi `SCH-001` sekali jalan (flag `Settings.MigrasiSekolahIDv1`), berjalan saat inisialisasi/getSekolahList.
+- [x] **Modal Rombel/Murid/Kurikuler** menampilkan sekolah sesuai data saat edit (tidak tertimpa sekolah aktif karena balapan async).
+- [x] **Ganti sekolah tanpa layar blank**: `pilihSekolah` & `sekolahAktifkan` memuat ulang data + brand langsung (tanpa `location.reload()`).
+- [x] **Mirror `backend/` & `frontend/` kembali sinkron dengan root** (root = sumber `clasp push`).
+
 ## Sprint A - Stabilisasi Multi-Sekolah (v5.9.11)
 - [x] **Backend - Save Rombel/Murid/Kurikuler**: `SekolahID` tersimpan & terbaca per sekolah aktif.
-- [x] **Auto-migrasi SekolahID**: `_autoMigrasiSekolahID_` menambah kolom & mengisi baris lama dengan sekolah aktif (flag `Settings.MigrasiSekolahIDv1`), dipanggil dari `getSekolahList` & init.
-- [x] **Header kanonik**: Rombel/Murid/Kurikuler kini dibuat dengan `SekolahID`.
-- [x] **Tulis baris aman per nama header** (`_ensureSheetHeaders_` / `_writeRowObjByHeader_`) untuk Rombel, Murid, Mutasi Murid, Kurikuler, TP, DPL, Ekskul, MapelMurid.
-- [x] **Stempel SekolahID**: `saveTPIntrakurikuler`, `saveDPLKokurikuler`, `saveKompetensiEkskul`, `saveMapelMurid`, `mutasiMurid`.
+- [x] **Auto-migrasi SekolahID** + header kanonik Rombel/Murid/Kurikuler + `SekolahID`.
+- [x] **Tulis baris aman per nama header** (`_ensureSheetHeaders_` / `_writeRowObjByHeader_`).
+- [x] **Stempel SekolahID**: TP, DPL, Ekskul, MapelMurid, Mutasi Murid.
 - [x] **Dashboard**: statistik difilter per sekolah aktif.
-- [x] **Mirror `backend/` & `frontend/` disinkronkan** dari root.
 - [x] **Branch di-merge ke `main`** & di-push ke GitHub.
-- [x] **Versi tunggal**: 5.9.11 (UI, CODE, ANGULACORE, ARUNDAMODULES).
+- [x] **Versi tunggal**: 5.9.12 (UI, CODE, ANGULACORE, ARUNDAMODULES).
 
 ## Sisa / Sprint Berikutnya
-- [ ] Saklar indikator sekolah aktif sudah ada di sidebar (nama/NPSN/logo, klik untuk ganti) + reload halaman saat ganti sekolah.
 - [ ] Audit modul Perencanaan (CP/TP/ATP/Prota/Promes/KKTP) & Rapor untuk SekolahID.
 - [ ] Sprint B: Penilaian Final & Rapor.
 - [ ] Sprint C: Suite SLB.

@@ -2,11 +2,11 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.9.11 31-12-2026: Sprint A multi-sekolah — auto-migrasi SekolahID, tulis baris aman per header.
+ * v5.9.12 31-12-2026: Fix filter SekolahID backend root + auto-migrasi data lama.
+ * v5.9.11 31-12-2026: Sprint A multi-sekolah - auto-migrasi SekolahID, tulis baris aman per header.
  * v5.9.5 30-12-2026: SLB per sekolah (SekolahID), hapus cache include.
- * v5.8.9 30-12-2026: S0 - mojibake, folder parent aman (emoji + fallback legacy), log catch kosong.
  */
-const STAMP_CODE = 'CODE v5.9.11 · 31-12-2026';
+const STAMP_CODE = 'CODE v5.9.12 · 31-12-2026';
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
 // Nama folder lama yang terlanjur ter-mojibake (v3.0–v5.8.9); dipakai sebagai fallback agar data pengguna lama tidak terpecah.

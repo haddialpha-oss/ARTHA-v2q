@@ -23,6 +23,8 @@
     <div class="modal-header"><span id="modal-rombel-title">Tambah Rombel</span><button class="modal-close" onclick="closeModal('modal-rombel')" data-icon="x"></button></div>
     <div class="modal-body"><form id="form-rombel" onsubmit="return false">
       <input type="hidden" name="id">
+      <div class="form-group"><label class="form-label">Sekolah</label><input class="form-input" id="rombelSekolahNama" readonly disabled></div>
+      <input type="hidden" name="sekolahId">
       <div class="form-group"><label class="form-label">Nama Kelas / Rombel *</label><input class="form-input" name="namaKelas" placeholder="Contoh: 1A" required></div>
       <div class="form-row">
         <div class="form-group"><label class="form-label">Fase</label><select class="form-input" name="fase" onchange="autoTingkatRombel(this)"><option value="">-- Pilih --</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select></div>

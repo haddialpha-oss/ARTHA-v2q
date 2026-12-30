@@ -195,19 +195,27 @@ function deleteTahunAjaran(id) {
 function getRombelList() {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
+  const st = getSettingsMap_(ss);
+  const sekolahAktif = String(st.SekolahAktif || 'SCH-001');
   const rows = readSheetObjects_(ss, SHEET_NAMES.ROMBEL);
-  return rows.map(r => ({
-    id: String(r.ID || ''),
-    namaKelas: String(r.NamaKelas || ''),
-    fase: String(r.Fase || ''),
-    tingkat: String(r.Tingkat || ''),
-    jenjang: String(r.Jenjang || ''),
-    jenisSekolah: String(r.JenisSekolah || 'Sekolah Reguler'),
-    tahunAjaran: String(r.TahunAjaran || ''),
-    semester: String(r.Semester || 'Ganjil'),
-    waliKelas: String(r.WaliKelas || ''),
-    catatan: String(r.Catatan || '')
-  }));
+  return rows
+    .filter(r => {
+      const sid = String(r.SekolahID || '').trim();
+      return !sid || sid === sekolahAktif;
+    })
+    .map(r => ({
+      id: String(r.ID || ''),
+      sekolahId: String(r.SekolahID || 'SCH-001'),
+      namaKelas: String(r.NamaKelas || ''),
+      fase: String(r.Fase || ''),
+      tingkat: String(r.Tingkat || ''),
+      jenjang: String(r.Jenjang || ''),
+      jenisSekolah: String(r.JenisSekolah || 'Sekolah Reguler'),
+      tahunAjaran: String(r.TahunAjaran || ''),
+      semester: String(r.Semester || 'Ganjil'),
+      waliKelas: String(r.WaliKelas || ''),
+      catatan: String(r.Catatan || '')
+    }));
 }
 
 function saveRombel(payload) {
@@ -215,7 +223,7 @@ function saveRombel(payload) {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
     const headers = [
-      'ID', 'NamaKelas', 'Fase', 'Tingkat', 'Jenjang', 'JenisSekolah',
+      'ID', 'SekolahID', 'NamaKelas', 'Fase', 'Tingkat', 'Jenjang', 'JenisSekolah',
       'TahunAjaran', 'Semester', 'WaliKelas', 'Catatan', 'UpdatedAt'
     ];
     const sh = _getOrCreateSheet_(ss, SHEET_NAMES.ROMBEL, headers);
@@ -225,6 +233,8 @@ function saveRombel(payload) {
     const namaKelas = String(payload.namaKelas || '').trim();
     const tahunAjaran = String(payload.tahunAjaran || '').trim();
     const semester = String(payload.semester || 'Ganjil').trim();
+    const st = getSettingsMap_(ss);
+    const sekolahId = String(payload.sekolahId || st.SekolahAktif || 'SCH-001').trim();
     
     if (!namaKelas) throw new Error('Nama kelas / rombel wajib diisi.');
     
@@ -237,6 +247,7 @@ function saveRombel(payload) {
     
     const rowObj = {
       ID: id,
+      SekolahID: sekolahId,
       NamaKelas: namaKelas,
       Fase: String(payload.fase || '').trim(),
       Tingkat: String(payload.tingkat || '').trim(),

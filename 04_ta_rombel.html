@@ -136,9 +136,14 @@ function mapelSingkat_(nama) {
 function openModalRombel(id){
   const f=el('form-rombel'); if(!f) return; f.reset();
   setText('modal-rombel-title',id?'Edit Rombel':'Tambah Rombel');
+  rpc('getSekolahList').then(res => {
+    const sch = (res.sekolahList || []).find(s => String(s.ID) === String(res.sekolahAktif));
+    const sn = el('rombelSekolahNama'); if(sn) sn.value = sch ? sch.Nama : 'Sekolah Aktif';
+    if(f.sekolahId) f.sekolahId.value = res.sekolahAktif || 'SCH-001';
+  });
   isiTingkatSelect_(f.tingkat, '', '');
   if(id){ const x=S.rombel.find(t=>t.id===id);
-    if(x) { ['id','namaKelas','fase','tingkat','jenjang','jenisSekolah','tahunAjaran','semester','waliKelas','catatan'].forEach(k=>{ if(f[k]) f[k].value=x[k]||''; }); isiTingkatSelect_(f.tingkat, x.fase, x.tingkat); } }
+    if(x) { ['id','sekolahId','namaKelas','fase','tingkat','jenjang','jenisSekolah','tahunAjaran','semester','waliKelas','catatan'].forEach(k=>{ if(f[k]) f[k].value=x[k]||''; }); isiTingkatSelect_(f.tingkat, x.fase, x.tingkat); } }
   else { if(f.jenjang)      f.jenjang.value = S.profil.Jenjang || '';
     if(f.jenisSekolah) f.jenisSekolah.value = S.profil.JenisSekolah || 'Sekolah Reguler';
     if(f.waliKelas)    f.waliKelas.value = S.profil.NamaGuru || '';
@@ -149,7 +154,7 @@ function openModalRombel(id){
 function simpanRombel(){
   const f=el('form-rombel'); if(!f) return;
   if(!f.namaKelas.value.trim()){ toast('Nama kelas wajib diisi','error'); return; }
-  const p={}; ['id','namaKelas','fase','tingkat','jenjang','jenisSekolah','tahunAjaran','semester','waliKelas','catatan'].forEach(k=>p[k]=f[k]?f[k].value:'');
+  const p={}; ['id','sekolahId','namaKelas','fase','tingkat','jenjang','jenisSekolah','tahunAjaran','semester','waliKelas','catatan'].forEach(k=>p[k]=f[k]?f[k].value:'');
   rpc('saveRombel',p).then(l=>{
     S.rombel=l||[];
     closeModal('modal-rombel');

@@ -2,11 +2,11 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.9.5 30-12-2026: SLB per sekolah (SekolahID), hapus cache include.
  * v5.8.9 30-12-2026: S0 - mojibake, folder parent aman (emoji + fallback legacy), log catch kosong.
  * v5.8.6 30-12-2026: RPM - mapel cocokan nama+ID rombelTerkait; non-ASCII disapu (mojibake).
- * v5.8.5 29-12-2026: RPM Prota fallback + durasi JP + 2 panel.
  */
-const STAMP_CODE = 'CODE v5.8.9 · 30-12-2026';
+const STAMP_CODE = 'CODE v5.9.5 · 30-12-2026';
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
 // Nama folder lama yang terlanjur ter-mojibake (v3.0–v5.8.9); dipakai sebagai fallback agar data pengguna lama tidak terpecah.

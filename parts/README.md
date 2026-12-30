@@ -19,5 +19,5 @@ Daftar bagian:
 - `17_rpm.html` (800 baris) -> 2 bagian
 - `19_slb.html` (1395 baris) -> 4 bagian
 - `AngulaCore.gs` (4074 baris) -> 11 bagian
-- `Index.html` (1306 baris) -> 4 bagian
+- `Index.html` (1308 baris) -> 4 bagian
 - `styles.html` (814 baris) -> 3 bagian

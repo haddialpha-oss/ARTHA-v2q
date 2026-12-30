@@ -102,6 +102,18 @@
     </div>
 
     <div class="menu-group">
+      <div class="menu-label">Suite SLB</div>
+      <button class="menu-item" data-page="slb_asesmen" onclick="showPage('slb_asesmen',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        <span class="mi-text">Asesmen SLB</span>
+      </button>
+      <button class="menu-item" data-page="slb_perangkat" onclick="showPage('slb_perangkat',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+        <span class="mi-text">Perangkat SLB</span>
+      </button>
+    </div>
+
+    <div class="menu-group">
       <div class="menu-label">Kegiatan Harian</div>
       <button class="menu-item" data-page="presensi" onclick="showPage('presensi',this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
@@ -146,18 +158,6 @@
       <button class="menu-item" data-page="segera" data-title="Home Visit" onclick="showPage('segera',this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
         <span class="mi-text">Home Visit</span><span class="badge">Segera</span>
-      </button>
-    </div>
-
-    <div class="menu-group">
-      <div class="menu-label">Suite SLB</div>
-      <button class="menu-item" data-page="slb_asesmen" onclick="showPage('slb_asesmen',this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-        <span class="mi-text">Asesmen SLB</span>
-      </button>
-      <button class="menu-item" data-page="slb_perangkat" onclick="showPage('slb_perangkat',this)">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-        <span class="mi-text">Perangkat SLB</span>
       </button>
     </div>
 
@@ -1278,6 +1278,9 @@
   </div>
 </div>
 
+  <!-- ===== SUITE SLB (di dalam main-shell) ===== -->
+  <?!= include('19_slb'); ?>
+
 </main>
 <?!= include('modals') ?>
 
@@ -1288,7 +1291,6 @@
 <?!= include('16_sekolah'); ?>
 <?!= include('17_rpm'); ?>
 <?!= include('18_rpm_slb'); ?>
-<?!= include('19_slb'); ?>
 <?!= include('04_ta_rombel'); ?>
 <?!= include('05_murid'); ?>
 <?!= include('06_kurikuler'); ?>

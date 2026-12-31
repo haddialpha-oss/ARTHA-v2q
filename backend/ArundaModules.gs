@@ -2,7 +2,7 @@
  * ARUNDA MODULES ΓÇö Fitur dari ARUNDA
  * ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ
  * LOG (4 entri terakhir; riwayat lengkap: git log)
- * v5.9.21 31-12-2026: FIX Level Solo masih terpotong — perlebar kolom header jadi 160px + CSS select min-width:160px width:100% max-width:none pada #page-slb_perangkat.
+ * v5.9.22 31-12-2026: FIX pengkodean TP di Indikator TP (Opsi C) — ganti kode manual dengan penomoran urut otomatis (elemen.tp) yang seragam.
  * v5.9.15 31-12-2026: Sprint C Suite SLB — backend Asesmen Identifikasi Disabilitas, Asesmen Perkembangan, Asesmen Gaya Belajar, Rekap Asesmen (Kesiapan), Indikator TP, PPI, RPM SLB; sheet Data_Indikator_TP + Asesmen_Kesiapan_Fase + sekolah-awareness.
  * v5.9.14 31-12-2026: Lolos audit Penilaian (Nilai Intra/Koku/Ekskul per SekolahID).
  * v5.9.13 31-12-2026: Lolos audit Perencanaan (CP/TP/ATP/Prota/Promes/KKTP per SekolahID).

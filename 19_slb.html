@@ -1776,8 +1776,7 @@ function prIndRender() {
           html += '<td rowspan="' + totalInd + '">' + esc(group.cpText || group.cp || '') + '</td>';
         }
         if (ii === 0) {
-          html += '<td rowspan="' + indList.length + '" style="min-width:200px">' + esc(tp.tp || '') +
-            (tp.atpNo ? '<div class="slb-muted" style="font-size:11px">Kode: ' + esc(tp.atpNo) + '</div>' : '') + '</td>';
+          html += '<td rowspan="' + indList.length + '" style="min-width:200px"><strong>' + (gi + 1) + '.' + (ti + 1) + '</strong> ' + esc(tp.tp || '') + '</td>';
         }
         html += '<td><textarea class="form-input" style="min-height:50px" data-gi="' + gi + '" data-ti="' + ti + '" data-ii="' + ii + '" oninput="prIndOnChange(this)">' + esc(ind.indikator || '') + '</textarea></td>';
         html += '<td class="slb-center"><select class="form-input" data-gi="' + gi + '" data-ti="' + ti + '" data-ii="' + ii + '" onchange="prIndOnLevel(this)">';
@@ -1829,12 +1828,12 @@ function prIndCetak() {
   if (!prIndData) { toast('Muat data dulu.', 'warn'); return; }
   var rows = '';
   var no = 1;
-  prIndData.forEach(function(g) {
-    g.tpList.forEach(function(tp) {
+  prIndData.forEach(function(g, gi) {
+    g.tpList.forEach(function(tp, ti) {
       (tp.indikatorList || []).forEach(function(ind) {
         rows += '<tr><td>' + (no++) + '</td><td>' + esc(prIndLabel) + '</td><td>' + esc(prIndFase) + '</td>' +
           '<td>' + esc(g.elemen || '') + '</td><td>' + esc(g.cpText || g.cp || '') + '</td>' +
-          '<td>' + esc(tp.tp || '') + (tp.atpNo ? '<br><small>Kode: ' + esc(tp.atpNo) + '</small>' : '') + '</td>' +
+          '<td><strong>' + (gi + 1) + '.' + (ti + 1) + '</strong> ' + esc(tp.tp || '') + '</td>' +
           '<td>' + esc(ind.indikator || '') + '</td><td>' + esc(ind.levelSolo || '') + '</td></tr>';
       });
     });

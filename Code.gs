@@ -2,13 +2,13 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.9.21 31-12-2026: FIX Level Solo masih terpotong — perlebar kolom header jadi 160px + CSS select min-width:160px width:100% max-width:none pada #page-slb_perangkat.
+ * v5.9.22 31-12-2026: FIX pengkodean TP di Indikator TP (Opsi C) — ganti kode manual dengan penomoran urut otomatis (elemen.tp) yang seragam.
  * v5.9.17 31-12-2026: FIX dropdown Mata Pelajaran di Perangkat SLB — ganti _normStr_ undefined dgn normalisasi inline; load mapel terpisah via _slbMapelLoaded; hapus setText top-level di 19_slb.
  * v5.9.16 31-12-2026: Perbaikan kurung kurawal forEach di saveKesiapanFaseSkor (penyebab clasp gagal push), push ulang Suite SLB.
  * v5.9.15 31-12-2026: Sprint C Suite SLB — backend Asesmen Identifikasi Disabilitas, Asesmen Perkembangan, Asesmen Gaya Belajar, Rekap Asesmen (Kesiapan), Indikator TP, PPI, RPM SLB.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID (CP/TP/ATP/Prota/Promes/KKTP).
  */
-const STAMP_CODE = 'CODE v5.9.21 · 31-12-2026';
+const STAMP_CODE = 'CODE v5.9.22 · 31-12-2026';
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
 // Nama folder lama yang terlanjur ter-mojibake (v3.0–v5.8.9); dipakai sebagai fallback agar data pengguna lama tidak terpecah.

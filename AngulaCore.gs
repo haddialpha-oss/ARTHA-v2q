@@ -2,7 +2,7 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.9.21 31-12-2026: FIX Level Solo masih terpotong — perlebar kolom header jadi 160px + CSS select min-width:160px width:100% max-width:none pada #page-slb_perangkat.
+ * v5.9.22 31-12-2026: FIX pengkodean TP di Indikator TP (Opsi C) — ganti kode manual dengan penomoran urut otomatis (elemen.tp) yang seragam.
  * v5.9.17 31-12-2026: FIX dropdown Mata Pelajaran di Perangkat SLB — getKelengkapanKurikulerData dipakai utk isi pr-*-mapel; normalisasi filter intrakurikuler inline (tanpa _normStr_).
  * v5.9.16 31-12-2026: Push ulang Suite SLB (perbaikan sintaks ArundaModules.gs) - versi sinkron 5.9.16.
  * v5.9.15 31-12-2026: Sprint C Suite SLB — getRPMDataSLB kini memuat asesmenPerMurid (ketunaan/gaya belajar/IAP/akademik kesiapan) untuk RPM SLB & preview identifikasi murid.

@@ -1,6 +1,6 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.9.17 · 31-12-2026'; // LOG: FIX dropdown Mata Pelajaran di Perangkat SLB (Indikator TP, Kesiapan, PPI, RPM) — ganti _normStr_ yg undefined dgn normalisasi inline; load mapel terpisah dr cache murid via _slbMapelLoaded flag; hapus panggilan setText top-level yg error krn 19_slb di-include sblm 00_helpers.
+window.ARTHA_UI_VERSION = '5.9.18 · 31-12-2026'; // LOG: FIX dropdown "Mata Pelajaran" di Perangkat SLB masih kosong — prefix ID salah: loader pakai 'pr-indikator-mapel'/'pr-kesiapan-mapel' padahal elemen aslinya 'pr-ind-mapel'/'pr-kes-mapel' (koreksi prefix jadi ['ind','kes','ppi','rpm']).
 /* ===== v5.6.4: polish Profil Guru — banner hide + VIEW GAMBAR TTD 2:1 (bukan dashed) ===== */
 function profilGuruPolish_() {
   const pg = document.getElementById('page-profil'); if (!pg) return;

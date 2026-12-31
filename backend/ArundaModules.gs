@@ -16,7 +16,7 @@
  * v3.0-placeholder (17/12/2026): kerangka modul ARUNDA.
  * ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ
  */
-const STAMP_ARUNDAMODULES = 'ARUNDAMODULES v5.9.17 · 31-12-2026';
+const STAMP_ARUNDAMODULES = 'ARUNDAMODULES v5.9.18 · 31-12-2026';
 
 /** Stub: get analisis data (belum diimplementasikan). */
 function getAnalisisData(mapel, fase) {

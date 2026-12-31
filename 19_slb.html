@@ -526,7 +526,7 @@
 
 <script>
 'use strict';
-/* ===== v5.9.17: Suite SLB — Fix dropdown Mata Pelajaran (Indikator TP, Kesiapan, PPI, RPM): ganti _normStr_ undefined dgn normalisasi inline; load mapel via _slbMapelLoaded flag terpisah dr cache murid; hapus setText top-level (error: 19_slb di-include sblm 00_helpers) ===== */
+/* ===== v5.9.18: Suite SLB — FIX dropdown Mata Pelajaran masih kosong: prefix ID loader salah ('indikator'/'kesiapan' -> 'ind'/'kes'), elemen asli pr-ind-mapel/pr-kes-mapel ===== */
 var _slbCache = null;
 var _slbToday = '';
 var _slbMapelLoaded = false;
@@ -1063,7 +1063,7 @@ function loadHalamanSlbPerangkat() {
       var items = ((res && res.kurikulerItems) || []).filter(function(it) {
         return String(it.jenis || '').trim().toLowerCase() === 'intrakurikuler';
       });
-      ['indikator', 'kesiapan', 'ppi', 'rpm'].forEach(function(pfx) {
+      ['ind', 'kes', 'ppi', 'rpm'].forEach(function(pfx) {
         var selMapel = el('pr-' + pfx + '-mapel');
         if (!selMapel) return;
         selMapel.innerHTML = '<option value="">— Pilih Mapel —</option>';

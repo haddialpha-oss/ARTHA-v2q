@@ -8,7 +8,7 @@
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID — PerencanaanCP/TP/ATP/Prota/Promes/KKTPPerTP terfilter per sekolah aktif, stempel SekolahID saat simpan & preservasi saat edit, ambilTPDariAnalisis menulis SekolahID ke TPIntrakurikuler, migrasi v2 (flag MigrasiSekolahIDv2) untuk data lama, RaporMurid siap SekolahID.
  * v5.9.12 31-12-2026: Fix filter SekolahID di backend root (sebelumnya hilang tertimpa mirror): Rombel/Murid/Kurikuler/TP/DPL/Ekskul/MapelMurid terfilter per sekolah aktif & edit mempertahankan SekolahID asal; auto-migrasi data lama -> SCH-001.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.9.17 · 31-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.9.18 · 31-12-2026';
 
 /* ================= MULTI-SEKOLAH: FILTER & STEMPEL SEKOLAHID ================= */
 const MULTI_SHEET_ = [

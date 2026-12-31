@@ -2,7 +2,7 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.9.16 31-12-2026: Push ulang Suite SLB (perbaikan sintaks ArundaModules.gs) - versi sinkron 5.9.16.
+ * v5.9.19 31-12-2026: Perbaikan tampilan Indikator TP v5.9.19 — CP berupa teks, kolom tidak terpotong, tombol aksi rapi, ATP No tampil sebagai kode, Level SOLO rapi.
  * v5.9.15 31-12-2026: Sprint C Suite SLB — getRPMDataSLB kini memuat asesmenPerMurid (ketunaan/gaya belajar/IAP/akademik kesiapan) untuk RPM SLB & preview identifikasi murid.
  * v5.9.14 31-12-2026: Penilaian per SekolahID — baca Nilai Intra/Koku/Ekskul terfilter sekolah aktif, batchAssign & simpan nilai stempel SekolahID (edit preservasi pemilik), enrollment MapelMurid di getPenilaianData terfilter sekolah.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID — PerencanaanCP/TP/ATP/Prota/Promes/KKTPPerTP terfilter per sekolah aktif, stempel SekolahID saat simpan & preservasi saat edit, ambilTPDariAnalisis menulis SekolahID ke TPIntrakurikuler, migrasi v2 (flag MigrasiSekolahIDv2) untuk data lama, RaporMurid siap SekolahID.

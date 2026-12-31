@@ -2,7 +2,7 @@
  * ARUNDA MODULES ΓÇö Fitur dari ARUNDA
  * ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ
  * LOG (4 entri terakhir; riwayat lengkap: git log)
- * v5.9.16 31-12-2026: Fix kurung kurawal forEach di saveKesiapanFaseSkor (clasp push gagal: Unexpected token 'catch' line 883).
+ * v5.9.19 31-12-2026: Perbaikan tampilan Indikator TP v5.9.19 — CP berupa teks, kolom tidak terpotong, tombol aksi rapi, ATP No tampil sebagai kode, Level SOLO rapi.
  * v5.9.15 31-12-2026: Sprint C Suite SLB — backend Asesmen Identifikasi Disabilitas, Asesmen Perkembangan, Asesmen Gaya Belajar, Rekap Asesmen (Kesiapan), Indikator TP, PPI, RPM SLB; sheet Data_Indikator_TP + Asesmen_Kesiapan_Fase + sekolah-awareness.
  * v5.9.14 31-12-2026: Lolos audit Penilaian (Nilai Intra/Koku/Ekskul per SekolahID).
  * v5.9.13 31-12-2026: Lolos audit Perencanaan (CP/TP/ATP/Prota/Promes/KKTP per SekolahID).

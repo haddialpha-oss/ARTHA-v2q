@@ -512,7 +512,7 @@ function getIndikatorTPData(mapel, fase) {
       if (!cp) return;
       const elemen = cp.elemen;
       if (!elemenGroups[elemen]) {
-        elemenGroups[elemen] = { noEl: tp.urutTP || 0, elemen: elemen, cp: cp.id, tpList: [] };
+        elemenGroups[elemen] = { noEl: tp.urutTP || 0, elemen: elemen, cp: cp.id, cpText: cp.capaian || '', tpList: [] };
         elemenOrder.push(elemen);
       }
       elemenGroups[elemen].tpList.push({

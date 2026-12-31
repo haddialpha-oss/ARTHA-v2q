@@ -260,10 +260,10 @@
               <th class="slb-center" style="width:100px">MATA PELAJARAN</th>
               <th class="slb-center" style="width:60px">FASE</th>
               <th style="min-width:160px">ELEMEN</th>
-              <th style="min-width:140px">CP</th>
+              <th style="min-width:180px">CP</th>
               <th style="min-width:180px">TUJUAN PEMBELAJARAN (TP)</th>
               <th style="min-width:240px">INDIKATOR TP</th>
-              <th class="slb-center" style="width:140px">LEVEL SOLO</th>
+              <th class="slb-center" style="width:120px">LEVEL SOLO</th>
               <th class="slb-center" style="width:80px">AKSI</th>
             </tr>
           </thead>
@@ -1769,15 +1769,15 @@ function prIndRender() {
       indList.forEach(function(ind, ii) {
         html += '<tr>';
         if (firstGroupRow) {
-          html += '<td class="slb-center" rowspan="' + totalInd + '">' + (group.noEl || (gi + 1)) + '</td>';
+          html += '<td class="slb-center" rowspan="' + totalInd + '">' + (gi + 1) + '</td>';
           html += '<td class="slb-center" rowspan="' + totalInd + '">' + esc(prIndLabel) + '</td>';
           html += '<td class="slb-center" rowspan="' + totalInd + '">' + esc(prIndFase) + '</td>';
           html += '<td rowspan="' + totalInd + '">' + esc(group.elemen || '') + '</td>';
-          html += '<td rowspan="' + totalInd + '">' + esc(group.cp || '') + '</td>';
+          html += '<td rowspan="' + totalInd + '">' + esc(group.cpText || group.cp || '') + '</td>';
         }
         if (ii === 0) {
-          html += '<td rowspan="' + indList.length + '">' + esc(tp.tp || '') +
-            '<div class="slb-muted" style="font-size:11px">ATP No: ' + esc(tp.atpNo || '') + '</div></td>';
+          html += '<td rowspan="' + indList.length + '" style="min-width:200px">' + esc(tp.tp || '') +
+            (tp.atpNo ? '<div class="slb-muted" style="font-size:11px">Kode: ' + esc(tp.atpNo) + '</div>' : '') + '</td>';
         }
         html += '<td><textarea class="form-input" style="min-height:50px" data-gi="' + gi + '" data-ti="' + ti + '" data-ii="' + ii + '" oninput="prIndOnChange(this)">' + esc(ind.indikator || '') + '</textarea></td>';
         html += '<td class="slb-center"><select class="form-input" data-gi="' + gi + '" data-ti="' + ti + '" data-ii="' + ii + '" onchange="prIndOnLevel(this)">';
@@ -1786,8 +1786,8 @@ function prIndRender() {
         });
         html += '</select></td>';
         html += '<td class="slb-center">' +
-          '<button type="button" class="btn btn-white btn-sm" onclick="prIndTambah(' + gi + ',' + ti + ')" title="Tambah indikator">+</button> ' +
-          '<button type="button" class="btn btn-white btn-sm" onclick="prIndHapus(' + gi + ',' + ti + ',' + ii + ')" title="Hapus indikator">×</button></td>';
+          '<button type="button" class="btn btn-white btn-sm" onclick="prIndTambah(' + gi + ',' + ti + ')" title="Tambah baris indikator">＋</button> ' +
+          '<button type="button" class="btn btn-white btn-sm" onclick="prIndHapus(' + gi + ',' + ti + ',' + ii + ')" title="Hapus baris indikator">－</button></td>';
         html += '</tr>';
         firstGroupRow = false;
       });
@@ -1833,8 +1833,8 @@ function prIndCetak() {
     g.tpList.forEach(function(tp) {
       (tp.indikatorList || []).forEach(function(ind) {
         rows += '<tr><td>' + (no++) + '</td><td>' + esc(prIndLabel) + '</td><td>' + esc(prIndFase) + '</td>' +
-          '<td>' + esc(g.elemen || '') + '</td><td>' + esc(g.cp || '') + '</td>' +
-          '<td>' + esc(tp.tp || '') + '<br><small>ATP No: ' + esc(tp.atpNo || '') + '</small></td>' +
+          '<td>' + esc(g.elemen || '') + '</td><td>' + esc(g.cpText || g.cp || '') + '</td>' +
+          '<td>' + esc(tp.tp || '') + (tp.atpNo ? '<br><small>Kode: ' + esc(tp.atpNo) + '</small>' : '') + '</td>' +
           '<td>' + esc(ind.indikator || '') + '</td><td>' + esc(ind.levelSolo || '') + '</td></tr>';
       });
     });

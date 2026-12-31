@@ -526,9 +526,10 @@
 
 <script>
 'use strict';
-/* ===== v5.9.0: Suite SLB Tahap 1 — Asesmen (4 tab) + shell Perangkat SLB ===== */
+/* ===== v5.9.17: Suite SLB — Fix dropdown Mata Pelajaran (Indikator TP, Kesiapan, PPI, RPM): ganti _normStr_ undefined dgn normalisasi inline; load mapel via _slbMapelLoaded flag terpisah dr cache murid; hapus setText top-level (error: 19_slb di-include sblm 00_helpers) ===== */
 var _slbCache = null;
 var _slbToday = '';
+var _slbMapelLoaded = false;
 
 var AID_DATA = {
     'A1': { name: 'Tunanetra | Buta', list: [
@@ -1055,6 +1056,35 @@ function loadHalamanSlbAsesmen() {
 }
 function loadHalamanSlbPerangkat() {
   _slbToday = slbToday_();
+  // Isi dropdown mapel di 4 tab (indikator/kesiapan/ppi/rpm) — tidak bergantung cache murid
+  if (!_slbMapelLoaded) {
+    _slbMapelLoaded = true;
+    rpc('getKelengkapanKurikulerData').then(function(res) {
+      var items = ((res && res.kurikulerItems) || []).filter(function(it) {
+        return String(it.jenis || '').trim().toLowerCase() === 'intrakurikuler';
+      });
+      ['indikator', 'kesiapan', 'ppi', 'rpm'].forEach(function(pfx) {
+        var selMapel = el('pr-' + pfx + '-mapel');
+        if (!selMapel) return;
+        selMapel.innerHTML = '<option value="">— Pilih Mapel —</option>';
+        items.forEach(function(it) {
+          var o = document.createElement('option');
+          o.value = it.id;
+          o.textContent = it.namaKurikuler + (it.fase ? ' (Fase ' + it.fase + ')' : '');
+          o.dataset.fase = it.fase || '';
+          o.dataset.tingkat = it.tingkat || '';
+          o.dataset.nama = it.namaKurikuler || '';
+          selMapel.appendChild(o);
+        });
+        if (!items.length) {
+          selMapel.innerHTML = '<option value="">— Belum ada data kurikuler intrakurikuler —</option>';
+        }
+      });
+    }).catch(function(e) {
+      _slbMapelLoaded = false;
+      toast('Gagal memuat mapel: ' + e.message, 'error');
+    });
+  }
   if (_slbCache) return;
   rpc('getMuridData').then(function(res) {
     _slbCache = {
@@ -1064,25 +1094,6 @@ function loadHalamanSlbPerangkat() {
     };
     return rpc('getProfilSettings').catch(function() { return null; }).then(function(st) {
       if (st) _slbCache.namaGuru = st.NamaGuru || '';
-    });
-  }).then(function() {
-    // load kurikuler items for all 4 panels
-    var panels = ['indikator','kesiapan','ppi','rpm'];
-    panels.forEach(function(pfx) {
-      rpc('getKelengkapanKurikulerData').then(function(res) {
-        var items = (res && res.kurikulerItems) || [];
-        var selMapel = el('pr-' + pfx + '-mapel');
-        if (!selMapel) return;
-        selMapel.innerHTML = '<option value="">— Pilih Mapel —</option>';
-        items.filter(function(it) { return _normStr_(it.jenis) === 'intrakurikuler'; })
-          .forEach(function(it) {
-            var o = document.createElement('option');
-            o.value = it.id;
-            o.textContent = it.namaKurikuler + (it.fase ? ' (Fase ' + it.fase + ')' : '');
-            o.dataset.fase = it.fase || '';
-            selMapel.appendChild(o);
-          });
-      }).catch(function(e) { toast('Gagal memuat mapel: ' + e.message, 'error'); });
     });
   }).catch(function(e) { toast('Gagal memuat data: ' + e.message, 'error'); });
 }
@@ -2202,5 +2213,5 @@ function prRPMCetak() { toast('Cetak RPM SLB belum diimplementasikan.', 'warn');
 function prPPICetak() { toast('Cetak PPI belum diimplementasikan.', 'warn'); }
 
 /* ---------- Rekap stats: Kesiapan card ---------- */
-setText('rk-stat-kes', '0/0');
+/* Catatan: jangan panggil setText di top-level — 19_slb di-include sebelum 00_helpers. */
 </script>

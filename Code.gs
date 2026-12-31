@@ -2,11 +2,11 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.9.14 31-12-2026: Penilaian per SekolahID (Nilai Intra/Koku/Ekskul).
+ * v5.9.15 31-12-2026: Sprint C Suite SLB — backend Asesmen Identifikasi Disabilitas, Asesmen Perkembangan, Asesmen Gaya Belajar, Rekap Asesmen (Kesiapan), Indikator TP, PPI, RPM SLB.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID (CP/TP/ATP/Prota/Promes/KKTP).
  * v5.9.12 31-12-2026: Fix filter SekolahID backend root + auto-migrasi data lama.
  */
-const STAMP_CODE = 'CODE v5.9.14 · 31-12-2026';
+const STAMP_CODE = 'CODE v5.9.15 · 31-12-2026';
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
 // Nama folder lama yang terlanjur ter-mojibake (v3.0–v5.8.9); dipakai sebagai fallback agar data pengguna lama tidak terpecah.

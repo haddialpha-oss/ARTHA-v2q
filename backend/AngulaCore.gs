@@ -2,11 +2,12 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.9.15 31-12-2026: Sprint C Suite SLB — getRPMDataSLB kini memuat asesmenPerMurid (ketunaan/gaya belajar/IAP/akademik kesiapan) untuk RPM SLB & preview identifikasi murid.
  * v5.9.14 31-12-2026: Penilaian per SekolahID — baca Nilai Intra/Koku/Ekskul terfilter sekolah aktif, batchAssign & simpan nilai stempel SekolahID (edit preservasi pemilik), enrollment MapelMurid di getPenilaianData terfilter sekolah.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID — PerencanaanCP/TP/ATP/Prota/Promes/KKTPPerTP terfilter per sekolah aktif, stempel SekolahID saat simpan & preservasi saat edit, ambilTPDariAnalisis menulis SekolahID ke TPIntrakurikuler, migrasi v2 (flag MigrasiSekolahIDv2) untuk data lama, RaporMurid siap SekolahID.
  * v5.9.12 31-12-2026: Fix filter SekolahID di backend root (sebelumnya hilang tertimpa mirror): Rombel/Murid/Kurikuler/TP/DPL/Ekskul/MapelMurid terfilter per sekolah aktif & edit mempertahankan SekolahID asal; auto-migrasi data lama -> SCH-001.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.9.14 · 31-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.9.15 · 31-12-2026';
 
 /* ================= MULTI-SEKOLAH: FILTER & STEMPEL SEKOLAHID ================= */
 const MULTI_SHEET_ = [
@@ -4264,10 +4265,60 @@ function getRPMDataSLB(mapel, fase, tpVal, tingkat, semester, rombel) {
   const sekolahAktif = String(st.SekolahAktif || 'SCH-001');
   const rombelObj = getRombelList().find(r=>String(r.id)===String(rombel)||String(r.namaKelas||'')===String(rombel));
   const kelasId = rombelObj ? rombelObj.id : '';
-  base.muridList = (getMuridData(kelasId)||[]).map(m => ({
+  const muridList = (getMuridData(kelasId)||[]).map(m => ({
     nama: String(m.namaPesertaDidik||''), hambatan: String(m.jenisKebutuhanKhusus||'Tidak Ada'),
     kebutuhan: String(m.catatan||'')
   })).filter(x=>x.nama);
+
+  // Add asesmenPerMurid: ketunaan, gaya belajar, IAP, akademik kesiapan
+  const asesmenPerMurid = muridList.map(m => {
+    // 1. Ketunaan dari diagnosis disabilitas
+    const diag = getDiagnosisRingkas(rombel, m.nama);
+    const ketunaan = (diag && diag.success && diag.diagnosis && diag.diagnosis.length > 0)
+      ? diag.diagnosis.map(d => d.nama).join(', ')
+      : 'Belum diasesmen';
+
+    // 2. Gaya belajar terkini
+    const gb = getLatestGayaBelajar(rombel, m.nama);
+    const gayaBelajar = gb ? {
+      visual: gb.skorV, auditor: gb.skorA, kinestetik: gb.skorK, hasilAkhir: gb.hasilAkhir
+    } : { visual: 0, auditor: 0, kinestetik: 0, hasilAkhir: '' };
+
+    // 3. IAP terkini
+    const iap = getLatestIAP(rombel, m.nama);
+    const iapData = iap && iap.hasData ? iap : { hasData: false, instruments: {}, tanggal: '' };
+
+    // 4. Akademik kesiapan (filter Kesiapan by rombel/murid/mapel/fase/elemen/tp)
+    const akademik = getAkademikKesiapan(rombel, m.nama, mapel, fase, '', tpVal);
+    const akademikKesiapan = akademik && akademik.list ? {
+      kuat: akademik.list.filter(i => i.skor >= 3).map(i => {
+        let label = '';
+        if (i.skor === 1) label = 'Bantuan Penuh';
+        else if (i.skor === 2) label = 'Banyak Bantuan';
+        else if (i.skor === 3) label = 'Sedikit Bantuan';
+        else if (i.skor === 4) label = 'Mandiri';
+        return i.indikator + ' (' + label + ')';
+      }),
+      lemah: akademik.list.filter(i => i.skor > 0 && i.skor < 3).map(i => {
+        let label = '';
+        if (i.skor === 1) label = 'Bantuan Penuh';
+        else if (i.skor === 2) label = 'Banyak Bantuan';
+        else if (i.skor === 3) label = 'Sedikit Bantuan';
+        else if (i.skor === 4) label = 'Mandiri';
+        return i.indikator + ' (' + label + ')';
+      })
+    } : { kuat: [], lemah: [] };
+
+    return {
+      nama: m.nama,
+      ketunaan: ketunaan,
+      gayaBelajar: gayaBelajar,
+      iap: iapData,
+      akademikKesiapan: akademikKesiapan
+    };
+  });
+
+  base.muridList = asesmenPerMurid;
   return base;
 }
 

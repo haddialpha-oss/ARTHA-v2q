@@ -1,20 +1,21 @@
-/**
- * ARUNDA MODULES — Fitur dari ARUNDA
- * ════════════════════════════════════════════════════════════
- * LOG (3 entri terakhir; riwayat lengkap: git log)
+﻿/**
+ * ARUNDA MODULES ΓÇö Fitur dari ARUNDA
+ * ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ
+ * LOG (4 entri terakhir; riwayat lengkap: git log)
+ * v5.9.15 31-12-2026: Sprint C Suite SLB — backend Asesmen Identifikasi Disabilitas, Asesmen Perkembangan, Asesmen Gaya Belajar, Rekap Asesmen (Kesiapan), Indikator TP, PPI, RPM SLB; sheet Data_Indikator_TP + Asesmen_Kesiapan_Fase + sekolah-awareness.
  * v5.9.14 31-12-2026: Lolos audit Penilaian (Nilai Intra/Koku/Ekskul per SekolahID).
  * v5.9.13 31-12-2026: Lolos audit Perencanaan (CP/TP/ATP/Prota/Promes/KKTP per SekolahID).
  * v5.9.12 31-12-2026: Sinkronisasi versi fix filter SekolahID backend root.
  * v5.9.5 30-12-2026: SLB per sekolah (SekolahID), hapus cache include, slbMigrasiSekolahID.
  *        tambah slbCheckAndSetupAll (setup sheet otomatis, notifikasi hanya jika baru dibuat).
- * v5.9.0 30-12-2026: Suite SLB Tahap 1 — backend Asesmen Identifikasi Disabilitas,
+ * v5.9.0 30-12-2026: Suite SLB Tahap 1 ΓÇö backend Asesmen Identifikasi Disabilitas,
  *        Asesmen Perkembangan, Asesmen Gaya Belajar, Rekap Asesmen (sheet baru,
  *        lazy-create; tidak mengubah sheet lama).
- * v5.8.5 29-12-2026: stub getProtaData → getProtaDataArunda.
+ * v5.8.5 29-12-2026: stub getProtaData ΓåÆ getProtaDataArunda.
  * v3.0-placeholder (17/12/2026): kerangka modul ARUNDA.
- * ══════════════════════════════════════════════════════════════
+ * ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ
  */
-const STAMP_ARUNDAMODULES = 'ARUNDAMODULES v5.9.14 · 31-12-2026';
+const STAMP_ARUNDAMODULES = 'ARUNDAMODULES v5.9.15 · 31-12-2026';
 
 /** Stub: get analisis data (belum diimplementasikan). */
 function getAnalisisData(mapel, fase) {
@@ -27,13 +28,18 @@ function getProtaDataArunda(mapel, fase) {
 }
 
 /* ============================================================
-   SUITE SLB TAHAP 1 — ASESMEN (port ARUNDA, adaptasi ARTHA v2)
+   SUITE SLB TAHAP 1 ΓÇö ASESMEN (port ARUNDA, adaptasi ARTHA v2)
    Sheet baru: Asesmen_Disabilitas, Asesmen_Perkembangan,
    Asesmen_Gaya_Belajar. Dibuat otomatis (lazy) saat pertama dipakai.
    ============================================================ */
 const SLB_SHEET_DISABILITAS_ = 'Asesmen_Disabilitas';
 const SLB_SHEET_PERKEMBANGAN_ = 'Asesmen_Perkembangan';
 const SLB_SHEET_GAYA_ = 'Asesmen_Gaya_Belajar';
+const SLB_SHEET_INDIKATOR_ = 'Data_Indikator_TP';
+const SLB_SHEET_KESIAPAN_ = 'Asesmen_Kesiapan_Fase';
+
+const SLB_HDR_INDIKATOR_ = ['NO','MATA_PELAJARAN','FASE','ELEMEN','CP','ATP_NO',
+  'TUJUAN_PEMBELAJARAN','INDIKATOR_TP','LEVEL_SOLO','SekolahID'];
 
 const SLB_HDR_DISABILITAS_ = ['ID_ASESMEN','TANGGAL','ROMBEL','NAMA_MURID','ASESOR',
   'SKOR_A1','SKOR_A','SKOR_B1','SKOR_B','SKOR_C','SKOR_D','SKOR_E','SKOR_Q','SKOR_H',
@@ -42,6 +48,9 @@ const SLB_HDR_PERKEMBANGAN_ = ['ID_ASESMEN','TANGGAL','ROMBEL','NAMA_MURID','KEL
   'JENIS_KELAMIN','ASESOR','NILAI_TOTAL','KATEGORI','DETAIL_JAWABAN','SekolahID'];
 const SLB_HDR_GAYA_ = ['ID_ASESMEN','TANGGAL','ROMBEL','NAMA_MURID','KELAS','TTL',
   'JENIS_KELAMIN','ASESOR','SKOR_VISUAL','SKOR_AUDITORI','SKOR_KINESTETIK','HASIL_AKHIR','DETAIL_JAWABAN','SekolahID'];
+
+const SLB_HDR_KESIAPAN_ = ['ID_ASESMEN','TANGGAL','ROMBEL','NAMA_MURID','KELAS','TTL',
+  'JENIS_KELAMIN','ASESOR','NILAI_TOTAL','KATEGORI','DETAIL_JAWABAN','SKOR','SekolahID'];
 
 const SLB_DIAGNOSIS_LABELS_ = [
   {nama:'Tunanetra (Buta)', t:100}, {nama:'Tunanetra (Low Vision)', t:100},
@@ -78,10 +87,14 @@ function slbCheckAndSetupAll() {
       const r1 = _slbEnsureSheet_(SLB_SHEET_DISABILITAS_, SLB_HDR_DISABILITAS_);
       const r2 = _slbEnsureSheet_(SLB_SHEET_PERKEMBANGAN_, SLB_HDR_PERKEMBANGAN_);
       const r3 = _slbEnsureSheet_(SLB_SHEET_GAYA_, SLB_HDR_GAYA_);
+      const r4 = _slbEnsureSheet_(SLB_SHEET_INDIKATOR_, SLB_HDR_INDIKATOR_);
+      const r5 = _slbEnsureSheet_(SLB_SHEET_KESIAPAN_, SLB_HDR_KESIAPAN_);
       const created = [];
       if (r1.created) created.push(SLB_SHEET_DISABILITAS_);
       if (r2.created) created.push(SLB_SHEET_PERKEMBANGAN_);
       if (r3.created) created.push(SLB_SHEET_GAYA_);
+      if (r4.created) created.push(SLB_SHEET_INDIKATOR_);
+      if (r5.created) created.push(SLB_SHEET_KESIAPAN_);
       return { success: true, created: created };
     } catch (e) { return { success: false, error: e.toString() }; }
   });
@@ -378,7 +391,7 @@ function getRekapAsesmenData(rombel) {
       .filter(m => !kelasId || String(m.kelasId) === String(kelasId));
     if (!muridList.length) return { success: false, error: 'Belum ada murid di rombel ini.' };
 
-    // 1) Identifikasi — terbaru per murid
+    // 1) Identifikasi ΓÇö terbaru per murid
     const idData = {};
     _slbRows_(SLB_SHEET_DISABILITAS_, SLB_HDR_DISABILITAS_).rows.forEach(row => {
       if (!_eqNorm_(row[2], namaRombel)) return;
@@ -395,7 +408,7 @@ function getRekapAsesmenData(rombel) {
       };
     });
 
-    // 2) Perkembangan — terbaru per murid, draft dilewati
+    // 2) Perkembangan ΓÇö terbaru per murid, draft dilewati
     const perkData = {};
     _slbRows_(SLB_SHEET_PERKEMBANGAN_, SLB_HDR_PERKEMBANGAN_).rows.forEach(row => {
       if (!_eqNorm_(row[2], namaRombel)) return;
@@ -414,7 +427,7 @@ function getRekapAsesmenData(rombel) {
       };
     });
 
-    // 3) Gaya Belajar — terbaru per murid
+    // 3) Gaya Belajar ΓÇö terbaru per murid
     const gbData = {};
     _slbRows_(SLB_SHEET_GAYA_, SLB_HDR_GAYA_).rows.forEach(row => {
       if (!_eqNorm_(row[2], namaRombel)) return;
@@ -446,7 +459,9 @@ function slbMigrasiSekolahID() {
     const aktif = _slbSekolahAktif_();
     [[SLB_SHEET_DISABILITAS_, SLB_HDR_DISABILITAS_],
      [SLB_SHEET_PERKEMBANGAN_, SLB_HDR_PERKEMBANGAN_],
-     [SLB_SHEET_GAYA_, SLB_HDR_GAYA_]].forEach(p => {
+     [SLB_SHEET_GAYA_, SLB_HDR_GAYA_],
+     [SLB_SHEET_INDIKATOR_, SLB_HDR_INDIKATOR_],
+     [SLB_SHEET_KESIAPAN_, SLB_HDR_KESIAPAN_]].forEach(p => {
       const sh = _slbSheet_(p[0], p[1]);
       let n = 0;
       for (let r = 2; r <= sh.getLastRow(); r++) {
@@ -456,4 +471,643 @@ function slbMigrasiSekolahID() {
       Logger.log(p[0] + ': ' + n + ' baris diisi ' + aktif);
     });
   });
+}
+
+/* ---------- 5. INDIKATOR TP ---------- */
+function setupSheetIndikatorTPOnly() {
+  return _withLock_(() => {
+    try {
+      const sh = _slbSheet_(SLB_SHEET_INDIKATOR_, SLB_HDR_INDIKATOR_);
+      return { success: true, message: 'Sheet Data_Indikator_TP siap.' };
+    } catch (e) { return { success: false, error: e.toString() }; }
+  });
+}
+
+function getIndikatorTPData(mapel, fase) {
+  try {
+    const ss = _getSpreadsheet_();
+    const perencanaan = getPerencanaanData(fase);
+    if (!perencanaan.success) return { success: false, error: perencanaan.error };
+    
+    const mKey = String(mapel || '').trim();
+    const cpList = (perencanaan.cpList || []).filter(cp => !mKey || String(cp.kurikulerId || '') === mKey);
+    const tpList = (perencanaan.tpList || []).filter(tp => !mKey || String(tp.kurikulerId || '') === mKey);
+    const mapelNama = (perencanaan.mapelList || []).reduce((acc, m) => {
+      if (String(m.id || m.kurikulerId || '') === mKey) return m.namaKurikuler || m.nama || acc;
+      return acc;
+    }, '');
+    
+    // Build CP map: cpId -> cp
+    const cpMap = {};
+    cpList.forEach(cp => { cpMap[cp.id] = cp; });
+    
+    // Build elemenGroups from tpList, grouped by elemen (via cpId -> cp.elemen)
+    const elemenGroups = {};
+    const elemenOrder = [];
+    tpList.forEach(tp => {
+      const cp = cpMap[tp.cpId];
+      if (!cp) return;
+      const elemen = cp.elemen;
+      if (!elemenGroups[elemen]) {
+        elemenGroups[elemen] = { noEl: tp.urutTP || 0, elemen: elemen, cp: cp.id, tpList: [] };
+        elemenOrder.push(elemen);
+      }
+      elemenGroups[elemen].tpList.push({
+        atpNo: tp.kodeTP || '',
+        tp: tp.deskripsiTP || '',
+        indikatorList: []
+      });
+    });
+    
+    // Load saved indicator data from sheet (active school only)
+    const sh = _slbSheet_(SLB_SHEET_INDIKATOR_, SLB_HDR_INDIKATOR_);
+    const savedData = [];
+    if (sh.getLastRow() > 1) {
+      const rows = sh.getRange(2, 1, sh.getLastRow() - 1, SLB_HDR_INDIKATOR_.length).getValues();
+      const aktif = _slbSekolahAktif_();
+      rows.forEach(r => {
+        if (r[1] === mapel && r[2] === fase && r[9] === aktif) {
+          savedData.push(r);
+        }
+      });
+    }
+    
+    // Merge saved indicators into TP items
+    elemenOrder.forEach(elemen => {
+      const group = elemenGroups[elemen];
+      group.tpList.forEach(tpItem => {
+        const matched = savedData.filter(r => 
+          String(r[5]) === String(tpItem.atpNo) && String(r[6]) === String(tpItem.tp)
+        );
+        if (matched.length > 0) {
+          tpItem.indikatorList = matched.map(r => ({
+            indikator: r[7] || '',
+            levelSolo: r[8] || 'Prestructural'
+          }));
+        } else {
+          // Default: one empty indicator row with Prestructural
+          tpItem.indikatorList.push({ indikator: '', levelSolo: 'Prestructural' });
+        }
+      });
+    });
+    
+    const resultData = elemenOrder.map(el => elemenGroups[el]);
+    return { success: true, data: resultData, profil: _slbProfil_() };
+  } catch (e) {
+    return { success: false, error: e.toString() };
+  }
+}
+
+function saveIndikatorTPData(mapel, fase, data) {
+  return _withLock_(() => {
+    try {
+      const ss = _getSpreadsheet_();
+      const sh = _slbSheet_(SLB_SHEET_INDIKATOR_, SLB_HDR_INDIKATOR_);
+      const aktif = _slbSekolahAktif_();
+      const rows = sh.getDataRange().getValues();
+      const header = rows[0];
+      
+      const mapelCol = header.indexOf('MATA_PELAJARAN');
+      const faseCol = header.indexOf('FASE');
+      const sekolahCol = header.indexOf('SekolahID');
+      
+      // Find active-school rows to delete (this mapel+fase in active school)
+      const rowsToDelete = [];
+      for (let i = 1; i < rows.length; i++) {
+        if (rows[i][mapelCol] === mapel && rows[i][faseCol] === fase && rows[i][sekolahCol] === aktif) {
+          rowsToDelete.push(i + 1);
+        }
+      }
+      
+      // Delete in reverse order
+      rowsToDelete.sort((a, b) => b - a).forEach(rowIdx => sh.deleteRow(rowIdx));
+      
+      // Prepare new rows
+      const vals = [];
+      data.forEach(elGroup => {
+        elGroup.tpList.forEach(tp => {
+          tp.indikatorList.forEach(ind => {
+            vals.push([
+              elGroup.noEl,
+              mapel,
+              fase,
+              elGroup.elemen,
+              elGroup.cp,
+              String(tp.atpNo),
+              tp.tp,
+              ind.indikator,
+              ind.levelSolo,
+              aktif
+            ]);
+          });
+        });
+      });
+      
+      // Append new rows with ATP_NO column format '@'
+      if (vals.length > 0) {
+        const startRow = sh.getLastRow() + 1;
+        // Column 6 (F) is ATP_NO (0-based index 5)
+        sh.getRange(startRow, 6, vals.length, 1).setNumberFormat('@');
+        sh.getRange(startRow, 1, vals.length, SLB_HDR_INDIKATOR_.length).setValues(vals);
+      }
+      
+      return { success: true, message: 'Data Indikator TP berhasil disimpan! (' + vals.length + ' baris)' };
+    } catch (e) {
+      return { success: false, error: e.toString() };
+    }
+  });
+}
+
+/* ---------- 6. KESEPANAN FASE ---------- */
+function setupSheetKesiapanFaseOnly() {
+  return _withLock_(() => {
+    try {
+      const sh = _slbSheet_(SLB_SHEET_KESIAPAN_, SLB_HDR_KESIAPAN_);
+      return { success: true, message: 'Sheet Asesmen_Kesiapan_Fase siap.' };
+    } catch (e) { return { success: false, error: e.toString() }; }
+  });
+}
+
+function getElemenForMapel(mapel, fase) {
+  try {
+    const ss = _getSpreadsheet_();
+    const perencanaan = getPerencanaanData(fase);
+    if (!perencanaan.success) return { success: false, error: perencanaan.error };
+    
+    const mKey = String(mapel || '').trim();
+    const cpList = (perencanaan.cpList || []).filter(cp => !mKey || String(cp.kurikulerId || '') === mKey);
+    
+    // Get unique elemen from CP list
+    const elemenSet = new Set();
+    cpList.forEach(cp => elemenSet.add(cp.elemen));
+    
+    const elemenList = Array.from(elemenSet);
+    
+    return { success: true, elemen: elemenList, profil: _slbProfil_() };
+  } catch (e) {
+    return { success: false, error: e.toString() };
+  }
+}
+
+function getKesiapanFaseData(mapel, fase, elemen, rombel, namaMurid) {
+  try {
+    const ss = _getSpreadsheet_();
+    const perencanaan = getPerencanaanData(fase);
+    if (!perencanaan.success) return { success: false, error: perencanaan.error };
+    
+    const mKey = String(mapel || '').trim();
+    const cpList = (perencanaan.cpList || []).filter(cp => !mKey || String(cp.kurikulerId || '') === mKey);
+    const tpList = (perencanaan.tpList || []).filter(tp => !mKey || String(tp.kurikulerId || '') === mKey);
+    
+    // Find the matching CP for this elemen
+    const matchingCP = cpList.find(cp => cp.elemen === elemen);
+    if (!matchingCP) return { success: true, elemen: elemen, cp: [], tpList: [], tanggal: '', profil: _slbProfil_() };
+    // Build TP list from tpList where cpId matches
+    const tpListData = tpList
+      .filter(tp => tp.cpId === matchingCP.id)
+      .map(tp => ({
+        atpNo: tp.kodeTP || '',
+        tp: tp.deskripsiTP || '',
+        materiEsensial: tp.lingkupMateri || '',
+        indikatorList: []
+      }));
+    
+    // Load saved scores from sheet
+    const sh = _slbSheet_(SLB_SHEET_KESIAPAN_, SLB_HDR_KESIAPAN_);
+    const savedSkor = {};
+    let savedTanggal = '';
+    const idAsesmen = rombel + '|' + namaMurid + '|' + mapel + '|' + fase + '|' + elemen;
+    
+    if (sh.getLastRow() > 1) {
+      const rows = sh.getRange(2, 1, sh.getLastRow() - 1, SLB_HDR_KESIAPAN_.length).getValues();
+      rows.forEach(r => {
+        if (String(r[0]) === idAsesmen) {
+          // DETAIL_JAWABAN holds JSON: { "ATP_NO|IND": {tp, indikator, levelSolo, skor} }
+          let detail = {};
+          try { detail = JSON.parse(String(r[10]) || '{}'); } catch (e) { detail = {}; }
+          Object.entries(detail).forEach(([k, v]) => {
+            const parts = String(k).split('|');
+            if (parts.length === 2) {
+              savedSkor[parts[0] + '|' + parts[1]] = (v && v.skor) ? Number(v.skor) : 0;
+            }
+          });
+          if (!savedTanggal && r[1]) {
+            savedTanggal = _slbDate_(r[1]);
+          }
+        }
+      }
+    }
+    
+    // Load indicators from Indikator TP sheet
+    const indSh = _slbSheet_(SLB_SHEET_INDIKATOR_, SLB_HDR_INDIKATOR_);
+    const indData = [];
+    if (indSh.getLastRow() > 1) {
+      const rows = indSh.getRange(2, 1, indSh.getLastRow() - 1, SLB_HDR_INDIKATOR_.length).getValues();
+      const aktif = _slbSekolahAktif_();
+      rows.forEach(r => {
+        if (r[1] === mapel && r[2] === fase && r[3] === elemen && r[9] === aktif) {
+          indData.push(r);
+        }
+      });
+    }
+    
+    // Sort TP by atpNo using cmpKode_
+    function cmpKode_(a, b) {
+      const pa = String(a).split('.').map(Number);
+      const pb = String(b).split('.').map(Number);
+      const len = Math.max(pa.length, pb.length);
+      for (let i = 0; i < len; i++) {
+        const na = pa[i] || 0;
+        const nb = pb[i] || 0;
+        if (na !== nb) return na - nb;
+      }
+      return 0;
+    }
+    
+    tpListData.sort((a, b) => cmpKode_(a.atpNo, b.atpNo));
+    
+    // Merge indicators into TP items (match by atpNo and tp text)
+    tpListData.forEach(tpItem => {
+      indData.forEach(r => {
+        if (String(r[5]) === String(tpItem.atpNo) && String(r[6]) === String(tpItem.tp)) {
+          const skorKey = String(r[5]) + '|' + String(r[7]);
+          tpItem.indikatorList.push({
+            indikator: r[7] || '',
+            levelSolo: r[8] || 'Prestructural',
+            skor: savedSkor[skorKey] || 0
+          });
+        }
+      });
+    });
+    
+    // Fallback: if no indicators for a TP, add one placeholder
+    tpListData.forEach(tpItem => {
+      if (tpItem.indikatorList.length === 0) {
+        tpItem.indikatorList.push({
+          indikator: '(Indikator belum diisi di menu Indikator TP)',
+          levelSolo: 'Prestructural',
+          skor: 0
+        });
+      }
+    });
+    
+    return {
+      success: true,
+      elemen: elemen,
+      cp: matchingCP.id,
+      tpList: tpListData,
+      tanggal: savedTanggal,
+      profil: _slbProfil_()
+    };
+  } catch (e) {
+    return { success: false, error: e.toString() };
+  }
+}
+
+function saveKesiapanFaseSkor(data) {
+  return _withLock_(() => {
+    try {
+      const ss = _getSpreadsheet_();
+      const sh = _slbSheet_(SLB_SHEET_KESIAPAN_, SLB_HDR_KESIAPAN_);
+      const aktif = _slbSekolahAktif_();
+      const rows = sh.getDataRange().getValues();
+      const header = rows[0];
+      
+      const idCol = header.indexOf('ID_ASESMEN');
+      const rombelCol = header.indexOf('ROMBEL');
+      const namaMuridCol = header.indexOf('NAMA_MURID');
+      const mapelCol = header.indexOf('MATA_PELAJARAN');
+      const faseCol = header.indexOf('FASE');
+      const elemenCol = header.indexOf('ELEMEN');
+      const atpNoCol = header.indexOf('ATP_NO');
+      const indikatorCol = header.indexOf('INDIKATOR');
+      const skorCol = header.indexOf('SKOR');
+      const tanggalCol = header.indexOf('TANGGAL');
+      const sekolahCol = header.indexOf('SekolahID');
+      
+      const rombel = data.rombel || '';
+      const namaMurid = data.namaMurid || '';
+      const mapel = data.mapel || '';
+      const fase = data.fase || '';
+      const elemen = data.elemen || '';
+      const atpNo = data.atpNo || '';
+      const indikator = data.indikator || '';
+      const skor = Number(data.skor) || 0;
+      const idAsesmen = rombel + '|' + namaMurid + '|' + mapel + '|' + fase + '|' + elemen;
+      
+      // Parse existing detail JSON or create empty object
+      let detailObj = {};
+      if (sh.getLastRow() > 1) {
+        const rows = sh.getRange(2, 1, sh.getLastRow() - 1, SLB_HDR_KESIAPAN_.length).getValues();
+        rows.forEach(r => {
+          if (String(r[idCol]) === idAsesmen) {
+            const detailJSON = String(r[elemenCol + 4] || ''); // elemenCol + 4 = detailCol index (10)
+            try { detailObj = JSON.parse(detailJSON); } catch (e) { detailObj = {}; }
+          }
+      }
+      
+      // Update detail JSON with new indicator
+      const key = atpNo + '|' + indikator;
+      if (!detailObj[key]) {
+        // Create new indicator entry
+        detailObj[key] = {
+          tp: data.tp || '',
+          indikator: indikator,
+          levelSolo: data.levelSolo || 'Prestructural',
+          skor: skor
+        };
+      } else {
+        // Update existing indicator
+        detailObj[key].skor = skor;
+      }
+      
+      // Recompute totals
+      let totalSkor = 0;
+      let totalSkorCount = 0;
+      Object.values(detailObj).forEach(entry => {
+        if (entry.skor) {
+          totalSkor += entry.skor;
+          totalSkorCount++;
+        }
+      });
+      
+      // Determine category
+      let kategori = 'Belum Berkembang';
+      if (totalSkor >= 76) kategori = 'Sangat Berkembang';
+      else if (totalSkor >= 51) kategori = 'Berkembang';
+      else if (totalSkor >= 26) kategori = 'Mulai Berkembang';
+      else kategori = 'Belum Berkembang';
+      
+      // Format row data
+      const tanggalStr = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd');
+      const rowData = [
+        idAsesmen,
+        tanggalStr,
+        rombel,
+        namaMurid,
+        data.cp || '',
+        atpNo,
+        data.tp || '',
+        data.materiEsensial || '',
+        indikator,
+        skor,
+        kategori,
+        totalSkor,
+        aktif
+      ];
+      
+      // Find existing row or append
+      let targetRow = -1;
+      for (let i = 1; i < rows.length; i++) {
+        if (rows[i][idCol] === idAsesmen) {
+          targetRow = i + 1;
+          break;
+        }
+      }
+      
+      if (targetRow > 0) {
+        // Update existing row: preserve sekolahID, update tanggal, skor, detail, totals
+        const sekolahID = rows[targetRow - 1][sekolahCol];
+        sh.getRange(targetRow, tanggalCol).setValue(tanggalStr);
+        sh.getRange(targetRow, skorCol).setValue(skor);
+        sh.getRange(targetRow, sekolahCol).setValue(aktif);
+        sh.getRange(targetRow, 10, 16).setValues([detailObj]); // update detail JSON (col 10)
+        sh.getRange(targetRow, 11).setValue(totalSkor); // update SKOR (col 11)
+      } else {
+        // Append new row
+        sh.appendRow(rowData);
+        return { success: true, message: 'Data Kesiapan Fase berhasil disimpan!', sekolahID: aktif };
+      }
+      
+      return { success: true, message: 'Data Kesiapan Fase berhasil disimpan!', sekolahID: aktif };
+    } catch (e) {
+      return { success: false, error: e.toString() };
+    }
+  });
+}
+
+/* ---------- 7. RPM SLB SUPPORT ---------- */
+function getLatestGayaBelajar(rombel, namaMurid) {
+  try {
+    const ss = _getSpreadsheet_();
+    const r = _slbRows_(SLB_SHEET_GAYA_, SLB_HDR_GAYA_);
+    const data = r.rows.filter(row => _eqNorm_(row[2], rombel) && _eqNorm_(row[3], namaMurid));
+    if (!data.length) return null;
+    data.sort((a, b) => new Date(b[1]) - new Date(a[1]));
+    const latest = data[0];
+    return {
+      hasilAkhir: _slbStr_(latest[11]),
+      tanggal: _slbDate_(latest[1]),
+      skorV: Number(latest[8] || 0),
+      skorA: Number(latest[9] || 0),
+      skorK: Number(latest[10] || 0),
+      detail: _slbParseJson_(latest[12])
+    };
+  } catch (e) { return null; }
+}
+
+function getLatestIAP(rombel, namaMurid) {
+  try {
+    const ss = _getSpreadsheet_();
+    const r = _slbRows_(SLB_SHEET_PERKEMBANGAN_, SLB_HDR_PERKEMBANGAN_);
+    const data = r.rows.filter(row => _eqNorm_(row[2], rombel) && _eqNorm_(row[3], namaMurid));
+    if (!data.length) return { hasData: false };
+    data.sort((a, b) => new Date(b[1]) - new Date(a[1]));
+    const latest = data[0];
+    const detail = _slbParseJson_(latest[10]);
+    
+    // Skip drafts
+    if (detail._isDraft_ === true || detail.__isDraft__ === true) return { hasData: false };
+    _slbCleanDetail_(detail);
+    
+    const insInfo = {
+      A: { nama: 'Asesmen Perkembangan Motorik', maks: 100, butir: 25 },
+      B: { nama: 'Asesmen Kemampuan Persepsi',   maks: 192, butir: 48 },
+      C: { nama: 'Asesmen Sosialisasi',          maks: 36,  butir: 9  },
+      D: { nama: 'Asesmen Komunikasi',           maks: 64,  butir: 16 },
+      E: { nama: 'Perkembangan Emosi',           maks: 16,  butir: 4  },
+      F: { nama: 'Perkembangan Kemandirian',     maks: 40,  butir: 10 }
+    };
+    const instruments = {};
+    Object.keys(insInfo).forEach(k => {
+      instruments[k] = {
+        nama: insInfo[k].nama, maks: insInfo[k].maks,
+        butir: insInfo[k].butir, skor: 0, persen: 0,
+        kategori: 'Belum Berkembang'
+      };
+    });
+    Object.keys(detail).forEach(kode => {
+      if (kode.indexOf('__') === 0) return;
+      const nilai = parseInt(detail[kode]) || 0;
+      const insKode = kode.charAt(0);
+      if (instruments[insKode]) instruments[insKode].skor += nilai;
+    });
+    Object.keys(instruments).forEach(k => {
+      const i = instruments[k];
+      i.persen = i.maks > 0 ? Math.round((i.skor / i.maks) * 100) : 0;
+      if (i.persen <= 59) i.kategori = 'Belum Berkembang';
+      else if (i.persen <= 69) i.kategori = 'Mulai Berkembang';
+      else if (i.persen <= 79) i.kategori = 'Berkembang';
+      else i.kategori = 'Sangat Berkembang';
+    });
+    return {
+      hasData: true,
+      instruments: instruments,
+      detail: detail,
+      tanggal: _slbDate_(latest[1])
+    };
+  } catch(e) { return { hasData: false, error: e.toString() }; }
+}
+
+function getAkademikKesiapan(rombel, namaMurid, mapel, fase, elemen, tpText) {
+  try {
+    if (!elemen) return { list: [] };
+    const ss = _getSpreadsheet_();
+    const r = _slbRows_(SLB_SHEET_KESIAPAN_, SLB_HDR_KESIAPAN_);
+    const idAsesmen = String(rombel) + '|' + String(namaMurid) + '|' + String(mapel) + '|' + String(fase) + '|' + String(elemen);
+    const data = r.rows.filter(row => String(row[0]) === idAsesmen);
+    
+    if (!data.length) return { list: [] };
+    
+    // Parse detail JSON (DETAIL_JAWABAN at col 10)
+    const row = data[0];
+    let detail = {};
+    try { detail = JSON.parse(String(row[10]) || '{}'); } catch (e) { detail = {}; }
+    
+    // Build list from detail entries, optionally filtered by tpText
+    const list = [];
+    Object.entries(detail).forEach(([key, entry]) => {
+      const parts = String(key).split('|');
+      if (parts.length !== 2) return;
+      const atpNo = parts[0];
+      const indikator = parts[1];
+      if (tpText && !(_eqNorm_(entry.tp, tpText) || _eqNorm_(indikator, tpText))) return;
+      list.push({
+        atpNo: atpNo,
+        tp: entry.tp || '',
+        indikator: indikator,
+        skor: Number(entry.skor) || 0
+      });
+    });
+    list.sort((a, b) => {
+      const urut = _slbCmpKode_(a.atpNo, b.atpNo);
+      if (urut !== 0) return urut;
+      return a.indikator.localeCompare(b.indikator);
+    });
+    return { list: list };
+  } catch(e) { return { list: [] }; }
+}
+
+function _slbCmpKode_(a, b) {
+  const pa = String(a).split('.').map(Number);
+  const pb = String(b).split('.').map(Number);
+  const len = Math.max(pa.length, pb.length);
+  for (let i = 0; i < len; i++) {
+    const na = pa[i] || 0;
+    const nb = pb[i] || 0;
+    if (na !== nb) return na - nb;
+  }
+  return 0;
+}
+
+function getPPIData(rombel, mapel, fase, tpText, namaMurid) {
+  try {
+    const ss = _getSpreadsheet_();
+    const muridData = getMuridListMapped_(ss);
+    const murid = muridData.find(m => _eqNorm_(m.namaPesertaDidik, namaMurid));
+    if (!murid) return { success: false, error: 'Data murid tidak ditemukan di rombel ini.' };
+    
+    // 1. Get Ketunaan
+    const diagnosis = getDiagnosisRingkas(rombel, namaMurid);
+    const ketunaan = (diagnosis && diagnosis.success && diagnosis.diagnosis.length > 0)
+      ? diagnosis.diagnosis.map(d => d.nama).join(', ')
+      : 'Belum diasesmen';
+    
+    // 2. Get Elemen & CP from perencanaan (match by mapel+fase+tpText)
+    const perencanaan = getPerencanaanData(fase);
+    if (!perencanaan.success) return { success: false, error: perencanaan.error };
+    let elemen = '-', cp = '-';
+    const tpMatch = (perencanaan.tpList || []).find(t => 
+      _eqNorm_(t.kurikulerId, mapel) && _eqNorm_(t.deskripsiTP, tpText)
+    );
+    if (tpMatch) {
+      const cpMatch = (perencanaan.cpList || []).find(c => c.id === tpMatch.cpId);
+      if (cpMatch) { elemen = cpMatch.elemen; cp = cpMatch.capaian || cpMatch.id; }
+    }
+    
+    // 3. Akademik (Kekuatan & Kelemahan) from Kesiapan Fase
+    const akademikData = getAkademikKesiapan(rombel, namaMurid, mapel, fase, elemen, tpText);
+    const akKuat = [], akLemah = [];
+    if (akademikData && akademikData.list) {
+      akademikData.list.forEach(item => {
+        let label = '';
+        if (item.skor === 1) label = 'Bantuan Penuh';
+        else if (item.skor === 2) label = 'Banyak Bantuan';
+        else if (item.skor === 3) label = 'Sedikit Bantuan';
+        else if (item.skor === 4) label = 'Mandiri';
+        const text = item.indikator + ' (' + label + ')';
+        if (item.skor >= 3) akKuat.push(text);
+        else akLemah.push(text);
+      });
+    }
+    
+    // 4. Perkembangan (IAP) Kekuatan & Kelemahan
+    const iapData = getLatestIAP(rombel, namaMurid);
+    const iapKuat = [], iapLemah = [];
+    const subUrutan = ['A1','A2','B1','B2','B3','B4','B5','C1','D1','D2','D3','D4','E1','F1'];
+    const subNames = {
+      'A1':'Motorik Kasar', 'A2':'Motorik Halus',
+      'B1':'Pendengaran', 'B2':'Perabaan', 'B3':'Pengamatan', 'B4':'Koordinasi Mata-Tangan', 'B5':'Koordinasi Mata-Kaki',
+      'C1':'Sosialisasi',
+      'D1':'Kemampuan Berbicara', 'D2':'Kemampuan Mendengarkan', 'D3':'Komunikasi Non-Verbal', 'D4':'Komunikasi Lisan',
+      'E1':'Perkembangan Emosi', 'F1':'Kemandirian'
+    };
+    const subMaks = { A1:60, A2:40, B1:52, B2:52, B3:36, B4:24, B5:28, C1:36, D1:16, D2:16, D3:16, D4:16, E1:16, F1:40 };
+    const subSkor = { A1:0, A2:0, B1:0, B2:0, B3:0, B4:0, B5:0, C1:0, D1:0, D2:0, D3:0, D4:0, E1:0, F1:0 };
+    
+    if (iapData && iapData.hasData && iapData.detail) {
+      Object.keys(iapData.detail).forEach(k => {
+        if (k.indexOf('__') === 0) return;
+        const insKode = k.charAt(0);
+        if (insKode === 'A') { if(k.startsWith('A1')) subSkor.A1 += parseInt(iapData.detail[k])||0; else subSkor.A2 += parseInt(iapData.detail[k])||0; }
+        else if (insKode === 'B') { 
+          if(k.startsWith('B1')) subSkor.B1 += parseInt(iapData.detail[k])||0; 
+          else if(k.startsWith('B2')) subSkor.B2 += parseInt(iapData.detail[k])||0; 
+          else if(k.startsWith('B3')) subSkor.B3 += parseInt(iapData.detail[k])||0; 
+          else if(k.startsWith('B4')) subSkor.B4 += parseInt(iapData.detail[k])||0; 
+          else if(k.startsWith('B5')) subSkor.B5 += parseInt(iapData.detail[k])||0; 
+        }
+        else if (insKode === 'C') subSkor.C1 += parseInt(iapData.detail[k])||0;
+        else if (insKode === 'D') { 
+          if(k.startsWith('D1')) subSkor.D1 += parseInt(iapData.detail[k])||0;
+          else if(k.startsWith('D2')) subSkor.D2 += parseInt(iapData.detail[k])||0;
+          else if(k.startsWith('D3')) subSkor.D3 += parseInt(iapData.detail[k])||0;
+          else if(k.startsWith('D4')) subSkor.D4 += parseInt(iapData.detail[k])||0;
+        }
+        else if (insKode === 'E') subSkor.E1 += parseInt(iapData.detail[k])||0;
+        else if (insKode === 'F') subSkor.F1 += parseInt(iapData.detail[k])||0;
+      });
+      
+      subUrutan.forEach(subK => {
+        const maks = subMaks[subK] || 1;
+        const persen = Math.round((subSkor[subK] / maks) * 100);
+        const text = subNames[subK] + ' (' + persen + '%)';
+        if (persen >= 70) iapKuat.push(text);
+        else iapLemah.push(text);
+      });
+    }
+    
+    return {
+      success: true,
+      profil: _slbProfil_(),
+      murid: { nama: namaMurid, kelas: rombel, ketunaan: ketunaan },
+      mapel: mapel,
+      fase: fase,
+      tp: tpText,
+      elemen: elemen,
+      cp: cp,
+      akademik: { kuat: akKuat, lemah: akLemah },
+      perkembangan: { kuat: iapKuat, lemah: iapLemah }
+    };
+  } catch(e) { return { success: false, error: e.toString() }; }
 }

@@ -653,7 +653,9 @@
 <script>
 'use strict';
 /* ===== v5.9.18: Suite SLB — FIX dropdown Mata Pelajaran masih kosong: prefix ID loader salah ('indikator'/'kesiapan' -> 'ind'/'kes'), elemen asli pr-ind-mapel/pr-kes-mapel ===== */
+/* ===== v5.9.29: TP kanonik (kode fallback) + info tingkat & semester (dari Perencanaan TP & ATP) di opsi TP PPI/RPM SLB + rombel otomatis difilter sesuai tingkat TP & TA aktif (disembunyikan, pesan jika kosong) ===== */
 var _slbCache = null;
+var _slbCachePromise = null;
 var _slbToday = '';
 var _slbMapelLoaded = false;
 
@@ -2056,17 +2058,119 @@ function prFillSemester_(id, current) {
   s.innerHTML = '<option value="Ganjil">Ganjil</option><option value="Genap">Genap</option>';
   s.value = cur; s.disabled = false;
 }
-function prFillRombelSelect_(id) {
-  var s = el(id); if (!s) return;
+/* ===== v5.9.29: TP kanonik (kode, tingkat, semester dari ATP) + filter rombel sesuai tingkat TP ===== */
+var prTahunAjaranAktif_ = '';
+function prNormTingkat_(v) { return String(v || '').trim().toUpperCase(); }
+function prNormSemester_(v) {
+  var s = String(v || '').trim();
+  if (!s) return '';
+  return s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+}
+function prKodeTpCanon_(t, per, tpList) {
+  var k = String((t && t.kodeTP) || '').trim();
+  if (k) return k;
+  var rawAll = (per && per.tpList) || [];
+  var cpList = ((per && per.cpList) || []).filter(function(c) { return c && c.id && (c.elemen || c.capaian); });
+  if (!cpList.length) cpList = ((per && per.cpList) || []).filter(function(c) { return c && c.id; });
+  var cpIndex = {};
+  cpList.forEach(function(c, i) { if (cpIndex[c.id] === undefined) cpIndex[c.id] = i; });
+  var cid = String((t && t.cpId) || '');
+  var ci = cpIndex[cid];
+  if (ci === undefined) {
+    var seen = [];
+    rawAll.forEach(function(x) { var c2 = String((x && x.cpId) || ''); if (seen.indexOf(c2) < 0) seen.push(c2); });
+    ci = Math.max(0, seen.indexOf(cid));
+  }
+  var noTP = 1;
+  var i;
+  var rawIdx = rawAll.indexOf(t);
+  if (rawIdx < 0 && t && t.id) {
+    for (i = 0; i < rawAll.length; i++) {
+      if (String((rawAll[i] && rawAll[i].id) || '') === String(t.id)) { rawIdx = i; break; }
+    }
+  }
+  if (rawIdx >= 0) {
+    for (i = 0; i < rawIdx; i++) {
+      if (String((rawAll[i] && rawAll[i].cpId) || '') === cid) noTP++;
+    }
+  } else {
+    var list = tpList || [];
+    for (i = 0; i < list.length && list[i] !== t; i++) {
+      if (String((list[i] && list[i].cpId) || '') === cid) noTP++;
+    }
+  }
+  return 'TP-' + (ci + 1) + '.' + noTP;
+}
+function prEnrichTpList_(tpList, per, atpList) {
+  var atpByTp = {};
+  (atpList || []).forEach(function(a) { if (a && a.tpId) atpByTp[a.tpId] = a; });
+  return (tpList || []).map(function(t) {
+    var a = atpByTp[t.id] || {};
+    var tingkat = String(a.tingkat || t.tingkat || '').trim();
+    var semester = prNormSemester_(a.semester || '');
+    return {
+      id: t.id || '', cpId: t.cpId || '', kurikulerId: t.kurikulerId || '',
+      kodeTP: prKodeTpCanon_(t, per, tpList), kodeTPAsli: String(t.kodeTP || '').trim(),
+      deskripsiTP: String(t.deskripsiTP || ''), lingkupMateri: t.lingkupMateri || '',
+      urutTP: t.urutTP || 0, tingkat: tingkat, semester: semester, atpAda: !!a.tpId
+    };
+  });
+}
+function prTpLabel_(t) {
+  var meta = [];
+  if (t.tingkat) meta.push('Kelas ' + t.tingkat);
+  if (t.semester) meta.push('Semester ' + t.semester);
+  var info = meta.length ? meta.join(' · ') : 'Tingkat & semester belum diatur';
+  return (t.kodeTP || 'TP') + ' · ' + info + ' — ' + (t.deskripsiTP || '');
+}
+function slbEnsureCache_() {
+  if (_slbCache && (_slbCache.rombelList || []).length) return Promise.resolve(_slbCache);
+  if (_slbCachePromise) return _slbCachePromise;
+  _slbCachePromise = rpc('getMuridData').then(function(res) {
+    _slbCache = {
+      rombelList: (res && res.rombelList) || [],
+      muridList: (res && res.muridList) || [],
+      namaGuru: (_slbCache && _slbCache.namaGuru) || ''
+    };
+    slbFillRombelSelects_();
+    return _slbCache;
+  }).catch(function(e) { _slbCachePromise = null; throw e; });
+  return _slbCachePromise;
+}
+function prFillRombelSelect_(id, opts) {
+  opts = opts || {};
+  var s = el(id); if (!s) return { shown: 0, total: 0, message: '' };
+  var target = prNormTingkat_(opts.tingkat || '');
+  var activeTA = opts.activeTA ? String(prTahunAjaranAktif_ || '').trim() : '';
+  var all = (_slbCache && _slbCache.rombelList) || [];
+  var filtered = all.filter(function(r) {
+    var rta = String(r.tahunAjaran || '').trim();
+    if (activeTA && rta && rta !== activeTA) return false;
+    if (target) {
+      var rt = prNormTingkat_(r.tingkat);
+      if (rt !== target) return false;
+    }
+    return true;
+  });
   s.innerHTML = '<option value="">— Pilih Rombel —</option>';
-  ((_slbCache && _slbCache.rombelList) || []).forEach(function(r) {
+  filtered.forEach(function(r) {
     var jml = ((_slbCache && _slbCache.muridList) || []).filter(function(m) { return String(m.kelasId) === String(r.id); }).length;
     var o = document.createElement('option'); o.value = r.id;
-    o.textContent = (r.namaKelas || r.id) + ' (' + jml + ' murid)';
+    o.textContent = (r.namaKelas || r.id) + ' (' + jml + ' murid)' + (r.tingkat ? ' · Kelas ' + r.tingkat : ' · tingkat belum diisi');
     o.dataset.nama = r.namaKelas || r.id;
+    o.dataset.tingkat = r.tingkat || '';
     s.appendChild(o);
   });
+  if (!filtered.length) {
+    var msg = target
+      ? ('Belum ada rombel untuk tingkat ' + target + (activeTA ? ' pada tahun ajaran ' + activeTA : '') + '. Periksa data Rombel (Tingkat dan Tahun Ajaran).')
+      : 'Belum ada data rombel yang sesuai.';
+    s.innerHTML = '<option value="">— ' + esc(msg) + ' —</option>';
+    s.disabled = true;
+    return { shown: 0, total: all.length, message: msg };
+  }
   s.disabled = false;
+  return { shown: filtered.length, total: all.length, message: '' };
 }
 function prFillMuridSelect_(id, rombelId) {
   var s = el(id); if (!s) return;
@@ -2351,25 +2455,31 @@ function prPPILoadTP() {
   el('pr-ppi-rombel').innerHTML = '<option value="">— Pilih TP Dulu —</option>'; el('pr-ppi-rombel').disabled = true;
   el('pr-ppi-murid').innerHTML = '<option value="">— Pilih Rombel Dulu —</option>'; el('pr-ppi-murid').disabled = true;
   if (!opt || !mapel) return;
-  var fase = opt.dataset.fase || ''; var tingkat = opt.dataset.tingkat || '';
+  var fase = opt.dataset.fase || '';
   el('pr-ppi-mapelfase').value = mapel;
   prSetSingleSelect_('pr-ppi-fase', fase);
-  prSetSingleSelect_('pr-ppi-tingkat', tingkat);
   var selTP = el('pr-ppi-tp'); selTP.innerHTML = '<option value="">Memuat TP...</option>';
   rpc('getPerencanaanData', fase).then(function(per) {
+    prTahunAjaranAktif_ = (per && per.tahunAjaran) || '';
+    if (_slbCache) _slbCache.tahunAjaranAktif = prTahunAjaranAktif_;
     prFillSemester_('pr-ppi-semester', (per && per.semester) || 'Ganjil');
-    var tpList = ((per && per.tpList) || []).filter(function(t) { return String(t.kurikulerId) === String(mapel); });
-    selTP.innerHTML = '<option value="">— Pilih TP —</option>';
-    tpList.forEach(function(t) {
-      var o = document.createElement('option');
-      o.value = t.deskripsiTP || '';
-      o.textContent = (t.kodeTP ? t.kodeTP + ' — ' : '') + (t.deskripsiTP || '');
-      o.dataset.kodeTP = t.kodeTP || '';
-      o.dataset.tingkat = t.tingkat || tingkat || '';
-      selTP.appendChild(o);
+    var rawTp = ((per && per.tpList) || []).filter(function(t) { return String(t.kurikulerId) === String(mapel); });
+    return rpc('getPerencanaanATP', fase, mapel).catch(function() { return { atp: [] }; }).then(function(atpRes) {
+      var tpList = prEnrichTpList_(rawTp, per, (atpRes && atpRes.atp) || []);
+      selTP.innerHTML = '<option value="">— Pilih TP —</option>';
+      tpList.forEach(function(t) {
+        var o = document.createElement('option');
+        o.value = t.deskripsiTP || t.kodeTP || '';
+        o.textContent = prTpLabel_(t);
+        o.dataset.kodeTP = t.kodeTP || '';
+        o.dataset.tingkat = t.tingkat || '';
+        o.dataset.semester = t.semester || '';
+        o.dataset.tpId = t.id || '';
+        selTP.appendChild(o);
+      });
+      if (!tpList.length) selTP.innerHTML = '<option value="">— Belum ada TP untuk mapel ini —</option>';
+      selTP.disabled = false;
     });
-    if (!tpList.length) selTP.innerHTML = '<option value="">— Belum ada TP untuk mapel ini —</option>';
-    selTP.disabled = false;
   }).catch(function(e) {
     selTP.innerHTML = '<option value="">— Gagal memuat TP —</option>';
     toast('Gagal memuat TP: ' + e.message, 'error');
@@ -2378,14 +2488,26 @@ function prPPILoadTP() {
 function prPPILoadRombel() {
   var selTP = el('pr-ppi-tp'), tp = selTP ? selTP.value : '';
   var rombelSel = el('pr-ppi-rombel');
-  var boxInfo = el('pr-ppi-info'), boxContainer = el('pr-ppi-container');
+  var boxInfo = el('pr-ppi-info'), boxContainer = el('pr-ppi-container'), alertBox = el('pr-ppi-alert');
   if (boxInfo) boxInfo.style.display = 'none';
   if (boxContainer) boxContainer.style.display = 'none';
+  if (alertBox) alertBox.style.display = 'none';
   el('pr-ppi-murid').innerHTML = '<option value="">— Pilih Rombel Dulu —</option>'; el('pr-ppi-murid').disabled = true;
   if (!tp) { rombelSel.innerHTML = '<option value="">— Pilih TP Dulu —</option>'; rombelSel.disabled = true; return; }
-  var tpOpt = selTP.options[selTP.selectedIndex];
-  if (tpOpt && tpOpt.dataset.tingkat) prSetSingleSelect_('pr-ppi-tingkat', tpOpt.dataset.tingkat);
-  prFillRombelSelect_('pr-ppi-rombel');
+  var tpOpt = selTP.options[selTP.selectedIndex] || {};
+  var ds = tpOpt.dataset || {};
+  var tpTingkat = ds.tingkat || '';
+  prSetSingleSelect_('pr-ppi-tingkat', tpTingkat);
+  var curSem = el('pr-ppi-semester') ? el('pr-ppi-semester').value : '';
+  prFillSemester_('pr-ppi-semester', ds.semester || curSem || 'Ganjil');
+  function applyRombel() {
+    var r = prFillRombelSelect_('pr-ppi-rombel', { tingkat: tpTingkat, activeTA: true });
+    if (r && r.message) { if (alertBox) { alertBox.style.display = ''; alertBox.textContent = r.message; } }
+    else if (alertBox) alertBox.style.display = 'none';
+    el('pr-ppi-murid').innerHTML = '<option value="">— Pilih Rombel Dulu —</option>'; el('pr-ppi-murid').disabled = true;
+  }
+  if (_slbCache && (_slbCache.rombelList || []).length) applyRombel();
+  else slbEnsureCache_().then(applyRombel).catch(function(e) { toast('Gagal memuat rombel: ' + e.message, 'error'); });
 }
 function prPPILoadMurid() {
   var rombel = el('pr-ppi-rombel') ? el('pr-ppi-rombel').value : '';
@@ -2567,6 +2689,7 @@ function prPPICetak() {
 /* ================= PERANGKAT SLB: RPM SLB ================= */
 var prRpmData = null;
 var prRpmParams = null;
+var prRpmTpList = [];
 function prRPMLoadTP() {
   var sel = el('pr-rpm-mapel'); var opt = sel.options[sel.selectedIndex];
   var mapel = sel.value;
@@ -2583,28 +2706,33 @@ function prRPMLoadTP() {
   el('pr-rpm-rombel').innerHTML = '<option value="">— Pilih TP Dulu —</option>'; el('pr-rpm-rombel').disabled = true;
   el('pr-rpm-jml').disabled = true;
   if (!opt || !mapel) return;
-  var fase = opt.dataset.fase || ''; var tingkat = opt.dataset.tingkat || '';
+  var fase = opt.dataset.fase || '';
   el('pr-rpm-mapelfase').value = mapel;
   prSetSingleSelect_('pr-rpm-fase', fase);
-  prSetSingleSelect_('pr-rpm-tingkat', tingkat);
   var selTP = el('pr-rpm-tp'); selTP.innerHTML = '<option value="">Memuat TP...</option>';
   rpc('getPerencanaanData', fase).then(function(per) {
+    prTahunAjaranAktif_ = (per && per.tahunAjaran) || '';
+    if (_slbCache) _slbCache.tahunAjaranAktif = prTahunAjaranAktif_;
     prFillSemester_('pr-rpm-semester', (per && per.semester) || 'Ganjil');
-    var tpList = ((per && per.tpList) || []).filter(function(t) { return String(t.kurikulerId) === String(mapel); });
-    selTP.innerHTML = '<option value="">— Pilih TP —</option>';
-    tpList.forEach(function(t) {
-      var o = document.createElement('option');
-      o.value = t.deskripsiTP || '';
-      o.textContent = (t.kodeTP ? t.kodeTP + ' — ' : '') + (t.deskripsiTP || '');
-      o.dataset.kodeTP = t.kodeTP || '';
-      o.dataset.tingkat = t.tingkat || tingkat || '';
-      selTP.appendChild(o);
+    var rawTp = ((per && per.tpList) || []).filter(function(t) { return String(t.kurikulerId) === String(mapel); });
+    return rpc('getPerencanaanATP', fase, mapel).catch(function() { return { atp: [] }; }).then(function(atpRes) {
+      var tpList = prEnrichTpList_(rawTp, per, (atpRes && atpRes.atp) || []);
+      selTP.innerHTML = '<option value="">— Pilih TP —</option>';
+      tpList.forEach(function(t) {
+        var o = document.createElement('option');
+        o.value = t.deskripsiTP || t.kodeTP || '';
+        o.textContent = prTpLabel_(t);
+        o.dataset.kodeTP = t.kodeTP || '';
+        o.dataset.tingkat = t.tingkat || '';
+        o.dataset.semester = t.semester || '';
+        o.dataset.tpId = t.id || '';
+        selTP.appendChild(o);
+      });
+      prRpmTpList = tpList;
+      if (!tpList.length) selTP.innerHTML = '<option value="">— Belum ada TP untuk mapel ini —</option>';
+      selTP.disabled = false;
+      el('pr-rpm-jml').disabled = false;
     });
-    prRpmTpList = tpList;
-    if (!tpList.length) selTP.innerHTML = '<option value="">— Belum ada TP untuk mapel ini —</option>';
-    selTP.disabled = false;
-    el('pr-rpm-jml').disabled = false;
-    if (_slbCache && (_slbCache.rombelList || []).length) prFillRombelSelect_('pr-rpm-rombel');
   }).catch(function(e) {
     selTP.innerHTML = '<option value="">— Gagal memuat TP —</option>';
     toast('Gagal memuat TP: ' + e.message, 'error');
@@ -2616,12 +2744,22 @@ function prRPMLoadRombel() {
   var info = el('pr-rpm-info'); if (info) info.style.display = 'none';
   var prev = el('pr-rpm-preview'); if (prev) prev.style.display = 'none';
   var prompts = el('pr-rpm-prompts'); if (prompts) prompts.style.display = 'none';
+  var al = el('pr-rpm-alert'); if (al) al.style.display = 'none';
   prRpmData = null; prRpmParams = null;
   if (!tp) { rombelSel.innerHTML = '<option value="">— Pilih TP Dulu —</option>'; rombelSel.disabled = true; return; }
-  var tpOpt = selTP.options[selTP.selectedIndex];
-  if (tpOpt && tpOpt.dataset.tingkat) prSetSingleSelect_('pr-rpm-tingkat', tpOpt.dataset.tingkat);
-  prFillRombelSelect_('pr-rpm-rombel');
-  var al = el('pr-rpm-alert'); if (al) al.style.display = 'none';
+  var tpOpt = selTP.options[selTP.selectedIndex] || {};
+  var ds = tpOpt.dataset || {};
+  var tpTingkat = ds.tingkat || '';
+  prSetSingleSelect_('pr-rpm-tingkat', tpTingkat);
+  var curSem = el('pr-rpm-semester') ? el('pr-rpm-semester').value : '';
+  prFillSemester_('pr-rpm-semester', ds.semester || curSem || 'Ganjil');
+  function applyRombel() {
+    var r = prFillRombelSelect_('pr-rpm-rombel', { tingkat: tpTingkat, activeTA: true });
+    if (r && r.message) { if (al) { al.style.display = ''; al.textContent = r.message; } }
+    else if (al) al.style.display = 'none';
+  }
+  if (_slbCache && (_slbCache.rombelList || []).length) applyRombel();
+  else slbEnsureCache_().then(applyRombel).catch(function(e) { toast('Gagal memuat rombel: ' + e.message, 'error'); });
 }
 function prRPMIapSummary_(iap) {
   if (!iap || !iap.hasData || !iap.instruments) return '';
@@ -2699,6 +2837,8 @@ function prRPMGenerate() {
   var prev = el('pr-rpm-preview'); if (prev) prev.style.display = 'none';
   var prompts = el('pr-rpm-prompts'); if (prompts) prompts.style.display = 'none';
   var rombelNama = prRombelNama_(rombel);
+  var rombelSelObj = ((_slbCache && _slbCache.rombelList) || []).find(function(r) { return String(r.id) === String(rombel); }) || {};
+  if (!tingkat) tingkat = String(rombelSelObj.tingkat || '').trim();
   rpc('getRPMDataSLB', mapel, fase, tp, tingkat, semester, rombel).then(function(res) {
     if (!res || res.success === false) {
       var msg = (res && res.error) || 'tidak diketahui';
@@ -3057,7 +3197,7 @@ LANGSUNG JAWAB TANPA ADA KOMENTAR ATAU PERTANYAAN TAMBAHAN."`;
 }
 
 /* ================= BUNDLE RPM SLB (HTML OFFLINE) ================= */
-var prRpmTpList = [];
+var prRpmBundleItems = [];
 var prRpmBundleBusy = false;
 function openRPMSLBBundleModal() {
   var mapelSel = el('pr-rpm-mapel');
@@ -3066,16 +3206,25 @@ function openRPMSLBBundleModal() {
   var rombel = rombelSel ? rombelSel.value : '';
   if (!mapel || !rombel) { toast('Pilih Mapel, TP, dan Rombel terlebih dahulu.', 'warn'); return; }
   if (!prRpmTpList || !prRpmTpList.length) { toast('Belum ada daftar TP untuk mapel ini.', 'warn'); return; }
+  var rombelObj = ((_slbCache && _slbCache.rombelList) || []).find(function(r) { return String(r.id) === String(rombel); }) || {};
+  var targetTingkat = prNormTingkat_(rombelObj.tingkat);
+  var items = prRpmTpList.filter(function(t) {
+    if (!targetTingkat) return true;
+    var tt = prNormTingkat_(t.tingkat);
+    return !tt || tt === targetTingkat;
+  });
+  if (!items.length) { toast('Belum ada TP yang sesuai dengan tingkat rombel ini.', 'warn'); return; }
+  prRpmBundleItems = items;
   var list = el('prRpmBundleTPList');
   if (list) {
-    list.innerHTML = prRpmTpList.map(function(t, i) {
-      return '<label class="rpm-bundle-tp"><input type="checkbox" class="pr-rpm-bundle-cb" value="' + i + '" checked onchange="prRpmBundleSyncAll()"><span><span class="rpm-bundle-code">' + esc(t.kodeTP || 'TP') + '</span> — ' + esc(t.deskripsiTP || '') + '</span></label>';
+    list.innerHTML = items.map(function(t, i) {
+      return '<label class="rpm-bundle-tp"><input type="checkbox" class="pr-rpm-bundle-cb" value="' + i + '" checked onchange="prRpmBundleSyncAll()"><span>' + esc(prTpLabel_(t)) + '</span></label>';
     }).join('');
   }
   var title = el('prRpmBundleTitle');
   if (title) title.textContent = 'Unduh Bundle RPM SLB (Semua TP)';
   var intro = el('prRpmBundleIntro');
-  if (intro) intro.innerHTML = 'Centang TP yang ingin dimasukkan ke bundle. File HTML offline berisi kumpulan prompt RPM SLB (data asesmen murid + per pertemuan + semua pertemuan) untuk mapel, rombel, dan semester ini.';
+  if (intro) intro.innerHTML = 'Centang TP yang ingin dimasukkan ke bundle' + (rombelObj.namaKelas ? ' untuk rombel <b>' + esc(rombelObj.namaKelas) + '</b>' : '') + '. File HTML offline berisi kumpulan prompt RPM SLB (data asesmen murid + per pertemuan + semua pertemuan) untuk mapel, rombel, dan semester ini.';
   var names = el('prRpmBundleWithNames'); if (names) names.checked = true;
   var prog = el('prRpmBundleProgress'); if (prog) prog.style.display = 'none';
   prRpmBundleSyncAll();
@@ -3123,7 +3272,7 @@ function prRpmBundleDoDownload() {
   if (prRpmBundleBusy) return;
   var checked = prRpmBundleCheckedInputs().filter(function(x) { return x.checked; });
   if (!checked.length) { toast('Pilih minimal 1 TP.', 'warn'); return; }
-  var items = checked.map(function(cb) { return prRpmTpList[parseInt(cb.value, 10)]; }).filter(Boolean);
+  var items = checked.map(function(cb) { return prRpmBundleItems[parseInt(cb.value, 10)]; }).filter(Boolean);
   if (!items.length) { toast('TP yang dipilih tidak ditemukan.', 'warn'); return; }
   var withNames = (el('prRpmBundleWithNames') || {}).checked !== false;
   var mapelId = el('pr-rpm-mapel') ? el('pr-rpm-mapel').value : '';
@@ -3150,16 +3299,18 @@ function prRpmBundleDoDownload() {
       return Promise.resolve(out);
     }
     var t = items[idx];
+    var tTingkat = t.tingkat || rombelObj.tingkat || tingkat;
+    var tSemester = t.semester || semester;
     prRpmBundleProgressText('Menyusun TP ' + (idx + 1) + '/' + items.length + '...');
     return new Promise(function(resolve) { setTimeout(resolve, 20); }).then(function() {
-      return rpc('getRPMDataSLB', mapelId, fase, t.deskripsiTP, tingkat, semester, rombelId);
+      return rpc('getRPMDataSLB', mapelId, fase, t.deskripsiTP, tTingkat, tSemester, rombelId);
     }).then(function(res) {
       if (!res || res.success === false) throw new Error((res && res.error) || 'Gagal mengambil data TP.');
       if (res.profil) meta.profil = res.profil;
       var params = {
         mapelId: mapelId, mapel: mapelNama, fase: res.fase || fase, tpVal: t.deskripsiTP,
         tpNo: res.tpNo || t.kodeTP || '', tpText: res.tpText || t.deskripsiTP,
-        tingkat: tingkat, semester: semester, rombelId: rombelId, rombel: res.rombel || rombelNama,
+        tingkat: tTingkat, semester: tSemester, rombelId: rombelId, rombel: res.rombel || rombelNama,
         rombelVal: res.rombel || rombelNama, elemen: res.elemen || '', cpText: res.cpText || '',
         lingkupMateri: res.lingkupMateri || t.deskripsiTP, jpPerPertemuan: res.jpPerPertemuan || 0,
         alokasiJP: res.alokasiJP || 0, durasiJP: res.durasiJP || 0, totalMenit: res.totalMenit || 0,
@@ -3183,8 +3334,8 @@ function prRpmBundleDoDownload() {
         '<div class="toc-links"><a href="#' + allId + '">Semua Pertemuan</a>' + perLinks + '</div>' +
         '</div>');
       var metaBits = [
-        'Mapel: ' + esc(meta.mapel), 'Fase: ' + esc(meta.fase), 'Kelas: ' + esc(meta.rombel),
-        'Semester: ' + esc(meta.semester), 'TA: ' + esc(meta.tahunAjaran),
+        'Mapel: ' + esc(meta.mapel), 'Fase: ' + esc(meta.fase), 'Tingkat: ' + esc(tTingkat || '-'), 'Kelas: ' + esc(meta.rombel),
+        'Semester: ' + esc(tSemester || '-'), 'TA: ' + esc(meta.tahunAjaran),
         'JP/pertemuan: ' + esc(params.jpPerPertemuan) + ' JP', 'Durasi 1 JP: ' + esc(params.durasiJP) + ' menit',
         'Total: ' + esc(params.totalMenit) + ' menit/pertemuan'
       ];

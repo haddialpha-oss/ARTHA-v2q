@@ -1891,7 +1891,7 @@ function prKesProses() {
     prKesData = res;
     document.getElementById('pr-kes-nama').textContent = murid || '-';
     document.getElementById('pr-kes-kelas').textContent = res.profil && res.profil.namaSekolah || '-';
-    document.getElementById('pr-kes-ttl').textContent = res.profil ? (res.profil.tempatLahir || '') + ', ' + _slbFmtTgl_(res.profil.tanggalLahir || '') : '-';
+    document.getElementById('pr-kes-ttl').textContent = res.profil ? (res.profil.tempatLahir || '') + ', ' + slbFmtTgl_(res.profil.tanggalLahir || '') : '-';
     document.getElementById('pr-kes-kebutuhan').textContent = res.profil && res.profil.kebutuhanKhusus || '-';
     document.getElementById('pr-kes-mapel-disp').textContent = mapel || '-';
     document.getElementById('pr-kes-elemen-disp').textContent = elemen || '-';

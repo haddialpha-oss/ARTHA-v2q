@@ -231,8 +231,8 @@
   <div class="tabs" id="slbPerangkatTabs">
     <button type="button" class="tab-btn active" onclick="slbPerangkatTab('indikator',this)"><span data-icon="target"></span> Indikator TP</button>
     <button type="button" class="tab-btn" onclick="slbPerangkatTab('kesiapan',this)"><span data-icon="check"></span> Asesmen Kesiapan Fase</button>
-    <button type="button" class="tab-btn" onclick="slbPerangkatTab('ppi',this)"><span data-icon="file"></span> PPI</button>
     <button type="button" class="tab-btn" onclick="slbPerangkatTab('rpm',this)"><span data-icon="book"></span> RPM SLB</button>
+    <button type="button" class="tab-btn" onclick="slbPerangkatTab('ppi',this)"><span data-icon="file"></span> PPI</button>
   </div>
 
   <!-- ===== INDIKATOR TP ===== -->
@@ -423,7 +423,111 @@
     </div>
   </div>
 
-  <!-- ===== PPI ===== -->
+  <!-- ===== RPM SLB ===== -->
+  <div id="pr-rpm" class="slb-per-panel" style="display:none">
+    <div class="pr-filter-card">
+      <div class="pr-filter-head"><span data-icon="book"></span> Generator RPM SLB — Filter Data</div>
+      <div class="pr-filter-grid pr-grid-2">
+        <div class="form-group">
+          <label class="form-label">Mata Pelajaran</label>
+          <select id="pr-rpm-mapel" class="form-input" onchange="prRPMLoadTP()"><option value="">— Pilih Mapel —</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tujuan Pembelajaran (TP)</label>
+          <select id="pr-rpm-tp" class="form-input" disabled onchange="prRPMLoadRombel()"><option value="">— Pilih Mapel Terlebih Dahulu —</option></select>
+        </div>
+      </div>
+      <div class="pr-filter-grid pr-grid-5" style="margin-top:16px">
+        <div class="form-group">
+          <label class="form-label">Fase</label>
+          <select id="pr-rpm-fase" class="form-input" disabled><option value="">—</option></select>
+          <input type="hidden" id="pr-rpm-mapelfase" value="">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tingkat</label>
+          <select id="pr-rpm-tingkat" class="form-input" disabled><option value="">—</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Semester</label>
+          <select id="pr-rpm-semester" class="form-input" disabled><option value="">—</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Rombel</label>
+          <select id="pr-rpm-rombel" class="form-input" disabled><option value="">— Pilih TP Dulu —</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Jumlah Pertemuan</label>
+          <input type="number" id="pr-rpm-jml" class="form-input" value="16" min="1" max="36" disabled>
+        </div>
+      </div>
+      <div class="pr-filter-actions">
+        <button type="button" class="btn btn-primary" onclick="prRPMGenerate()"><span data-icon="star"></span> Generate Prompt</button>
+        <button type="button" class="btn btn-white" onclick="openRPMSLBBundleModal()"><span data-icon="download"></span> Download Bundle (Semua TP)</button>
+      </div>
+      <div id="pr-rpm-alert" class="alert" style="display:none"></div>
+    </div>
+
+    <div id="pr-rpm-info" class="pr-info-box" style="display:none">
+      <span data-icon="info" data-size="18"></span>
+      <div>
+        <b>Jumlah Pertemuan: <span id="pr-rpm-jml-disp">-</span></b>
+        <div class="pr-info-sub">
+          Mapel: <span id="pr-rpm-mapel-disp">-</span> · Fase: <span id="pr-rpm-fase-disp">-</span> · Tingkat: <span id="pr-rpm-tingkat-disp">-</span> · Semester: <span id="pr-rpm-sem-disp">-</span> · Rombel: <span id="pr-rpm-rombel-disp">-</span>
+        </div>
+        <div class="pr-info-sub" style="margin-top:4px">TP: <span id="pr-rpm-tp-disp">-</span></div>
+      </div>
+    </div>
+
+    <div id="pr-rpm-preview" class="pr-section-card" style="display:none">
+      <div class="pr-section-head">
+        <h3><span data-icon="users"></span> Preview Kelengkapan Data Asesmen</h3>
+        <span class="pr-info-sub">Data diambil dari modul Asesmen SLB per murid.</span>
+      </div>
+      <div id="pr-rpm-warning" class="alert" style="display:none; margin:0 0 12px"></div>
+      <div class="slb-tablewrap">
+        <table class="slb-table pr-rpm-table">
+          <thead>
+            <tr>
+              <th class="slb-center" style="width:44px">NO</th>
+              <th style="min-width:170px">NAMA MURID</th>
+              <th style="min-width:160px">KETUNAAN</th>
+              <th style="min-width:140px">GAYA BELAJAR</th>
+              <th style="min-width:220px">IAP (PERKEMBANGAN)</th>
+              <th style="min-width:220px">AKADEMIK KESIAPAN</th>
+            </tr>
+          </thead>
+          <tbody id="pr-rpm-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="pr-rpm-prompts" style="display:none">
+      <div class="pr-prompt-grid">
+        <div class="pr-prompt-card">
+          <div class="pr-section-head pr-prompt-head">
+            <h3><span data-icon="file"></span> PROMPT PER PERTEMUAN</h3>
+            <div class="pr-head-actions">
+              <select id="pr-rpm-pertemuan" class="form-input pr-mini-select" onchange="prRPMBuildPrompts()"><option value="1">1</option></select>
+              <button type="button" class="btn btn-primary btn-sm" onclick="prRPMCopy('pr-rpm-prompt-per')"><span data-icon="file"></span> Salin</button>
+            </div>
+          </div>
+          <textarea id="pr-rpm-prompt-per" class="form-input pr-prompt-ta" style="min-height:440px"></textarea>
+        </div>
+        <div class="pr-prompt-card">
+          <div class="pr-section-head pr-prompt-head">
+            <h3><span data-icon="file"></span> PROMPT SEMUA PERTEMUAN</h3>
+            <div class="pr-head-actions">
+              <button type="button" class="btn btn-primary btn-sm" onclick="prRPMCopy('pr-rpm-prompt-all')"><span data-icon="file"></span> Salin</button>
+            </div>
+          </div>
+          <textarea id="pr-rpm-prompt-all" class="form-input pr-prompt-ta" style="min-height:440px"></textarea>
+        </div>
+      </div>
+      <div class="pr-action-row">
+        <button type="button" class="btn btn-slate" onclick="prRPMCetak()"><span data-icon="printer"></span> Cetak Prompt</button>
+      </div>
+    </div>
+  </div>  <!-- ===== PPI ===== -->
   <div id="pr-ppi" class="slb-per-panel" style="display:none">
     <div class="pr-filter-card">
       <div class="pr-filter-head"><span data-icon="file"></span> Generator PPI — Filter Data</div>
@@ -499,108 +603,40 @@
     </div>
   </div>
 
-  <!-- ===== RPM SLB ===== -->
-  <div id="pr-rpm" class="slb-per-panel" style="display:none">
-    <div class="pr-filter-card">
-      <div class="pr-filter-head"><span data-icon="book"></span> Generator RPM SLB — Filter Data</div>
-      <div class="pr-filter-grid pr-grid-2">
-        <div class="form-group">
-          <label class="form-label">Mata Pelajaran</label>
-          <select id="pr-rpm-mapel" class="form-input" onchange="prRPMLoadTP()"><option value="">— Pilih Mapel —</option></select>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Tujuan Pembelajaran (TP)</label>
-          <select id="pr-rpm-tp" class="form-input" disabled onchange="prRPMLoadRombel()"><option value="">— Pilih Mapel Terlebih Dahulu —</option></select>
-        </div>
-      </div>
-      <div class="pr-filter-grid pr-grid-5" style="margin-top:16px">
-        <div class="form-group">
-          <label class="form-label">Fase</label>
-          <select id="pr-rpm-fase" class="form-input" disabled><option value="">—</option></select>
-          <input type="hidden" id="pr-rpm-mapelfase" value="">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Tingkat</label>
-          <select id="pr-rpm-tingkat" class="form-input" disabled><option value="">—</option></select>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Semester</label>
-          <select id="pr-rpm-semester" class="form-input" disabled><option value="">—</option></select>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Rombel</label>
-          <select id="pr-rpm-rombel" class="form-input" disabled><option value="">— Pilih TP Dulu —</option></select>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Jumlah Pertemuan</label>
-          <input type="number" id="pr-rpm-jml" class="form-input" value="16" min="1" max="36" disabled>
-        </div>
-      </div>
-      <div class="pr-filter-actions">
-        <button type="button" class="btn btn-primary" onclick="prRPMGenerate()"><span data-icon="star"></span> Generate Prompt</button>
-      </div>
-      <div id="pr-rpm-alert" class="alert" style="display:none"></div>
-    </div>
 
-    <div id="pr-rpm-info" class="pr-info-box" style="display:none">
-      <span data-icon="info" data-size="18"></span>
-      <div>
-        <b>Jumlah Pertemuan: <span id="pr-rpm-jml-disp">-</span></b>
-        <div class="pr-info-sub">
-          Mapel: <span id="pr-rpm-mapel-disp">-</span> · Fase: <span id="pr-rpm-fase-disp">-</span> · Tingkat: <span id="pr-rpm-tingkat-disp">-</span> · Semester: <span id="pr-rpm-sem-disp">-</span> · Rombel: <span id="pr-rpm-rombel-disp">-</span>
-        </div>
-        <div class="pr-info-sub" style="margin-top:4px">TP: <span id="pr-rpm-tp-disp">-</span></div>
+</div>
+
+<!-- MODAL UNDUH BUNDLE RPM SLB -->
+<div id="modal-rpm-slb-bundle" class="modal-backdrop" onclick="if(event.target===this)closeRPMSLBBundleModal()">
+  <div class="modal-content wide">
+    <div class="modal-header">
+      <span id="prRpmBundleTitle">Unduh Bundle RPM SLB</span>
+      <button class="modal-close" type="button" onclick="closeRPMSLBBundleModal()" data-icon="x"></button>
+    </div>
+    <div class="modal-body">
+      <p class="rpm-bundle-intro" id="prRpmBundleIntro"></p>
+      <div class="rpm-bundle-tools">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+          <input type="checkbox" id="prRpmBundleAll" checked onchange="prRpmBundleToggleAll(this.checked)" style="width:16px;height:16px;accent-color:var(--brand-frame)">
+          Pilih semua TP
+        </label>
+        <span id="prRpmBundleCount" style="font-weight:600;color:var(--text-muted)"></span>
+      </div>
+      <div id="prRpmBundleTPList" class="rpm-bundle-tp-list"></div>
+      <label class="rpm-check-row">
+        <input type="checkbox" id="prRpmBundleWithNames" checked>
+        <span><strong>Sertakan nama murid</strong> di prompt</span>
+      </label>
+      <div class="rpm-bundle-hint">Jika dimatikan, prompt memakai <code>[NAMA-NAMA MURID]</code> tanpa daftar nama asli.</div>
+      <div id="prRpmBundleProgress" class="rpm-bundle-progress" style="display:none">
+        <span class="spinner"></span> <span id="prRpmBundleProgressText"></span>
       </div>
     </div>
-
-    <div id="pr-rpm-preview" class="pr-section-card" style="display:none">
-      <div class="pr-section-head">
-        <h3><span data-icon="users"></span> Preview Kelengkapan Data Asesmen</h3>
-        <span class="pr-info-sub">Data diambil dari modul Asesmen SLB per murid.</span>
-      </div>
-      <div id="pr-rpm-warning" class="alert" style="display:none; margin:0 0 12px"></div>
-      <div class="slb-tablewrap">
-        <table class="slb-table pr-rpm-table">
-          <thead>
-            <tr>
-              <th class="slb-center" style="width:44px">NO</th>
-              <th style="min-width:170px">NAMA MURID</th>
-              <th style="min-width:160px">KETUNAAN</th>
-              <th style="min-width:140px">GAYA BELAJAR</th>
-              <th style="min-width:220px">IAP (PERKEMBANGAN)</th>
-              <th style="min-width:220px">AKADEMIK KESIAPAN</th>
-            </tr>
-          </thead>
-          <tbody id="pr-rpm-tbody"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div id="pr-rpm-prompts" style="display:none">
-      <div class="pr-prompt-grid">
-        <div class="pr-prompt-card">
-          <div class="pr-section-head pr-prompt-head">
-            <h3><span data-icon="file"></span> PROMPT PER PERTEMUAN</h3>
-            <div class="pr-head-actions">
-              <select id="pr-rpm-pertemuan" class="form-input pr-mini-select" onchange="prRPMBuildPrompts()"><option value="1">1</option></select>
-              <button type="button" class="btn btn-primary btn-sm" onclick="prRPMCopy('pr-rpm-prompt-per')"><span data-icon="file"></span> Salin</button>
-            </div>
-          </div>
-          <textarea id="pr-rpm-prompt-per" class="form-input pr-prompt-ta" style="min-height:440px"></textarea>
-        </div>
-        <div class="pr-prompt-card">
-          <div class="pr-section-head pr-prompt-head">
-            <h3><span data-icon="file"></span> PROMPT SEMUA PERTEMUAN</h3>
-            <div class="pr-head-actions">
-              <button type="button" class="btn btn-primary btn-sm" onclick="prRPMCopy('pr-rpm-prompt-all')"><span data-icon="file"></span> Salin</button>
-            </div>
-          </div>
-          <textarea id="pr-rpm-prompt-all" class="form-input pr-prompt-ta" style="min-height:440px"></textarea>
-        </div>
-      </div>
-      <div class="pr-action-row">
-        <button type="button" class="btn btn-slate" onclick="prRPMCetak()"><span data-icon="printer"></span> Cetak Prompt</button>
-      </div>
+    <div class="modal-footer">
+      <button class="btn btn-white" type="button" id="prRpmBundleCancelBtn" onclick="closeRPMSLBBundleModal()">Batal</button>
+      <button class="btn btn-primary" type="button" id="prRpmBundleDownloadBtn" onclick="prRpmBundleDoDownload()">
+        <span data-icon="download"></span> Unduh File HTML
+      </button>
     </div>
   </div>
 </div>
@@ -1111,6 +1147,19 @@ function slbModalShow_(title, html) {
   setHTML('slbModalBody', html);
   openModal('slbModal');
 }
+function slbFillRombelSelects_() {
+  if (!_slbCache) return;
+  ['aid-rombel', 'pk-rombel', 'gb-rombel', 'rk-rombel'].forEach(function(id) {
+    var sel = el(id); if (!sel) return;
+    sel.innerHTML = '<option value="">-- Pilih Rombel --</option>';
+    (_slbCache.rombelList || []).forEach(function(r) {
+      var o = document.createElement('option');
+      o.value = r.id;
+      o.textContent = (r.namaKelas || r.id) + ((r.fase || r.tingkat) ? ' (Fase ' + (r.fase || '-') + ' - Tingkat ' + (r.tingkat || '-') + ')' : '');
+      sel.appendChild(o);
+    });
+  });
+}
 function loadHalamanSlbAsesmen() {
   _slbToday = slbToday_();
   rpc('slbCheckAndSetupAll').then(function(res) {
@@ -1122,23 +1171,23 @@ function loadHalamanSlbAsesmen() {
       toast('Gagal menyiapkan sheet: ' + (res.error || 'tidak diketahui'), 'error');
     }
   }).catch(function(e) { toast('Gagal menyiapkan sheet: ' + e.message, 'error'); });
-  if (_slbCache) return;
+
+  // v5.9.28: selalu isi ulang dropdown rombel; jangan berhenti hanya karena _slbCache sudah ada
+  if (_slbCache && (_slbCache.rombelList || []).length) {
+    slbFillRombelSelects_();
+    if (_slbCache.namaGuru) return;
+    rpc('getProfilSettings').catch(function() { return null; }).then(function(st) {
+      if (st && _slbCache) _slbCache.namaGuru = st.NamaGuru || '';
+    });
+    return;
+  }
   rpc('getMuridData').then(function(res) {
     _slbCache = {
       rombelList: (res && res.rombelList) || [],
       muridList: (res && res.muridList) || [],
-      namaGuru: ''
+      namaGuru: (_slbCache && _slbCache.namaGuru) || ''
     };
-    ['aid-rombel', 'pk-rombel', 'gb-rombel', 'rk-rombel'].forEach(function(id) {
-      var sel = el(id); if (!sel) return;
-      sel.innerHTML = '<option value="">-- Pilih Rombel --</option>';
-      _slbCache.rombelList.forEach(function(r) {
-        var o = document.createElement('option');
-        o.value = r.id;
-        o.textContent = r.namaKelas + (r.fase || r.tingkat ? ' (Fase ' + (r.fase || '-') + ' - Tingkat ' + (r.tingkat || '-') + ')' : '');
-        sel.appendChild(o);
-      });
-    });
+    slbFillRombelSelects_();
     return rpc('getProfilSettings').catch(function() { return null; }).then(function(st) {
       if (st) _slbCache.namaGuru = st.NamaGuru || '';
     });
@@ -1175,15 +1224,23 @@ function loadHalamanSlbPerangkat() {
       toast('Gagal memuat mapel: ' + e.message, 'error');
     });
   }
-  if (_slbCache) return;
+  if (_slbCache) {
+    slbFillRombelSelects_();
+    if (_slbCache.namaGuru) return;
+    rpc('getProfilSettings').catch(function() { return null; }).then(function(st) {
+      if (st && _slbCache) _slbCache.namaGuru = st.NamaGuru || '';
+    });
+    return;
+  }
   rpc('getMuridData').then(function(res) {
     _slbCache = {
       rombelList: (res && res.rombelList) || [],
       muridList: (res && res.muridList) || [],
       namaGuru: ''
     };
+    slbFillRombelSelects_();
     return rpc('getProfilSettings').catch(function() { return null; }).then(function(st) {
-      if (st) _slbCache.namaGuru = st.NamaGuru || '';
+      if (st && _slbCache) _slbCache.namaGuru = st.NamaGuru || '';
     });
   }).catch(function(e) { toast('Gagal memuat data: ' + e.message, 'error'); });
 }
@@ -2338,46 +2395,107 @@ function prPPILoadMurid() {
   if (boxContainer) boxContainer.style.display = 'none';
 }
 function buildPPIPromptBody_(res, meta) {
+  meta = meta || {};
   var p = res.profil || {};
   var m = res.murid || {};
   var ak = res.akademik || {};
   var pk = res.perkembangan || {};
-  var L = [];
-  L.push('Kamu adalah guru Pendidikan Luar Biasa (SLB) dan penyusun dokumen Program Pembelajaran Individual (PPI) yang berpengalaman.');
-  L.push('');
-  L.push('Susunlah 1 DOKUMEN PROGRAM PEMBELAJARAN INDIVIDUAL (PPI) yang lengkap dan operasional berdasarkan profil dan data asesmen berikut:');
-  L.push('');
-  L.push('A. IDENTITAS');
-  L.push('- Sekolah: ' + (p.namaSekolah || '-'));
-  L.push('- Guru Penyusun: ' + (p.namaGuru || meta.asesor || '-') + (p.nipGuru ? ' (NIP: ' + p.nipGuru + ')' : ''));
-  L.push('- Nama Murid: ' + (m.nama || meta.murid || '-'));
-  L.push('- Kelas / Rombel: ' + (m.kelas || meta.rombelNama || '-'));
-  L.push('- Ketunaan / Hambatan: ' + (m.ketunaan || '-'));
-  L.push('- Mata Pelajaran: ' + (meta.mapelNama || res.mapel || '-'));
-  L.push('- Fase: ' + (res.fase || meta.fase || '-'));
-  L.push('- Tujuan Pembelajaran (TP): ' + (res.tp || meta.tp || '-'));
-  L.push('- Elemen: ' + (res.elemen || '-'));
-  L.push('- Capaian Pembelajaran (CP): ' + (res.cp || '-'));
-  L.push('');
-  L.push('B. PROFIL ASESMEN MURID');
-  L.push('- Kekuatan Akademik: ' + ((ak.kuat && ak.kuat.length) ? ak.kuat.join('; ') : 'Belum ada data'));
-  L.push('- Kelemahan Akademik: ' + ((ak.lemah && ak.lemah.length) ? ak.lemah.join('; ') : 'Belum ada data'));
-  L.push('- Kekuatan Perkembangan (IAP): ' + ((pk.kuat && pk.kuat.length) ? pk.kuat.join('; ') : 'Belum ada data'));
-  L.push('- Kelemahan Perkembangan (IAP): ' + ((pk.lemah && pk.lemah.length) ? pk.lemah.join('; ') : 'Belum ada data'));
-  L.push('');
-  L.push('C. ISI DOKUMEN PPI YANG HARUS DIBUAT');
-  L.push('BAGIAN 1. Identitas Murid dan Profil Kebutuhan Khusus');
-  L.push('BAGIAN 2. Hasil Asesmen (kekuatan, kelemahan, hambatan belajar, gaya belajar, kebutuhan dukungan)');
-  L.push('BAGIAN 3. Tujuan Pembelajaran Individual (tujuan jangka pendek & jangka panjang, indikator ketercapaian yang terukur)');
-  L.push('BAGIAN 4. Strategi, Pendekatan, dan Akomodasi Pembelajaran (diferensiasi konten/proses/produk, modifikasi materi, alat bantu, pengelolaan perilaku)');
-  L.push('BAGIAN 5. Media dan Sumber Belajar Adaptif');
-  L.push('BAGIAN 6. Langkah-langkah Pembelajaran (pendahuluan, inti, penutup) yang diadaptasi untuk murid');
-  L.push('BAGIAN 7. Asesmen dan Evaluasi (asesmen formatif/sumatif adaptif, kriteria ketercapaian, instrumen observasi)');
-  L.push('BAGIAN 8. Program Layanan Pendukung dan Kolaborasi (orang tua, terapis, guru pendamping) serta rencana tindak lanjut');
-  L.push('');
-  L.push('Gunakan bahasa Indonesia yang jelas, praktis, dan siap digunakan guru. Sajikan dalam bentuk tabel/sistematika yang rapi.');
-  return L.join('\n');
+  var mapel = meta.mapelNama || res.mapel || meta.mapel || '-';
+  var fase = res.fase || meta.fase || '-';
+  var tpNoRaw = meta.tpNo || res.tpNo || '';
+  var tpNo = tpNoRaw ? ((String(tpNoRaw).replace(/^TP[-\s]?/i, '').replace(/\.$/, '').trim()) ? (String(tpNoRaw).replace(/^TP[-\s]?/i, '').replace(/\.$/, '').trim() + '. ') : '') : '';
+  var tpVal = res.tp || meta.tp || '-';
+  var fmtList = function(arr, kosong) {
+    return (arr && arr.length) ? arr.map(function(k, i) { return (i + 1) + '. ' + k; }).join('\n') : kosong;
+  };
+  var textKuatAk = fmtList(ak.kuat, '- Belum ada indikator yang mencapai kriteria Mandiri/Sedikit Bantuan.');
+  var textLemahAk = fmtList(ak.lemah, '- Tidak ada (Semua indikator dikuasai).');
+  var textKuatIAP = fmtList(pk.kuat, '- Belum ada aspek yang berkembang optimal.');
+  var textLemahIAP = fmtList(pk.lemah, '- Tidak ada.');
+
+  return `"Kamu adalah seorang guru profesional dan ahli dalam merancang Program Pembelajaran Individual (PPI). 
+Berdasarkan data asesmen murid berikut:
+
+Nama Murid: ${m.nama || meta.murid || '-'}
+Kelas: ${m.kelas || meta.rombelNama || '-'}
+Jenis Ketunaan: ${m.ketunaan || '-'}
+Sekolah: ${p.namaSekolah || '__________________'}
+Guru Kelas: ${p.namaGuru || '______________________'}
+
+Capaian Pembelajaran (CP): ${res.cp || '-'}
+Elemen: ${res.elemen || '-'}
+Mata Pelajaran: ${mapel} - FASE ${fase}
+Tujuan Pembelajaran (TP): ${tpNo}${tpVal}
+
+Hasil Asesmen Akademik:
+[KEKUATAN]
+${textKuatAk}
+
+[KELEMAHAN]
+${textLemahAk}
+
+Hasil Asesmen Perkembangan:
+[KEKUATAN]
+${textKuatIAP}
+
+[KELEMAHAN]
+${textLemahIAP}
+
+Tugas kamu adalah: Buatkan 1 Dokumen Program Pembelajaran Individual (PPI) dengan format penulisan yang sangat rapi dan profesional, dengan susunan sebagai berikut:
+
+A. IDENTITAS PPI
+(Meliputi: Nama, Usia, Kelas, Jenis Ketunaan, Sekolah, Guru Kelas)
+
+B. HASIL ASESMEN
+1. ASPEK AKADEMIK: ${mapel} - FASE ${fase} ${tpNo}${tpVal}
+Tabel 3 Kolom: No | Aspek | Kekuatan | Kelemahan
+(Isi Kekuatan & Kelemahan berdasarkan data asesmen akademik di atas).
+
+2. ASPEK PERKEMBANGAN
+Tabel 3 Kolom: No | Aspek Perkembangan | Kekuatan | Kelemahan
+(Isi berdasarkan data asesmen IAP di atas).
+
+C. ANALISIS HASIL ASESMEN DAN REKOMENDASI
+1. Analisis Hasil Asesmen (Uraikan permasalahan yang ditemukan berdasarkan Kelemahan Akademik dan Perkembangan di atas).
+2. Rekomendasi (Berikan rekomendasi apakah murid masih memerlukan capaian pembelajaran dari fase sebelumnya atau fase saat ini).
+
+D. ANALISIS CAPAIAN PEMBELAJARAN
+Tabel 4 Kolom: Mata Pelajaran | Elemen | Capaian Pembelajaran (CP) | Keterangan
+(Isi sesuai data CP dan Elemen di atas, Keterangan berisi kondisi murid target).
+
+E. RANCANGAN PPI
+Tabel 6 Kolom: Tujuan Jangka Panjang (CP) | Tujuan Jangka Pendek (TP) | Aktivitas Pembelajaran | Tanggal Mulai | Tanggal Selesai | Pelaksana / Asesmen
+(Buatkan rancangan spesifik untuk murid ini).
+
+F. PELAKSANAAN PPI
+1. Kegiatan Pendahuluan (Uraikan setting tempat duduk khusus, cara memancing fokus murid ini, dll).
+2. Kegiatan Inti (Uraikan langkah-langkah kegiatan dengan aktivitas khusus untuk murid ini).
+3. Kegiatan Penutup (Uraikan refleksi dan penguatan khusus).
+
+G. ASESMEN FORMATIF DAN SUMATIF SERTA TINDAK LANJUT
+1. Asesmen Formatif dan Sumatif (Buatkan rubrik penilaian sumatif dan formatif, serta buatkan 5 soal penilaian sumatif dengan instruksi unjuk kerja beserta rubrik penilaiannya).
+2. Tindak Lanjut PPI (Uraikan kriteria ketercapaian dan langkah jika tujuan PPI tercapai/belum tercapai).
+
+-----------------------------------------------------
+Pengesahan, berupa tabel 2 Kolom tanda tangan 
+Col 1 Row 1: Mengetahui
+Col 1 Row 2: Kepala Satuan Pendidikan ${p.namaSekolah || '__________________'}
+Col 1 Row 3-5: Blank
+Col 1 Row 6: ${p.namaKepalaSekolah || '______________'}
+Col 1 Row 6: NIP. ${p.nipKepalaSekolah || '______________'}
+
+Col 2 Row 1: ${p.tempatTTD || '_______, __________ 20____'}
+Col 2 Row 2: Guru Mata Pelajaran ${mapel} - FASE ${fase}
+Col 2 Row 3-5: Blank
+Col 2 Row 6: ${p.namaGuru || '______________________'}
+Col 2 Row 6: NIP. ${p.nipGuru || '______________________'}
+------------------------------------------------------
+
+BUAT DENGAN FORMAT PENULISAN YANG SANGAT RAPI DAN PROFESIONAL.
+LANGSUNG JAWAB TANPA ADA KOMENTAR ATAU PERTANYAAN TAMBAHAN.
+"`;
 }
+
 function prPPIGenerate() {
   var selMapel = el('pr-ppi-mapel'), mapel = selMapel ? selMapel.value : '';
   var mapelNama = prMapelNama_('pr-ppi-mapel');
@@ -2390,25 +2508,36 @@ function prPPIGenerate() {
   if (info) info.style.display = '';
   if (container) container.style.display = 'none';
   var rombelNama = prRombelNama_(rombel);
+  var tpOpt = selTP.options[selTP.selectedIndex] || {};
+  var rawTpNo = (tpOpt.dataset && tpOpt.dataset.kodeTP) ? tpOpt.dataset.kodeTP : '';
+  var tpNo = String(rawTpNo).replace(/^TP[-\s]?/i, '').replace(/\.$/, '').trim();
+  var tingkat = el('pr-ppi-tingkat') ? el('pr-ppi-tingkat').value : '';
+  var semester = el('pr-ppi-semester') ? el('pr-ppi-semester').value : '';
   rpc('getPPIData', rombel, mapel, fase, tp, murid).then(function(res) {
-    if (!res || !res.success) { toast('Gagal: ' + ((res && res.error) || 'tidak diketahui'), 'error'); if (info) info.style.display = 'none'; return; }
+    var alertBox = el('pr-ppi-alert');
+    if (alertBox) alertBox.style.display = 'none';
+    if (!res || !res.success) { var errMsg = (res && res.error) || 'tidak diketahui'; toast('Gagal: ' + errMsg, 'error'); if (alertBox) { alertBox.style.display = ''; alertBox.textContent = 'Gagal: ' + errMsg; } if (info) info.style.display = 'none'; return; }
     setText('pr-ppi-nama', murid || '-');
     setText('pr-ppi-kelas', (res.murid && res.murid.kelas) || rombelNama || '-');
     setText('pr-ppi-ketunaan', (res.murid && res.murid.ketunaan) || '-');
     setText('pr-ppi-mapel-disp', mapelNama || '-');
     setText('pr-ppi-fase-disp', res.fase || fase || '-');
-    setText('pr-ppi-tp-disp', res.tp || tp || '-');
+    setText('pr-ppi-tp-disp', (tpNo ? tpNo + '. ' : '') + (res.tp || tp || '-'));
     setText('pr-ppi-elemen', res.elemen || '-');
     setText('pr-ppi-cp', res.cp || '-');
     setText('pr-ppi-kuat-ak', (res.akademik && res.akademik.kuat && res.akademik.kuat.join('; ')) || '-');
     setText('pr-ppi-lemah-ak', (res.akademik && res.akademik.lemah && res.akademik.lemah.join('; ')) || '-');
     setText('pr-ppi-kuat-perk', (res.perkembangan && res.perkembangan.kuat && res.perkembangan.kuat.join('; ')) || '-');
     setText('pr-ppi-lemah-perk', (res.perkembangan && res.perkembangan.lemah && res.perkembangan.lemah.join('; ')) || '-');
-    var prompt = buildPPIPromptBody_(res, { mapelNama: mapelNama, fase: fase, tp: tp, rombelNama: rombelNama, murid: murid, asesor: (_slbCache && _slbCache.namaGuru) || '' });
+    var prompt = buildPPIPromptBody_(res, {
+      mapelNama: mapelNama, fase: fase, tp: tp, tpNo: tpNo, tingkat: tingkat, semester: semester,
+      rombelNama: rombelNama, murid: murid, asesor: (_slbCache && _slbCache.namaGuru) || ''
+    });
     el('pr-ppi-prompt').value = prompt;
     if (container) container.style.display = '';
   }).catch(function(e) { toast('Gagal: ' + e.message, 'error'); if (info) info.style.display = 'none'; });
 }
+
 function prCopyText_(id) {
   var ta = el(id); if (!ta) return;
   var text = ta.value || '';
@@ -2446,7 +2575,7 @@ function prRPMLoadTP() {
   var info = el('pr-rpm-info'); if (info) info.style.display = 'none';
   var prev = el('pr-rpm-preview'); if (prev) prev.style.display = 'none';
   var prompts = el('pr-rpm-prompts'); if (prompts) prompts.style.display = 'none';
-  prRpmData = null; prRpmParams = null;
+  prRpmData = null; prRpmParams = null; prRpmTpList = [];
   prSetSingleSelect_('pr-rpm-fase', '');
   prSetSingleSelect_('pr-rpm-tingkat', '');
   el('pr-rpm-semester').innerHTML = '<option value="">— Pilih Mapel Dulu —</option>'; el('pr-rpm-semester').disabled = true;
@@ -2471,9 +2600,11 @@ function prRPMLoadTP() {
       o.dataset.tingkat = t.tingkat || tingkat || '';
       selTP.appendChild(o);
     });
+    prRpmTpList = tpList;
     if (!tpList.length) selTP.innerHTML = '<option value="">— Belum ada TP untuk mapel ini —</option>';
     selTP.disabled = false;
     el('pr-rpm-jml').disabled = false;
+    if (_slbCache && (_slbCache.rombelList || []).length) prFillRombelSelect_('pr-rpm-rombel');
   }).catch(function(e) {
     selTP.innerHTML = '<option value="">— Gagal memuat TP —</option>';
     toast('Gagal memuat TP: ' + e.message, 'error');
@@ -2577,10 +2708,13 @@ function prRPMGenerate() {
     }
     prRpmData = res;
     var jml = Number(res.jumlahMinggu) || 0;
+    var tpOptGen = selTP.options[selTP.selectedIndex] || {};
+    var kodeTpGen = (tpOptGen.dataset && tpOptGen.dataset.kodeTP) ? tpOptGen.dataset.kodeTP : '';
+    var tpNoGen = res.tpNo || String(kodeTpGen).replace(/^TP[-\s]?/i, '').replace(/\.$/, '').trim();
     prRpmParams = {
-      mapelId: mapel, mapel: mapelNama, fase: res.fase || fase, tpVal: tp, tpNo: res.tpNo || '',
+      mapelId: mapel, mapel: mapelNama, fase: res.fase || fase, tpVal: tp, tpNo: tpNoGen,
       tpText: res.tpText || tp, tingkat: tingkat, semester: semester,
-      rombelId: rombel, rombel: res.rombel || rombelNama,
+      rombelId: rombel, rombel: res.rombel || rombelNama, rombelVal: res.rombel || rombelNama,
       elemen: res.elemen || '', cpText: res.cpText || '', lingkupMateri: res.lingkupMateri || tp,
       jpPerPertemuan: res.jpPerPertemuan || 0, alokasiJP: res.alokasiJP || 0,
       durasiJP: res.durasiJP || 0, totalMenit: res.totalMenit || 0,
@@ -2623,79 +2757,461 @@ function prRPMBuildPrompts() {
   if (taPer) taPer.value = buildRPMSLBPromptBody_(prRpmParams, prRpmData, pert, 'per');
   if (taAll) taAll.value = buildRPMSLBPromptBody_(prRpmParams, prRpmData, pert, 'all');
 }
-function buildRPMSLBPromptBody_(params, res, pertemuan, mode) {
-  var p = res.profil || {};
+function prRpmSkorLabel_(skor) {
+  skor = Number(skor) || 0;
+  if (skor === 1) return 'dengan bantuan penuh';
+  if (skor === 2) return 'dengan banyak bantuan';
+  if (skor === 3) return 'sedikit bantuan';
+  if (skor === 4) return 'secara mandiri';
+  return 'belum diasesmen';
+}
+function prRpmIapSubKategori_(persen) {
+  if (persen <= 59) return 'Belum Berkembang';
+  if (persen <= 69) return 'Mulai Berkembang';
+  if (persen <= 79) return 'Berkembang';
+  return 'Sangat Berkembang';
+}
+function prRpmAsesmenSubKategori_(a, key, maks) {
+  if (!a.iap || !a.iap.hasData) return 'Belum diasesmen';
+  var detail = a.iap.detail || {};
+  var total = 0;
+  Object.keys(detail).forEach(function(kode) {
+    if (kode.indexOf('__') === 0) return;
+    if (kode.indexOf(key) === 0) total += parseInt(detail[kode]) || 0;
+  });
+  var persen = Math.round((total / (maks || 1)) * 100);
+  return prRpmIapSubKategori_(persen);
+}
+function prRpmAsesmenBlock_(res) {
+  var b = '2. IDENTIFIKASI MURID\n\n';
+  b += 'Tabel 1. Data Asesmen Awal (Non Akademik dan Akademik)\n';
+  b += '(BUAT BENTUK TABEL)\n';
+  b += 'TABEL Data Asesmen Awal Murid\n';
+  b += '(Buatkan 2 Tabel, Tabel 1 Untuk Asesmen non akademik, tabel 2 untuk asesmen akademik)\n\n';
+  var subNamesList = [
+    { key: 'A1', name: 'Motorik kasar dan keseimbangan', maks: 60 },
+    { key: 'A2', name: 'Motorik halus', maks: 40 },
+    { key: 'B1', name: 'Pendengaran (Persepsi Auditori)', maks: 52 },
+    { key: 'B2', name: 'Perabaan (kinestetik)', maks: 52 },
+    { key: 'B3', name: 'Pengamatan (Persepsi visual)', maks: 36 },
+    { key: 'B4', name: 'Koordinasi mata dan tangan', maks: 24 },
+    { key: 'B5', name: 'Koordinasi Mata dan kaki', maks: 28 },
+    { key: 'C1', name: 'Perkembangan Sosial', maks: 36 },
+    { key: 'F1', name: 'Kemandirian', maks: 40 },
+    { key: 'D1', name: 'Bahasa reseptif', maks: 16 },
+    { key: 'D2', name: 'Bahasa ekspresif', maks: 16 },
+    { key: 'D3', name: 'Bahasa sosial', maks: 16 },
+    { key: 'D4', name: 'Bahasa serial', maks: 16 }
+  ];
+  (res.muridList || []).forEach(function(a) {
+    var nama = a.nama || '-';
+    b += 'Hasil asesmen Awal murid: ' + nama + '\n';
+    b += 'Pada Asesmen Identifikasi murid ' + nama + ' diduga mengalami ketunaan ' + String(a.ketunaan || 'Belum diasesmen').toUpperCase() + '\n\n';
+    var gb = a.gayaBelajar || {};
+    var gayaTxt = gb.hasilAkhir
+      ? (gb.hasilAkhir + ' (Visual ' + Number(gb.visual || 0) + ', Auditori ' + Number(gb.auditor || 0) + ', Kinestetik ' + Number(gb.kinestetik || 0) + ')')
+      : 'Belum diasesmen';
+    b += 'Pada Asesmen Non Akademik\n';
+    b += '(Bentuk Tabel: Gaya Belajar): ' + gayaTxt + '\n\n';
+    b += '(Bentuk Tabel: Hasil Asesmen Perkembangan)\n';
+    b += '| Aspek Perkembangan | Kondisi |\n';
+    b += '|--------------------|---------|\n';
+    var aspects = [], conditions = [];
+    subNamesList.forEach(function(sub) {
+      aspects.push(sub.name);
+      conditions.push(prRpmAsesmenSubKategori_(a, sub.key, sub.maks));
+    });
+    aspects.push('Bahasa struktural');
+    conditions.push('Berkembang');
+    b += aspects.join(' ; ') + ' | ' + conditions.join(' ; ') + '\n\n';
+    b += '(Bentuk Tabel: Hasil Asesmen awal Akademik)\n';
+    var ak = a.akademikKesiapan || {};
+    var akItems = [];
+    (ak.kuat || []).forEach(function(s) { akItems.push(s); });
+    (ak.lemah || []).forEach(function(s) { akItems.push(s); });
+    if (akItems.length) {
+      b += 'Pada Asesmen Akademik ' + nama + ' mampu ';
+      b += akItems.map(function(raw, idx) {
+        raw = String(raw || '');
+        var mLabel = raw.match(/^(.*)\s+\((Mandiri|Sedikit Bantuan|Banyak Bantuan|Bantuan Penuh)\)$/i);
+        if (mLabel) {
+          var mapSkor = { 'mandiri': 4, 'sedikit bantuan': 3, 'banyak bantuan': 2, 'bantuan penuh': 1 };
+          return (idx + 1) + '. ' + mLabel[1] + ' ' + prRpmSkorLabel_(mapSkor[String(mLabel[2]).toLowerCase()]);
+        }
+        return (idx + 1) + '. ' + raw;
+      }).join(' | ');
+    } else {
+      b += 'Pada Asesmen Akademik ' + nama + ' mampu: Belum diasesmen';
+    }
+    b += '\n\n';
+  });
+  b += 'Tabel 2. Identifikasi Murid [BERUPA TABEL dengan 2 kolom untuk diisi deskripsi]\n';
+  b += 'Col 1; Identifikasi | Col 2: deskripsi\n\n';
+  b += 'Row 1 col 1: Identifikasi Murid: Identifikasi kesiapan murid sebelum belajar |\n';
+  b += 'Row 1 col 2: Isikan dan Uraikan pengetahuan awal, minat belajar, latar belakang dan kebutuhan belajar secara berdiferensiasi masing-masing murid [NAMA-NAMA MURID] berdasarkan hasil asesmen Awal Non Akademik dan Asesmen Awal Akademik.\n\n';
+  b += 'Row 2 col 1: Materi Pelajaran (Cakupan Pengetahuan,Keterkaitan dengan Kehidupan Nyata, Nilai dan Kesadaran yang Dibangun) |\n';
+  b += 'Row 2 col 2:Isikan dan Uraikan Secara berdiferensiasi masing-masing murid [NAMA-NAMA MURID] dengan faktual, konseptual, prosedural, metakognitif Jenis Pengetahuan sebagai berikut:\n';
+  b += '1. Relevansi dengan Kehidupan Nyata murid dan \n';
+  b += '2. Tingkat Kesulitan bagi murid secara umum dikelas dan \n';
+  b += '3. Struktur Materi dan \n';
+  b += '4. Integrasi Nilai dan Karakter bagi murid secara umum dikelas.\n\n';
+  b += 'Row 3 col 1: Dimensi profil lulusan |\n';
+  b += 'Row 3 col 2: 8 dimensi profil lulusan yang relevan, Dimensi Profil Lulusan (DPL) [BUKAN DIMENSI PROFIL PELAJAR PANCASILA!] berupa kolom untuk dicentang meliputi: DPL 1: Keimanan dan Ketakwaan terhadap Tuhan Yang Maha Esa, DPL 2: Kewargaan, DPL 3: Penalaran Kritis, DPL 4: Kreativitas, DPL 5: Kolaborasi, DPL 6: Kemandirian, DPL 7: Kesehatan, dan DPL 8: Komunikasi; Beri tanda/icon chekbox dan centang di depan DPL yang sesuai untuk diterapkan dengan Topik Pembelajaran, Sertakan keterangan per dimensi profil lulusan yang dipilih.\n\n';
+  return b;
+}
+function buildRPMSLBPromptBody_(params, res, pertemuan, mode, withNames) {
+  var p = res.profil || params.profil || {};
   var n = Number(res.jumlahMinggu) || 1;
-  var kalimatPert = mode === 'all'
-    ? (n + ' Pertemuan (1 semester)')
-    : ('1 Pertemuan (Pertemuan ke-' + pertemuan + ' dari ' + n + ')');
-  var durasi = res.totalMenit || ((res.jpPerPertemuan || 0) * (res.durasiJP || 0));
-  var muridLines = (res.muridList || []).map(function(m, i) {
-    var gb = m.gayaBelajar || {};
-    var gbTxt = gb.hasilAkhir ? (gb.hasilAkhir + ' (V ' + Number(gb.visual || 0) + ', A ' + Number(gb.auditor || 0) + ', K ' + Number(gb.kinestetik || 0) + ')') : 'Belum ada data';
-    var iapTxt = prRPMIapSummary_(m.iap) || 'Belum ada data';
-    var ak = m.akademikKesiapan || {};
-    var akTxt = ((ak.kuat || []).length ? 'Kuat: ' + ak.kuat.join('; ') : '') +
-      (((ak.kuat || []).length && (ak.lemah || []).length) ? ' | ' : '') +
-      ((ak.lemah || []).length ? 'Lemah: ' + ak.lemah.join('; ') : '');
-    if (!akTxt) akTxt = 'Belum ada data';
-    return (i + 1) + '. ' + (m.nama || '-') +
-      '\n   - Ketunaan/Hambatan: ' + (m.ketunaan || 'Belum diasesmen') +
-      '\n   - Gaya Belajar: ' + gbTxt +
-      '\n   - Perkembangan (IAP): ' + iapTxt +
-      '\n   - Akademik Kesiapan: ' + akTxt;
-  }).join('\n');
-  if (!muridLines) muridLines = '(Belum ada data murid di rombel ini)';
-  var L = [];
-  L.push('Kamu adalah guru profesional Pendidikan Luar Biasa (SLB) dan ahli dalam mata pelajaran ' + (params.mapel || '-') +
-    ' — FASE ' + (params.fase || '-') + ' kelas/tingkat ' + (params.tingkat || '-') +
-    ', dengan topik: ' + (params.tpNo ? params.tpNo + ' ' : '') + (params.tpText || params.tpVal || '-') +
-    ' dan lingkup materi ' + (params.lingkupMateri || params.tpVal || '-') + '.');
-  L.push('Pembelajaran dilaksanakan dalam ' + kalimatPert + ', dengan ' + (res.jpPerPertemuan || 0) +
-    ' JP per pertemuan, durasi 1 JP = ' + (res.durasiJP || 0) + ' menit' +
-    (durasi ? ' (total ' + durasi + ' menit per pertemuan)' : '') + '.');
-  L.push('');
-  L.push('DATA KELAS & MURID (untuk penyesuaian pembelajaran dan PPI):');
-  L.push('- Sekolah: ' + (p.namaSekolah || '-'));
-  L.push('- Guru: ' + (p.namaGuru || '-') + (p.nipGuru ? ' (NIP: ' + p.nipGuru + ')' : ''));
-  L.push('- Mata Pelajaran: ' + (params.mapel || '-'));
-  L.push('- Fase / Tingkat: ' + (params.fase || '-') + ' / ' + (params.tingkat || '-'));
-  L.push('- Semester: ' + (params.semester || '-'));
-  L.push('- Rombel: ' + (params.rombel || '-'));
-  L.push('- Tujuan Pembelajaran (TP): ' + (params.tpNo ? params.tpNo + '. ' : '') + (params.tpText || params.tpVal || '-'));
-  L.push('- Elemen: ' + (params.elemen || res.elemen || '-'));
-  L.push('- Capaian Pembelajaran (CP): ' + (params.cpText || res.cpText || '-'));
-  L.push('- Lingkup Materi: ' + (params.lingkupMateri || '-'));
-  L.push('');
-  L.push('DAFTAR MURID:');
-  L.push(muridLines);
-  L.push('');
-  L.push('Tugas kamu: buatkan 1 DOKUMEN/FILE perangkat pembelajaran SLB yang terdiri dari 4 bagian:');
-  L.push('');
-  L.push('BAGIAN 1. RENCANA PEMBELAJARAN MENDALAM (RPM SLB)');
-  L.push('Sistematika:');
-  L.push('A. IDENTIFIKASI: identitas RPM (mapel, fase/tingkat, semester, TP, elemen, CP, alokasi waktu, ' + kalimatPert + '), karakteristik murid (ketunaan, gaya belajar, hasil IAP, akademik kesiapan).');
-  L.push('B. DESAIN PEMBELAJARAN: tujuan pembelajaran yang terukur, pemahaman bermakna, pertanyaan pemantik, kegiatan pembelajaran berdiferensiasi (pendahuluan, inti, penutup) yang diadaptasi untuk kebutuhan khusus tiap murid.');
-  L.push('C. PENGALAMAN BELAJAR: langkah kegiatan yang konkret, media/alat bantu adaptif, strategi komunikasi dan pengelolaan perilaku.');
-  L.push('D. ASESMEN: asesmen awal, formatif, dan sumatif yang adaptif, kriteria ketercapaian, rubrik penilaian.');
-  L.push('E. REFLEKSI: refleksi guru dan murid, tindak lanjut.');
-  if (mode === 'all') {
-    L.push('Susun rincian pembelajaran untuk SEMUA ' + n + ' pertemuan (pertemuan 1 sampai ' + n + ') secara berurutan dan lengkap.');
-  } else {
-    L.push('Susun rincian pembelajaran khusus untuk PERTEMUAN KE-' + pertemuan + ' dari ' + n + ' secara lengkap dan operasional.');
+  var nPert = String(pertemuan || 1).padStart(2, '0');
+  var mapel = params.mapel || '-';
+  var fase = params.fase || '-';
+  var tingkat = params.tingkat || '-';
+  var semester = params.semester || '-';
+  var rombel = params.rombelVal || params.rombel || tingkat;
+  var tpNo = params.tpNo ? (String(params.tpNo).replace(/\.$/, '') + '. ') : '';
+  var tpVal = params.tpVal || res.tpText || '-';
+  var jp = res.jpPerPertemuan || params.jpPerPertemuan || 0;
+  var durasiJP = res.durasiJP || params.durasiJP || 0;
+  var totalMenit = res.totalMenit || params.totalMenit || (jp * durasiJP);
+  var namaList = (withNames === false)
+    ? '[NAMA-NAMA MURID]'
+    : (((res.muridList || []).map(function(m) { return m.nama; }).filter(Boolean).join(', ')) || '________________');
+  var asesmenBlock = prRpmAsesmenBlock_(res);
+  var cpText = res.cpText || res.cp || 'Isikan Capaian Pembelajaran yang relevan dengan mata pelajaran ini.';
+  var elemen = res.elemen || params.elemen || '-';
+  var lingkup = res.lingkupMateri || params.lingkupMateri || tpVal;
+
+  var t = `"Kamu adalah seorang guru profesional dan ahli dalam mata pelajaran ${mapel} - FASE ${fase} kelas ${tingkat} dengan topik: ${tpNo}${tpVal} dan lingkup materi ${lingkup} yang akan dilaksanakan dalam ${n} Pertemuan dimana 1 pertemuan (dalam 1 minggu) terdiri dari ${jp} JP (Jam Pelajaran) dengan durasi 1 JP = ${durasiJP} menit, jadi 1 pertemuan itu adalah ${totalMenit} menit.
+Tugas kamu adalah: 
+Buatkan 1 DOKUMEN/FILE Perangkat Pembelajaran yang terdiri dari 4 Bagian
+
+[NAMA-NAMA MURID] = ${namaList}
+
+BAGIAN  1. Buatkan Rencana Pembelajaran Mendalam (RPM) dengan sistematika sebagai berikut:
+RPM
+-------------------------------------
+A. IDENTIFIKASI
+-------------------------------------
+ 1. IDENTITAS RPM [meliputi tabel untuk diisi deskripsi singkat]
+ 
+         Satuan Pendidikan: ${p.namaSekolah || '__________________'}               
+         Nama Guru : ${p.namaGuru || '______________________'}                
+         NIP          : ${p.nipGuru || '______________________'}          
+         Mata Pelajaran: ${mapel} - FASE ${fase}                
+         Elemen: ${elemen}
+         Tujuan Pembelajaran (TP): ${tpNo}${tpVal}                 
+         Tingkat: ${tingkat}               
+         Kelas: ${rombel}                
+         Fase: ${fase}                
+         Semester: ${semester}                
+         Jumlah Pertemuan  : ${n}        
+-----------------------------------------
+${asesmenBlock}-----------------------------------------
+
+-------------------------------------
+B. DESAIN PEMBELAJARAN
+-------------------------------------
+[BERUPA TABEL 2 kolom untuk diisi deskripsi] 
+
+Col 1: Desain Pembelajaran | Col 2: Deskripsi
+Row 1 Col 1: Capaian Pembelajaran | Row 1 Col 2: ${cpText}
+Row 2 Col 1: Lintas Disiplin Ilmu | Row 2 Col 2: Isikan yang sesuai, [beri keterangan secara detail: Tuliskan disiplin ilmu dan/atau mata pelajaran yang relevan] sesuai Fase ${fase} Kelas ${tingkat}
+Row 3 Col 1: Tujuan Pembelajaran | Row 3 Col 2: Setelah mengikuti Proses Pembelajaran ini Murid diharapkan mampu ${tpNo}${tpVal}
+Row 4 Col 1: Topik Pembelajaran | Row 4 Col 2: Isikan dan Uraikan Topik Pembelajaran berdasarkan Tujuan Pembelajaran ${tpNo}${tpVal}
+Row 5 Col 1: Praktik Pedagogis | Row 5 Col 2: Isikan yang sesuai, beri keterangan secara detail: 
+1.        Pendekatan Pembelajaran Mendalam sesuai kebutuhan dan materi bagi [NAMA-NAMA MURID]
+2.        Model Pembelajaran : ( Pilih yang sesuai dengan kondisi murid) dengan sintak (uraikan sintaknya)
+3.        Metode yang digunakan sesuai kebutuhan dan materi bagi [NAMA-NAMA MURID]
+4.        Strategi pembelajaran sesuai kebutuhan dan materi bagi [NAMA-NAMA MURID]
+
+Row 6 Col 1: Kemitraan Pembelajaran | Row 6 Col 2: Isikan yang sesuai, [beri keterangan secara detail: Mitra kerjasama untuk berkolaborasi dan berperan dalam pembelajaran (lingkungan sekolah, lingkungan luar sekolah, masyarakat).
+Misalnya guru bidang studi lain, peserta didik lain, orang tua, komunitas, tokoh masyarakat, dunia usaha dan dunia industri kerja, institusi, atau mitra profesional]
+
+Row 7 Col 1: Lingkungan Pembelajaran | Row 7 Col 2: Isikan dan Uraikan lingkungan pembelajaran sesuai dengan materi Seperti:
+1.        Ruang fisik sesuai kebutuhan dan materi bagi [NAMA-NAMA MURID]
+2.        Budaya belajar sesuai kebutuhan dan materi bagi [NAMA-NAMA MURID]
+3.        Ruang virtual (sesuaikan dan Beri penjelasan yang sesuai) sesuai kebutuhan dan materi bagi [NAMA-NAMA MURID]
+
+Row 8 Col 1: Pemanfaatan Digital | Row 8 Col 2: Isikan dan Uraikan pemanfaatan teknologi digital yang menciptakan pembelajaran yang lebih interaktif, kolaboratif, dan kontekstual serta menyesuaikan dengan kebutuhan alat bantu individu secara berdiferensiasi masing-masing [NAMA-NAMA MURID]
+
+--------------------------------------------------------------
+
+-------------------------------------
+C. PENGALAMAN BELAJAR
+-------------------------------------
+[Merupakan Langkah-Langkah Pembelajaran SETIAP PERTEMUAN gunakan format BERUPA TABEL dengan 2 kolom untuk diisi deskripsi] 
+
+Col 1: Pengalaman Belajar | Col 2: deskripsi
+
+Row 1 Col 1: Kegiatan Awal | 
+Row 1 Col 2: Isikan dan beri keterangan secara detail langkah kegiatan awal berdasarkan tujuan pembelajaran. (Sesuaikan dengan sintak Model Pembelajaran yang dipilih)
+Susunlah kegiatan awal yang menerapkan prinsip pembelajaran berkesadaran, bermakna, dan menggembirakan secara berdiferensiasi bagi [NAMA-NAMA MURID]. (Prinsip tidak harus ketiganya), Aktivitas pembelajarannya terdiri dari : Isikan secara detail, bukan keterangan singkat; Guru menarik perhatian siswa dan mengaitkan materi dengan kehidupan sehari-hari:
+Aktivitas pembukaan: Awali dengan mengucap salam kemudian kegiatan berdoa dan mengecek kehadiran. Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas apersepsi: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas motivasi: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas pengkondisian yang membangun semangat serta keterhubungan dengan pengalaman siswa: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas memberikan pertanyaan pemantik: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas menyampaikan tujuan pembelajaran: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas menyusun kesepakatan kelas bagi murid di kelas: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas Proses belajar yang merupakan penerapan  misi utama satuan pendidikan adalah  membangun keterampilan hidup dan karakter murid menjadi pribadi yang bermanfaat  bagi diri sendiri dan lingkungannya: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas Proses belajar yang memberikan penguatan dan pembiasaan untuk merawat keimanan dan ketakwaan pada Tuhan Yang Maha Esa sesuai ajaran agama/kepercayaan yang dianut demi terwujudnya akhlak yang mulia: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas pembelajaran dengan Iklim lingkungan belajar yang memfasilitasi hak sipil anak  berkebutuhan khusus untuk beribadah, bermartabat sesuai latar belakang budayanya: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+
+Row 2 Col 1: Kegiatan Inti| 
+Row 2 Col 2: Isikan yang sesuai, beri keterangan secara detail (Tidak singkat) Langkah-langkah kegiatan inti berdasarkan tujuan pembelajaran diatas Prinsip pembelajaran yang digunakan tetap mindful (berkesadaran), meaningful (bermakna), dan joyful (menggembirakan) agar murid aktif menggali makna dari materi. Identifikasi prinsip pembelajaran yang digunakan misal berkesadaran, bermakna, menggembirakan. Buatkan aktivitas pembelajaran pada pembelajaran mendalam dengan tahapan sebagai berikut:
+
+Row 3 Col 1: Memahami | 
+Row 3 Col 2:Isikan secara detail, bukan keterangan singkat (Sesuaikan dengan sintak Model Pembelajaran yang dipilih) isikan dengan  materi: Isikan yang sesuai, beri keterangan secara detail; Membangun Pemahaman Awal (Berkesadaran: Kenyamanan peserta didik dalam belajar, Fokus, konsentrasi, dan perhatian, Kesadaran terhadap proses berpikir, Kesempatan peserta didik untuk menentukan pilihan dan memiliki alasan atas pilihannya, Keterlibatan murid dalam mengembangkan strategi belajarnya, Keterbukaan terhadap perspektif baru, Keingintahuan terhadap pengetahuan dan pengalaman baru) secara berdiferensiasi massing masing bagi murid: [NAMA-NAMA MURID].
+ Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” untuk setiap aktivitas pembelajaran
+
+Row 4 Col 1: Mengaplikasikan | 
+Row 4 Col 2:Isikan secara detail, bukan keterangan singkat (Sesuaikan dengan sintak Model Pembelajaran yang dipilih) isikan dengan  materi: Isikan yang sesuai, beri keterangan secara detail; Mengaplikasi: Berkesadaran, Bermakna, Menggembirakan: Berikan contoh Studi Kasus sederhana (Berkesadaran dan Menggembirakan) dengan melibatkan Pemanfaatan digital, Lingkungan pembelajaran secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID]: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” Untuk setiap aktivitas pembelajaran
+
+Row 5 Col 1: Merefleksi |
+Row 5 Col 2: Isikan secara detail, bukan keterangan singkat (Sesuaikan dengan sintak Model Pembelajaran yang dipilih) Sesuai dengan materi: Isikan yang sesuai, beri keterangan secara detail; Refleksi diri (Berkesadaran): secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” untuk setiap aktivitas pembelajaran
+(Memotivasi diri sendiri untuk terus belajar bagaimana cara belajar, Refleksi terhadap pencapaian tujuan pembelajaran (evaluasi diri), Menerapkan strategi berpikir, Memiliki kemampuan metakognisi (meregulasi diri dalam pembelajaran), Meregulasi emosi dalam pembelajaran. Contoh: Menyampaikan motivasi belajar sesuai pengalaman yang diperoleh, Penilaian diri sendiri terhadap pencapaian tujuan pembelajaran, Murid dapat membuat ringkasan materi yang dipahami untuk menguji pemahaman mereka sendiri, dll.): Isikan yang sesuai, beri keterangan secara detail; Refleksi diri (Berkesadaran): secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” untuk setiap aktivitas pembelajaran
+Aktifitas pembelajaran yang memuat memahami, mengaplikasikan, merefleksi memiliki kaitan dengan sintaks pembelajaran lengkap (sesuai model pembelajaran pada praktik pedagogis) dan juga memuat metode pembelajaran sesuai pada praktik pedagogis. Sintaks pembelajaran diintegrasikan dengan pengalaman belajar dan dituliskan setelah pengalaman belajar dan diberi batas dengan tanda kurung (misal Memahami (Orientasi pada masalah)) secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID]: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Kegiatan pembelajaran inti untuk menggali Dimensi Profil Lulusan (DPL) sesuai dengan yang ada diatas. DPL dituliskan diakhir kalimat pada aktivitas dengan diberi tanda kurung. Topik pembelajaran sesuai dengan diatas secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Aktivitas pembelajaran dengan AHA moment sesuai tujuan pembelajaran secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Aktivitas pembelajaran dengan  Proses belajar memfasilitasi murid dengan pengalaman belajar dan pembiasaan agar mampu berkegiatan sehari-hari dan memahami perannya sesuai tujuan pembelajaran secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Aktivitas pembelajaran dengan Iklim lingkungan belajar membangun kesadaran, sikap, dan perilaku  positif terhadap keberagaman (termasuk kesetaraan gender) sesuai tujuan pembelajaran secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Aktivitas pembelajaran dengan muatan pembelajaran karakter, mampu hidup mandiri atau memiliki kecakapan hidup sesuai potensi  masing-masing murid sesuai tujuan pembelajaran secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Aktivitas pembelajaran yang meningkatkan Kompetensi Sosial Emosional (KSE) yang diintegrasikan dalam  pengetahuan dan keterampilan murid dengan kemampuan mengelola diri, berelasi, dan membuat keputusan secara bertanggung jawab sesuai tujuan pembelajaran secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Aktivitas pembelajaran dengan  Proses belajar memfasilitasi murid dengan pengalaman belajar dan pembiasaan agar mampu berkegiatan sehari-hari dan memahami perannya sesuai tujuan pembelajaran secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Aktivitas pembelajaran dengan  teknik STOP untuk mengelola emosi sesuai dengan tujuan pembelajaran secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+
+
+Row 6 Col 1: Kegiatan Penutup  |
+Row 6 Col 2: Isikan dan uraikan langkah kegiatan penutup berdasarkan tujuan pembelajaran diatas. Identifikasi prinsip pembelajaran yang digunakan misal berkesadaran, bermakna, menggembirakan. Penutup pembelajaran dilakukan dengan : Isikan secara detail, bukan keterangan singkat:
+Menyimpulkan materi:  secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].:  Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Memberikan umpan balik secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].:  Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Merencanakan kegiatan selanjutnya secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].:  Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Kemitraan dengan orang tua di rumah secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].:  Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Doa kemudian diakhiri salam. Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+
+
+-------------------------------------
+D. ASESMEN PEMBELAJARAN
+-------------------------------------
+
+Asesmen sebagai lampiran berupa kolom untuk diisi deskripsi: 
+
+Asesmen pada Awal Pembelajaran
+Tabel 1: Asesmen pada Awal Pembelajaran: Buatkan rubrik observasi awal yang sesuai dengan materi secara berdiferensiasi masing-masing bagi murid . Buatkan dalam bentuk tabel ceklis. (blangko kosong)
+
+2. Asesmen pada Proses Pembelajaran
+Tabel 2; Asesmen pada Proses Pembelajaran: Buatkan rubrik unjuk kerja yang sesuai dengan materi secara berdiferensiasi masing-masing bagi murid . Buatkan dalam bentuk tabel ceklis. (blangko kosong)
+
+3. Asesmen pada Akhir Pembelajaran: 
+a. Buatkan 20 soal (yaitu objektif dan nonobjektif. Soal objektif meliputi pilihan ganda (Fase A dan B: a – c; Fase C dan D: a – d; Fase E dan F: a - e ), pilihan ganda kompleks, menjodohkan, dan isian singkat. Sementara soal nonobjektif berbentuk uraian) untuk setiap pertemuan (soal saja tanpa kunci jawaban, buat dengan rapi)
+b. Buatkan secara terpisah kunci jawaban lengkap untuk setiap soal. Tuliskan juga indikator penilaian untuk masing-masing soal (apa yang dinilai dari jawaban siswa).         
+c. Buatkan blangko kosong Rubrik Penilaian Unjuk Kerja Dimensi Profil Lulusan. Buatkan dalam bentuk tabel ceklis.
+d. Buatkan blangko kosong tabel Catatan Formatif murid (Penilaian berbasis kemajuan individual) sesuai dengan tujuan pembelajaran, buatkan dalam bentuk tabel isian/ ceklist 
+e. Buatkan blangko kosong tabel penilaian emosi murid di kelas. Buatkan dalam bentuk tabel ceklis.
+f. Buatkan blangko kosong tabel Lembar refleksi guru terhadap materi, kebutuhan dan perkembangan murid, tindak lanjut. Buatkan dalam bentuk tabel isian/ceklist
+g. Buatkan blangko kosong tabel penilaian diri untuk murid Buatkan dalam bentuk tabel isian/ceklist
+h. Buatkan blangko kosong tabel penilaian rekan murid dengan format checklist sederhana. Buatkan dalam bentuk tabel isian/ceklist
+
+---------------------------------------------------
+
+-----------------------------------------------------
+Pengesahan, berupa tabel 2 Kolom tanda tangan 
+Col 1 Row 1: Mengetahui
+Col 1 Row 2: Kepala Satuan Pendidikan ${p.namaSekolah || '__________________'}
+Col 1 Row 3-5: Blank
+Col 1 Row 6: ${p.namaKepalaSekolah || '______________________'}
+Col 1 Row 6: NIP. ${p.nipKepalaSekolah || '______________________'}
+
+Col 2 Row 1: ${p.tempatTTD || '_______________'}
+Col 2 Row 2: Guru Mata Pelajaran ${mapel} - FASE ${fase}
+Col 2 Row 3-5: Blank
+Col 2 Row 6: ${p.namaGuru || '______________________'}
+Col 2 Row 6: NIP. ${p.nipGuru || '______________________'}
+------------------------------------------------------
+
+
+BAGIAN 2. Buatkan materi ajar rinci dan lengkap untuk setiap pertemuannya, dengan format menarik dan mudah dipahami siswa. Gunakan bahasa yang sederhana, komunikatif, dan ramah untuk peserta didik.  Sertakan contoh konkret yang relevan dengan kehidupan sehari-hari siswa. Tambahkan ilustrasi, analogi, atau perumpamaan sederhana untuk membantu pemahami (bila perlu). Materi disusun secara sistematis (misalnya: pendahuluan, inti, rangkuman/poin penting).
+
+BAGIAN 3. Buatkan media pembelajaran sederhana untuk setiap pertemuannya.
+
+BAGIAN 4. Buatkan LKPD (Lembar Kerja Peserta Didik) untuk setiap pertemuan, yang: Memuat petunjuk kerja yang jelas. Berisi aktivitas yang menuntun siswa untuk mengeksplorasi, berpikir kritis, atau memecahkan masalah terkait materi.  Dapat dikerjakan secara individu maupun kelompok.
+      
+        
+Catatan tambahan:
+ Buat agar bisa langsung digunakan guru di kelas.
+ Buat dalam 1 DOKUMEN/FILE yang terdiri dari BAGIAN 1. RPM, BAGIAN 2. Materi Ajar, BAGIAN 3. Media Pembelajaran, BAGIAN4. LKPD (Lembar Kerja Peserta Didik/Murid), 
+
+
+LANGSUNG JAWAB TANPA ADA KOMENTAR ATAU PERTANYAAN TAMBAHAN."`;
+
+  if (mode !== 'all') {
+    t = t.replace('dilaksanakan dalam ' + n + ' Pertemuan', 'dilaksanakan dalam 1 Pertemuan (Pertemuan Ke-' + nPert + ')');
+    t = t.replace('Jumlah Pertemuan  : ' + n, 'Jumlah Pertemuan  : 1 (Fokus pada Pertemuan Ke-' + nPert + ')');
   }
-  L.push('');
-  L.push('BAGIAN 2. MATERI AJAR ADAPTIF');
-  L.push('Uraikan materi esensial sesuai TP, lengkap dengan penyesuaian untuk kebutuhan khusus murid (penyederhanaan, konkretisasi, penguatan visual/auditori/kinestetik).');
-  L.push('');
-  L.push('BAGIAN 3. MEDIA PEMBELAJARAN ADAPTIF');
-  L.push('Saran media, alat peraga, dan alat bantu yang sesuai dengan hambatan murid.');
-  L.push('');
-  L.push('BAGIAN 4. PROGRAM PEMBELAJARAN INDIVIDUAL (PPI)');
-  L.push('Untuk setiap murid, berikan rekomendasi penyesuaian pembelajaran (tujuan individual, strategi, akomodasi, modifikasi, dukungan, dan cara evaluasi) berdasarkan data ketunaan, gaya belajar, IAP, dan akademik kesiapan.');
-  L.push('');
-  L.push('Sajikan dalam 1 DOKUMEN/FILE yang rapi, menggunakan bahasa Indonesia, siap digunakan guru SLB.');
-  return L.join('\n');
+  if (withNames === false) {
+    (res.muridList || []).forEach(function(m) {
+      if (m.nama) t = t.split(m.nama).join('[NAMA-NAMA MURID]');
+    });
+  }
+  return t;
+}
+
+/* ================= BUNDLE RPM SLB (HTML OFFLINE) ================= */
+var prRpmTpList = [];
+var prRpmBundleBusy = false;
+function openRPMSLBBundleModal() {
+  var mapelSel = el('pr-rpm-mapel');
+  var mapel = mapelSel ? mapelSel.value : '';
+  var rombelSel = el('pr-rpm-rombel');
+  var rombel = rombelSel ? rombelSel.value : '';
+  if (!mapel || !rombel) { toast('Pilih Mapel, TP, dan Rombel terlebih dahulu.', 'warn'); return; }
+  if (!prRpmTpList || !prRpmTpList.length) { toast('Belum ada daftar TP untuk mapel ini.', 'warn'); return; }
+  var list = el('prRpmBundleTPList');
+  if (list) {
+    list.innerHTML = prRpmTpList.map(function(t, i) {
+      return '<label class="rpm-bundle-tp"><input type="checkbox" class="pr-rpm-bundle-cb" value="' + i + '" checked onchange="prRpmBundleSyncAll()"><span><span class="rpm-bundle-code">' + esc(t.kodeTP || 'TP') + '</span> — ' + esc(t.deskripsiTP || '') + '</span></label>';
+    }).join('');
+  }
+  var title = el('prRpmBundleTitle');
+  if (title) title.textContent = 'Unduh Bundle RPM SLB (Semua TP)';
+  var intro = el('prRpmBundleIntro');
+  if (intro) intro.innerHTML = 'Centang TP yang ingin dimasukkan ke bundle. File HTML offline berisi kumpulan prompt RPM SLB (data asesmen murid + per pertemuan + semua pertemuan) untuk mapel, rombel, dan semester ini.';
+  var names = el('prRpmBundleWithNames'); if (names) names.checked = true;
+  var prog = el('prRpmBundleProgress'); if (prog) prog.style.display = 'none';
+  prRpmBundleSyncAll();
+  var modal = el('modal-rpm-slb-bundle');
+  if (modal) hydrateIcons(modal);
+  openModal('modal-rpm-slb-bundle');
+}
+function prRpmBundleCheckedInputs() {
+  return Array.prototype.slice.call(document.querySelectorAll('#prRpmBundleTPList .pr-rpm-bundle-cb'));
+}
+function prRpmBundleSyncAll() {
+  var all = prRpmBundleCheckedInputs();
+  var on = all.filter(function(x) { return x.checked; });
+  var master = el('prRpmBundleAll');
+  if (master) master.checked = (all.length > 0 && on.length === all.length);
+  var cnt = el('prRpmBundleCount');
+  if (cnt) cnt.textContent = on.length + ' dari ' + all.length + ' TP dipilih';
+}
+function prRpmBundleToggleAll(v) {
+  prRpmBundleCheckedInputs().forEach(function(x) { x.checked = !!v; });
+  prRpmBundleSyncAll();
+}
+function closeRPMSLBBundleModal() {
+  if (prRpmBundleBusy) return;
+  closeModal('modal-rpm-slb-bundle');
+}
+function prRpmSetBundleBusy(busy, msg) {
+  prRpmBundleBusy = !!busy;
+  var btn = el('prRpmBundleDownloadBtn');
+  var cancel = el('prRpmBundleCancelBtn');
+  var prog = el('prRpmBundleProgress');
+  var txt = el('prRpmBundleProgressText');
+  if (btn) btn.disabled = !!busy;
+  if (cancel) cancel.disabled = !!busy;
+  if (prog) prog.style.display = busy ? 'flex' : 'none';
+  if (txt && msg) txt.textContent = msg;
+}
+function prRpmBundleProgressText(msg) {
+  var prog = el('prRpmBundleProgress');
+  var txt = el('prRpmBundleProgressText');
+  if (prog) prog.style.display = 'flex';
+  if (txt) txt.textContent = msg;
+}
+function prRpmBundleDoDownload() {
+  if (prRpmBundleBusy) return;
+  var checked = prRpmBundleCheckedInputs().filter(function(x) { return x.checked; });
+  if (!checked.length) { toast('Pilih minimal 1 TP.', 'warn'); return; }
+  var items = checked.map(function(cb) { return prRpmTpList[parseInt(cb.value, 10)]; }).filter(Boolean);
+  if (!items.length) { toast('TP yang dipilih tidak ditemukan.', 'warn'); return; }
+  var withNames = (el('prRpmBundleWithNames') || {}).checked !== false;
+  var mapelId = el('pr-rpm-mapel') ? el('pr-rpm-mapel').value : '';
+  var mapelNama = prMapelNama_('pr-rpm-mapel');
+  var fase = el('pr-rpm-fase') ? el('pr-rpm-fase').value : '';
+  var tingkat = el('pr-rpm-tingkat') ? el('pr-rpm-tingkat').value : '';
+  var semester = el('pr-rpm-semester') ? el('pr-rpm-semester').value : '';
+  var rombelId = el('pr-rpm-rombel') ? el('pr-rpm-rombel').value : '';
+  var rombelNama = prRombelNama_(rombelId);
+  var rombelObj = ((_slbCache && _slbCache.rombelList) || []).find(function(r) { return String(r.id) === String(rombelId); }) || {};
+  var tahunAjaran = rombelObj.tahunAjaran || '';
+  var profil = (prRpmData && prRpmData.profil) || {};
+  var meta = {
+    mapel: mapelNama, fase: fase, tingkat: tingkat, semester: semester, tahunAjaran: tahunAjaran,
+    rombel: rombelNama, profil: profil, muridNames: [], dibuat: (typeof _rpmFmtDate === 'function' ? _rpmFmtDate() : new Date().toLocaleDateString('id-ID')),
+    singleCode: (items.length === 1) ? (items[0].kodeTP || ('TP-' + String(items[0].kodeTP || '').replace(/^TP-?/i, ''))) : ''
+  };
+  var toc = [], sections = [];
+  prRpmSetBundleBusy(true, 'Menyiapkan data TP...');
+  function step(idx) {
+    if (idx >= items.length) {
+      var out = rpmAssembleOfflineHtml_(meta, toc, sections, withNames);
+      out.filename = String(out.filename || 'RPM_SLB_Bundle.html').replace(/^RPM_/, 'RPM_SLB_');
+      return Promise.resolve(out);
+    }
+    var t = items[idx];
+    prRpmBundleProgressText('Menyusun TP ' + (idx + 1) + '/' + items.length + '...');
+    return new Promise(function(resolve) { setTimeout(resolve, 20); }).then(function() {
+      return rpc('getRPMDataSLB', mapelId, fase, t.deskripsiTP, tingkat, semester, rombelId);
+    }).then(function(res) {
+      if (!res || res.success === false) throw new Error((res && res.error) || 'Gagal mengambil data TP.');
+      if (res.profil) meta.profil = res.profil;
+      var params = {
+        mapelId: mapelId, mapel: mapelNama, fase: res.fase || fase, tpVal: t.deskripsiTP,
+        tpNo: res.tpNo || t.kodeTP || '', tpText: res.tpText || t.deskripsiTP,
+        tingkat: tingkat, semester: semester, rombelId: rombelId, rombel: res.rombel || rombelNama,
+        rombelVal: res.rombel || rombelNama, elemen: res.elemen || '', cpText: res.cpText || '',
+        lingkupMateri: res.lingkupMateri || t.deskripsiTP, jpPerPertemuan: res.jpPerPertemuan || 0,
+        alokasiJP: res.alokasiJP || 0, durasiJP: res.durasiJP || 0, totalMenit: res.totalMenit || 0,
+        jumlahMinggu: Number(res.jumlahMinggu) || 1, profil: res.profil || profil
+      };
+      var n = Math.max(1, params.jumlahMinggu);
+      var code = t.kodeTP || ('TP-' + String(params.tpNo || '').replace(/^TP-?/i, ''));
+      var anchor = 'tp-' + (idx + 1);
+      var perLinks = '', perCards = '';
+      for (var k = 1; k <= n; k++) {
+        var pad = String(k).padStart(2, '0');
+        var pid = anchor + '-p' + pad;
+        var perText = buildRPMSLBPromptBody_(params, res, k, 'per', withNames);
+        perLinks += '<a href="#' + pid + '">P' + pad + '</a>';
+        perCards += rpmOfflinePromptCard_(pid, 'Prompt Per Pertemuan - Pertemuan Ke-' + pad + ' (' + n + ' pertemuan)', perText);
+      }
+      var allId = anchor + '-all';
+      var allText = buildRPMSLBPromptBody_(params, res, 1, 'all', withNames);
+      toc.push('<div class="toc-tp">' +
+        '<a class="toc-tp-title" href="#' + anchor + '"><span class="toc-code">' + esc(code) + '</span> ' + esc(t.deskripsiTP || '') + '</a>' +
+        '<div class="toc-links"><a href="#' + allId + '">Semua Pertemuan</a>' + perLinks + '</div>' +
+        '</div>');
+      var metaBits = [
+        'Mapel: ' + esc(meta.mapel), 'Fase: ' + esc(meta.fase), 'Kelas: ' + esc(meta.rombel),
+        'Semester: ' + esc(meta.semester), 'TA: ' + esc(meta.tahunAjaran),
+        'JP/pertemuan: ' + esc(params.jpPerPertemuan) + ' JP', 'Durasi 1 JP: ' + esc(params.durasiJP) + ' menit',
+        'Total: ' + esc(params.totalMenit) + ' menit/pertemuan'
+      ];
+      sections.push('<section class="tp-section" id="' + anchor + '">' +
+        '<div class="tp-head"><div class="tp-no">' + esc(code) + '</div>' +
+        '<h2>' + esc(t.deskripsiTP || '') + '</h2>' +
+        '<div class="tp-meta">' + metaBits.map(function(x) { return '<span>' + x + '</span>'; }).join('') + '</div></div>' +
+        perCards + rpmOfflinePromptCard_(allId, 'Prompt Semua Pertemuan (' + n + ' pertemuan)', allText) +
+        '</section>');
+      return step(idx + 1);
+    });
+  }
+  step(0).then(function(out) {
+    var dl = (typeof rpmTriggerDownload === 'function') ? rpmTriggerDownload : function(fn, html) {
+      var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      var url = URL.createObjectURL(blob); var a = document.createElement('a');
+      a.href = url; a.download = fn; document.body.appendChild(a); a.click();
+      setTimeout(function() { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+    };
+    dl(out.filename, out.html);
+    prRpmSetBundleBusy(false);
+    closeRPMSLBBundleModal();
+    toast('File diunduh: ' + out.filename, 'success');
+  }).catch(function(e) {
+    prRpmSetBundleBusy(false);
+    toast('Gagal mengunduh bundle: ' + ((e && e.message) ? e.message : e), 'error');
+  });
 }
 function prRPMCetak() {
   var per = el('pr-rpm-prompt-per') ? el('pr-rpm-prompt-per').value : '';

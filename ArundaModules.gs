@@ -969,33 +969,42 @@ function getLatestIAP(rombel, namaMurid) {
 
 function getAkademikKesiapan(rombel, namaMurid, mapel, fase, elemen, tpText) {
   try {
-    if (!elemen) return { list: [] };
     const ss = _getSpreadsheet_();
     const r = _slbRows_(SLB_SHEET_KESIAPAN_, SLB_HDR_KESIAPAN_);
     const rombelNama = _slbRombelName_(rombel);
-    const idAsesmen = String(rombelNama) + '|' + String(namaMurid) + '|' + String(mapel) + '|' + String(fase) + '|' + String(elemen);
-    const data = r.rows.filter(row => String(row[0]) === idAsesmen);
+    const prefix = String(rombelNama) + '|' + String(namaMurid) + '|' + String(mapel) + '|' + String(fase) + '|';
+    let data;
+    if (elemen) {
+      const idAsesmen = prefix + String(elemen);
+      data = r.rows.filter(row => String(row[0]) === idAsesmen);
+    } else {
+      // v5.9.28: tanpa elemen (mis. RPM SLB) → ambil semua elemen untuk mapel/fase tersebut
+      data = r.rows.filter(row => String(row[0]).indexOf(prefix) === 0);
+    }
     
     if (!data.length) return { list: [] };
     
-    // Parse detail JSON (DETAIL_JAWABAN at col 10)
-    const row = data[0];
-    let detail = {};
-    try { detail = JSON.parse(String(row[10]) || '{}'); } catch (e) { detail = {}; }
-    
-    // Build list from detail entries, optionally filtered by tpText
+    // Parse detail JSON (DETAIL_JAWABAN at col 10) — gabungkan semua baris elemen bila elemen kosong
     const list = [];
-    Object.entries(detail).forEach(([key, entry]) => {
-      const parts = String(key).split('|');
-      if (parts.length !== 2) return;
-      const atpNo = parts[0];
-      const indikator = parts[1];
-      if (tpText && !(_eqNorm_(entry.tp, tpText) || _eqNorm_(indikator, tpText))) return;
-      list.push({
-        atpNo: atpNo,
-        tp: entry.tp || '',
-        indikator: indikator,
-        skor: Number(entry.skor) || 0
+    const seen = {};
+    data.forEach(row => {
+      let detail = {};
+      try { detail = JSON.parse(String(row[10]) || '{}'); } catch (e) { detail = {}; }
+      Object.entries(detail).forEach(([key, entry]) => {
+        const parts = String(key).split('|');
+        if (parts.length !== 2) return;
+        const atpNo = parts[0];
+        const indikator = parts[1];
+        if (tpText && !(_eqNorm_(entry.tp, tpText) || _eqNorm_(indikator, tpText))) return;
+        const dedupe = atpNo + '|' + indikator;
+        if (seen[dedupe]) return;
+        seen[dedupe] = true;
+        list.push({
+          atpNo: atpNo,
+          tp: entry.tp || '',
+          indikator: indikator,
+          skor: Number(entry.skor) || 0
+        });
       });
     });
     list.sort((a, b) => {
@@ -1107,9 +1116,15 @@ function getPPIData(rombel, mapel, fase, tpText, namaMurid) {
       });
     }
     
+    // v5.9.28: profil camelCase lengkap untuk prompt PPI (sekolah, guru, kepsek, NIP, tempat TTD)
+    let profil = {};
+    try {
+      const st = getSettingsMap_(ss);
+      profil = _getProfilSekolah_(ss, String(st.SekolahAktif || 'SCH-001'), st);
+    } catch (e) { profil = {}; }
     return {
       success: true,
-      profil: _slbProfil_(),
+      profil: profil,
       murid: { nama: namaMurid, kelas: rombelNama, ketunaan: ketunaan },
       mapel: mapel,
       fase: fase,

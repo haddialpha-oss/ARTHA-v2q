@@ -1867,7 +1867,9 @@ function prKesSetFase_(pfx, mapelSel) {
 function prKesLoadElemen() {
   var selMapel = el('pr-kes-mapel'); if (!selMapel) return; var mapel = selMapel.value; var opt = selMapel.options[selMapel.selectedIndex];
   if (!mapel) { toast('Pilih mapel dulu.', 'warn'); return; }
-  rpc('getElemenForMapel', mapel, '').then(function(res) {
+  var faseVal = prKesSetFase_('kes', selMapel);
+  var hid = el('pr-kes-mapelfase'); if (hid) hid.value = mapel;
+  rpc('getElemenForMapel', mapel, faseVal || '').then(function(res) {
     if (!res || !res.success) { toast('Gagal elemen: ' + ((res && res.error) || 'tidak diketahui'), 'error'); return; }
     var selEle = el('pr-kes-elemen'); if (!selEle) return; selEle.innerHTML = '<option value="">— Pilih Elemen —</option>';
     (res.elemen || []).forEach(function(e) { var o = document.createElement('option'); o.value = e; o.textContent = e; selEle.appendChild(o); });

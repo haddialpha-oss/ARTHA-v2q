@@ -1,0 +1,945 @@
+<script>
+'use strict';
+/* ============================================================
+   RAPOR — 1 halaman, 5 tab: Cover, Identitas, Nilai, Rekap Kenaikan, Serah Terima
+   Cetak: Cover/Identitas/Nilai = A4 portrait; Rekap/Serah = A4 landscape
+   Shared helpers dari Penilaian: dplSubList_, kktpDeskripsiOto_, kktpLabelLv_, kktpWarnaLv_
+   ============================================================ */
+let raporData = null;
+let raporState = {
+  menu: '', kelasId: '', semester: '', target: '', tanggal: '',
+  foto: {}, fotoKelas: '', sertakanSekolah: true, maksKurang: 3, logoCover: 'tutwuri',
+  draft: {}, dirty: false, saving: false, req: 0, calc: {}, tabelEdit: []
+};
+const RAPOR_MENUS = {
+  'rapor-cover':     { title: 'Rapor Cover', sub: 'Halaman sampul rapor murid. Cukup dicetak sekali; pilih satu murid atau cetak massal satu rombel.', portrait: true },
+  'rapor-identitas': { title: 'Rapor Identitas', sub: 'Identitas sekolah dan identitas murid, lengkap dengan pas foto.', portrait: true },
+  'rapor-nilai':     { title: 'Rapor Nilai', sub: 'Laporan hasil belajar per murid: intrakurikuler, kokurikuler, ekstrakurikuler, ketidakhadiran, dan catatan wali kelas.', portrait: true, sem: true, simpan: true },
+  'rekap-kenaikan':  { title: 'Rekap Kenaikan Kelas', sub: 'Ringkasan capaian satu tahun ajaran dan penetapan kenaikan kelas / kelulusan (Semester Genap).', portrait: false, simpan: true },
+  'serah-terima':    { title: 'Serah Terima Rapor', sub: 'Catat penyerahan rapor kepada orang tua/wali dan cetak daftar tanda terimanya.', portrait: false, sem: true, simpan: true }
+};
+const RAPOR_KEPUTUSAN = ['Naik Kelas', 'Tidak Naik Kelas', 'Lulus', 'Tidak Lulus'];
+const RAPOR_HUBUNGAN = ['Ayah', 'Ibu', 'Wali', 'Murid', 'Lainnya'];
+const RAPOR_JENIS = { 'rapor-nilai': 'catatan', 'rekap-kenaikan': 'kenaikan', 'serah-terima': 'serah' };
+const RAPOR_FIELDS = {
+  catatan: ['catatanWali', 'deskripsiKoku'],
+  kenaikan: ['keputusan', 'kelasTujuan', 'keputusanCatatan'],
+  serah: ['tglSerah', 'penerima', 'hubungan', 'ketSerah']
+};
+const RAPOR_CATATAN_DEFAULT = [
+  { min: 0,  max: 10,  teks: 'Semangat belajar perlu ditingkatkan secara drastis, Nak. Mari fokus pada dasar-dasar pelajaran agar nilai kamu bisa meningkat di semester depan. Kami siap membantu!' },
+  { min: 11, max: 20,  teks: 'Ada potensi dalam dirimu, tetapi perlu usaha yang jauh lebih keras dan fokus. Mari kita buat target belajar baru agar hasilnya lebih baik.' },
+  { min: 21, max: 30,  teks: 'Jangan berkecil hati! Tingkatkan kembali motivasi dan kurangi waktu bermain agar dapat lebih fokus pada pembelajaran. Ibu/Bapak yakin kamu bisa!' },
+  { min: 31, max: 40,  teks: 'Perkembangan yang kecil sudah terlihat, namun masih perlu dorongan dan ketekunan. Ayo lebih rajin bertanya dan mengulang materi di rumah.' },
+  { min: 41, max: 50,  teks: 'Nilai kamu sudah mulai menunjukkan peningkatan. Pertahankan semangat belajar dan terus tingkatkan pemahamanmu pada materi pelajaran.' },
+  { min: 51, max: 60,  teks: 'Hasil belajar kamu cukup baik, tetapi jangan cepat puas. Dengan sedikit usaha tambahan dan disiplin waktu belajar, kamu pasti bisa mencapai hasil yang lebih tinggi.' },
+  { min: 61, max: 70,  teks: 'Kamu sudah menunjukkan perkembangan yang bagus dan stabil. Tetap pertahankan metode belajar dan tingkatkan lagi keaktifan di kelas!' },
+  { min: 71, max: 80,  teks: 'Sangat baik! Prestasi kamu memuaskan. Tingkatkan lagi di bidang yang masih kurang, dan jadilah inspirasi bagi teman-temanmu.' },
+  { min: 81, max: 90,  teks: 'Hebat! Pertahankan prestasimu cemerlang. Jangan lupa untuk tetap rendah hati dan terus mengasah kemampuan di berbagai bidang.' },
+  { min: 91, max: 100, teks: 'Luar biasa! Kamu adalah siswa yang cerdas dan pekerja keras. Selamat atas pencapaian ini! Teruslah bersemangat dan jangan pernah berhenti belajar.' }
+];
+try { raporState.tanggal = localStorage.getItem('rapor_tanggal') || ''; } catch (e) {}
+try { raporState.logoCover = localStorage.getItem('rapor_logo') || 'tutwuri'; } catch (e) {}
+
+/* ---------- cetak: aturan kertas ---------- */
+window.addEventListener('beforeprint', function () {
+  const cfg = RAPOR_MENUS[raporState.menu];
+  if (!cfg) return;
+  let st = document.getElementById('raporPageStyle');
+  if (!st) { st = document.createElement('style'); st.id = 'raporPageStyle'; document.head.appendChild(st); }
+  if (cfg.portrait) {
+    document.body.classList.add('rapor-portrait');
+    st.textContent = '@media print { @page { size: A4 portrait; margin: 12mm; } }';
+  } else {
+    document.body.classList.remove('rapor-portrait');
+    st.textContent = '@media print { @page { size: A4 landscape; margin: 10mm; } }';
+  }
+});
+window.addEventListener('afterprint', function () {
+  document.body.classList.remove('rapor-portrait');
+  const st = document.getElementById('raporPageStyle');
+  if (st) st.remove();
+});
+
+function raporBolehTinggalkan_() {
+  if (!raporState.dirty) return Promise.resolve(true);
+  return confirmDialog('Ada data rapor yang belum disimpan', 'Tinggalkan tanpa menyimpan perubahan rapor?', 'Tinggalkan')
+    .then(function (ok) { if (ok) raporState.dirty = false; return ok; });
+}
+
+/* ---------- muat data ---------- */
+function loadRapor() {
+  setHTML('raporHost', '<div class="loading"><span class="spinner"></span>Memuat data Rapor...</div>');
+  const req = ++raporState.req;
+  rpc('getRaporData', raporState.kelasId || '').then(function (res) {
+    if (req !== raporState.req) return;
+    raporData = res || {};
+    raporState.kelasId = res.kelasId || '';
+    if (!raporState.semester) raporState.semester = String((res.settings && res.settings.SemesterAktif) || 'Ganjil');
+    if (!raporState.tanggal) raporState.tanggal = new Date().toISOString().slice(0, 10);
+    if (!raporState.menu) raporState.menu = 'rapor-cover';
+    rpBuatDraft_();
+    renderRapor();
+    rpMuatFoto_();
+  }).catch(function (e) {
+    setHTML('raporHost', '<div class="empty-state"><p style="color:var(--danger)">' + esc(e.message) + '</p>'
+      + '<p style="font-size:12px;margin-top:6px">Jika tertulis "not a function": backend belum ter-push / belum deploy Versi baru.</p></div>');
+  });
+}
+
+function rpMuatFoto_() {
+  if (!raporState.kelasId || raporState.fotoKelas === raporState.kelasId) return;
+  const kelasId = raporState.kelasId;
+  rpc('getRaporFoto', kelasId).then(function (res) {
+    raporState.foto = res || {};
+    raporState.fotoKelas = kelasId;
+    if (raporState.menu === 'rapor-identitas' || raporState.menu === 'rapor-cover') renderRapor();
+  }).catch(function () { raporState.fotoKelas = kelasId; });
+}
+
+/* ---------- data bantu ---------- */
+function rpS_() { return (raporData && raporData.settings) || {}; }
+function rpRombel_() { return ((raporData && raporData.rombelList) || []).find(function (r) { return r.id === raporState.kelasId; }) || null; }
+function rpTA_() {
+  const rm = rpRombel_();
+  return String((rm && rm.tahunAjaran) || ((raporData && raporData.settings) || {}).TahunAjaranAktif || '');
+}
+function rpSem_() { return raporState.menu === 'rekap-kenaikan' ? 'Genap' : raporState.semester; }
+function rpPer_(x, sem) {
+  return String(x.tahunAjaran || '') === String(rpTA_()) && String(x.semester || '') === String(sem);
+}
+function rpMurid_() {
+  return ((raporData && raporData.muridList) || [])
+    .filter(function (m) { return m.kelasId === raporState.kelasId && (m.statusMurid || 'Aktif') === 'Aktif'; })
+    .sort(function (a, b) { return a.namaPesertaDidik.localeCompare(b.namaPesertaDidik, 'id'); });
+}
+function rpTglPanjang_(ymd) {
+  const d = new Date(String(ymd || '') + 'T00:00:00');
+  return isNaN(d.getTime()) ? '' : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+function rpNum_(v) {
+  if (v === '' || v === null || v === undefined) return null;
+  const n = Number(String(v).replace(',', '.'));
+  return isNaN(n) ? null : n;
+}
+function rpRata_(arr) {
+  const a = arr.filter(function (v) { return v !== null; });
+  return a.length ? Math.round(a.reduce(function (x, y) { return x + y; }, 0) / a.length) : null;
+}
+function rpMapel_() {
+  const rm = rpRombel_();
+  if (!rm) return [];
+  const kelasNorm = String(rm.namaKelas || '').toLowerCase().trim().replace(/\s+/g, ' ');
+  const idNorm = String(rm.id || '').toLowerCase().trim();
+  const tNorm = String(rm.tingkat || '').toLowerCase().trim().replace(/\s+/g, ' ');
+  const fNorm = String(rm.fase || '').toLowerCase().trim();
+  return ((raporData && raporData.kurikulerItems) || []).filter(function (it) {
+    if (String(it.jenis || '').toLowerCase().trim() !== 'intrakurikuler') return false;
+    const rt = String(it.rombelTerkait || '').toLowerCase().trim().replace(/\s+/g, ' ');
+    const rombelOk = !it.rombelTerkait || rt.indexOf(kelasNorm) !== -1 || rt.indexOf(idNorm) !== -1;
+    const tingkatOk = !it.tingkat || String(it.tingkat || '').toLowerCase().trim().replace(/\s+/g, ' ') === tNorm;
+    const faseOk = !it.fase || String(it.fase || '').toLowerCase().trim() === fNorm;
+    return rombelOk && tingkatOk && faseOk;
+  });
+}
+function rpTP_(mapelId, sem) {
+  return ((raporData && raporData.tpList) || [])
+    .filter(function (t) { return t.kurikulerId === mapelId && String(t.tahunAjaran || '') === String(rpTA_()) && String(t.semester || '') === String(sem); })
+    .sort(function (a, b) { return (a.urutan || 0) - (b.urutan || 0); });
+}
+function rpRec_(list, muridId, mapelId, sem) {
+  return ((list || []).find(function (r) { return rpPer_(r, sem) && r.muridId === muridId && (!mapelId || r.kurikulerId === mapelId); })) || null;
+}
+function rpKKTP_(m, sem, aktif) {
+  const saved = ((raporData && raporData.nilaiIntra) || []).find(function (r) {
+    return rpPer_(r, sem) && r.kurikulerId === m.id && r.kktp !== '' && r.kktp != null && aktif.has(r.muridId);
+  });
+  if (saved) return saved.kktp;
+  const n = rpNum_(m.kktp);
+  return n === null ? '' : n;
+}
+function rpInfoMapel_(sem) {
+  const aktif = new Set(rpMurid_().map(function (x) { return x.id; }));
+  return rpMapel_().map(function (m) { return { m: m, tps: rpTP_(m.id, sem), kktp: rpNum_(rpKKTP_(m, sem, aktif)) }; });
+}
+function rpAkhir_(rec, tps) {
+  if (!rec) return null;
+  if (rec.nilaiMapel !== '' && rec.nilaiMapel != null) return rpNum_(rec.nilaiMapel);
+  return rpRata_(tps.map(function (t) { return rpNum_((rec.tp || {})[t.id]); }).concat([rpNum_(rec.sts), rpNum_(rec.sas)]));
+}
+function rpFrasa_(teks) {
+  let s = String(teks || '').trim().replace(/[.;,\s]+$/, '');
+  if (/^[A-Z][a-z]/.test(s)) s = s.charAt(0).toLowerCase() + s.slice(1);
+  return s;
+}
+/* v5.9.31: deskripsi capaian pakai 4 level KKTP — shared helper dari Penilaian. */
+function rpDeskOto_(nama, rec, tps, mapelId) {
+  if (typeof kktpDeskripsiOto_ === 'function') {
+    try { return kktpDeskripsiOto_(nama, rec, tps, mapelId, raporData, rpTA_(), false) || ''; } catch (e) { return ''; }
+  }
+  return '';
+}
+function rpDesk_(murid, rec, tps, mapelId) {
+  if (!rec) return '';
+  if (rec.deskripsiMapel) return rec.deskripsiMapel;
+  if (rec.deskripsiTP) return rec.deskripsiTP;
+  return rpDeskOto_(murid.namaPesertaDidik, rec, tps, mapelId);
+}
+function rpSubDPL_(sem) {
+  const found = ((raporData && raporData.dplList) || []).find(function (x) { return rpPer_(x, sem); });
+  if (!found) return [];
+  if (typeof dplSubList_ === 'function') return dplSubList_(found.dplItems || [], rpRombel_() || {});
+  const out = [];
+  (found.dplItems || []).forEach(function (d) {
+    (d.subdimensi || []).forEach(function (s) { out.push({ key: d.kode + '|' + s.kode, dimensi: d.nama, kode: s.kode, nama: s.nama, capaian: s.capaian || {} }); });
+  });
+  return out;
+}
+function rpEkskul_(sem) {
+  const rm = rpRombel_();
+  const map = new Map();
+  const tambah = function (nama, komp) {
+    const key = String(nama || '').toLowerCase().trim().replace(/\s+/g, ' ');
+    if (!key) return;
+    if (!map.has(key)) map.set(key, { key: key, nama: String(nama).trim(), kompetensi: [] });
+    if (komp && komp.length) map.get(key).kompetensi = komp.filter(Boolean);
+  };
+  (((raporData && raporData.ekskulKompList) || []).filter(function (x) { return rpPer_(x, sem); })).forEach(function (e) { tambah(e.namaEkskul, e.kompetensiList); });
+  (((raporData && raporData.orgList) || []).filter(function (o) { return String(o.tahunAjaran || '') === String(rpTA_()); })).forEach(function (o) { (o.ekskulRows || []).forEach(function (r) { tambah(r && r.nama); }); });
+  if (!map.size && rm) {
+    (((raporData && raporData.kurikulerItems) || []).forEach(function (it) {
+      if (String(it.jenis || '').toLowerCase().trim() !== 'ekstrakurikuler') return;
+      const terkait = String(it.rombelTerkait || '').toLowerCase().trim().replace(/\s+/g, ' ');
+      if (!terkait || terkait.split(',').map(function (x) { return x.trim(); }).indexOf(String(rm.namaKelas || '').toLowerCase().trim().replace(/\s+/g, ' ')) !== -1) tambah(it.namaKurikuler);
+    }));
+  }
+  return Array.from(map.values());
+}
+function rpHadir_(muridId, sem) {
+  const out = { h: 0, s: 0, i: 0, a: 0 };
+  (((raporData && raporData.presensiRekap) || []).forEach(function (r) {
+    if (r.muridId !== muridId || String(r.semester || '') !== String(sem)) return;
+    if (r.tahunAjaran && String(r.tahunAjaran) !== String(rpTA_())) return;
+    out.h += r.h || 0; out.s += r.s || 0; out.i += r.i || 0; out.a += r.a || 0;
+  }));
+  return out;
+}
+function rpTingkatNum_() {
+  const t = String((rpRombel_() || {}).tingkat || '').trim();
+  const d = t.match(/\d+/);
+  if (d) return parseInt(d[0], 10);
+  const r = t.match(/\b([IVX]+)\b/i);
+  if (r) {
+    const val = { I: 1, V: 5, X: 10 };
+    const s = r[1].toUpperCase();
+    let n = 0;
+    for (let i = 0; i < s.length; i++) { const v = val[s[i]], nx = val[s[i + 1]] || 0; n += v < nx ? -v : v; }
+    return n;
+  }
+  return 0;
+}
+function rpTingkatAkhir_() {
+  const rm = rpRombel_();
+  const j = String((rm && rm.jenjang) || rpS_().Jenjang || '').toLowerCase().replace(/\s+/g, '');
+  const akhir = /^(sd|mi)\b/.test(j) ? 6 : (/^(smp|mts)\b/.test(j) ? 9 : (/^(sma|smk|ma|man)\b/.test(j) ? 12 : 0));
+  return !!akhir && rpTingkatNum_() === akhir;
+}
+function rpNamaWali_() { const rm = rpRombel_(); return (rm && rm.waliKelas) || rpS_().NamaGuru || ''; }
+function rpSebutan_() { return String(rpS_().Penugasan || '').toLowerCase().trim() === 'wali kelas' ? 'Wali Kelas' : 'Guru Kelas'; }
+
+/* ---------- catatan wali & kokurikuler otomatis ---------- */
+function rpCatatanTabel_() {
+  try {
+    const arr = JSON.parse(rpS_().RaporCatatanJson || '');
+    if (Array.isArray(arr)) {
+      const ok = arr.map(function (r) { return { min: parseInt(r.min, 10), max: parseInt(r.max, 10), teks: String(r.teks || '') }; })
+        .filter(function (r) { return !isNaN(r.min) && !isNaN(r.max) && r.teks; });
+      if (ok.length) return ok;
+    }
+  } catch (e) {}
+  return RAPOR_CATATAN_DEFAULT.map(function (r) { return Object.assign({}, r); });
+}
+function rpRataMurid_(m, info, sem) {
+  const v = info.map(function (x) { return rpAkhir_(rpRec_(raporData.nilaiIntra, m.id, x.m.id, sem), x.tps); }).filter(function (n) { return n !== null; });
+  return v.length ? Math.round(v.reduce(function (a, b) { return a + b; }, 0) / v.length) : null;
+}
+function rpCatatanOto_(rata) {
+  if (rata === null) return '';
+  const row = rpCatatanTabel_().find(function (r) { return rata >= r.min && rata <= r.max; });
+  return row ? row.teks : '';
+}
+function rpKokuOto_(m, sem, subs) {
+  const rec = rpRec_(raporData.nilaiKoku, m.id, '', sem);
+  if (!rec) return '';
+  const cap = rec.capaian || {};
+  const kal = [];
+  subs.forEach(function (x) {
+    const lv = cap[x.key];
+    const teks = lv ? rpFrasa_(x.capaian[lv]) : '';
+    if (teks) kal.push(teks);
+  });
+  const n = m.namaPesertaDidik;
+  return kal.map(function (t, i) { return (i === 0 ? n + ' ' : n + ' juga ') + t + '.'; }).join(' ');
+}
+
+/* ---------- draft ---------- */
+function rpBuatDraft_() {
+  raporState.draft = {};
+  raporState.dirty = false;
+  if (!rpRombel_()) return;
+  const sem = rpSem_();
+  const nilai = raporState.menu === 'rapor-nilai';
+  const info = nilai ? rpInfoMapel_(sem) : [];
+  const subs = nilai ? rpSubDPL_(sem) : [];
+  rpMurid_().forEach(function (m) {
+    const r = ((raporData && raporData.raporList) || []).find(function (x) { return x.muridId === m.id && rpPer_(x, sem); }) || {};
+    const d = {
+      catatanWali: r.catatanWali || '', deskripsiKoku: r.deskripsiKoku || '', keputusan: r.keputusan || '',
+      kelasTujuan: r.kelasTujuan || '', keputusanCatatan: r.keputusanCatatan || '', tglSerah: r.tglSerah || '',
+      penerima: r.penerima || '', hubungan: r.hubungan === 'Peserta Didik' ? 'Murid' : (r.hubungan || ''), ketSerah: r.ketSerah || ''
+    };
+    if (nilai) {
+      if (!d.catatanWali) d.catatanWali = rpCatatanOto_(rpRataMurid_(m, info, sem));
+      if (!d.deskripsiKoku) d.deskripsiKoku = rpKokuOto_(m, sem, subs);
+    }
+    raporState.draft[m.id] = d;
+  });
+}
+
+/* ---------- filter/nav ---------- */
+async function onRaporFilter(kind, el) {
+  const ns = raporState;
+  const value = el.type === 'checkbox' ? el.checked : el.value;
+  const lama = { kelas: ns.kelasId, semester: ns.semester }[kind];
+  if ((kind === 'kelas' || kind === 'semester') && ns.dirty && !(await raporBolehTinggalkan_())) {
+    if (lama !== undefined) el.value = lama;
+    return;
+  }
+  if (kind === 'kelas') {
+    ns.kelasId = value; ns.target = ''; ns.fotoKelas = ''; ns.foto = {};
+    loadRapor();
+    return;
+  }
+  if (kind === 'semester') { ns.semester = value; rpBuatDraft_(); }
+  else if (kind === 'target') ns.target = value;
+  else if (kind === 'sekolah') ns.sertakanSekolah = !!value;
+  else if (kind === 'logo') { ns.logoCover = value; try { localStorage.setItem('rapor_logo', value); } catch (e) {} }
+  else if (kind === 'maks') { ns.maksKurang = Math.max(0, parseInt(value, 10) || 0); }
+  else if (kind === 'tanggal') {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return;
+    ns.tanggal = value;
+    try { localStorage.setItem('rapor_tanggal', value); } catch (e) {}
+  }
+  renderRapor();
+}
+
+function rpTargets_() {
+  const all = rpMurid_();
+  if (raporState.target === '@all') return all;
+  const one = all.find(function (x) { return x.id === raporState.target; });
+  return one ? [one] : all.slice(0, 1);
+}
+
+function rpRefreshDirty_() {
+  const b = document.getElementById('rpDirtyBadge');
+  if (b) b.style.display = raporState.dirty ? 'inline-flex' : 'none';
+}
+
+/* ---------- tanda tangan ---------- */
+function rpTandaTangan_(opsi) {
+  const s = rpS_();
+  const kab = s.Kabupaten || '....................';
+  const tgl = rpTglPanjang_(raporState.tanggal) || '..........................';
+  return '<div class="rp-sign">'
+    + '<div><div>Orang Tua / Wali</div><div class="sp"></div><div>( ................................ )</div></div>'
+    + '<div><div>Mengetahui,</div><div>Kepala Sekolah</div><div class="sp"></div>'
+    + '<div><b><u>' + esc(s.NamaKepsek || '................................') + '</u></b></div><div>NIP. ' + esc(s.NIPKepsek || '-') + '</div></div>'
+    + '<div><div>' + esc(kab) + ', ' + esc(tgl) + '</div><div>' + esc(opsi && opsi.guru ? opsi.guru : rpSebutan_()) + '</div>'
+    + '<div class="sp">' + (s.TtdGuruUrl ? '<img src="' + esc(s.TtdGuruUrl) + '" alt="">' : '') + '</div>'
+    + '<div><b><u>' + esc(rpNamaWali_() || '................................') + '</u></b></div><div>NIP. ' + esc(s.NIP || '-') + '</div></div>'
+    + '</div>';
+}
+
+/* ---------- 1. COVER ---------- */
+function rpFotoInfo_() {
+  return raporState.fotoKelas !== raporState.kelasId
+    ? '<div class="no-print" style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">Memuat pas foto murid...</div>' : '';
+}
+function rpLogoCover_(s) {
+  const pil = { tutwuri: ['LogoTutWuriUrl', 'Logo Tut Wuri Handayani'], sekolah: ['LogoUrl', 'Logo Sekolah'], dinas: ['LogoDinasUrl', 'Logo Dinas Pendidikan Daerah'] }[raporState.logoCover] || ['LogoTutWuriUrl', 'Logo Tut Wuri Handayani'];
+  return s[pil[0]] ? '<img class="rc-logo" src="' + esc(s[pil[0]]) + '" alt="' + pil[1] + '">'
+    : '<div class="rc-logo-ph">' + pil[1] + '<br>Unggah di Profil Sekolah &amp; Guru</div>';
+}
+function rpCoverPage_(m) {
+  const s = rpS_();
+  const foto = raporState.foto[m.id];
+  return '<section class="rapor-page rp-fixed rp-cover">'
+    + '<div><div class="rc-kicker">LAPORAN HASIL BELAJAR</div><div class="rc-title">RAPOR MURID</div>'
+    + '<div class="rc-sekolah">' + esc((s.NamaSekolah || 'NAMA SEKOLAH').toUpperCase()) + '</div></div>'
+    + rpLogoCover_(s)
+    + '<div class="rc-idwrap"><div class="rc-lbl">Nama Murid</div><div class="rc-idbox">'
+    + '<div class="rc-foto">' + (foto ? '<img src="' + esc(foto) + '" alt="">' : 'Pas foto<br>3 x 4') + '</div>'
+    + '<div class="rc-idtext"><div class="rc-nama">' + esc((m.namaPesertaDidik || '-').toUpperCase()) + '</div>'
+    + '<div class="rc-nisn">NISN. ' + esc(m.nisn || '-') + '</div></div></div></div>'
+    + '<div class="rc-foot"><b>KEMENTERIAN PENDIDIKAN DASAR DAN MENENGAH</b><b>REPUBLIK INDONESIA</b></div>'
+    + '</section>';
+}
+function renderRaporCover_() {
+  return rpFotoInfo_() + '<div class="rapor-stack">' + rpTargets_().map(rpCoverPage_).join('') + '</div>';
+}
+
+/* ---------- 2. IDENTITAS ---------- */
+function rpIdent_(rows) {
+  return '<table class="rp-ident">' + rows.map(function (r) { return '<tr><td class="ri-no">' + esc(r[0]) + '</td>'
+    + '<td class="ri-l"' + (r[3] ? ' style="padding-left:18px;"' : '') + '>' + esc(r[1]) + '</td><td class="ri-sep">:</td><td class="ri-v">' + esc(r[2] || '-') + '</td></tr>'; }).join('') + '</table>';
+}
+function rpKopRapor_(judul) {
+  return '<div class="rp-head"><div class="rp-head-t"><b>' + esc(judul) + '</b></div></div>';
+}
+function rpIdentSekolahPage_() {
+  const s = rpS_();
+  return '<section class="rapor-page rp-fixed">'
+    + rpKopRapor_('IDENTITAS SEKOLAH')
+    + rpIdent_([
+      ['1', 'Nama Sekolah', s.NamaSekolah], ['2', 'NPSN', s.NPSN], ['3', 'NSS', s.NSS], ['4', 'Jenjang', s.Jenjang],
+      ['5', 'Alamat Sekolah', s.AlamatSekolah], ['', 'Desa / Kelurahan', s.Desa, 1], ['', 'Kecamatan', s.Kecamatan, 1],
+      ['', 'Kabupaten / Kota', s.Kabupaten, 1], ['', 'Provinsi', s.Provinsi, 1], ['', 'Kode Pos', s.KodePos, 1],
+      ['6', 'Email Sekolah', s.EmailSekolah], ['7', 'Nama Kepala Sekolah', s.NamaKepsek], ['8', 'NIP Kepala Sekolah', s.NIPKepsek],
+      ['9', (String(s.Penugasan || '').toLowerCase().trim() === 'wali kelas' ? 'Wali Kelas' : 'Guru Kelas'), rpNamaWali_()], ['10', 'NIP / NUPTK Guru', [s.NIP, s.NUPTK].filter(Boolean).join(' / ')]
+    ])
+    + '</section>';
+}
+function rpIdentMuridPage_(m) {
+  const s = rpS_();
+  const foto = raporState.foto[m.id];
+  const ortu = m.alamatOrangTua || m.alamatPesertaDidik;
+  const kk = m.jenisKebutuhanKhusus && m.jenisKebutuhanKhusus !== 'Tidak Ada' ? [['', 'Kebutuhan Khusus', m.jenisKebutuhanKhusus]] : [];
+  const ttl = [m.tempatLahir, rpTglPanjang_(m.tanggalLahir)].filter(Boolean).join(', ');
+  return '<section class="rapor-page rp-fixed">'
+    + rpKopRapor_('IDENTITAS MURID')
+    + rpIdent_([
+      ['1', 'Nama Murid', m.namaPesertaDidik], ['2', 'NISN / NIPD', [m.nisn, m.nipd].filter(Boolean).join(' / ')],
+      ['3', 'Tempat, Tanggal Lahir', ttl], ['4', 'Jenis Kelamin', m.jenisKelamin], ['5', 'Agama', m.agama]
+    ].concat(kk.map(function (x) { return ['6', x[1], x[2]]; })).concat([
+      [kk.length ? '7' : '6', 'Pendidikan Sebelumnya', m.pendidikanSebelumnya],
+      [kk.length ? '8' : '7', 'Alamat Murid', m.alamatPesertaDidik],
+      [kk.length ? '9' : '8', 'Nama Orang Tua', ''], ['', 'a. Ayah', m.namaAyah, 1], ['', 'b. Ibu', m.namaIbu, 1],
+      [kk.length ? '10' : '9', 'Pekerjaan Orang Tua', ''], ['', 'a. Ayah', m.pekerjaanAyah, 1], ['', 'b. Ibu', m.pekerjaanIbu, 1],
+      [kk.length ? '11' : '10', 'Alamat Orang Tua', ortu],
+      [kk.length ? '12' : '11', 'Wali Murid', ''], ['', 'a. Nama', m.namaWali, 1], ['', 'b. Pekerjaan', m.pekerjaanWali, 1], ['', 'c. Alamat', m.alamatWali, 1]
+    ]))
+    + '<div class="rp-ident-foot"><div class="rp-foto">' + (foto ? '<img src="' + esc(foto) + '" alt="">' : 'Pas foto<br>3 x 4') + '</div>'
+    + '<div class="rp-ttd-kepsek"><div>' + esc(s.Kabupaten || '....................') + ', ' + esc(rpTglPanjang_(raporState.tanggal) || '..........................') + '</div>'
+    + '<div>Kepala Sekolah</div><div style="height:22mm;"></div>'
+    + '<div><b><u>' + esc(s.NamaKepsek || '................................') + '</u></b></div><div>NIP. ' + esc(s.NIPKepsek || '-') + '</div></div></div>'
+    + '</section>';
+}
+function renderRaporIdentitas_() {
+  return rpFotoInfo_() + '<div class="rapor-stack">' + (raporState.sertakanSekolah ? rpIdentSekolahPage_() : '') + rpTargets_().map(rpIdentMuridPage_).join('') + '</div>';
+}
+
+/* ---------- 3. NILAI ---------- */
+function rpInfoMapelAktif_(sem) {
+  const info = rpInfoMapel_(sem);
+  const murid = rpMurid_();
+  const ada = info.filter(function (x) { return murid.some(function (m) { return rpAkhir_(rpRec_(raporData.nilaiIntra, m.id, x.m.id, sem), x.tps) !== null; }); });
+  return ada.length ? ada : info;
+}
+function rpBox_(judul, isi) {
+  return '<div class="rp-blk"><table class="rp-tbl"><thead><tr><th>' + esc(judul) + '</th></tr></thead>'
+    + '<tbody><tr><td class="rp-box-b">' + isi + '</td></tr></tbody></table></div>';
+}
+function rpTeksEdit_(m, field, nilai, rows, placeholder) {
+  return '<textarea class="rp-catatan-input no-print" rows="' + rows + '" maxlength="5000" data-murid="' + esc(m.id) + '" data-field="' + field + '"'
+    + ' placeholder="' + esc(placeholder) + '" oninput="onRaporField(this)">' + esc(nilai || '') + '</textarea>'
+    + '<div class="rp-catatan-print" id="rpcp_' + field + '_' + esc(m.id) + '">' + esc(nilai || '-') + '</div>';
+}
+function rpNilaiPage_(m, ctx) {
+  const s = rpS_(), rm = rpRombel_(), sem = ctx.sem;
+  const d = raporState.draft[m.id] || {};
+
+  const intra = ctx.info.length ? ctx.info.map(function (x, i) {
+    const rec = rpRec_(raporData.nilaiIntra, m.id, x.m.id, sem);
+    const na = rpAkhir_(rec, x.tps);
+    return '<tr><td class="rp-c">' + (i + 1) + '</td><td>' + esc(x.m.namaKurikuler) + '</td><td class="rp-c"><b>' + (na === null ? '-' : na) + '</b></td>'
+      + '<td>' + esc(rpDesk_(m, rec, x.tps, x.m.id) || '-') + '</td></tr>';
+  }).join('') : '<tr><td colspan="4" class="rp-c">Belum ada mata pelajaran intrakurikuler.</td></tr>';
+
+  const re = rpRec_(raporData.nilaiEkskul, m.id, '', sem);
+  const EKSKUL_LEVEL = ['Sangat Rendah', 'Rendah', 'Cukup', 'Baik', 'Sangat Baik'];
+  const eksRows = ctx.eks.filter(function (e) { return re && re.nilai[e.key]; }).map(function (e, i) {
+    const p = String(EKSKUL_LEVEL[re.nilai[e.key]] || '').toLowerCase();
+    const desk = e.kompetensi.length
+      ? m.namaPesertaDidik + ' menunjukkan capaian ' + p + ' dalam ' + e.kompetensi.map(rpFrasa_).join('; ') + '.'
+      : m.namaPesertaDidik + ' mengikuti kegiatan ' + e.nama + ' dengan capaian ' + p + '.';
+    return '<tr><td class="rp-c">' + (i + 1) + '</td><td>' + esc(e.nama) + '</td><td>' + esc(desk) + '</td></tr>';
+  }).join('') || '<tr><td colspan="3" class="rp-c">Tidak mengikuti kegiatan ekstrakurikuler.</td></tr>';
+
+  const h = rpHadir_(m.id, sem);
+  let keputusan = '';
+  if (sem === 'Genap') {
+    const kp = d.keputusan;
+    let teks = '';
+    if (kp === 'Naik Kelas') teks = 'NAIK KE ' + esc((d.kelasTujuan || 'kelas berikutnya').toUpperCase());
+    else if (kp === 'Tidak Naik Kelas') teks = 'TINGGAL DI KELAS ' + esc(rm.namaKelas.toUpperCase());
+    else if (kp === 'Lulus') teks = 'LULUS';
+    else if (kp === 'Tidak Lulus') teks = 'TIDAK LULUS';
+    keputusan = '<div class="rp-keputusan">Berdasarkan hasil yang dicapai pada semester ke-1 dan ke-2, murid ditetapkan:'
+      + (teks ? '<b>' + teks + '</b>' : '<span class="belum">belum ditetapkan (isi di menu Rekap Kenaikan Kelas)</span>') + '</div>';
+  }
+
+  return '<section class="rapor-page">'
+    + rpKopRapor_('LAPORAN HASIL BELAJAR (RAPOR)')
+    + '<table class="rp-info">'
+    + '<tr><td class="k">Nama Murid</td><td class="s">:</td><td class="v">' + esc(m.namaPesertaDidik) + '</td>'
+    + '<td class="k">Kelas</td><td class="s">:</td><td class="v">' + esc(rm.namaKelas) + '</td></tr>'
+    + '<tr><td class="k">NISN / NIPD</td><td class="s">:</td><td class="v">' + esc([m.nisn, m.nipd].filter(Boolean).join(' / ') || '-') + '</td>'
+    + '<td class="k">Fase</td><td class="s">:</td><td class="v">' + esc(rm.fase || '-') + '</td></tr>'
+    + '<tr><td class="k">Sekolah</td><td class="s">:</td><td class="v">' + esc(s.NamaSekolah || '-') + '</td>'
+    + '<td class="k">Semester</td><td class="s">:</td><td class="v">' + esc(sem) + '</td></tr>'
+    + '<tr><td class="k">Alamat</td><td class="s">:</td><td class="v">' + esc([s.AlamatSekolah, s.Desa, s.Kecamatan].filter(Boolean).join(', ') || '-') + '</td>'
+    + '<td class="k">Tahun Ajaran</td><td class="s">:</td><td class="v">' + esc(rpTA_() || '-') + '</td></tr>'
+    + '</table>'
+    + '<div class="rp-blk"><table class="rp-tbl"><thead><tr><th style="width:5%;">No</th><th style="width:27%;">Mata Pelajaran</th><th style="width:9%;">Nilai Akhir</th><th>Capaian Kompetensi</th></tr></thead><tbody>' + intra + '</tbody></table></div>'
+    + rpBox_('Kokurikuler', rpTeksEdit_(m, 'deskripsiKoku', d.deskripsiKoku, 5, 'Deskripsi kokurikuler (terisi otomatis dari capaian subdimensi; bisa diedit)...'))
+    + '<div class="rp-blk"><table class="rp-tbl"><thead><tr><th style="width:6%;">No.</th><th style="width:30%;">Ekstrakurikuler</th><th>Keterangan</th></tr></thead><tbody>' + eksRows + '</tbody></table></div>'
+    + '<div class="rp-row2">'
+    + '<div class="rp-blk"><table class="rp-tbl" style="width:55%;"><thead><tr><th colspan="2">Ketidakhadiran</th></tr></thead><tbody>'
+    + '<tr><td style="width:60%;">Sakit</td><td class="rp-c">' + h.s + ' hari</td></tr>'
+    + '<tr><td>Izin</td><td class="rp-c">' + h.i + ' hari</td></tr>'
+    + '<tr><td>Tanpa Keterangan</td><td class="rp-c">' + h.a + ' hari</td></tr></tbody></table></div>'
+    + rpBox_('Catatan ' + rpSebutan_(), rpTeksEdit_(m, 'catatanWali', d.catatanWali, 3, 'Catatan ' + rpSebutan_().toLowerCase() + ' untuk ' + m.namaPesertaDidik + '...'))
+    + '</div>'
+    + rpBox_('Tanggapan Orang Tua / Wali Murid', '<div class="rp-tanggapan">&nbsp;</div>')
+    + keputusan
+    + rpTandaTangan_()
+    + '</section>';
+}
+function renderRaporNilai_() {
+  const sem = rpSem_();
+  const ctx = { sem: sem, info: rpInfoMapelAktif_(sem), subs: rpSubDPL_(sem), eks: rpEkskul_(sem) };
+  const warn = !ctx.info.some(function (x) { return (raporData.nilaiIntra || []).some(function (r) { return rpPer_(r, sem) && r.kurikulerId === x.m.id; }); })
+    ? '<div class="card no-print" style="margin-bottom:14px;color:#8a4d12;background:#fdf3e3;border:1px solid #f5b57a;font-size:12.5px;">Belum ada nilai intrakurikuler yang tersimpan untuk semester ini. Isi dulu di menu Nilai Intrakurikuler.</div>' : '';
+  const toolbar = '<div class="card no-print" style="margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">'
+    + '<button type="button" class="btn btn-white" onclick="rpBukaTabel_()" data-icon="edit">Atur Tabel Catatan</button>'
+    + '<button type="button" class="btn btn-white" onclick="rpIsiUlang_()" data-icon="activity">Isi ulang otomatis</button>'
+    + '<span style="font-size:12px;color:var(--text-muted);flex:1;min-width:240px;">Catatan wali kelas diambil dari tabel menurut rata-rata nilai, dan deskripsi kokurikuler digabung dari capaian tiap subdimensi. Keduanya bisa diedit per murid, lalu klik Simpan.</span>'
+    + '</div>';
+  const modal = '<div class="modal-backdrop no-print" id="rpTabelModal">'
+    + '<div class="modal-content" style="max-width:900px;width:94%;">'
+    + '<div class="modal-header"><h3>Tabel Catatan Wali Kelas</h3><button class="modal-close" type="button" onclick="rpTutupTabel_()" data-icon="x"></button></div>'
+    + '<div class="modal-body" id="rpTabelBody" style="max-height:62vh;overflow:auto;"></div>'
+    + '<div class="modal-footer">'
+    + '<button type="button" class="btn btn-white" onclick="rpResetTabel_()">Kembalikan ke bawaan</button>'
+    + '<button type="button" class="btn btn-white" onclick="rpTutupTabel_()">Batal</button>'
+    + '<button type="button" class="btn btn-primary" onclick="rpSimpanTabel_()">Simpan Tabel</button>'
+    + '</div></div></div>';
+  return warn + toolbar + '<div class="rapor-stack">' + rpTargets_().map(function (m) { return rpNilaiPage_(m, ctx); }).join('') + '</div>' + modal;
+}
+
+/* ---------- tabel catatan (modal) ---------- */
+function rpBukaTabel_() {
+  raporState.tabelEdit = rpCatatanTabel_().map(function (r) { return { min: r.min, max: r.max, teks: r.teks }; });
+  rpRenderTabel_();
+  const md = document.getElementById('rpTabelModal');
+  if (md) md.classList.add('active');
+}
+function rpTutupTabel_() {
+  const md = document.getElementById('rpTabelModal');
+  if (md) md.classList.remove('active');
+}
+function rpRenderTabel_() {
+  const body = document.getElementById('rpTabelBody');
+  if (!body) return;
+  const rows = raporState.tabelEdit.map(function (r, i) {
+    return '<div style="display:grid;grid-template-columns:70px 70px 1fr 36px;gap:8px;align-items:start;margin-bottom:8px;">'
+      + '<input type="number" min="0" max="100" class="form-input" value="' + esc(r.min) + '" oninput="rpEditTabel_(' + i + ', \'min\', this.value)">'
+      + '<input type="number" min="0" max="100" class="form-input" value="' + esc(r.max) + '" oninput="rpEditTabel_(' + i + ', \'max\', this.value)">'
+      + '<textarea class="form-input" rows="2" maxlength="600" oninput="rpEditTabel_(' + i + ', \'teks\', this.value)">' + esc(r.teks) + '</textarea>'
+      + '<button type="button" class="btn btn-white" style="padding:6px;color:#b91c1c;" title="Hapus baris" onclick="rpHapusTabel_(' + i + ')" data-icon="trash"></button>'
+      + '</div>';
+  }).join('');
+  body.innerHTML = '<div style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px;">Catatan dipilih berdasarkan rata-rata nilai akhir intrakurikuler murid (dibulatkan, 0-100). Rentang tidak boleh tumpang tindih.</div>'
+    + '<div style="display:grid;grid-template-columns:70px 70px 1fr 36px;gap:8px;font-size:11px;font-weight:700;color:var(--text-muted);margin-bottom:4px;"><div>Dari</div><div>Sampai</div><div>Catatan</div><div></div></div>'
+    + rows
+    + '<button type="button" class="btn btn-white" onclick="rpTambahTabel_()" data-icon="plus">Tambah baris</button>';
+  hydrateIcons(body);
+}
+function rpEditTabel_(i, f, v) { if (raporState.tabelEdit[i]) raporState.tabelEdit[i][f] = v; }
+function rpTambahTabel_() {
+  const t = raporState.tabelEdit;
+  const last = t.length ? Math.min(100, (parseInt(t[t.length - 1].max, 10) || 0) + 1) : 0;
+  t.push({ min: last, max: Math.min(100, last + 9), teks: '' });
+  rpRenderTabel_();
+}
+function rpHapusTabel_(i) { raporState.tabelEdit.splice(i, 1); rpRenderTabel_(); }
+function rpResetTabel_() {
+  raporState.tabelEdit = RAPOR_CATATAN_DEFAULT.map(function (r) { return Object.assign({}, r); });
+  rpRenderTabel_();
+}
+function rpSimpanTabel_() {
+  const rows = raporState.tabelEdit.map(function (r) { return { min: parseInt(r.min, 10), max: parseInt(r.max, 10), teks: String(r.teks || '').trim() }; });
+  if (rows.some(function (r) { return isNaN(r.min) || isNaN(r.max) || r.min < 0 || r.max > 100 || r.min > r.max; })) { toast('Isi rentang nilai dengan angka 0-100 (Dari <= Sampai).', 'error'); return; }
+  if (rows.some(function (r) { return !r.teks; })) { toast('Kolom catatan tidak boleh kosong. Hapus barisnya bila tidak dipakai.', 'error'); return; }
+  const urut = rows.slice().sort(function (a, b) { return a.min - b.min; });
+  for (let i = 1; i < urut.length; i++) {
+    if (urut[i].min <= urut[i - 1].max) { toast('Rentang ' + urut[i - 1].min + '-' + urut[i - 1].max + ' dan ' + urut[i].min + '-' + urut[i].max + ' tumpang tindih.', 'error'); return; }
+  }
+  toast('Menyimpan tabel catatan...', 'info');
+  rpc('saveRaporCatatanTemplate', rows).then(function (res) {
+    raporData.settings.RaporCatatanJson = (res && res.json) || '';
+    rpTutupTabel_();
+    toast('Tabel disimpan. Klik "Isi ulang otomatis" untuk menerapkannya ke catatan murid.', 'success');
+  }).catch(function (err) { toast('Gagal menyimpan tabel: ' + ((err && err.message) || err), 'error'); });
+}
+function rpIsiUlang_() {
+  confirmDialog('Isi ulang catatan wali kelas dan deskripsi kokurikuler seluruh murid dari data nilai terbaru?', 'Isian yang sudah Anda edit akan diganti.', 'Isi Ulang Otomatis')
+    .then(function (ok) {
+      if (!ok) return;
+      const sem = rpSem_(), info = rpInfoMapel_(sem), subs = rpSubDPL_(sem);
+      rpMurid_().forEach(function (m) {
+        const d = raporState.draft[m.id];
+        if (!d) return;
+        d.catatanWali = rpCatatanOto_(rpRataMurid_(m, info, sem));
+        d.deskripsiKoku = rpKokuOto_(m, sem, subs);
+      });
+      raporState.dirty = true;
+      renderRapor();
+      toast('Catatan dan deskripsi kokurikuler diisi ulang. Klik Simpan bila sudah sesuai.', 'success');
+    });
+}
+
+/* ---------- 4. REKAP KENAIKAN KELAS ---------- */
+function rpRataTeks_(v) { return v === null ? '-' : (Math.round(v * 10) / 10).toFixed(1); }
+function rpHitung_(m, infoG, infoN) {
+  const d = raporData;
+  const nilai = function (info, sem) { return info.map(function (x) { return rpAkhir_(rpRec_(d.nilaiIntra, m.id, x.m.id, sem), x.tps); }); };
+  const mean = function (arr) { const a = arr.filter(function (v) { return v !== null; }); return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : null; };
+  const ng = nilai(infoG, 'Ganjil'), nn = nilai(infoN, 'Genap');
+  const rg = mean(ng), rn = mean(nn);
+  const tahunan = mean([rg, rn]);
+  const kurang = nn.filter(function (v, i) { return v !== null && infoN[i].kktp !== null && v < infoN[i].kktp; }).length;
+  const hg = rpHadir_(m.id, 'Ganjil'), hn = rpHadir_(m.id, 'Genap');
+  return { rg: rg, rn: rn, rt: tahunan, kurang: kurang, ada: nn.some(function (v) { return v !== null; }),
+    s: hg.s + hn.s, i: hg.i + hn.i, a: hg.a + hn.a };
+}
+function rpSaran_(c) {
+  if (!c.ada) return { teks: '', kelas: '' };
+  const akhir = rpTingkatAkhir_();
+  const lulus = c.kurang <= raporState.maksKurang;
+  const t = rpTingkatNum_();
+  return {
+    teks: lulus ? (akhir ? 'Lulus' : 'Naik Kelas') : (akhir ? 'Tidak Lulus' : 'Tidak Naik Kelas'),
+    kelas: lulus && !akhir && t ? 'Kelas ' + (t + 1) : ''
+  };
+}
+function rpOpsi_(list, val, kosong) {
+  return '<option value="">' + kosong + '</option>' + list.map(function (x) { return '<option value="' + esc(x) + '"' + (x === val ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('');
+}
+function rpRingkasKenaikan_(murid) {
+  const n = function (k) { return murid.filter(function (m) { return (raporState.draft[m.id] || {}).keputusan === k; }).length; };
+  const belum = murid.filter(function (m) { return !(raporState.draft[m.id] || {}).keputusan; }).length;
+  return '<span class="rp-chip ok"><b>' + n('Naik Kelas') + '</b> Naik Kelas</span>'
+    + '<span class="rp-chip no"><b>' + n('Tidak Naik Kelas') + '</b> Tidak Naik</span>'
+    + '<span class="rp-chip ok"><b>' + n('Lulus') + '</b> Lulus</span>'
+    + '<span class="rp-chip no"><b>' + n('Tidak Lulus') + '</b> Tidak Lulus</span>'
+    + '<span class="rp-chip wait"><b>' + belum + '</b> Belum ditetapkan</span>';
+}
+function renderRaporKenaikan_(murid) {
+  const ns = raporState, s = rpS_(), rm = rpRombel_();
+  const infoG = rpInfoMapel_('Ganjil'), infoN = rpInfoMapel_('Genap');
+  ns.calc = {};
+  const rows = murid.map(function (m, i) {
+    const c = rpHitung_(m, infoG, infoN);
+    const sr = rpSaran_(c);
+    ns.calc[m.id] = sr;
+    const d = ns.draft[m.id] || {};
+    const cls = sr.teks ? (/^Tidak/.test(sr.teks) ? 'tinggal' : 'naik') : '';
+    return '<tr>'
+      + '<td class="pmb-no">' + (i + 1) + '</td>'
+      + '<td class="nilai-nama"><b>' + esc(m.namaPesertaDidik) + '</b><div style="font-size:11px;color:var(--text-muted);">NISN: ' + esc(m.nisn || '-') + '</div></td>'
+      + '<td class="nilai-c">' + rpRataTeks_(c.rg) + '</td><td class="nilai-c">' + rpRataTeks_(c.rn) + '</td><td class="nilai-c"><b>' + rpRataTeks_(c.rt) + '</b></td>'
+      + '<td class="nilai-c ' + (c.kurang > ns.maksKurang ? 'nilai-kurang' : '') + '">' + (c.ada ? c.kurang : '-') + '</td>'
+      + '<td class="nilai-c">' + c.s + '</td><td class="nilai-c">' + c.i + '</td><td class="nilai-c">' + c.a + '</td>'
+      + '<td class="nilai-c no-print"><span class="rp-saran ' + cls + '">' + esc(sr.teks || '-') + '</span></td>'
+      + '<td><select class="form-input rp-ctl" data-murid="' + esc(m.id) + '" data-field="keputusan" onchange="onRaporField(this)">' + rpOpsi_(RAPOR_KEPUTUSAN, d.keputusan, '\u2014 pilih \u2014') + '</select></td>'
+      + '<td><input type="text" class="form-input rp-ctl" list="rpRombelList" maxlength="60" placeholder="mis. ' + esc(sr.kelas || 'Kelas 5') + '" data-murid="' + esc(m.id) + '" data-field="kelasTujuan" value="' + esc(d.kelasTujuan || '') + '" oninput="onRaporField(this)"></td>'
+      + '<td><input type="text" class="form-input rp-ctl" maxlength="200" placeholder="opsional" data-murid="' + esc(m.id) + '" data-field="keputusanCatatan" value="' + esc(d.keputusanCatatan || '') + '" oninput="onRaporField(this)"></td>'
+      + '</tr>';
+  }).join('');
+
+  return '<div class="pmb-print-head">'
+    + '<div class="pmb-print-title">REKAP KENAIKAN KELAS</div>'
+    + '<div class="pmb-print-sub">' + esc(s.NamaSekolah || '-') + ' \u2022 Kelas ' + esc(rm.namaKelas) + ' \u2022 Tahun Ajaran ' + esc(rpTA_() || '-') + ' (Semester Genap)</div>'
+    + '</div>'
+    + '<div class="card pmb-card">'
+    + '<div class="rp-chips no-print" id="rpKenaikanSum">' + rpRingkasKenaikan_(murid) + '</div>'
+    + '<div class="no-print" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">'
+    + '<button type="button" class="btn btn-white" onclick="rpIsiSaran_()" data-icon="activity">Isi keputusan kosong dari saran</button>'
+    + '<span style="font-size:12px;color:var(--text-muted);">Saran: ' + (rpTingkatAkhir_() ? 'Lulus' : 'Naik') + ' bila mapel di bawah KKTP (Semester Genap) \u2264 <b>' + ns.maksKurang + '</b>. Keputusan akhir tetap ada pada Anda dan rapat dewan guru.</span>'
+    + '</div>'
+    + '<div class="rp-table-scroll"><table class="pmb-table">'
+    + '<thead><tr><th rowspan="2">No</th><th rowspan="2" style="min-width:180px;">Nama Murid</th>'
+    + '<th colspan="3">Rata-rata Nilai</th><th rowspan="2" title="Jumlah mapel dengan nilai di bawah KKTP (Semester Genap)">Mapel &lt; KKTP</th>'
+    + '<th colspan="3">Ketidakhadiran (TA)</th><th rowspan="2" class="no-print">Saran</th>'
+    + '<th rowspan="2" style="min-width:150px;">Keputusan</th><th rowspan="2" style="min-width:130px;">Kelas Tujuan</th><th rowspan="2" style="min-width:140px;">Catatan</th></tr>'
+    + '<tr><th>Ganjil</th><th>Genap</th><th>Tahunan</th><th>S</th><th>I</th><th>A</th></tr></thead>'
+    + '<tbody>' + rows + '</tbody></table></div>'
+    + '<datalist id="rpRombelList">' + ((raporData && raporData.rombelList) || []).map(function (r) { return '<option value="' + esc(r.namaKelas) + '">'; }).join('') + '</datalist>'
+    + '<div style="font-size:11px;margin-top:8px;color:var(--text-muted);">Rata-rata hanya menghitung mapel yang sudah dinilai. S = Sakit, I = Izin, A = Tanpa Keterangan (akumulasi Semester Ganjil + Genap).</div>'
+    + '</div>'
+    + '<div class="print-only-signatures">'
+    + '<div><div>Mengetahui,</div><div>Kepala Sekolah</div><div style="height:55px;"></div>'
+    + '<div><strong><u>' + esc(s.NamaKepsek || '....................................') + '</u></strong></div><div>NIP. ' + esc(s.NIPKepsek || '-') + '</div></div>'
+    + '<div><div>' + esc(s.Kabupaten || '....................') + ', ' + esc(rpTglPanjang_(ns.tanggal) || '..........................') + '</div>'
+    + '<div>' + esc(rpSebutan_()) + ' ' + esc(rm.namaKelas) + '</div><div style="height:55px;">' + (s.TtdGuruUrl ? '<img src="' + esc(s.TtdGuruUrl) + '" alt="" style="max-height:52px;">' : '') + '</div>'
+    + '<div><strong><u>' + esc(rpNamaWali_() || '....................................') + '</u></strong></div><div>NIP. ' + esc(s.NIP || '-') + '</div></div>'
+    + '</div>';
+}
+function rpIsiSaran_() {
+  const ns = raporState;
+  let n = 0;
+  rpMurid_().forEach(function (m) {
+    const d = ns.draft[m.id], sr = ns.calc[m.id];
+    if (!d || !sr || !sr.teks || d.keputusan) return;
+    d.keputusan = sr.teks;
+    if (!d.kelasTujuan && sr.kelas && sr.teks === 'Naik Kelas') d.kelasTujuan = sr.kelas;
+    n++;
+  });
+  if (!n) { toast('Tidak ada keputusan kosong yang bisa diisi dari saran.', 'info'); return; }
+  ns.dirty = true;
+  renderRapor();
+  toast(n + ' keputusan diisi dari saran. Periksa lalu klik Simpan.', 'success');
+}
+
+/* ---------- 5. SERAH TERIMA ---------- */
+function rpRingkasSerah_(murid) {
+  const sudah = murid.filter(function (m) { return (raporState.draft[m.id] || {}).tglSerah; }).length;
+  return '<span class="rp-chip ok"><b>' + sudah + '</b> Sudah diserahkan</span>'
+    + '<span class="rp-chip wait"><b>' + (murid.length - sudah) + '</b> Belum diserahkan</span>'
+    + '<span class="rp-chip info"><b>' + murid.length + '</b> Total murid</span>';
+}
+function renderRaporSerah_(murid) {
+  const ns = raporState, s = rpS_(), rm = rpRombel_(), sem = rpSem_();
+  const rows = murid.map(function (m, i) {
+    const d = ns.draft[m.id] || {};
+    return '<tr>'
+      + '<td class="pmb-no">' + (i + 1) + '</td>'
+      + '<td class="nilai-nama"><b>' + esc(m.namaPesertaDidik) + '</b><div style="font-size:11px;color:var(--text-muted);">NISN: ' + esc(m.nisn || '-') + '</div></td>'
+      + '<td class="nilai-c no-print"><span class="rp-status ' + (d.tglSerah ? 'ok' : 'wait') + '" id="rpst_' + esc(m.id) + '">' + (d.tglSerah ? 'Sudah' : 'Belum') + '</span></td>'
+      + '<td><input type="date" class="form-input rp-ctl" data-murid="' + esc(m.id) + '" data-field="tglSerah" value="' + esc(d.tglSerah || '') + '" onchange="onRaporField(this)"></td>'
+      + '<td><select class="form-input rp-ctl" data-murid="' + esc(m.id) + '" data-field="hubungan" onchange="onRaporField(this)">' + rpOpsi_(RAPOR_HUBUNGAN, d.hubungan, '\u2014 pilih \u2014') + '</select></td>'
+      + '<td><input type="text" class="form-input rp-ctl" maxlength="120" placeholder="Nama penerima" data-murid="' + esc(m.id) + '" data-field="penerima" id="rppn_' + esc(m.id) + '" value="' + esc(d.penerima || '') + '" oninput="onRaporField(this)"></td>'
+      + '<td><input type="text" class="form-input rp-ctl" maxlength="200" placeholder="opsional" data-murid="' + esc(m.id) + '" data-field="ketSerah" value="' + esc(d.ketSerah || '') + '" oninput="onRaporField(this)"></td>'
+      + '<td class="rp-print-only" style="min-width:110px;"></td>'
+      + '</tr>';
+  }).join('');
+
+  return '<div class="pmb-print-head">'
+    + '<div class="pmb-print-title">DAFTAR SERAH TERIMA RAPOR</div>'
+    + '<div class="pmb-print-sub">' + esc(s.NamaSekolah || '-') + ' \u2022 Kelas ' + esc(rm.namaKelas) + ' \u2022 TA ' + esc(rpTA_() || '-') + ' (Semester ' + esc(sem) + ')</div>'
+    + '</div>'
+    + '<div class="card pmb-card">'
+    + '<div class="rp-chips no-print" id="rpSerahSum">' + rpRingkasSerah_(murid) + '</div>'
+    + '<div class="no-print" style="margin-bottom:12px;">'
+    + '<button type="button" class="btn btn-white" onclick="rpSerahHariIni_()" data-icon="check">Isi tanggal hari ini untuk yang belum</button>'
+    + '<span style="font-size:12px;color:var(--text-muted);margin-left:8px;">Memilih "Hubungan" akan mengisi nama penerima otomatis dari Data Murid (bila masih kosong).</span>'
+    + '</div>'
+    + '<div class="rp-table-scroll"><table class="pmb-table">'
+    + '<thead><tr><th>No</th><th style="min-width:180px;">Nama Murid</th><th class="no-print">Status</th><th style="min-width:140px;">Tanggal Diterima</th>'
+    + '<th style="min-width:130px;">Hubungan</th><th style="min-width:170px;">Nama Penerima</th><th style="min-width:140px;">Keterangan</th><th class="rp-print-only">Tanda Tangan Penerima</th></tr></thead>'
+    + '<tbody>' + rows + '</tbody></table></div>'
+    + '</div>'
+    + '<div class="print-only-signatures">'
+    + '<div><div>Mengetahui,</div><div>Kepala Sekolah</div><div style="height:55px;"></div>'
+    + '<div><strong><u>' + esc(s.NamaKepsek || '....................................') + '</u></strong></div><div>NIP. ' + esc(s.NIPKepsek || '-') + '</div></div>'
+    + '<div><div>' + esc(s.Kabupaten || '....................') + ', ' + esc(rpTglPanjang_(ns.tanggal) || '..........................') + '</div>'
+    + '<div>' + esc(rpSebutan_()) + ' ' + esc(rm.namaKelas) + '</div><div style="height:55px;">' + (s.TtdGuruUrl ? '<img src="' + esc(s.TtdGuruUrl) + '" alt="" style="max-height:52px;">' : '') + '</div>'
+    + '<div><strong><u>' + esc(rpNamaWali_() || '....................................') + '</u></strong></div><div>NIP. ' + esc(s.NIP || '-') + '</div></div>'
+    + '</div>';
+}
+function rpSerahHariIni_() {
+  const ns = raporState;
+  const today = new Date().toISOString().slice(0, 10);
+  let n = 0;
+  rpMurid_().forEach(function (m) {
+    const d = ns.draft[m.id];
+    if (d && !d.tglSerah) { d.tglSerah = today; n++; }
+  });
+  if (!n) { toast('Semua murid sudah memiliki tanggal serah terima.', 'info'); return; }
+  ns.dirty = true;
+  renderRapor();
+}
+
+/* ---------- isian ---------- */
+function onRaporField(el) {
+  const ns = raporState;
+  const id = el.dataset.murid, field = el.dataset.field;
+  const d = ns.draft[id];
+  if (!d) return;
+  d[field] = el.value;
+  ns.dirty = true;
+  rpRefreshDirty_();
+
+  if (field === 'catatanWali' || field === 'deskripsiKoku') {
+    const mir = document.getElementById('rpcp_' + field + '_' + id);
+    if (mir) mir.textContent = el.value || '-';
+  } else if (field === 'keputusan') {
+    if (el.value === 'Naik Kelas' && !d.kelasTujuan && ns.calc[id] && ns.calc[id].kelas) {
+      d.kelasTujuan = ns.calc[id].kelas;
+      const inp = document.querySelector('input[data-field="kelasTujuan"][data-murid="' + id + '"]');
+      if (inp) inp.value = d.kelasTujuan;
+    }
+    const sum = document.getElementById('rpKenaikanSum');
+    if (sum) sum.innerHTML = rpRingkasKenaikan_(rpMurid_());
+  } else if (field === 'hubungan' || field === 'tglSerah') {
+    if (field === 'hubungan' && !d.penerima) {
+      const m = rpMurid_().find(function (x) { return x.id === id; }) || {};
+      const nama = { 'Ayah': m.namaAyah, 'Ibu': m.namaIbu, 'Wali': m.namaWali, 'Murid': m.namaPesertaDidik }[el.value] || '';
+      if (nama) {
+        d.penerima = nama;
+        const inp = document.getElementById('rppn_' + id);
+        if (inp) inp.value = nama;
+      }
+    }
+    const st = document.getElementById('rpst_' + id);
+    if (st) { st.textContent = d.tglSerah ? 'Sudah' : 'Belum'; st.className = 'rp-status ' + (d.tglSerah ? 'ok' : 'wait'); }
+    const sum = document.getElementById('rpSerahSum');
+    if (sum) sum.innerHTML = rpRingkasSerah_(rpMurid_());
+  }
+}
+
+/* ---------- simpan ---------- */
+function simpanRapor() {
+  const ns = raporState;
+  const jenis = RAPOR_JENIS[ns.menu];
+  if (ns.saving || !jenis || !raporData || !rpRombel_()) return;
+  const fields = RAPOR_FIELDS[jenis];
+  const rows = Object.keys(ns.draft).map(function (id) {
+    const o = { muridId: id };
+    fields.forEach(function (f) { o[f] = ns.draft[id][f] || ''; });
+    return o;
+  });
+  if (!rows.length) { toast('Belum ada data untuk disimpan', 'info'); return; }
+  const kirim = { jenis: jenis, kelasId: ns.kelasId, tahunAjaran: rpTA_(), semester: rpSem_(), rows: rows };
+  const snapshot = JSON.stringify(ns.draft);
+  ns.saving = true;
+  const btn = document.getElementById('rpSimpanBtn');
+  if (btn) btn.disabled = true;
+  toast('Menyimpan data rapor...', 'info');
+  const selesai = function () { ns.saving = false; const b = document.getElementById('rpSimpanBtn'); if (b) b.disabled = false; };
+  rpc('saveRaporMurid', kirim).then(function (res) {
+    selesai();
+    if (res && res.raporList) raporData.raporList = res.raporList;
+    if (JSON.stringify(ns.draft) === snapshot) ns.dirty = false;
+    rpRefreshDirty_();
+    toast('Data rapor berhasil disimpan!', 'success');
+  }).catch(function (err) { selesai(); toast('Gagal menyimpan: ' + ((err && err.message) || err), 'error'); });
+}
+
+/* ---------- render utama 5 tab ---------- */
+function renderRapor() {
+  const ns = raporState;
+  const cfg = RAPOR_MENUS[ns.menu];
+  if (!cfg) return;
+  const rm = rpRombel_();
+  const host = el('raporHost');
+  if (!host) return;
+  const murid = rpMurid_();
+
+  const tabs = [
+    ['rapor-cover', 'Cover', 'file-text'],
+    ['rapor-identitas', 'Identitas', 'user'],
+    ['rapor-nilai', 'Nilai', 'clipboard'],
+    ['rekap-kenaikan', 'Rekap Kenaikan', 'trending-up'],
+    ['serah-terima', 'Serah Terima', 'check-square']
+  ].map(function (t) {
+    return '<button type="button" class="tab-btn' + (ns.menu === t[0] ? ' active' : '') + '" onclick="raporGantiTab(\'' + t[0] + '\')" data-icon="' + t[2] + '">' + t[1] + '</button>';
+  }).join('');
+
+  const head = '<div class="page-header no-print">'
+    + '<div class="page-title"><h1>' + esc(cfg.title) + '</h1><div class="page-subtitle">' + esc(cfg.sub) + '</div></div>'
+    + '<div class="header-actions">'
+    + (cfg.simpan ? '<span class="rp-dirty" id="rpDirtyBadge">\u25cf Belum disimpan</span>'
+      + '<button class="btn btn-slate" id="rpSimpanBtn" type="button" onclick="simpanRapor()" data-icon="check">Simpan</button>' : '')
+    + '<button class="btn btn-white" type="button" onclick="window.print()" data-icon="printer">Cetak / PDF</button>'
+    + '</div></div>';
+
+  const tabsHtml = '<div class="tabs no-print">' + tabs + '</div>';
+
+  if (!rm) {
+    host.innerHTML = head + tabsHtml + '<div class="empty-state"><p>Belum ada rombel. Tambahkan rombel dan murid terlebih dahulu.</p><button class="btn btn-primary" onclick="showPage(\'rombel\')" data-icon="folder">Buka Data Rombel</button></div>';
+    hydrateIcons(host);
+    return;
+  }
+  if (!murid.length) {
+    host.innerHTML = head + tabsHtml + '<div class="empty-state"><p>Belum ada murid aktif pada rombel ini.</p><button class="btn btn-primary" onclick="showPage(\'murid\')" data-icon="users">Buka Data Murid</button></div>';
+    hydrateIcons(host);
+    return;
+  }
+
+  const rombelOpts = ((raporData && raporData.rombelList) || []).map(function (r) {
+    return '<option value="' + esc(r.id) + '"' + (r.id === rm.id ? ' selected' : '') + '>' + esc(r.namaKelas) + ' \u2022 ' + esc(r.tahunAjaran || '-') + '</option>';
+  }).join('');
+  const grup = function (label, ctl) { return '<div class="form-group"><label class="form-label">' + label + '</label>' + ctl + '</div>'; };
+  let filters = grup('Rombel / Kelas', '<select class="form-input" onchange="onRaporFilter(\'kelas\', this)">' + rombelOpts + '</select>');
+  if (cfg.sem) {
+    filters += grup('Semester', '<select class="form-input" onchange="onRaporFilter(\'semester\', this)">' + ['Ganjil', 'Genap'].map(function (x) {
+      return '<option value="' + x + '"' + (x === ns.semester ? ' selected' : '') + '>Semester ' + x + '</option>';
+    }).join('') + '</select>');
+  }
+  if (ns.menu === 'rekap-kenaikan') {
+    filters += grup('Semester', '<input class="form-input" value="Genap (akhir tahun ajaran)" disabled>');
+  }
+  if (['rapor-cover', 'rapor-identitas', 'rapor-nilai'].indexOf(ns.menu) !== -1) {
+    const t = rpTargets_();
+    const eff = ns.target === '@all' ? '@all' : (t[0] && t[0].id);
+    filters += grup('Tampilkan / cetak', '<select class="form-input" onchange="onRaporFilter(\'target\', this)">'
+      + '<option value="@all"' + (eff === '@all' ? ' selected' : '') + '>Semua murid (' + murid.length + ') \u2014 cetak massal</option>'
+      + murid.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === eff ? ' selected' : '') + '>' + esc(x.namaPesertaDidik) + '</option>'; }).join('') + '</select>');
+  }
+  if (['rapor-identitas', 'rapor-nilai', 'rekap-kenaikan', 'serah-terima'].indexOf(ns.menu) !== -1) {
+    filters += grup(ns.menu === 'rapor-identitas' ? 'Tanggal penandatanganan' : 'Tanggal pada tanda tangan', '<input type="date" class="form-input" value="' + esc(ns.tanggal) + '" onchange="onRaporFilter(\'tanggal\', this)">');
+  }
+  if (ns.menu === 'rapor-cover') {
+    filters += grup('Logo di cover', '<select class="form-input" onchange="onRaporFilter(\'logo\', this)">'
+      + '<option value="tutwuri"' + (ns.logoCover === 'tutwuri' ? ' selected' : '') + '>Logo Tut Wuri Handayani</option>'
+      + '<option value="sekolah"' + (ns.logoCover === 'sekolah' ? ' selected' : '') + '>Logo Sekolah</option>'
+      + '<option value="dinas"' + (ns.logoCover === 'dinas' ? ' selected' : '') + '>Logo Dinas Pendidikan Daerah</option></select>');
+  }
+  if (ns.menu === 'rapor-identitas') {
+    filters += grup('Halaman Identitas Sekolah', '<label style="display:flex;align-items:center;gap:8px;height:38px;font-size:13px;">'
+      + '<input type="checkbox"' + (ns.sertakanSekolah ? ' checked' : '') + ' onchange="onRaporFilter(\'sekolah\', this)"> Sertakan di awal cetakan</label>');
+  }
+  if (ns.menu === 'rekap-kenaikan') {
+    filters += grup('Batas mapel di bawah KKTP (masih naik)', '<input type="number" min="0" max="30" class="form-input" value="' + ns.maksKurang + '" onchange="onRaporFilter(\'maks\', this)">');
+  }
+
+  let body;
+  if (ns.menu === 'rapor-cover') body = renderRaporCover_();
+  else if (ns.menu === 'rapor-identitas') body = renderRaporIdentitas_();
+  else if (ns.menu === 'rapor-nilai') body = renderRaporNilai_();
+  else if (ns.menu === 'rekap-kenaikan') body = renderRaporKenaikan_(murid);
+  else body = renderRaporSerah_(murid);
+
+  host.innerHTML = head + tabsHtml + '<div class="card no-print" style="margin-bottom:16px;">'
+    + '<div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));align-items:end;">' + filters + '</div>'
+    + '</div>' + body;
+  rpRefreshDirty_();
+  hydrateIcons(host);
+}
+
+function raporGantiTab(menuId) {
+  if (!RAPOR_MENUS[menuId]) return;
+  if (raporState.dirty) {
+    confirmDialog('Perubahan belum disimpan', 'Pindah tab akan membuang perubahan yang belum disimpan?', 'Buang & pindah')
+      .then(function (ok) { if (!ok) return; raporState.menu = menuId; raporState.dirty = false; rpBuatDraft_(); renderRapor(); rpMuatFoto_(); });
+    return;
+  }
+  raporState.menu = menuId;
+  raporState.dirty = false;
+  rpBuatDraft_();
+  renderRapor();
+  rpMuatFoto_();
+}
+</script>

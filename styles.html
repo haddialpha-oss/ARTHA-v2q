@@ -929,3 +929,134 @@ textarea.form-input{resize:vertical}
   #page-slb_asesmen .slb-stats{grid-template-columns:1fr}
   #page-slb_asesmen .slb-idrow span{width:135px}
 }
+
+/* ===== v5.9.31: RAPOR — 5 tab, cetak A4 portrait/landscape ===== */
+.rapor-page{background:#fff;position:relative}
+.rapor-stack{display:flex;flex-direction:column}
+.rapor-page.rp-fixed{flex:0 0 auto}
+
+.rc-logo{width:120px;height:120px;object-fit:contain}
+.rc-logo-ph{width:120px;height:120px;border:2px dashed var(--border-light);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--text-muted);text-align:center;line-height:1.4}
+.rc-kicker{font-size:12px;font-weight:800;letter-spacing:.2em;color:var(--brand-dark);margin-bottom:6px}
+.rc-title{font-size:34px;font-weight:800;color:var(--text-heading);letter-spacing:.04em;line-height:1.2;margin-bottom:14px}
+.rc-sekolah{font-size:18px;font-weight:800;color:var(--text-heading);margin-bottom:24px}
+.rc-idwrap{display:flex;align-items:flex-start;gap:24px;margin-bottom:24px}
+.rc-lbl{font-size:14px;font-weight:700;color:var(--text-muted);white-space:nowrap;margin-top:4px}
+.rc-idbox{flex:1;display:flex;align-items:center;gap:16px}
+.rc-foto{width:110px;height:145px;border:2px solid var(--border-light);border-radius:12px;overflow:hidden;background:#f8f6fc;flex-shrink:0}
+.rc-foto img{width:100%;height:100%;object-fit:cover}
+.rc-idtext{flex:1}
+.rc-nama{font-size:26px;font-weight:800;color:var(--text-heading);letter-spacing:-.01em}
+.rc-nisn{font-size:14px;color:var(--text-muted);margin-top:4px}
+.rc-foot{margin-top:30px;font-size:13px;font-weight:700;color:var(--text-heading);text-align:center;line-height:2}
+
+.rp-head{padding:14px 18px;background:var(--brand-soft);border:1px solid var(--brand-pill);border-radius:12px;margin-bottom:16px}
+.rp-head-t b{font-size:16px;font-weight:800;color:var(--brand-dark)}
+.rp-info{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:16px}
+.rp-info td{padding:4px 8px;vertical-align:top}
+.rp-info .k{width:140px;color:var(--text-muted);font-weight:600}
+.rp-info .s{width:12px;color:var(--text-muted)}
+.rp-info .v{color:var(--text-heading);font-weight:600}
+
+.rp-blk{margin-bottom:16px}
+.rp-tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.rp-tbl th,.rp-tbl td{border:1px solid var(--border-light);padding:8px 10px;vertical-align:top}
+.rp-tbl th{background:var(--brand-soft);color:var(--brand-dark);font-weight:800;font-size:11px;text-align:left}
+.rp-tbl .rp-c{text-align:center}
+.rp-tbl .rp-box-b{min-height:56px;color:var(--text-main);line-height:1.55}
+
+.rp-catatan-input{width:100%;min-height:60px;padding:8px 10px;border:1px solid var(--border-light);border-radius:10px;font:13px inherit;background:#fff;color:var(--text-main);resize:vertical}
+.rp-catatan-input:focus{outline:0;border-color:var(--brand-frame);box-shadow:0 0 0 3px var(--brand-soft)}
+@media print{.rp-catatan-input{display:none!important}}
+.rp-catatan-print{font-size:12.5px;line-height:1.55;color:var(--text-main);white-space:pre-wrap}
+
+.rp-row2{display:flex;gap:16px;flex-wrap:wrap}
+.rp-row2 .rp-blk{flex:1;min-width:280px}
+
+.rp-tanggapan{min-height:40px;border:2px dashed #cbd5e1;border-radius:8px;padding:8px}
+.rp-keputusan{margin-top:16px;padding:12px 16px;background:var(--brand-soft);border:1px solid var(--brand-pill);border-radius:10px;font-size:13px;line-height:1.5}
+.rp-keputusan b{font-size:14px}
+.rp-keputusan .belum{color:var(--warn)}
+
+.rp-sign{display:flex;justify-content:space-between;gap:30px;margin-top:24px;padding-top:16px;border-top:1px solid var(--border-light);font-size:12px}
+.rp-sign > div{width:33%;text-align:center}
+.rp-sign .sp{height:40px}
+.rp-sign img{max-height:48px}
+.rp-sign b{font-weight:800}
+
+.rp-ident{width:100%;border-collapse:collapse;font-size:12.5px}
+.rp-ident td{padding:4px 8px;vertical-align:top}
+.rp-ident .ri-no{width:40px;color:var(--text-muted);font-weight:700}
+.rp-ident .ri-l{color:var(--text-heading);font-weight:600}
+.rp-ident .ri-sep{width:16px;color:var(--text-muted);text-align:center}
+.rp-ident .ri-v{color:var(--text-main)}
+.rp-ident-foot{display:flex;justify-content:space-between;gap:30px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border-light)}
+.rp-ident-foot .rp-foto{width:110px;height:145px;border:2px solid var(--border-light);border-radius:12px;overflow:hidden;background:#f8f6fc}
+.rp-ident-foot .rp-foto img{width:100%;height:100%;object-fit:cover}
+.rp-ident-foot .rp-ttd-kepsek{flex:1;text-align:center}
+.rp-ident-foot .rp-ttd-kepsek div:first-child{margin-bottom:14px}
+.rp-ident-foot .rp-ttd-kepsek div:nth-child(2){margin-bottom:30px}
+
+.rp-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.rp-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;font-size:12px;font-weight:700;border:1px solid var(--border-light);background:#fff}
+.rp-chip.ok{border-color:#86efac;background:#dcfce7;color:#166534}
+.rp-chip.no{border-color:#fca5a5;background:#fdecea;color:#b91c1c}
+.rp-chip.wait{border-color:#fcd34d;background:#fef3c7;color:#92400e}
+.rp-chip.info{border-color:#93c5fd;background:#dbeafe;color:#1e40af}
+.rp-chip b{font-weight:800}
+
+.pmb-print-head{margin-bottom:16px;text-align:center}
+.pmb-print-title{font-size:18px;font-weight:800;color:#000;letter-spacing:.04em;margin-bottom:8px}
+.pmb-print-sub{font-size:13px;color:#333}
+
+.pmb-card .rp-table-scroll{overflow:auto;border:1px solid var(--border-light);border-radius:10px}
+.pmb-table{width:100%;border-collapse:collapse;font-size:12px;min-width:1200px}
+.pmb-table th,.pmb-table td{border:1px solid var(--border-light);padding:8px 10px;vertical-align:middle}
+.pmb-table th{background:var(--brand-soft);color:var(--brand-dark);font-weight:800;font-size:10.5px;text-align:center}
+.pmb-table .pmb-no{width:50px;text-align:center;font-weight:700;color:var(--text-heading)}
+.nilai-nama b{font-size:13px;color:var(--text-heading)}
+.nilai-c{text-align:center;font-size:12.5px;color:var(--text-main)}
+.nilai-kurang{background:#fdecea;color:#b91c1c}
+.rp-saran{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.rp-saran.naik{background:#dcfce7;color:#166534}
+.rp-saran.tinggal{background:#fdecea;color:#b91c1c}
+
+.rp-ctl{width:100%;font-size:12px}
+@media print{.rp-ctl{display:none!important}}
+.rp-print-only{display:none}
+@media print{.rp-print-only{display:block!important}}
+.rp-status{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.rp-status.ok{background:#dcfce7;color:#166534}
+.rp-status.wait{background:#fef3c7;color:#92400e}
+
+.print-only-signatures{display:none;justify-content:space-between;gap:40px;margin-top:24px;padding-top:16px;border-top:1px solid var(--border-light);font-size:11px;page-break-inside:avoid}
+.print-only-signatures > div{text-align:center;width:48%}
+.print-only-signatures div:first-child{margin-bottom:10px}
+.print-only-signatures strong{font-weight:800}
+.print-only-signatures img{max-height:52px}
+
+@media print{
+  @page{size:A4 portrait;margin:12mm}
+  html,body{background:#fff!important;padding:0!important;display:block!important;height:auto!important;overflow:visible!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sidebar,.mobile-bar,.toast-container,.header,.header-actions,.no-print,#raporHost .tabs,#rpTabelModal,.drawer,.drawer-scrim,.modal-backdrop{display:none!important}
+  .main-shell{box-shadow:none;border-radius:0;padding:0;background:#fff;overflow:visible}
+  .page{display:none!important}
+  .page.active{display:block!important}
+  .tab-panel{display:none!important}
+  .tab-panel.active{display:block!important}
+  .card{border:none;box-shadow:none;padding:6px 0}
+  .table-wrap{max-height:none!important;overflow:visible!important;border:none!important}
+  th{position:static;background:#f3f0f9!important}
+  table{page-break-inside:auto}
+  thead{display:table-header-group}
+  tr{page-break-inside:avoid}
+  .rapor-page{page-break-after:always}
+  .rapor-page:last-child{page-break-after:auto}
+  .rp-sign{page-break-inside:avoid}
+  .rp-ident-foot{page-break-inside:avoid}
+  .print-only-signatures{display:flex!important}
+}
+@media print and (orientation: landscape){
+  @page{size:A4 landscape;margin:10mm}
+}
+.rapor-portrait @media print{ @page{size:A4 portrait;margin:12mm} }

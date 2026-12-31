@@ -1,5 +1,14 @@
 # ARTHA v2q - Perbaikan Multi-Sekolah & Hirarki Data
 
+## Audit Penilaian per SekolahID (v5.9.14)
+- [x] **Baca nilai**: `readNilaiIntraV2Rows_`, `readNilaiKokuRows_`, `readNilaiEkskulRows_` kini terfilter `SekolahAktif` (sama dengan `getNilaiIntraRows_`).
+- [x] **Assign mapel massal**: `batchAssignMapelKeMurid` mengisi `SekolahID` sekolah aktif pada baris nilai baru (sebelumnya kosong).
+- [x] **Simpan nilai Intra/Koku/Ekskul**: header-safe (`_ensureSheetHeaders_`), stempel `SekolahID` untuk data baru, dan mempertahankan `SekolahID` baris lama saat edit.
+- [x] **Unassign mapel**: hanya menghapus baris milik sekolah aktif.
+- [x] **Enrollment Penilaian**: pembacaan `MapelMurid` di `getPenilaianData` terfilter sekolah aktif.
+- [x] **Versi tunggal**: 5.9.14 (UI, CODE, ANGULACORE, ARUNDAMODULES).
+- Catatan: menu **Rapor** di UI masih berstatus "Segera"; fitur rapor cetak belum dibuat (di luar audit multi-sekolah ini).
+
 ## Audit Perencanaan & Rapor (v5.9.13)
 - [x] **Perencanaan CP & TP**: baca/simpan terfilter `SekolahAktif`, baris lama tanpa SekolahID dimigrasi ke `SCH-001` (flag `Settings.MigrasiSekolahIDv2`).
 - [x] **ATP, Prota, Promes**: `getPerencanaanATP`, `getProtaData`, `getPromesData` hanya membaca data sekolah aktif; simpan memberi stempel `SekolahID` dan mempertahankan pemilik saat edit.
@@ -29,7 +38,7 @@
 
 ## Sisa / Sprint Berikutnya
 - [x] Audit modul Perencanaan (CP/TP/ATP/Prota/Promes/KKTP) & Rapor untuk SekolahID (v5.9.13).
-- [ ] Sprint B: Penilaian Final & Rapor.
+- [ ] Sprint B: Penilaian Final & Rapor (multi-sekolah Penilaian selesai di v5.9.14; fitur Rapor cetak belum dibuat).
 - [ ] Sprint C: Suite SLB.
 - [ ] Sprint D: Dokumen, Dashboard Hidup, Backup/Restore.
 - [ ] Sprint E: QA + rilis v1.0.

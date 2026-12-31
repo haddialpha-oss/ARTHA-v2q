@@ -2,9 +2,9 @@
  * ARUNDA MODULES — Fitur dari ARUNDA
  * ════════════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.9.14 31-12-2026: Lolos audit Penilaian (Nilai Intra/Koku/Ekskul per SekolahID).
  * v5.9.13 31-12-2026: Lolos audit Perencanaan (CP/TP/ATP/Prota/Promes/KKTP per SekolahID).
  * v5.9.12 31-12-2026: Sinkronisasi versi fix filter SekolahID backend root.
- * v5.9.11 31-12-2026: Sprint A multi-sekolah (sinkronisasi versi).
  * v5.9.5 30-12-2026: SLB per sekolah (SekolahID), hapus cache include, slbMigrasiSekolahID.
  *        tambah slbCheckAndSetupAll (setup sheet otomatis, notifikasi hanya jika baru dibuat).
  * v5.9.0 30-12-2026: Suite SLB Tahap 1 — backend Asesmen Identifikasi Disabilitas,
@@ -14,7 +14,7 @@
  * v3.0-placeholder (17/12/2026): kerangka modul ARUNDA.
  * ══════════════════════════════════════════════════════════════
  */
-const STAMP_ARUNDAMODULES = 'ARUNDAMODULES v5.9.13 · 31-12-2026';
+const STAMP_ARUNDAMODULES = 'ARUNDAMODULES v5.9.14 · 31-12-2026';
 
 /** Stub: get analisis data (belum diimplementasikan). */
 function getAnalisisData(mapel, fase) {

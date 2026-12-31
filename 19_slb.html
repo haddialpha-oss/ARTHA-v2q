@@ -2063,11 +2063,9 @@ function prKesLoadRombel() {
   var selMapel = el('pr-kes-mapel'), mapel = selMapel ? selMapel.value : '';
   if (!elemen) { el('pr-kes-rombel').innerHTML = '<option value="">— Pilih Elemen Dulu —</option>'; el('pr-kes-rombel').disabled = true; return; }
   var rombelSel = el('pr-kes-rombel'); rombelSel.innerHTML = '<option value="">— Pilih Rombel —</option>';
-  var seen = {};
-  (_slbCache && _slbCache.muridList || []).forEach(function(m) {
-    if (seen[m.kelasId]) return;
-    seen[m.kelasId] = true;
-    var o = document.createElement('option'); o.value = m.namaKelas || m.kelasId; o.textContent = (m.namaKelas || m.kelasId) + ' (' + (m.jumlahMurid || 0) + ' murid)'; o.dataset.rombel = m.namaKelas || m.kelasId;
+  (_slbCache && _slbCache.rombelList || []).forEach(function(r) {
+    var jml = (_slbCache && _slbCache.muridList || []).filter(function(m) { return String(m.kelasId) === String(r.id); }).length;
+    var o = document.createElement('option'); o.value = r.id; o.textContent = r.namaKelas + ' (' + jml + ' murid)'; o.dataset.rombel = r.id;
     rombelSel.appendChild(o);
   });
   rombelSel.disabled = false;
@@ -2079,7 +2077,7 @@ function prKesLoadMurid() {
   var muridSel = el('pr-kes-murid'); muridSel.innerHTML = '<option value="">— Pilih Murid —</option>';
   if (!rombel) { muridSel.disabled = true; return; }
   (_slbCache && _slbCache.muridList || []).forEach(function(m) {
-    if (String(m.namaKelas) !== String(rombel)) return;
+    if (String(m.kelasId) !== String(rombel)) return;
     var o = document.createElement('option'); o.value = m.namaPesertaDidik; o.textContent = m.namaPesertaDidik + (m.nisn ? ' (' + m.nisn + ')' : '');
     muridSel.appendChild(o);
   });
@@ -2102,10 +2100,9 @@ function prPPILoadRombel() {
   var selTP = el('pr-ppi-tp'), tp = selTP ? selTP.value : '';
   var rombelSel = el('pr-ppi-rombel'); rombelSel.innerHTML = '<option value="">— Pilih Rombel —</option>';
   if (!tp) { rombelSel.disabled = true; return; }
-  var seen = {};
-  (_slbCache && _slbCache.muridList || []).forEach(function(m) {
-    if (seen[m.kelasId]) return; seen[m.kelasId] = true;
-    var o = document.createElement('option'); o.value = m.namaKelas || m.kelasId; o.textContent = (m.namaKelas || m.kelasId) + ' (' + (m.jumlahMurid || 0) + ' murid)';
+  (_slbCache && _slbCache.rombelList || []).forEach(function(r) {
+    var jml = (_slbCache && _slbCache.muridList || []).filter(function(m) { return String(m.kelasId) === String(r.id); }).length;
+    var o = document.createElement('option'); o.value = r.id; o.textContent = r.namaKelas + ' (' + jml + ' murid)';
     rombelSel.appendChild(o);
   });
   rombelSel.disabled = false;
@@ -2115,7 +2112,7 @@ function prPPILoadMurid() {
   var muridSel = el('pr-ppi-murid'); muridSel.innerHTML = '<option value="">— Pilih Murid —</option>';
   if (!rombel) { muridSel.disabled = true; return; }
   (_slbCache && _slbCache.muridList || []).forEach(function(m) {
-    if (String(m.namaKelas) !== String(rombel)) return;
+    if (String(m.kelasId) !== String(rombel)) return;
     var o = document.createElement('option'); o.value = m.namaPesertaDidik; o.textContent = m.namaPesertaDidik + (m.nisn ? ' (' + m.nisn + ')' : '');
     muridSel.appendChild(o);
   });

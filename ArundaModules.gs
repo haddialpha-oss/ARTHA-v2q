@@ -2,6 +2,8 @@
  * ARUNDA MODULES ΓÇö Fitur dari ARUNDA
  * ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ
  * LOG (4 entri terakhir; riwayat lengkap: git log)
+ * v5.9.23 31-12-2026: FIX Asesmen Kesiapan Fase — Rombel dropdown hitung murid dari rombelList & filter murid by kelasId agar tabel asesmen tampil.
+ * v5.9.22 31-12-2026: FIX pengkodean TP di Indikator TP (Opsi C) — ganti kode manual dengan penomoran urut otomatis (elemen.tp) yang seragam.
  * v5.9.18 31-12-2026: FIX dropdown Mata Pelajaran masih kosong — koreksi prefix ID loader mapel di 19_slb.js dari 'indikator/kesiapan' ke 'ind/kes' (elemen asli: pr-ind-mapel/pr-kes-mapel).
  * v5.9.17 31-12-2026: FIX dropdown Mata Pelajaran di Perangkat SLB — frontend 19_slb.js load mapel via getKelengkapanKurikulerData; backend getRekapAsesmenData perlu tambah field kesiapan utk card ke-4 (todo).
  * v5.9.16 31-12-2026: Fix kurung kurawal forEach di saveKesiapanFaseSkor (clasp push gagal: Unexpected token 'catch' line 883).

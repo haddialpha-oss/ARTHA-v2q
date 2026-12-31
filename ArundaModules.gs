@@ -105,6 +105,14 @@ function slbCheckAndSetupAll() {
   });
 }
 function _slbStr_(v) { return v === undefined || v === null ? '' : String(v); }
+/** v5.9.27: Normalisasi rombel (ID atau namaKelas) -> namaKelas agar semua sheet SLB konsisten. */
+function _slbRombelName_(rombel) {
+  try {
+    const key = String(rombel || '').trim();
+    const r = getRombelList().find(x => String(x.id) === key || _eqNorm_(x.namaKelas, key));
+    return r ? String(r.namaKelas || key) : key;
+  } catch (e) { return String(rombel || ''); }
+}
 function _slbDate_(v) {
   if (Object.prototype.toString.call(v) === '[object Date]') {
     return isNaN(v.getTime()) ? '' : Utilities.formatDate(v, 'Asia/Jakarta', 'yyyy-MM-dd');
@@ -446,12 +454,32 @@ function getRekapAsesmenData(rombel) {
       };
     });
 
+    // 4) Kesiapan Fase — terbaru per murid (v5.9.27)
+    const kesData = {};
+    _slbRows_(SLB_SHEET_KESIAPAN_, SLB_HDR_KESIAPAN_).rows.forEach(row => {
+      if (!_eqNorm_(row[2], namaRombel)) return;
+      const nama = _slbStr_(row[3]);
+      const tglMs = new Date(_slbDate_(row[1])).getTime();
+      if (isNaN(tglMs) || (kesData[nama] && tglMs <= kesData[nama]._tgl)) return;
+      const detail = _slbParseJson_(row[10]);
+      const keys = Object.keys(detail || {}).filter(k => k.indexOf('__') !== 0);
+      const nilaiTotal = Number(row[8] || 0);
+      const maks = Math.max(1, keys.length * 4);
+      kesData[nama] = {
+        _tgl: tglMs, tanggal: _slbDate_(row[1]), asesor: _slbStr_(row[7]),
+        nilaiTotal: nilaiTotal, maks: keys.length ? maks : 0,
+        persen: keys.length ? Math.round((nilaiTotal / maks) * 100) : 0,
+        kategori: _slbStr_(row[9]) || '-'
+      };
+    });
+
     const hasil = muridList.map(m => ({
       nama: m.namaPesertaDidik, nisn: m.nisn || '', fotoUrl: m.fotoUrl || '',
       kebutuhanKhusus: m.jenisKebutuhanKhusus || 'Tidak Ada',
       identifikasi: idData[m.namaPesertaDidik] || null,
       perkembangan: perkData[m.namaPesertaDidik] || null,
-      gayaBelajar: gbData[m.namaPesertaDidik] || null
+      gayaBelajar: gbData[m.namaPesertaDidik] || null,
+      kesiapan: kesData[m.namaPesertaDidik] || null
     }));
 
     return { success: true, rombel: namaRombel, profil: _slbProfil_(), data: hasil };
@@ -666,7 +694,7 @@ function getKesiapanFaseData(mapel, fase, elemen, rombel, namaMurid) {
     
     // Find the matching CP for this elemen
     const matchingCP = cpList.find(cp => String(cp.elemen || '').trim().toLowerCase() === String(elemen || '').trim().toLowerCase());
-    if (!matchingCP) return { success: true, elemen: elemen, cp: [], tpList: [], tanggal: '', profil: _slbProfil_() };
+    if (!matchingCP) return { success: true, elemen: elemen, cp: '', cpText: '', cpId: '', tpList: [], tanggal: '', profil: _slbProfil_() };
     // Build TP list from tpList where cpId matches
     const tpListData = tpList
       .filter(tp => tp.cpId === matchingCP.id)
@@ -681,7 +709,8 @@ function getKesiapanFaseData(mapel, fase, elemen, rombel, namaMurid) {
     const sh = _slbSheet_(SLB_SHEET_KESIAPAN_, SLB_HDR_KESIAPAN_);
     const savedSkor = {};
     let savedTanggal = '';
-    const idAsesmen = rombel + '|' + namaMurid + '|' + mapel + '|' + fase + '|' + elemen;
+    const rombelNama = _slbRombelName_(rombel);
+    const idAsesmen = rombelNama + '|' + namaMurid + '|' + mapel + '|' + fase + '|' + elemen;
     
     if (sh.getLastRow() > 1) {
       const rows = sh.getRange(2, 1, sh.getLastRow() - 1, SLB_HDR_KESIAPAN_.length).getValues();
@@ -710,7 +739,7 @@ function getKesiapanFaseData(mapel, fase, elemen, rombel, namaMurid) {
       const rows = indSh.getRange(2, 1, indSh.getLastRow() - 1, SLB_HDR_INDIKATOR_.length).getValues();
       const aktif = _slbSekolahAktif_();
       rows.forEach(r => {
-        if (r[1] === mapel && r[2] === fase && r[3] === elemen && r[9] === aktif) {
+        if (_eqNorm_(r[1], mapel) && _eqNorm_(r[2], fase) && _eqNorm_(r[3], elemen) && _eqNorm_(r[9], aktif)) {
           indData.push(r);
         }
       });
@@ -756,10 +785,33 @@ function getKesiapanFaseData(mapel, fase, elemen, rombel, namaMurid) {
       }
     });
     
+    // v5.9.27: identitas murid untuk kartu identitas & payload simpan
+    let muridInfo = null;
+    try {
+      const mm = getMuridListMapped_(ss, true, getRombelList()).find(m =>
+        _eqNorm_(m.namaPesertaDidik, namaMurid) &&
+        (!rombelNama || _eqNorm_(m.namaKelas, rombelNama) || String(m.kelasId) === String(rombel)));
+      if (mm) {
+        muridInfo = {
+          nama: mm.namaPesertaDidik,
+          kelas: mm.namaKelas || rombelNama,
+          tempatLahir: mm.tempatLahir || '',
+          tanggalLahir: mm.tanggalLahir || '',
+          jenisKelamin: mm.jenisKelamin || '',
+          kebutuhan: mm.jenisKebutuhanKhusus || '',
+          fotoUrl: mm.fotoUrl || ''
+        };
+      }
+    } catch (e) { /* identitas opsional */ }
+
     return {
       success: true,
       elemen: elemen,
-      cp: matchingCP.id,
+      cp: matchingCP.capaian || matchingCP.id,
+      cpText: matchingCP.capaian || '',
+      cpId: matchingCP.id,
+      rombel: rombelNama,
+      murid: muridInfo,
       tpList: tpListData,
       tanggal: savedTanggal,
       profil: _slbProfil_()
@@ -772,120 +824,70 @@ function getKesiapanFaseData(mapel, fase, elemen, rombel, namaMurid) {
 function saveKesiapanFaseSkor(data) {
   return _withLock_(() => {
     try {
-      const ss = _getSpreadsheet_();
       const sh = _slbSheet_(SLB_SHEET_KESIAPAN_, SLB_HDR_KESIAPAN_);
       const aktif = _slbSekolahAktif_();
-      const rows = sh.getDataRange().getValues();
-      const header = rows[0];
-      
-      const idCol = header.indexOf('ID_ASESMEN');
-      const rombelCol = header.indexOf('ROMBEL');
-      const namaMuridCol = header.indexOf('NAMA_MURID');
-      const mapelCol = header.indexOf('MATA_PELAJARAN');
-      const faseCol = header.indexOf('FASE');
-      const elemenCol = header.indexOf('ELEMEN');
-      const atpNoCol = header.indexOf('ATP_NO');
-      const indikatorCol = header.indexOf('INDIKATOR');
-      const skorCol = header.indexOf('SKOR');
-      const tanggalCol = header.indexOf('TANGGAL');
-      const sekolahCol = header.indexOf('SekolahID');
-      
-      const rombel = data.rombel || '';
-      const namaMurid = data.namaMurid || '';
-      const mapel = data.mapel || '';
-      const fase = data.fase || '';
-      const elemen = data.elemen || '';
-      const atpNo = data.atpNo || '';
-      const indikator = data.indikator || '';
-      const skor = Number(data.skor) || 0;
+      const rombel = _slbRombelName_(data.rombel || '');
+      const namaMurid = String(data.namaMurid || '');
+      const mapel = String(data.mapel || '');
+      const fase = String(data.fase || '');
+      const elemen = String(data.elemen || '');
       const idAsesmen = rombel + '|' + namaMurid + '|' + mapel + '|' + fase + '|' + elemen;
-      
-      // Parse existing detail JSON or create empty object
-      let detailObj = {};
-      if (sh.getLastRow() > 1) {
-        const rows = sh.getRange(2, 1, sh.getLastRow() - 1, SLB_HDR_KESIAPAN_.length).getValues();
-        rows.forEach(r => {
-          if (String(r[idCol]) === idAsesmen) {
-            const detailJSON = String(r[elemenCol + 4] || ''); // elemenCol + 4 = detailCol index (10)
-            try { detailObj = JSON.parse(detailJSON); } catch (e) { detailObj = {}; }
-          }
-        });
-      }
-      
-      // Update detail JSON with new indicator
-      const key = atpNo + '|' + indikator;
-      if (!detailObj[key]) {
-        // Create new indicator entry
-        detailObj[key] = {
-          tp: data.tp || '',
-          indikator: indikator,
-          levelSolo: data.levelSolo || 'Prestructural',
-          skor: skor
+
+      // Detail JSON: { "ATP_NO|INDIKATOR": { tp, indikator, levelSolo, skor } }
+      const detailObj = {};
+      const srcDetail = (data.detail && typeof data.detail === 'object') ? data.detail : {};
+      Object.keys(srcDetail).forEach(k => {
+        if (String(k).indexOf('__') === 0) return;
+        const v = srcDetail[k] || {};
+        detailObj[String(k)] = {
+          tp: String(v.tp || ''),
+          indikator: String(v.indikator || ''),
+          levelSolo: String(v.levelSolo || 'Prestructural'),
+          skor: Number(v.skor) || 0
         };
-      } else {
-        // Update existing indicator
-        detailObj[key].skor = skor;
-      }
-      
-      // Recompute totals
-      let totalSkor = 0;
-      let totalSkorCount = 0;
-      Object.values(detailObj).forEach(entry => {
-        if (entry.skor) {
-          totalSkor += entry.skor;
-          totalSkorCount++;
-        }
       });
-      
-      // Determine category
+
+      let totalSkor = 0;
+      let jumlahIndikator = 0;
+      Object.keys(detailObj).forEach(k => {
+        jumlahIndikator++;
+        totalSkor += Number(detailObj[k].skor) || 0;
+      });
+      const maks = Math.max(1, jumlahIndikator * 4);
+      const persen = jumlahIndikator ? Math.round((totalSkor / maks) * 100) : 0;
       let kategori = 'Belum Berkembang';
-      if (totalSkor >= 76) kategori = 'Sangat Berkembang';
-      else if (totalSkor >= 51) kategori = 'Berkembang';
-      else if (totalSkor >= 26) kategori = 'Mulai Berkembang';
-      else kategori = 'Belum Berkembang';
-      
-      // Format row data
-      const tanggalStr = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd');
+      if (persen >= 76) kategori = 'Sangat Berkembang';
+      else if (persen >= 51) kategori = 'Berkembang';
+      else if (persen >= 26) kategori = 'Mulai Berkembang';
+
+      const tanggalStr = String(data.tanggal || '').trim() ||
+        Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd');
       const rowData = [
         idAsesmen,
         tanggalStr,
         rombel,
         namaMurid,
-        data.cp || '',
-        atpNo,
-        data.tp || '',
-        data.materiEsensial || '',
-        indikator,
-        skor,
+        String(data.kelas || ''),
+        String(data.ttl || ''),
+        String(data.jenisKelamin || ''),
+        String(data.asesor || ''),
+        totalSkor,
         kategori,
+        JSON.stringify(detailObj),
         totalSkor,
         aktif
       ];
-      
-      // Find existing row or append
-      let targetRow = -1;
-      for (let i = 1; i < rows.length; i++) {
-        if (rows[i][idCol] === idAsesmen) {
-          targetRow = i + 1;
-          break;
-        }
-      }
-      
-      if (targetRow > 0) {
-        // Update existing row: preserve sekolahID, update tanggal, skor, detail, totals
-        const sekolahID = rows[targetRow - 1][sekolahCol];
-        sh.getRange(targetRow, tanggalCol).setValue(tanggalStr);
-        sh.getRange(targetRow, skorCol).setValue(skor);
-        sh.getRange(targetRow, sekolahCol).setValue(aktif);
-        sh.getRange(targetRow, 10, 16).setValues([detailObj]); // update detail JSON (col 10)
-        sh.getRange(targetRow, 11).setValue(totalSkor); // update SKOR (col 11)
+
+      const row = _slbFindRow_(sh, idAsesmen);
+      if (row > 0) {
+        // Pertahankan SekolahID baris lama jika sudah terisi sekolah aktif
+        const oldSid = String(sh.getRange(row, SLB_HDR_KESIAPAN_.length).getValue() || '').trim();
+        rowData[SLB_HDR_KESIAPAN_.length - 1] = oldSid || aktif;
+        sh.getRange(row, 1, 1, rowData.length).setValues([rowData]);
       } else {
-        // Append new row
         sh.appendRow(rowData);
-        return { success: true, message: 'Data Kesiapan Fase berhasil disimpan!', sekolahID: aktif };
       }
-      
-      return { success: true, message: 'Data Kesiapan Fase berhasil disimpan!', sekolahID: aktif };
+      return { success: true, message: 'Data Kesiapan Fase berhasil disimpan!', nilaiTotal: totalSkor, maks: maks, persen: persen, kategori: kategori };
     } catch (e) {
       return { success: false, error: e.toString() };
     }
@@ -970,7 +972,8 @@ function getAkademikKesiapan(rombel, namaMurid, mapel, fase, elemen, tpText) {
     if (!elemen) return { list: [] };
     const ss = _getSpreadsheet_();
     const r = _slbRows_(SLB_SHEET_KESIAPAN_, SLB_HDR_KESIAPAN_);
-    const idAsesmen = String(rombel) + '|' + String(namaMurid) + '|' + String(mapel) + '|' + String(fase) + '|' + String(elemen);
+    const rombelNama = _slbRombelName_(rombel);
+    const idAsesmen = String(rombelNama) + '|' + String(namaMurid) + '|' + String(mapel) + '|' + String(fase) + '|' + String(elemen);
     const data = r.rows.filter(row => String(row[0]) === idAsesmen);
     
     if (!data.length) return { list: [] };
@@ -1019,12 +1022,13 @@ function _slbCmpKode_(a, b) {
 function getPPIData(rombel, mapel, fase, tpText, namaMurid) {
   try {
     const ss = _getSpreadsheet_();
+    const rombelNama = _slbRombelName_(rombel);
     const muridData = getMuridListMapped_(ss);
     const murid = muridData.find(m => _eqNorm_(m.namaPesertaDidik, namaMurid));
     if (!murid) return { success: false, error: 'Data murid tidak ditemukan di rombel ini.' };
     
     // 1. Get Ketunaan
-    const diagnosis = getDiagnosisRingkas(rombel, namaMurid);
+    const diagnosis = getDiagnosisRingkas(rombelNama, namaMurid);
     const ketunaan = (diagnosis && diagnosis.success && diagnosis.diagnosis.length > 0)
       ? diagnosis.diagnosis.map(d => d.nama).join(', ')
       : 'Belum diasesmen';
@@ -1042,7 +1046,7 @@ function getPPIData(rombel, mapel, fase, tpText, namaMurid) {
     }
     
     // 3. Akademik (Kekuatan & Kelemahan) from Kesiapan Fase
-    const akademikData = getAkademikKesiapan(rombel, namaMurid, mapel, fase, elemen, tpText);
+    const akademikData = getAkademikKesiapan(rombelNama, namaMurid, mapel, fase, elemen, tpText);
     const akKuat = [], akLemah = [];
     if (akademikData && akademikData.list) {
       akademikData.list.forEach(item => {
@@ -1058,7 +1062,7 @@ function getPPIData(rombel, mapel, fase, tpText, namaMurid) {
     }
     
     // 4. Perkembangan (IAP) Kekuatan & Kelemahan
-    const iapData = getLatestIAP(rombel, namaMurid);
+    const iapData = getLatestIAP(rombelNama, namaMurid);
     const iapKuat = [], iapLemah = [];
     const subUrutan = ['A1','A2','B1','B2','B3','B4','B5','C1','D1','D2','D3','D4','E1','F1'];
     const subNames = {
@@ -1106,7 +1110,7 @@ function getPPIData(rombel, mapel, fase, tpText, namaMurid) {
     return {
       success: true,
       profil: _slbProfil_(),
-      murid: { nama: namaMurid, kelas: rombel, ketunaan: ketunaan },
+      murid: { nama: namaMurid, kelas: rombelNama, ketunaan: ketunaan },
       mapel: mapel,
       fase: fase,
       tp: tpText,

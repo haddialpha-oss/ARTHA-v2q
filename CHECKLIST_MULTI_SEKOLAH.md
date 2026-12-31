@@ -36,9 +36,11 @@
 - [x] **Branch di-merge ke `main`** & di-push ke GitHub.
 - [x] **Versi tunggal**: 5.9.12 (UI, CODE, ANGULACORE, ARUNDAMODULES).
 
-## Sisa / Sprint Berikutnya
-- [x] Audit modul Perencanaan (CP/TP/ATP/Prota/Promes/KKTP) & Rapor untuk SekolahID (v5.9.13).
-- [ ] Sprint B: Penilaian Final & Rapor (multi-sekolah Penilaian selesai di v5.9.14; fitur Rapor cetak belum dibuat).
-- [ ] Sprint C: Suite SLB.
-- [ ] Sprint D: Dokumen, Dashboard Hidup, Backup/Restore.
-- [ ] Sprint E: QA + rilis v1.0.
+## Status Pasca v5.9.30 (Tahap 0 selesai, 31-12-2026)
+- [x] Suite SLB (Asesmen 3 jenis + Rekap, Indikator TP/SOLO, Kesiapan Fase, PPI, RPM SLB + Bundle) selesai & multi-sekolah (v5.9.0–v5.9.30).
+- [ ] **Tahap 1**: Penilaian Final & Rapor — integrasi KKTP interval + Rapor cetak (multi-sekolah Penilaian selesai di v5.9.14; fitur Rapor cetak belum dibuat).
+- [ ] **Tahap 2**: Backup / Restore (`Backup.gs` masih stub).
+- [ ] **Tahap 3**: Pembimbingan (4 menu "Segera").
+- [ ] **Tahap 4**: Dokumen Kelas + Dashboard Hidup.
+- [ ] **Tahap 5**: Opsional (Bundle PPI, LKPD/Soal Generator).
+- [ ] **Tahap 6**: QA + rilis v1.0.

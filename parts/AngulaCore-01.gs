@@ -2,18 +2,57 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.8.11 30-12-2026: RPM bundle - getRPMBundleData (semua TP satu mapel sekaligus).
- * v5.8.10 30-12-2026: kode TP RPM = Prota (KodeTP Perencanaan) + tutup blok LOG.
- * v5.8.9 30-12-2026: S0 - pulihkan mojibake + hapus parseJsonSafe_ duplikat + log catch kosong.
+ * v5.9.23 31-12-2026: FIX Asesmen Kesiapan Fase — Rombel dropdown hitung murid dari rombelList & filter murid by kelasId agar tabel asesmen tampil.
+ * v5.9.22 31-12-2026: FIX pengkodean TP di Indikator TP (Opsi C) — ganti kode manual dengan penomoran urut otomatis (elemen.tp) yang seragam.
+ * v5.9.17 31-12-2026: FIX dropdown Mata Pelajaran di Perangkat SLB — getKelengkapanKurikulerData dipakai utk isi pr-*-mapel; normalisasi filter intrakurikuler inline (tanpa _normStr_).
+ * v5.9.16 31-12-2026: Push ulang Suite SLB (perbaikan sintaks ArundaModules.gs) - versi sinkron 5.9.16.
+ * v5.9.15 31-12-2026: Sprint C Suite SLB — getRPMDataSLB kini memuat asesmenPerMurid (ketunaan/gaya belajar/IAP/akademik kesiapan) untuk RPM SLB & preview identifikasi murid.
+ * v5.9.14 31-12-2026: Penilaian per SekolahID — baca Nilai Intra/Koku/Ekskul terfilter sekolah aktif, batchAssign & simpan nilai stempel SekolahID (edit preservasi pemilik), enrollment MapelMurid di getPenilaianData terfilter sekolah.
+ * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID — PerencanaanCP/TP/ATP/Prota/Promes/KKTPPerTP terfilter per sekolah aktif, stempel SekolahID saat simpan & preservasi saat edit, ambilTPDariAnalisis menulis SekolahID ke TPIntrakurikuler, migrasi v2 (flag MigrasiSekolahIDv2) untuk data lama, RaporMurid siap SekolahID.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.8.11 · 30-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.9.18 · 31-12-2026';
 
-/* ================= MULTI-SEKOLAH TAHAP 1 HARI 2: FILTER SEKOLAHID ================= */
+/* ================= MULTI-SEKOLAH: FILTER & STEMPEL SEKOLAHID ================= */
 const MULTI_SHEET_ = [
+  'Rombel', 'Murid', 'Kurikuler', 'DPLKokurikuler', 'KompetensiEkskul',
   'Pengorganisasian', 'Penjadwalan', 'Presensi', 'KAIH7', 'JurnalKelas',
   'TPIntrakurikuler', 'NilaiIntrakurikuler', 'NilaiKokurikuler', 'NilaiEkstrakurikuler',
-  'RaporMurid', 'MapelMurid'
+  'RaporMurid', 'MapelMurid',
+  'PerencanaanCP', 'PerencanaanTP', 'PerencanaanATP', 'PerencanaanProta',
+  'PerencanaanPromes', 'KKTPPerTP'
 ];
+const SEKOLAH_DEFAULT_ = 'SCH-001';
+
+/** Pastikan header sheet punya semua kolom yang diminta; kolom baru ditambah di kanan. */
+function _ensureSheetHeaders_(sh, required, defaults) {
+  let hdrs = [];
+  if (sh.getLastRow() >= 1 && sh.getLastColumn() >= 1) {
+    hdrs = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]
+      .map(x => String(x == null ? '' : x).trim());
+  }
+  if (!hdrs.length || hdrs.every(x => !x)) {
+    hdrs = (defaults || required || []).slice();
+    if (hdrs.length) sh.getRange(1, 1, 1, hdrs.length).setValues([hdrs]);
+  }
+  const missing = (required || []).filter(k => hdrs.indexOf(k) === -1);
+  if (missing.length) {
+    sh.getRange(1, hdrs.length + 1, 1, missing.length).setValues([missing]);
+    hdrs = hdrs.concat(missing);
+  }
+  return hdrs;
+}
+
+/** Tulis 1 baris berdasar NAMA header (aman walau urutan kolom berbeda).
+ *  rowIndex > 0 = update baris; 0/null = append baris baru. */
+function _writeRowObjByHeader_(sh, rowIndex, rowObj, defaultHeaders) {
+  const hdrs = _ensureSheetHeaders_(sh, Object.keys(rowObj), defaultHeaders || Object.keys(rowObj));
+  const vals = hdrs.map(h => (rowObj[h] !== undefined ? rowObj[h] : ''));
+  if (rowIndex > 0) {
+    sh.getRange(rowIndex, 1, 1, vals.length).setValues([vals]);
+  } else {
+    sh.appendRow(vals);
+  }
+}
 
 /** Tambah kolom SekolahID ke semua sheet multi-sekolah (aditif, aman) */
 function _addSekolahIDCols_(ss) {
@@ -26,47 +65,77 @@ function _addSekolahIDCols_(ss) {
       if (h.indexOf('SekolahID') === -1) {
         sh.getRange(1, h.length + 1).setValue('SekolahID').setFontWeight('bold');
       }
-    } catch (e) { Logger.log('⚠ _addSekolahIDCols_: ' + e.message); }
+    } catch (e) { Logger.log('_addSekolahIDCols_: ' + e.message); }
   });
 }
 
-/** Migrasi sekali-jalan: isi SekolahID = SekolahAktif untuk baris lama yang kosong */
+/** Isi SekolahID kosong pada semua sheet multi-sekolah dengan sekolah asal default (SCH-001). */
+function _migrasiSekolahIDInti_(ss, def) {
+  const target = String(def || SEKOLAH_DEFAULT_);
+  let totalTouched = 0;
+  _addSekolahIDCols_(ss);
+  MULTI_SHEET_.forEach(nm => {
+    try {
+      const sh = ss.getSheetByName(nm);
+      if (!sh || sh.getLastRow() < 2) return;
+      const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]
+        .map(x => String(x == null ? '' : x).trim());
+      const c = h.indexOf('SekolahID');
+      if (c === -1) return;
+      const data = sh.getRange(2, c + 1, sh.getLastRow() - 1, 1).getValues();
+      let touched = 0;
+      const out = data.map(r => {
+        if (String(r[0]).trim() === '') { touched++; return [target]; }
+        return [r[0]];
+      });
+      if (touched) {
+        sh.getRange(2, c + 1, out.length, 1).setValues(out);
+        Logger.log(nm + ': ' + touched + ' baris diisi ' + target);
+      }
+      totalTouched += touched;
+    } catch (e) { Logger.log('_migrasiSekolahIDInti_ ' + nm + ': ' + e.message); }
+  });
+  return totalTouched;
+}
+
+/** Migrasi manual (dari editor): isi SekolahID kosong dengan sekolah default. */
 function migrasiSekolahID() {
   const ss = _getSpreadsheet_();
-  _addSekolahIDCols_(ss);
-  const st = getSettingsMap_(ss);
-  const def = String(st.SekolahAktif || 'SCH-001');
-  let totalTouched = 0;
-  MULTI_SHEET_.forEach(nm => {
-    const sh = ss.getSheetByName(nm);
-    if (!sh || sh.getLastRow() < 2) return;
-    const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]
-      .map(x => String(x == null ? '' : x).trim());
-    const c = h.indexOf('SekolahID');
-    if (c === -1) return;
-    const data = sh.getRange(2, c + 1, sh.getLastRow() - 1, 1).getValues();
-    let touched = 0;
-    data.forEach((r, i) => {
-      if (String(r[0]).trim() === '') {
-        sh.getRange(i + 2, c + 1).setValue(def);
-        touched++;
-      }
-    });
-    totalTouched += touched;
-    Logger.log(nm + ': ' + touched + ' baris diisi ' + def);
-  });
-  Logger.log('Total: ' + totalTouched + ' baris dimigrasi ke ' + def);
+  const total = _migrasiSekolahIDInti_(ss, SEKOLAH_DEFAULT_);
+  Logger.log('Total: ' + total + ' baris dimigrasi ke ' + SEKOLAH_DEFAULT_);
+}
+
+/** Auto-migrasi sekali jalan (flag Settings.MigrasiSekolahIDv2). */
+function _autoMigrasiSekolahID_(ss) {
+  try {
+    const st = getSettingsMap_(ss);
+    if (String(st.MigrasiSekolahIDv2 || '') === '1') return st;
+    const total = _migrasiSekolahIDInti_(ss, SEKOLAH_DEFAULT_);
+    st.MigrasiSekolahIDv2 = '1';
+    if (!st.SekolahAktif) st.SekolahAktif = SEKOLAH_DEFAULT_;
+    saveSettingsMap_(ss, st);
+    Logger.log('Auto-migrasi SekolahID selesai: ' + total + ' baris -> ' + SEKOLAH_DEFAULT_);
+    return st;
+  } catch (e) {
+    Logger.log('_autoMigrasiSekolahID_: ' + e.message);
+    return getSettingsMap_(ss);
+  }
 }
 
 /** Helper generik: filter rows by SekolahAktif (backward-compat: include yang kosong) */
 function _filterSekolahAktif_(rows) {
   const ss = _getSpreadsheet_();
   const st = getSettingsMap_(ss);
-  const aktif = String(st.SekolahAktif || 'SCH-001');
+  const aktif = String(st.SekolahAktif || SEKOLAH_DEFAULT_);
   return rows.filter(r => {
     const sid = String(r.SekolahID || '').trim();
     return sid === aktif || sid === '';  // backward-compat: baris lama (kosong) ikut tampil
   });
+}
+
+/** Ambil sekolah aktif dari settings. */
+function _sekolahAktif_(ss) {
+  return String(getSettingsMap_(ss).SekolahAktif || SEKOLAH_DEFAULT_);
 }
 
 // === TAHUN AJARAN ===
@@ -195,9 +264,10 @@ function deleteTahunAjaran(id) {
 function getRombelList() {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
-  const rows = readSheetObjects_(ss, SHEET_NAMES.ROMBEL);
+  const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.ROMBEL));
   return rows.map(r => ({
     id: String(r.ID || ''),
+    sekolahId: String(r.SekolahID || '').trim() || SEKOLAH_DEFAULT_,
     namaKelas: String(r.NamaKelas || ''),
     fase: String(r.Fase || ''),
     tingkat: String(r.Tingkat || ''),
@@ -212,16 +282,19 @@ function getRombelList() {
 
 function saveRombel(payload) {
   return _withLock_(() => {
+    // baris lama tanpa SekolahID sudah dimigrasi otomatis di ensureSheetsInitialized_.
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
     const headers = [
-      'ID', 'NamaKelas', 'Fase', 'Tingkat', 'Jenjang', 'JenisSekolah',
+      'ID', 'SekolahID', 'NamaKelas', 'Fase', 'Tingkat', 'Jenjang', 'JenisSekolah',
       'TahunAjaran', 'Semester', 'WaliKelas', 'Catatan', 'UpdatedAt'
     ];
     const sh = _getOrCreateSheet_(ss, SHEET_NAMES.ROMBEL, headers);
     const list = getRombelList();
     const id = String(payload.id || '').trim() || ('RMB-' + Date.now());
     const existingIdx = list.findIndex(x => x.id === id);
+    const rawExisting = readSheetObjects_(ss, SHEET_NAMES.ROMBEL).find(x => String(x.ID || '') === id);
+    const sekolahId = String((rawExisting && rawExisting.SekolahID) || payload.sekolahId || _sekolahAktif_(ss)).trim();
     const namaKelas = String(payload.namaKelas || '').trim();
     const tahunAjaran = String(payload.tahunAjaran || '').trim();
     const semester = String(payload.semester || 'Ganjil').trim();
@@ -237,6 +310,7 @@ function saveRombel(payload) {
     
     const rowObj = {
       ID: id,
+      SekolahID: sekolahId,
       NamaKelas: namaKelas,
       Fase: String(payload.fase || '').trim(),
       Tingkat: String(payload.tingkat || '').trim(),
@@ -249,11 +323,8 @@ function saveRombel(payload) {
       UpdatedAt: new Date().toISOString()
     };
     
-    if (existingIdx >= 0) {
-      sh.getRange(_findRowById_(sh, id), 1, 1, headers.length).setValues([headers.map(h => rowObj[h])]);
-    } else {
-      sh.appendRow(headers.map(h => rowObj[h]));
-    }
+    const rowNo = _findRowById_(sh, id);
+    _writeRowObjByHeader_(sh, rowNo > 1 ? rowNo : 0, rowObj, headers);
     
     return getRombelList();
   });
@@ -287,7 +358,7 @@ function getMuridListMapped_(ss, skipFoto, rombelList) {
   const rombels = rombelList || getRombelList();
   const rombelMap = {};
   rombels.forEach(r => { rombelMap[r.id] = r.namaKelas; });
-  const rows = readSheetObjects_(ss, SHEET_NAMES.MURID);
+  const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.MURID));
   return rows.map(r => {
     const kelasId = String(r.KelasID || '');
     let fotoUrl = String(r.FotoUrl || '');
@@ -299,6 +370,7 @@ function getMuridListMapped_(ss, skipFoto, rombelList) {
     }
     return {
       id: String(r.ID || ''),
+      sekolahId: String(r.SekolahID || '').trim() || SEKOLAH_DEFAULT_,
       namaPesertaDidik: String(r.NamaPesertaDidik || ''),
       nipd: String(r.NIPD || ''),
       nisn: String(r.NISN || ''),
@@ -326,75 +398,3 @@ function getMuridListMapped_(ss, skipFoto, rombelList) {
       noHPWali: String(r.NoHPWali || ''),
       alamatWali: String(r.AlamatWali || ''),
       fotoUrl: fotoUrl,
-      fotoFileId: fotoFileId,
-      catatan: String(r.Catatan || '')
-    };
-  });
-}
-
-function getRiwayatMuridMapped_(ss) {
-  const rows = readSheetObjects_(ss, SHEET_NAMES.RIWAYAT_MURID);
-  return rows.map(r => ({
-    id: String(r.ID || ''),
-    muridId: String(r.MuridID || ''),
-    jenisPeristiwa: String(r.JenisPeristiwa || ''),
-    kelasId: String(r.KelasID || ''),
-    namaKelas: String(r.NamaKelas || ''),
-    tahunAjaran: String(r.TahunAjaran || ''),
-    semester: String(r.Semester || ''),
-    tanggalMulai: formatDateYMD_(r.TanggalMulai),
-    status: String(r.Status || ''),
-    catatan: String(r.Catatan || '')
-  }));
-}
-
-function getMuridData() {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  const rombelList = getRombelList();
-  return {
-    success: true,
-    muridList: getMuridListMapped_(ss, false, rombelList),
-    riwayatList: getRiwayatMuridMapped_(ss),
-    rombelList: rombelList
-  };
-}
-
-function saveMurid(payload) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const headers = [
-      'ID', 'NamaPesertaDidik', 'NIPD', 'NISN', 'JenisKelamin', 'Agama',
-      'TempatLahir', 'TanggalLahir', 'JenisKebutuhanKhusus', 'PendidikanSebelumnya',
-      'AlamatPesertaDidik', 'KelasID', 'StatusMurid', 'TahunAjaran', 'Semester',
-      'NamaAyah', 'PekerjaanAyah', 'NoHPAyah', 'NamaIbu', 'PekerjaanIbu', 'NoHPIbu',
-      'AlamatOrangTua', 'NamaWali', 'PekerjaanWali', 'NoHPWali', 'AlamatWali',
-      'FotoUrl', 'FotoFileId', 'Catatan', 'UpdatedAt'
-    ];
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.MURID, headers);
-    const currentList = getMuridListMapped_(ss, true);
-    const id = String(payload.id || '').trim() || ('MRD-' + Date.now());
-    const existing = currentList.find(x => x.id === id);
-    const namaMurid = String(payload.namaPesertaDidik || '').trim();
-    const nipd = String(payload.nipd || '').trim();
-    const nisn = String(payload.nisn || '').trim();
-    
-    if (!namaMurid) throw new Error('Nama peserta didik wajib diisi.');
-    
-    const lain = currentList.filter(x => x.id !== id);
-    if (nipd && lain.some(x => _eqNorm_(x.nipd, nipd))) {
-      throw new Error('NIPD ' + nipd + ' sudah dipakai murid lain.');
-    }
-    if (nisn && lain.some(x => _eqNorm_(x.nisn, nisn))) {
-      throw new Error('NISN ' + nisn + ' sudah dipakai murid lain.');
-    }
-    
-    let fotoUrl = existing ? existing.fotoUrl : '';
-    let fotoFileId = existing ? existing.fotoFileId : '';
-    
-    if (payload.hapusFoto) {
-      deleteDriveFileSafe_(fotoFileId);
-      fotoUrl = '';
-      fotoFileId = '';
-    } else if (payload.fotoData && payload.fotoData.dataBase64) {

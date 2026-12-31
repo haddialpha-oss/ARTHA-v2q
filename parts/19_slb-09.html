@@ -1,0 +1,240 @@
+c. Buatkan blangko kosong Rubrik Penilaian Unjuk Kerja Dimensi Profil Lulusan. Buatkan dalam bentuk tabel ceklis.
+d. Buatkan blangko kosong tabel Catatan Formatif murid (Penilaian berbasis kemajuan individual) sesuai dengan tujuan pembelajaran, buatkan dalam bentuk tabel isian/ ceklist 
+e. Buatkan blangko kosong tabel penilaian emosi murid di kelas. Buatkan dalam bentuk tabel ceklis.
+f. Buatkan blangko kosong tabel Lembar refleksi guru terhadap materi, kebutuhan dan perkembangan murid, tindak lanjut. Buatkan dalam bentuk tabel isian/ceklist
+g. Buatkan blangko kosong tabel penilaian diri untuk murid Buatkan dalam bentuk tabel isian/ceklist
+h. Buatkan blangko kosong tabel penilaian rekan murid dengan format checklist sederhana. Buatkan dalam bentuk tabel isian/ceklist
+
+---------------------------------------------------
+
+-----------------------------------------------------
+Pengesahan, berupa tabel 2 Kolom tanda tangan 
+Col 1 Row 1: Mengetahui
+Col 1 Row 2: Kepala Satuan Pendidikan ${p.namaSekolah || '__________________'}
+Col 1 Row 3-5: Blank
+Col 1 Row 6: ${p.namaKepalaSekolah || '______________________'}
+Col 1 Row 6: NIP. ${p.nipKepalaSekolah || '______________________'}
+
+Col 2 Row 1: ${p.tempatTTD || '_______________'}
+Col 2 Row 2: Guru Mata Pelajaran ${mapel} - FASE ${fase}
+Col 2 Row 3-5: Blank
+Col 2 Row 6: ${p.namaGuru || '______________________'}
+Col 2 Row 6: NIP. ${p.nipGuru || '______________________'}
+------------------------------------------------------
+
+
+BAGIAN 2. Buatkan materi ajar rinci dan lengkap untuk setiap pertemuannya, dengan format menarik dan mudah dipahami siswa. Gunakan bahasa yang sederhana, komunikatif, dan ramah untuk peserta didik.  Sertakan contoh konkret yang relevan dengan kehidupan sehari-hari siswa. Tambahkan ilustrasi, analogi, atau perumpamaan sederhana untuk membantu pemahami (bila perlu). Materi disusun secara sistematis (misalnya: pendahuluan, inti, rangkuman/poin penting).
+
+BAGIAN 3. Buatkan media pembelajaran sederhana untuk setiap pertemuannya.
+
+BAGIAN 4. Buatkan LKPD (Lembar Kerja Peserta Didik) untuk setiap pertemuan, yang: Memuat petunjuk kerja yang jelas. Berisi aktivitas yang menuntun siswa untuk mengeksplorasi, berpikir kritis, atau memecahkan masalah terkait materi.  Dapat dikerjakan secara individu maupun kelompok.
+      
+        
+Catatan tambahan:
+ Buat agar bisa langsung digunakan guru di kelas.
+ Buat dalam 1 DOKUMEN/FILE yang terdiri dari BAGIAN 1. RPM, BAGIAN 2. Materi Ajar, BAGIAN 3. Media Pembelajaran, BAGIAN4. LKPD (Lembar Kerja Peserta Didik/Murid), 
+
+
+LANGSUNG JAWAB TANPA ADA KOMENTAR ATAU PERTANYAAN TAMBAHAN."`;
+
+  if (mode !== 'all') {
+    t = t.replace('dilaksanakan dalam ' + n + ' Pertemuan', 'dilaksanakan dalam 1 Pertemuan (Pertemuan Ke-' + nPert + ')');
+    t = t.replace('Jumlah Pertemuan  : ' + n, 'Jumlah Pertemuan  : 1 (Fokus pada Pertemuan Ke-' + nPert + ')');
+  }
+  if (withNames === false) {
+    (res.muridList || []).forEach(function(m) {
+      if (m.nama) t = t.split(m.nama).join('[NAMA-NAMA MURID]');
+    });
+  }
+  return t;
+}
+
+/* ================= BUNDLE RPM SLB (HTML OFFLINE) ================= */
+var prRpmBundleItems = [];
+var prRpmBundleBusy = false;
+function openRPMSLBBundleModal() {
+  var mapelSel = el('pr-rpm-mapel');
+  var mapel = mapelSel ? mapelSel.value : '';
+  var rombelSel = el('pr-rpm-rombel');
+  var rombel = rombelSel ? rombelSel.value : '';
+  if (!mapel || !rombel) { toast('Pilih Mapel, TP, dan Rombel terlebih dahulu.', 'warn'); return; }
+  if (!prRpmTpList || !prRpmTpList.length) { toast('Belum ada daftar TP untuk mapel ini.', 'warn'); return; }
+  var rombelObj = ((_slbCache && _slbCache.rombelList) || []).find(function(r) { return String(r.id) === String(rombel); }) || {};
+  var targetTingkat = prNormTingkat_(rombelObj.tingkat);
+  var items = prRpmTpList.filter(function(t) {
+    if (!targetTingkat) return true;
+    var tt = prNormTingkat_(t.tingkat);
+    return !tt || tt === targetTingkat;
+  });
+  if (!items.length) { toast('Belum ada TP yang sesuai dengan tingkat rombel ini.', 'warn'); return; }
+  prRpmBundleItems = items;
+  var list = el('prRpmBundleTPList');
+  if (list) {
+    list.innerHTML = items.map(function(t, i) {
+      return '<label class="rpm-bundle-tp"><input type="checkbox" class="pr-rpm-bundle-cb" value="' + i + '" checked onchange="prRpmBundleSyncAll()"><span>' + esc(prTpLabel_(t)) + '</span></label>';
+    }).join('');
+  }
+  var title = el('prRpmBundleTitle');
+  if (title) title.textContent = 'Unduh Bundle RPM SLB (Semua TP)';
+  var intro = el('prRpmBundleIntro');
+  if (intro) intro.innerHTML = 'Centang TP yang ingin dimasukkan ke bundle' + (rombelObj.namaKelas ? ' untuk rombel <b>' + esc(rombelObj.namaKelas) + '</b>' : '') + '. File HTML offline berisi kumpulan prompt RPM SLB (data asesmen murid + per pertemuan + semua pertemuan) untuk mapel, rombel, dan semester ini.';
+  var names = el('prRpmBundleWithNames'); if (names) names.checked = true;
+  var prog = el('prRpmBundleProgress'); if (prog) prog.style.display = 'none';
+  prRpmBundleSyncAll();
+  var modal = el('modal-rpm-slb-bundle');
+  if (modal) hydrateIcons(modal);
+  openModal('modal-rpm-slb-bundle');
+}
+function prRpmBundleCheckedInputs() {
+  return Array.prototype.slice.call(document.querySelectorAll('#prRpmBundleTPList .pr-rpm-bundle-cb'));
+}
+function prRpmBundleSyncAll() {
+  var all = prRpmBundleCheckedInputs();
+  var on = all.filter(function(x) { return x.checked; });
+  var master = el('prRpmBundleAll');
+  if (master) master.checked = (all.length > 0 && on.length === all.length);
+  var cnt = el('prRpmBundleCount');
+  if (cnt) cnt.textContent = on.length + ' dari ' + all.length + ' TP dipilih';
+}
+function prRpmBundleToggleAll(v) {
+  prRpmBundleCheckedInputs().forEach(function(x) { x.checked = !!v; });
+  prRpmBundleSyncAll();
+}
+function closeRPMSLBBundleModal() {
+  if (prRpmBundleBusy) return;
+  closeModal('modal-rpm-slb-bundle');
+}
+function prRpmSetBundleBusy(busy, msg) {
+  prRpmBundleBusy = !!busy;
+  var btn = el('prRpmBundleDownloadBtn');
+  var cancel = el('prRpmBundleCancelBtn');
+  var prog = el('prRpmBundleProgress');
+  var txt = el('prRpmBundleProgressText');
+  if (btn) btn.disabled = !!busy;
+  if (cancel) cancel.disabled = !!busy;
+  if (prog) prog.style.display = busy ? 'flex' : 'none';
+  if (txt && msg) txt.textContent = msg;
+}
+function prRpmBundleProgressText(msg) {
+  var prog = el('prRpmBundleProgress');
+  var txt = el('prRpmBundleProgressText');
+  if (prog) prog.style.display = 'flex';
+  if (txt) txt.textContent = msg;
+}
+function prRpmBundleDoDownload() {
+  if (prRpmBundleBusy) return;
+  var checked = prRpmBundleCheckedInputs().filter(function(x) { return x.checked; });
+  if (!checked.length) { toast('Pilih minimal 1 TP.', 'warn'); return; }
+  var items = checked.map(function(cb) { return prRpmBundleItems[parseInt(cb.value, 10)]; }).filter(Boolean);
+  if (!items.length) { toast('TP yang dipilih tidak ditemukan.', 'warn'); return; }
+  var withNames = (el('prRpmBundleWithNames') || {}).checked !== false;
+  var mapelId = el('pr-rpm-mapel') ? el('pr-rpm-mapel').value : '';
+  var mapelNama = prMapelNama_('pr-rpm-mapel');
+  var fase = el('pr-rpm-fase') ? el('pr-rpm-fase').value : '';
+  var tingkat = el('pr-rpm-tingkat') ? el('pr-rpm-tingkat').value : '';
+  var semester = el('pr-rpm-semester') ? el('pr-rpm-semester').value : '';
+  var rombelId = el('pr-rpm-rombel') ? el('pr-rpm-rombel').value : '';
+  var rombelNama = prRombelNama_(rombelId);
+  var rombelObj = ((_slbCache && _slbCache.rombelList) || []).find(function(r) { return String(r.id) === String(rombelId); }) || {};
+  var tahunAjaran = rombelObj.tahunAjaran || '';
+  var profil = (prRpmData && prRpmData.profil) || {};
+  var meta = {
+    mapel: mapelNama, fase: fase, tingkat: tingkat, semester: semester, tahunAjaran: tahunAjaran,
+    rombel: rombelNama, profil: profil, muridNames: [], dibuat: (typeof _rpmFmtDate === 'function' ? _rpmFmtDate() : new Date().toLocaleDateString('id-ID')),
+    singleCode: (items.length === 1) ? (items[0].kodeTP || ('TP-' + String(items[0].kodeTP || '').replace(/^TP-?/i, ''))) : ''
+  };
+  var toc = [], sections = [];
+  prRpmSetBundleBusy(true, 'Menyiapkan data TP...');
+  function step(idx) {
+    if (idx >= items.length) {
+      var out = rpmAssembleOfflineHtml_(meta, toc, sections, withNames);
+      out.filename = String(out.filename || 'RPM_SLB_Bundle.html').replace(/^RPM_/, 'RPM_SLB_');
+      return Promise.resolve(out);
+    }
+    var t = items[idx];
+    var tTingkat = t.tingkat || rombelObj.tingkat || tingkat;
+    var tSemester = t.semester || semester;
+    prRpmBundleProgressText('Menyusun TP ' + (idx + 1) + '/' + items.length + '...');
+    return new Promise(function(resolve) { setTimeout(resolve, 20); }).then(function() {
+      return rpc('getRPMDataSLB', mapelId, fase, t.deskripsiTP, tTingkat, tSemester, rombelId);
+    }).then(function(res) {
+      if (!res || res.success === false) throw new Error((res && res.error) || 'Gagal mengambil data TP.');
+      if (res.profil) meta.profil = res.profil;
+      var params = {
+        mapelId: mapelId, mapel: mapelNama, fase: res.fase || fase, tpVal: t.deskripsiTP,
+        tpNo: res.tpNo || t.kodeTP || '', tpText: res.tpText || t.deskripsiTP,
+        tingkat: tTingkat, semester: tSemester, rombelId: rombelId, rombel: res.rombel || rombelNama,
+        rombelVal: res.rombel || rombelNama, elemen: res.elemen || '', cpText: res.cpText || '',
+        lingkupMateri: res.lingkupMateri || t.deskripsiTP, jpPerPertemuan: res.jpPerPertemuan || 0,
+        alokasiJP: res.alokasiJP || 0, durasiJP: res.durasiJP || 0, totalMenit: res.totalMenit || 0,
+        jumlahMinggu: Number(res.jumlahMinggu) || 1, profil: res.profil || profil
+      };
+      var n = Math.max(1, params.jumlahMinggu);
+      var code = t.kodeTP || ('TP-' + String(params.tpNo || '').replace(/^TP-?/i, ''));
+      var anchor = 'tp-' + (idx + 1);
+      var perLinks = '', perCards = '';
+      for (var k = 1; k <= n; k++) {
+        var pad = String(k).padStart(2, '0');
+        var pid = anchor + '-p' + pad;
+        var perText = buildRPMSLBPromptBody_(params, res, k, 'per', withNames);
+        perLinks += '<a href="#' + pid + '">P' + pad + '</a>';
+        perCards += rpmOfflinePromptCard_(pid, 'Prompt Per Pertemuan - Pertemuan Ke-' + pad + ' (' + n + ' pertemuan)', perText);
+      }
+      var allId = anchor + '-all';
+      var allText = buildRPMSLBPromptBody_(params, res, 1, 'all', withNames);
+      toc.push('<div class="toc-tp">' +
+        '<a class="toc-tp-title" href="#' + anchor + '"><span class="toc-code">' + esc(code) + '</span> ' + esc(t.deskripsiTP || '') + '</a>' +
+        '<div class="toc-links"><a href="#' + allId + '">Semua Pertemuan</a>' + perLinks + '</div>' +
+        '</div>');
+      var metaBits = [
+        'Mapel: ' + esc(meta.mapel), 'Fase: ' + esc(meta.fase), 'Tingkat: ' + esc(tTingkat || '-'), 'Kelas: ' + esc(meta.rombel),
+        'Semester: ' + esc(tSemester || '-'), 'TA: ' + esc(meta.tahunAjaran),
+        'JP/pertemuan: ' + esc(params.jpPerPertemuan) + ' JP', 'Durasi 1 JP: ' + esc(params.durasiJP) + ' menit',
+        'Total: ' + esc(params.totalMenit) + ' menit/pertemuan'
+      ];
+      sections.push('<section class="tp-section" id="' + anchor + '">' +
+        '<div class="tp-head"><div class="tp-no">' + esc(code) + '</div>' +
+        '<h2>' + esc(t.deskripsiTP || '') + '</h2>' +
+        '<div class="tp-meta">' + metaBits.map(function(x) { return '<span>' + x + '</span>'; }).join('') + '</div></div>' +
+        perCards + rpmOfflinePromptCard_(allId, 'Prompt Semua Pertemuan (' + n + ' pertemuan)', allText) +
+        '</section>');
+      return step(idx + 1);
+    });
+  }
+  step(0).then(function(out) {
+    var dl = (typeof rpmTriggerDownload === 'function') ? rpmTriggerDownload : function(fn, html) {
+      var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      var url = URL.createObjectURL(blob); var a = document.createElement('a');
+      a.href = url; a.download = fn; document.body.appendChild(a); a.click();
+      setTimeout(function() { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1000);
+    };
+    dl(out.filename, out.html);
+    prRpmSetBundleBusy(false);
+    closeRPMSLBBundleModal();
+    toast('File diunduh: ' + out.filename, 'success');
+  }).catch(function(e) {
+    prRpmSetBundleBusy(false);
+    toast('Gagal mengunduh bundle: ' + ((e && e.message) ? e.message : e), 'error');
+  });
+}
+function prRPMCetak() {
+  var per = el('pr-rpm-prompt-per') ? el('pr-rpm-prompt-per').value : '';
+  var all = el('pr-rpm-prompt-all') ? el('pr-rpm-prompt-all').value : '';
+  if (!per && !all) { toast('Generate prompt RPM terlebih dahulu.', 'warn'); return; }
+  var params = prRpmParams || {};
+  var html = '<html><head><meta charset="utf-8"><title>Prompt RPM SLB</title>' +
+    '<style>body{font-family:Arial;font-size:11px;margin:16px}h3{text-align:center;margin:4px}h4{margin:12px 0 4px}pre{white-space:pre-wrap;font-family:Arial;font-size:11px;line-height:1.55;border:1px solid #999;padding:10px}@page{size:A4;margin:12mm}</style></head><body>' +
+    '<h3>PROMPT RPM SLB</h3>' +
+    '<p>Mapel: <b>' + esc(params.mapel || '-') + '</b> · Fase: ' + esc(params.fase || '-') + ' · Tingkat: ' + esc(params.tingkat || '-') + ' · Semester: ' + esc(params.semester || '-') + ' · Rombel: ' + esc(params.rombel || '-') + '</p>' +
+    '<p>TP: ' + esc((params.tpNo ? params.tpNo + '. ' : '') + (params.tpText || '-')) + '</p>' +
+    '<h4>PROMPT PER PERTEMUAN</h4><pre>' + esc(per) + '</pre>' +
+    '<h4>PROMPT SEMUA PERTEMUAN</h4><pre>' + esc(all) + '</pre>' +
+    '</body></html>';
+  var w = window.open('', '_blank'); if (!w) { toast('Popup diblokir browser. Izinkan popup untuk mencetak.', 'warn'); return; }
+  w.document.write(html); w.document.close();
+  w.onload = function() { try { w.print(); } catch (e) {} };
+}
+
+/* ---------- Rekap stats: Kesiapan card ---------- */
+/* Catatan: jangan panggil setText di top-level — 19_slb di-include sebelum 00_helpers. */
+</script>

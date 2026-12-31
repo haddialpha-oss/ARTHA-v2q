@@ -1,3 +1,12 @@
+'Menunjukkan komitmen yang kuat terhadap isu-isu global dan mampu berkolaborasi dengan pihak global untuk mencari solusi atas permasalahan dunia, sambil mempromosikan budaya nasional.',
+'Mengenal aturan, norma, dan nilai sosial budaya yang berlaku di lingkup global untuk menguatkan wawasan kebangsaan dan profesionalisme.',
+'Berperilaku sesuai standar kerja global, norma, dan etika profesional di lingkup global, serta menghargai keberagamannya dengan tetap menjaga identitas diri dan budaya nasional.',
+'Menunjukkan komitmen yang kuat terhadap isu-isu dan standar kerja global, mampu berkolaborasi dengan mitra internasional, dan mempromosikan identitas profesional Indonesia di kancah global.']}]},
+{id:'3',nama:'Penalaran Kritis',subs:[
+{id:'3.1',kode:'DPL-3.1',nama:'Penyampaian Argumentasi',d:[
+'Menyampaikan pendapat sederhana.',
+'Menyampaikan pendapat singkat dengan alasan sederhana.',
+'Menyampaikan pendapat singkat secara runtut disertai alasan.',
 'Menyampaikan argumen sederhana namun belum runtut.',
 'Menyampaikan argumen sederhana secara runtut disertai alasan.',
 'Menyampaikan argumen secara runtut disertai alasan yang logis.',
@@ -389,12 +398,3 @@ function kparRender() {
     const body = murid.map((m, mi) =>
       '<tr><td style="text-align:center;color:var(--text-muted)">' + (mi + 1) + '</td>' +
       '<td><strong>' + esc(m.namaPesertaDidik) + '</strong>' + (m.agama ? '<div style="font-size:10.5px;color:var(--text-muted)">Agama: ' + esc(m.agama) + '</div>' : '') +
-      ((m.jenisKebutuhanKhusus && m.jenisKebutuhanKhusus !== 'Tidak Ada') ? '<div style="font-size:10.5px;color:var(--text-muted)">Kebutuhan: ' + esc(m.jenisKebutuhanKhusus) + '</div>' : '') + '</td>' +
-      mk.map(mp => { const src = enrKey[m.id + '|' + mp.id];
-        return '<td style="text-align:center"><label style="cursor:pointer;display:inline-flex;align-items:center;gap:4px">' +
-          '<input type="checkbox" class="row-check"' + (src ? ' checked' : '') +
-          ' onchange="kparToggle(\'' + esc(m.id) + '\',\'' + esc(mp.id) + '\',\'' + esc(mp.kelompok || '') + '\',this.checked)">' +
-          (src && src.indexOf('AUTO') === 0 ? '<span title="hasil auto-seed" style="font-size:10px;color:var(--brand-dark)">⚙</span>' : '') + '</label></td>'; }).join('') + '</tr>').join('');
-    matrixHtml = '<div class="table-wrap" style="max-height:none"><table><thead><tr><th style="width:44px">No</th><th>Nama Murid</th>' + cols + '</tr></thead><tbody>' + body + '</tbody></table></div>';
-  }
-  w.innerHTML =

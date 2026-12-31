@@ -1,3 +1,96 @@
+      if (p.kelasId === kid && p.muridId && p.status) {
+        presensi.push({ tanggal: p.tanggal, muridId: p.muridId, status: p.status });
+      }
+    });
+  }
+  return {
+    success: true,
+    settings: getSettingsMap_(ss),
+    rombelList: rombelList,
+    muridList: getMuridListMapped_(ss, true, rombelList),
+    kelasId: kid,
+    jurnalList: kid ? getJurnalRowsMapped_(ss, kid) : [],
+    presensi: presensi,
+    jadwalList: (kid && typeof getPenjadwalanListMapped_ === 'function')
+      ? getPenjadwalanListMapped_(ss).filter(j => j.kelasId === kid) : [],
+    kurikulerItems: getKurikulerItemsMapped_(ss, rombelList)
+  };
+}
+
+/**
+Simpan (upsert) jurnal satu rombel + satu tanggal.
+Jika entri, catatan umum, dan tindak lanjut semuanya kosong, jurnal tanggal itu dihapus.
+*/
+function saveJurnalKelas(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.JURNAL, JURNAL_HEADERS_);
+    const nCol = JURNAL_HEADERS_.length;
+    const kelasId = String(payload.kelasId || '').trim();
+    const tanggal = formatDateYMD_(payload.tanggal);
+    if (!kelasId) throw new Error('Rombel belum dipilih.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) throw new Error('Tanggal tidak valid.');
+    const entries = jurnalCleanEntries_(payload.entries);
+    const catatanUmum = String(payload.catatanUmum || '').trim().slice(0, 2000);
+    const tindakLanjut = String(payload.tindakLanjut || '').trim().slice(0, 2000);
+    const id = 'JRN-' + kelasId + '-' + tanggal;
+    const row = _findRowById_(sh, id);
+    const kosong = entries.length === 0 && !catatanUmum && !tindakLanjut;
+    if (kosong) {
+      if (row > 0) sh.deleteRow(row);
+    } else {
+      const values = [
+        id, kelasId, String(payload.tahunAjaran || '').trim(),
+        String(payload.semester || 'Ganjil').trim(), tanggal,
+        JSON.stringify(entries), catatanUmum, tindakLanjut, new Date().toISOString(),
+        String(getSettingsMap_(ss).SekolahAktif || 'SCH-001')
+      ];
+      const target = row > 0 ? row : sh.getLastRow() + 1;
+      const rng = sh.getRange(target, 1, 1, nCol);
+      rng.setNumberFormat('@');
+      rng.setValues([values]);
+    }
+    return {
+      success: true,
+      kelasId: kelasId,
+      tanggal: tanggal,
+      tersimpan: !kosong,
+      jurnalList: getJurnalRowsMapped_(ss, kelasId)
+    };
+  });
+}
+
+/* ================= 7KAIH (M4.3 — port ANGULA) =================
+Satu baris = satu murid pada satu tanggal.
+K1..K7: 1 = terlaksana, 0 = belum, '' = belum diisi (tidak dihitung).
+Urutan: 1 Bangun Pagi, 2 Beribadah, 3 Berolahraga, 4 Makan Sehat & Bergizi,
+        5 Gemar Belajar, 6 Bermasyarakat, 7 Tidur Cepat.
+Catatan: KAIH_HEADERS_ sudah didefinisikan di atas file — jangan ulang.
+*/
+function kaihNormCell_(v) {
+  if (v === '' || v === null || v === undefined) return '';
+  return (v === true || Number(v) === 1) ? 1 : 0;
+}
+
+function getKaihRowsMapped_(ss, kelasId) {
+  const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.KAIH, KAIH_HEADERS_));
+  const out = [];
+  rows.forEach(r => {
+    if (kelasId && String(r.KelasID || '') !== String(kelasId)) return;
+    const k = [];
+    for (let i = 1; i <= 7; i++) k.push(kaihNormCell_(r['K' + i]));
+    out.push({
+      id: String(r.ID || ''),
+      kelasId: String(r.KelasID || ''),
+      tahunAjaran: String(r.TahunAjaran || ''),
+      semester: String(r.Semester || 'Ganjil'),
+      tanggal: formatDateYMD_(r.Tanggal),
+      muridId: String(r.MuridID || ''),
+      k: k,
+      catatan: String(r.Catatan || '')
+    });
+  });
   return out;
 }
 
@@ -305,96 +398,3 @@ function hitungMatriksPengorganisasian(kelasId, tahunAjaran) {
     kokuTahunan: totalKokuMinggu * (intraSem1 + intraSem2),
     jpPerMinggu: totalJPMinggu,
     jpPerMenit: 40
-  };
-  
-  return {
-    kpi: kpi,
-    matrixRows: matrixRows,
-    mingguSem1: mingguSem1,
-    mingguSem2: mingguSem2,
-    intraSem1: intraSem1,
-    intraSem2: intraSem2,
-    jenjang: rombel.jenisSekolah === 'Sekolah Luar Biasa' ? 'SMALB' : 'Reguler',
-    tingkat: rombel.tingkat,
-    fase: rombel.fase
-  };
-}
-
-function getPengorganisasianDataLengkap(kelasId, tahunAjaran) {
-  const data = getPengorganisasianData();
-  if (!kelasId) return data;
-  try {
-    data.matriks = hitungMatriksPengorganisasian(kelasId, tahunAjaran || String(data.settings.TahunAjaranAktif || ''));
-  } catch (e) {
-    data.matriks = null;
-  }
-  return data;
-}
-
-function kkNorm_(s) {
-  return String(s == null ? '' : s).toLowerCase().trim().replace(/\s+/g, ' ');
-}
-
-/* ================= PENJADWALAN (M5.2 — port ANGULA) ================= */
-function getPenjadwalanData() {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  return {
-    success: true,
-    settings: getSettingsMap_(ss),
-    rombelList: getRombelList(),
-    kurikulerItems: getKurikulerItemsMapped_(ss),
-    mapelKelompok: getMapelKelompokLangsung_(ss),
-    orgList: getPengorganisasianListMapped_(ss),
-    jadwalList: getPenjadwalanListMapped_(ss)
-  };
-}
-
-/** Upsert jadwal per (rombel + TA + semester + pola). */
-function savePenjadwalan(payload) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const headers = ['ID', 'KelasID', 'TahunAjaran', 'Semester', 'PolaJadwal', 'ConfigJson', 'GridJson', 'UpdatedAt', 'SekolahID'];
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.PENJADWALAN, headers);
-    const list = getPenjadwalanListMapped_(ss);
-    const kelasId = String(payload.kelasId || '').trim();
-    const tahunAjaran = String(payload.tahunAjaran || '').trim();
-    const semester = String(payload.semester || 'Ganjil').trim();
-    const pola = String(payload.polaJadwal || 'POLA_1').trim();
-    if (!kelasId) throw new Error('Rombel belum dipilih.');
-    const idx = list.findIndex(x => x.kelasId === kelasId && x.tahunAjaran === tahunAjaran && x.semester === semester && x.polaJadwal === pola);
-    const id = idx >= 0 ? list[idx].id : ('JDW-' + Date.now());
-    const rowObj = {
-      ID: id, KelasID: kelasId, TahunAjaran: tahunAjaran, Semester: semester, PolaJadwal: pola,
-      SekolahID: String(getSettingsMap_(ss).SekolahAktif || 'SCH-001'),
-      ConfigJson: JSON.stringify(payload.config || {}),
-      GridJson: JSON.stringify(payload.grid || {}),
-      UpdatedAt: new Date().toISOString()
-    };
-    if (idx >= 0) sh.getRange(_findRowById_(sh, id), 1, 1, headers.length).setValues([headers.map(h => rowObj[h])]);
-    else sh.appendRow(headers.map(h => rowObj[h]));
-    return { success: true, id: id, jadwalList: getPenjadwalanListMapped_(ss) };
-  });
-}
-
-/** Idempoten: hapus SEMUA baris Sumber=Sistem, lalu tulis ulang fresh. Aman diklik berulang. */
-function isiUlangDatabaseMapelFresh() {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.MASTER_MAPEL, ['ID','NamaMapel','Kategori','Sumber']);
-    const last = sh.getLastRow();
-    if (last > 1) {
-      const rows = sh.getRange(2, 1, last - 1, 4).getValues();
-      for (let i = rows.length; i >= 1; i--) {
-        if (String(rows[i - 1][3] || '').trim().toLowerCase() === 'sistem') sh.deleteRow(i + 1);
-      }
-    }
-    const fresh = getDefaultMapelList_().map((nama, i) => {
-      const isML  = /muatan lokal|keminangkabauan/i.test(nama);
-      const isKtr = /kelompok keterampilan/i.test(nama);
-      const isPem = /peminatan|kelompok mipa|kelompok ips|kelompok bahasa/i.test(nama);
-      const isKhs = /program kebutuhan khusus|pengembangan (orientasi|komunikasi|diri)/i.test(nama);
-      const kategori = isML ? 'Muatan Lokal' : isKtr ? 'Pilihan Keterampilan SLB' : isPem ? 'Peminatan SMA' : isKhs ? 'Kebutuhan Khusus' : 'Standar';
-      return ['MP-FR-' + String(i + 1).padStart(3, '0'), String(nama).replace(/\s+/g, ' ').trim(), kategori, 'Sistem'];

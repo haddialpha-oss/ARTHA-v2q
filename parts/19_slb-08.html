@@ -1,0 +1,400 @@
+  prRpmData = null; prRpmParams = null;
+  if (!tp) { rombelSel.innerHTML = '<option value="">— Pilih TP Dulu —</option>'; rombelSel.disabled = true; return; }
+  var tpOpt = selTP.options[selTP.selectedIndex] || {};
+  var ds = tpOpt.dataset || {};
+  var tpTingkat = ds.tingkat || '';
+  prSetSingleSelect_('pr-rpm-tingkat', tpTingkat);
+  var curSem = el('pr-rpm-semester') ? el('pr-rpm-semester').value : '';
+  prFillSemester_('pr-rpm-semester', ds.semester || curSem || 'Ganjil');
+  function applyRombel() {
+    var r = prFillRombelSelect_('pr-rpm-rombel', { tingkat: tpTingkat, activeTA: true });
+    if (r && r.message) { if (al) { al.style.display = ''; al.textContent = r.message; } }
+    else if (al) al.style.display = 'none';
+  }
+  if (_slbCache && (_slbCache.rombelList || []).length) applyRombel();
+  else slbEnsureCache_().then(applyRombel).catch(function(e) { toast('Gagal memuat rombel: ' + e.message, 'error'); });
+}
+function prRPMIapSummary_(iap) {
+  if (!iap || !iap.hasData || !iap.instruments) return '';
+  return Object.keys(iap.instruments).map(function(k) {
+    var it = iap.instruments[k] || {};
+    return k + ': ' + (it.kategori || '-') + ' (' + Number(it.persen || 0) + '%)';
+  }).join('; ');
+}
+function prRPMRenderPreview_(res) {
+  var tbody = el('pr-rpm-tbody'); if (!tbody) return;
+  var list = res.muridList || [];
+  var warn = el('pr-rpm-warning');
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="slb-center">Belum ada murid aktif di rombel ini.</td></tr>';
+    if (warn) warn.style.display = 'none';
+    return;
+  }
+  var issues = 0;
+  var html = list.map(function(m, i) {
+    var ket = m.ketunaan || 'Belum diasesmen';
+    if (!ket || ket === 'Belum diasesmen') issues++;
+    var gb = m.gayaBelajar || {};
+    var gbTxt = gb.hasilAkhir
+      ? '<b>' + esc(gb.hasilAkhir) + '</b><div class="pr-preview-sub">V ' + Number(gb.visual || 0) + ' · A ' + Number(gb.auditor || 0) + ' · K ' + Number(gb.kinestetik || 0) + '</div>'
+      : '<span class="pr-pill pr-pill-warn">Belum ada data</span>';
+    if (!gb.hasilAkhir) issues++;
+    var iap = m.iap || {};
+    var iapTxt = '';
+    if (iap.hasData && iap.instruments) {
+      iapTxt = Object.keys(iap.instruments).map(function(k) {
+        var it = iap.instruments[k] || {};
+        return '<span class="pr-pill">' + esc(k) + ': ' + esc(it.kategori || '-') + ' (' + Number(it.persen || 0) + '%)</span>';
+      }).join('');
+    } else {
+      iapTxt = '<span class="pr-pill pr-pill-warn">Belum ada data</span>';
+      issues++;
+    }
+    var ak = m.akademikKesiapan || {};
+    var akK = ak.kuat || [], akL = ak.lemah || [];
+    var akTxt = (akK.length || akL.length)
+      ? ((akK.length ? '<div class="pr-success"><b>Kuat:</b> ' + esc(akK.join('; ')) + '</div>' : '') +
+         (akL.length ? '<div class="pr-danger" style="margin-top:4px"><b>Lemah:</b> ' + esc(akL.join('; ')) + '</div>' : ''))
+      : '<span class="pr-pill pr-pill-warn">Belum ada data</span>';
+    if (!akK.length && !akL.length) issues++;
+    return '<tr><td class="slb-center">' + (i + 1) + '</td>' +
+      '<td><b>' + esc(m.nama || '-') + '</b></td>' +
+      '<td>' + esc(ket) + '</td>' +
+      '<td>' + gbTxt + '</td>' +
+      '<td>' + iapTxt + '</td>' +
+      '<td>' + akTxt + '</td></tr>';
+  }).join('');
+  tbody.innerHTML = html;
+  if (warn) {
+    if (issues > 0) {
+      warn.style.display = '';
+      warn.textContent = 'Sebagian data asesmen murid belum lengkap. Prompt tetap dibuat, namun disarankan melengkapi Asesmen SLB (identifikasi disabilitas, gaya belajar, IAP, kesiapan fase) agar hasil lebih optimal.';
+    } else {
+      warn.style.display = 'none';
+    }
+  }
+  hydrateIcons(tbody);
+}
+function prRPMGenerate() {
+  var selMapel = el('pr-rpm-mapel'), mapel = selMapel ? selMapel.value : '';
+  var mapelNama = prMapelNama_('pr-rpm-mapel');
+  var selFase = el('pr-rpm-fase'), fase = selFase ? selFase.value : '';
+  var selTP = el('pr-rpm-tp'), tp = selTP ? selTP.value : '';
+  var selTingkat = el('pr-rpm-tingkat'), tingkat = selTingkat ? selTingkat.value : '';
+  var selSemester = el('pr-rpm-semester'), semester = selSemester ? selSemester.value : '';
+  var selRombel = el('pr-rpm-rombel'), rombel = selRombel ? selRombel.value : '';
+  var alertBox = el('pr-rpm-alert');
+  if (!mapel || !tp || !rombel) { toast('Pilih Mapel, TP, dan Rombel terlebih dahulu.', 'warn'); return; }
+  if (alertBox) alertBox.style.display = 'none';
+  var info = el('pr-rpm-info'); if (info) info.style.display = 'none';
+  var prev = el('pr-rpm-preview'); if (prev) prev.style.display = 'none';
+  var prompts = el('pr-rpm-prompts'); if (prompts) prompts.style.display = 'none';
+  var rombelNama = prRombelNama_(rombel);
+  var rombelSelObj = ((_slbCache && _slbCache.rombelList) || []).find(function(r) { return String(r.id) === String(rombel); }) || {};
+  if (!tingkat) tingkat = String(rombelSelObj.tingkat || '').trim();
+  rpc('getRPMDataSLB', mapel, fase, tp, tingkat, semester, rombel).then(function(res) {
+    if (!res || res.success === false) {
+      var msg = (res && res.error) || 'tidak diketahui';
+      toast('Gagal: ' + msg, 'error');
+      if (alertBox) { alertBox.style.display = ''; alertBox.textContent = 'Gagal: ' + msg; }
+      return;
+    }
+    prRpmData = res;
+    var jml = Number(res.jumlahMinggu) || 0;
+    var tpOptGen = selTP.options[selTP.selectedIndex] || {};
+    var kodeTpGen = (tpOptGen.dataset && tpOptGen.dataset.kodeTP) ? tpOptGen.dataset.kodeTP : '';
+    var tpNoGen = res.tpNo || String(kodeTpGen).replace(/^TP[-\s]?/i, '').replace(/\.$/, '').trim();
+    prRpmParams = {
+      mapelId: mapel, mapel: mapelNama, fase: res.fase || fase, tpVal: tp, tpNo: tpNoGen,
+      tpText: res.tpText || tp, tingkat: tingkat, semester: semester,
+      rombelId: rombel, rombel: res.rombel || rombelNama, rombelVal: res.rombel || rombelNama,
+      elemen: res.elemen || '', cpText: res.cpText || '', lingkupMateri: res.lingkupMateri || tp,
+      jpPerPertemuan: res.jpPerPertemuan || 0, alokasiJP: res.alokasiJP || 0,
+      durasiJP: res.durasiJP || 0, totalMenit: res.totalMenit || 0,
+      jumlahMinggu: jml, profil: res.profil || {}
+    };
+    var jmlInput = el('pr-rpm-jml'); if (jmlInput && jml > 0) jmlInput.value = jml;
+    setText('pr-rpm-mapel-disp', mapelNama || '-');
+    setText('pr-rpm-fase-disp', prRpmParams.fase || '-');
+    setText('pr-rpm-tp-disp', tp || '-');
+    setText('pr-rpm-tingkat-disp', tingkat || '-');
+    setText('pr-rpm-sem-disp', semester || '-');
+    setText('pr-rpm-rombel-disp', prRpmParams.rombel || '-');
+    setText('pr-rpm-jml-disp', jml);
+    if (info) info.style.display = '';
+    prRPMRenderPreview_(res);
+    var selP = el('pr-rpm-pertemuan');
+    if (selP) {
+      selP.innerHTML = '';
+      var n = Math.max(1, jml);
+      for (var i = 1; i <= n; i++) {
+        var o = document.createElement('option'); o.value = i;
+        o.textContent = 'Pertemuan ' + i + ' / ' + n;
+        selP.appendChild(o);
+      }
+      selP.value = '1';
+    }
+    prRPMBuildPrompts();
+    if (prev) prev.style.display = '';
+    if (prompts) prompts.style.display = '';
+  }).catch(function(e) {
+    toast('Gagal: ' + e.message, 'error');
+    if (alertBox) { alertBox.style.display = ''; alertBox.textContent = 'Gagal: ' + e.message; }
+  });
+}
+function prRPMBuildPrompts() {
+  if (!prRpmData || !prRpmParams) return;
+  var selP = el('pr-rpm-pertemuan');
+  var pert = parseInt(selP ? selP.value : '1', 10) || 1;
+  var taPer = el('pr-rpm-prompt-per'), taAll = el('pr-rpm-prompt-all');
+  if (taPer) taPer.value = buildRPMSLBPromptBody_(prRpmParams, prRpmData, pert, 'per');
+  if (taAll) taAll.value = buildRPMSLBPromptBody_(prRpmParams, prRpmData, pert, 'all');
+}
+function prRpmSkorLabel_(skor) {
+  skor = Number(skor) || 0;
+  if (skor === 1) return 'dengan bantuan penuh';
+  if (skor === 2) return 'dengan banyak bantuan';
+  if (skor === 3) return 'sedikit bantuan';
+  if (skor === 4) return 'secara mandiri';
+  return 'belum diasesmen';
+}
+function prRpmIapSubKategori_(persen) {
+  if (persen <= 59) return 'Belum Berkembang';
+  if (persen <= 69) return 'Mulai Berkembang';
+  if (persen <= 79) return 'Berkembang';
+  return 'Sangat Berkembang';
+}
+function prRpmAsesmenSubKategori_(a, key, maks) {
+  if (!a.iap || !a.iap.hasData) return 'Belum diasesmen';
+  var detail = a.iap.detail || {};
+  var total = 0;
+  Object.keys(detail).forEach(function(kode) {
+    if (kode.indexOf('__') === 0) return;
+    if (kode.indexOf(key) === 0) total += parseInt(detail[kode]) || 0;
+  });
+  var persen = Math.round((total / (maks || 1)) * 100);
+  return prRpmIapSubKategori_(persen);
+}
+function prRpmAsesmenBlock_(res) {
+  var b = '2. IDENTIFIKASI MURID\n\n';
+  b += 'Tabel 1. Data Asesmen Awal (Non Akademik dan Akademik)\n';
+  b += '(BUAT BENTUK TABEL)\n';
+  b += 'TABEL Data Asesmen Awal Murid\n';
+  b += '(Buatkan 2 Tabel, Tabel 1 Untuk Asesmen non akademik, tabel 2 untuk asesmen akademik)\n\n';
+  var subNamesList = [
+    { key: 'A1', name: 'Motorik kasar dan keseimbangan', maks: 60 },
+    { key: 'A2', name: 'Motorik halus', maks: 40 },
+    { key: 'B1', name: 'Pendengaran (Persepsi Auditori)', maks: 52 },
+    { key: 'B2', name: 'Perabaan (kinestetik)', maks: 52 },
+    { key: 'B3', name: 'Pengamatan (Persepsi visual)', maks: 36 },
+    { key: 'B4', name: 'Koordinasi mata dan tangan', maks: 24 },
+    { key: 'B5', name: 'Koordinasi Mata dan kaki', maks: 28 },
+    { key: 'C1', name: 'Perkembangan Sosial', maks: 36 },
+    { key: 'F1', name: 'Kemandirian', maks: 40 },
+    { key: 'D1', name: 'Bahasa reseptif', maks: 16 },
+    { key: 'D2', name: 'Bahasa ekspresif', maks: 16 },
+    { key: 'D3', name: 'Bahasa sosial', maks: 16 },
+    { key: 'D4', name: 'Bahasa serial', maks: 16 }
+  ];
+  (res.muridList || []).forEach(function(a) {
+    var nama = a.nama || '-';
+    b += 'Hasil asesmen Awal murid: ' + nama + '\n';
+    b += 'Pada Asesmen Identifikasi murid ' + nama + ' diduga mengalami ketunaan ' + String(a.ketunaan || 'Belum diasesmen').toUpperCase() + '\n\n';
+    var gb = a.gayaBelajar || {};
+    var gayaTxt = gb.hasilAkhir
+      ? (gb.hasilAkhir + ' (Visual ' + Number(gb.visual || 0) + ', Auditori ' + Number(gb.auditor || 0) + ', Kinestetik ' + Number(gb.kinestetik || 0) + ')')
+      : 'Belum diasesmen';
+    b += 'Pada Asesmen Non Akademik\n';
+    b += '(Bentuk Tabel: Gaya Belajar): ' + gayaTxt + '\n\n';
+    b += '(Bentuk Tabel: Hasil Asesmen Perkembangan)\n';
+    b += '| Aspek Perkembangan | Kondisi |\n';
+    b += '|--------------------|---------|\n';
+    var aspects = [], conditions = [];
+    subNamesList.forEach(function(sub) {
+      aspects.push(sub.name);
+      conditions.push(prRpmAsesmenSubKategori_(a, sub.key, sub.maks));
+    });
+    aspects.push('Bahasa struktural');
+    conditions.push('Berkembang');
+    b += aspects.join(' ; ') + ' | ' + conditions.join(' ; ') + '\n\n';
+    b += '(Bentuk Tabel: Hasil Asesmen awal Akademik)\n';
+    var ak = a.akademikKesiapan || {};
+    var akItems = [];
+    (ak.kuat || []).forEach(function(s) { akItems.push(s); });
+    (ak.lemah || []).forEach(function(s) { akItems.push(s); });
+    if (akItems.length) {
+      b += 'Pada Asesmen Akademik ' + nama + ' mampu ';
+      b += akItems.map(function(raw, idx) {
+        raw = String(raw || '');
+        var mLabel = raw.match(/^(.*)\s+\((Mandiri|Sedikit Bantuan|Banyak Bantuan|Bantuan Penuh)\)$/i);
+        if (mLabel) {
+          var mapSkor = { 'mandiri': 4, 'sedikit bantuan': 3, 'banyak bantuan': 2, 'bantuan penuh': 1 };
+          return (idx + 1) + '. ' + mLabel[1] + ' ' + prRpmSkorLabel_(mapSkor[String(mLabel[2]).toLowerCase()]);
+        }
+        return (idx + 1) + '. ' + raw;
+      }).join(' | ');
+    } else {
+      b += 'Pada Asesmen Akademik ' + nama + ' mampu: Belum diasesmen';
+    }
+    b += '\n\n';
+  });
+  b += 'Tabel 2. Identifikasi Murid [BERUPA TABEL dengan 2 kolom untuk diisi deskripsi]\n';
+  b += 'Col 1; Identifikasi | Col 2: deskripsi\n\n';
+  b += 'Row 1 col 1: Identifikasi Murid: Identifikasi kesiapan murid sebelum belajar |\n';
+  b += 'Row 1 col 2: Isikan dan Uraikan pengetahuan awal, minat belajar, latar belakang dan kebutuhan belajar secara berdiferensiasi masing-masing murid [NAMA-NAMA MURID] berdasarkan hasil asesmen Awal Non Akademik dan Asesmen Awal Akademik.\n\n';
+  b += 'Row 2 col 1: Materi Pelajaran (Cakupan Pengetahuan,Keterkaitan dengan Kehidupan Nyata, Nilai dan Kesadaran yang Dibangun) |\n';
+  b += 'Row 2 col 2:Isikan dan Uraikan Secara berdiferensiasi masing-masing murid [NAMA-NAMA MURID] dengan faktual, konseptual, prosedural, metakognitif Jenis Pengetahuan sebagai berikut:\n';
+  b += '1. Relevansi dengan Kehidupan Nyata murid dan \n';
+  b += '2. Tingkat Kesulitan bagi murid secara umum dikelas dan \n';
+  b += '3. Struktur Materi dan \n';
+  b += '4. Integrasi Nilai dan Karakter bagi murid secara umum dikelas.\n\n';
+  b += 'Row 3 col 1: Dimensi profil lulusan |\n';
+  b += 'Row 3 col 2: 8 dimensi profil lulusan yang relevan, Dimensi Profil Lulusan (DPL) [BUKAN DIMENSI PROFIL PELAJAR PANCASILA!] berupa kolom untuk dicentang meliputi: DPL 1: Keimanan dan Ketakwaan terhadap Tuhan Yang Maha Esa, DPL 2: Kewargaan, DPL 3: Penalaran Kritis, DPL 4: Kreativitas, DPL 5: Kolaborasi, DPL 6: Kemandirian, DPL 7: Kesehatan, dan DPL 8: Komunikasi; Beri tanda/icon chekbox dan centang di depan DPL yang sesuai untuk diterapkan dengan Topik Pembelajaran, Sertakan keterangan per dimensi profil lulusan yang dipilih.\n\n';
+  return b;
+}
+function buildRPMSLBPromptBody_(params, res, pertemuan, mode, withNames) {
+  var p = res.profil || params.profil || {};
+  var n = Number(res.jumlahMinggu) || 1;
+  var nPert = String(pertemuan || 1).padStart(2, '0');
+  var mapel = params.mapel || '-';
+  var fase = params.fase || '-';
+  var tingkat = params.tingkat || '-';
+  var semester = params.semester || '-';
+  var rombel = params.rombelVal || params.rombel || tingkat;
+  var tpNo = params.tpNo ? (String(params.tpNo).replace(/\.$/, '') + '. ') : '';
+  var tpVal = params.tpVal || res.tpText || '-';
+  var jp = res.jpPerPertemuan || params.jpPerPertemuan || 0;
+  var durasiJP = res.durasiJP || params.durasiJP || 0;
+  var totalMenit = res.totalMenit || params.totalMenit || (jp * durasiJP);
+  var namaList = (withNames === false)
+    ? '[NAMA-NAMA MURID]'
+    : (((res.muridList || []).map(function(m) { return m.nama; }).filter(Boolean).join(', ')) || '________________');
+  var asesmenBlock = prRpmAsesmenBlock_(res);
+  var cpText = res.cpText || res.cp || 'Isikan Capaian Pembelajaran yang relevan dengan mata pelajaran ini.';
+  var elemen = res.elemen || params.elemen || '-';
+  var lingkup = res.lingkupMateri || params.lingkupMateri || tpVal;
+
+  var t = `"Kamu adalah seorang guru profesional dan ahli dalam mata pelajaran ${mapel} - FASE ${fase} kelas ${tingkat} dengan topik: ${tpNo}${tpVal} dan lingkup materi ${lingkup} yang akan dilaksanakan dalam ${n} Pertemuan dimana 1 pertemuan (dalam 1 minggu) terdiri dari ${jp} JP (Jam Pelajaran) dengan durasi 1 JP = ${durasiJP} menit, jadi 1 pertemuan itu adalah ${totalMenit} menit.
+Tugas kamu adalah: 
+Buatkan 1 DOKUMEN/FILE Perangkat Pembelajaran yang terdiri dari 4 Bagian
+
+[NAMA-NAMA MURID] = ${namaList}
+
+BAGIAN  1. Buatkan Rencana Pembelajaran Mendalam (RPM) dengan sistematika sebagai berikut:
+RPM
+-------------------------------------
+A. IDENTIFIKASI
+-------------------------------------
+ 1. IDENTITAS RPM [meliputi tabel untuk diisi deskripsi singkat]
+ 
+         Satuan Pendidikan: ${p.namaSekolah || '__________________'}               
+         Nama Guru : ${p.namaGuru || '______________________'}                
+         NIP          : ${p.nipGuru || '______________________'}          
+         Mata Pelajaran: ${mapel} - FASE ${fase}                
+         Elemen: ${elemen}
+         Tujuan Pembelajaran (TP): ${tpNo}${tpVal}                 
+         Tingkat: ${tingkat}               
+         Kelas: ${rombel}                
+         Fase: ${fase}                
+         Semester: ${semester}                
+         Jumlah Pertemuan  : ${n}        
+-----------------------------------------
+${asesmenBlock}-----------------------------------------
+
+-------------------------------------
+B. DESAIN PEMBELAJARAN
+-------------------------------------
+[BERUPA TABEL 2 kolom untuk diisi deskripsi] 
+
+Col 1: Desain Pembelajaran | Col 2: Deskripsi
+Row 1 Col 1: Capaian Pembelajaran | Row 1 Col 2: ${cpText}
+Row 2 Col 1: Lintas Disiplin Ilmu | Row 2 Col 2: Isikan yang sesuai, [beri keterangan secara detail: Tuliskan disiplin ilmu dan/atau mata pelajaran yang relevan] sesuai Fase ${fase} Kelas ${tingkat}
+Row 3 Col 1: Tujuan Pembelajaran | Row 3 Col 2: Setelah mengikuti Proses Pembelajaran ini Murid diharapkan mampu ${tpNo}${tpVal}
+Row 4 Col 1: Topik Pembelajaran | Row 4 Col 2: Isikan dan Uraikan Topik Pembelajaran berdasarkan Tujuan Pembelajaran ${tpNo}${tpVal}
+Row 5 Col 1: Praktik Pedagogis | Row 5 Col 2: Isikan yang sesuai, beri keterangan secara detail: 
+1.        Pendekatan Pembelajaran Mendalam sesuai kebutuhan dan materi bagi [NAMA-NAMA MURID]
+2.        Model Pembelajaran : ( Pilih yang sesuai dengan kondisi murid) dengan sintak (uraikan sintaknya)
+3.        Metode yang digunakan sesuai kebutuhan dan materi bagi [NAMA-NAMA MURID]
+4.        Strategi pembelajaran sesuai kebutuhan dan materi bagi [NAMA-NAMA MURID]
+
+Row 6 Col 1: Kemitraan Pembelajaran | Row 6 Col 2: Isikan yang sesuai, [beri keterangan secara detail: Mitra kerjasama untuk berkolaborasi dan berperan dalam pembelajaran (lingkungan sekolah, lingkungan luar sekolah, masyarakat).
+Misalnya guru bidang studi lain, peserta didik lain, orang tua, komunitas, tokoh masyarakat, dunia usaha dan dunia industri kerja, institusi, atau mitra profesional]
+
+Row 7 Col 1: Lingkungan Pembelajaran | Row 7 Col 2: Isikan dan Uraikan lingkungan pembelajaran sesuai dengan materi Seperti:
+1.        Ruang fisik sesuai kebutuhan dan materi bagi [NAMA-NAMA MURID]
+2.        Budaya belajar sesuai kebutuhan dan materi bagi [NAMA-NAMA MURID]
+3.        Ruang virtual (sesuaikan dan Beri penjelasan yang sesuai) sesuai kebutuhan dan materi bagi [NAMA-NAMA MURID]
+
+Row 8 Col 1: Pemanfaatan Digital | Row 8 Col 2: Isikan dan Uraikan pemanfaatan teknologi digital yang menciptakan pembelajaran yang lebih interaktif, kolaboratif, dan kontekstual serta menyesuaikan dengan kebutuhan alat bantu individu secara berdiferensiasi masing-masing [NAMA-NAMA MURID]
+
+--------------------------------------------------------------
+
+-------------------------------------
+C. PENGALAMAN BELAJAR
+-------------------------------------
+[Merupakan Langkah-Langkah Pembelajaran SETIAP PERTEMUAN gunakan format BERUPA TABEL dengan 2 kolom untuk diisi deskripsi] 
+
+Col 1: Pengalaman Belajar | Col 2: deskripsi
+
+Row 1 Col 1: Kegiatan Awal | 
+Row 1 Col 2: Isikan dan beri keterangan secara detail langkah kegiatan awal berdasarkan tujuan pembelajaran. (Sesuaikan dengan sintak Model Pembelajaran yang dipilih)
+Susunlah kegiatan awal yang menerapkan prinsip pembelajaran berkesadaran, bermakna, dan menggembirakan secara berdiferensiasi bagi [NAMA-NAMA MURID]. (Prinsip tidak harus ketiganya), Aktivitas pembelajarannya terdiri dari : Isikan secara detail, bukan keterangan singkat; Guru menarik perhatian siswa dan mengaitkan materi dengan kehidupan sehari-hari:
+Aktivitas pembukaan: Awali dengan mengucap salam kemudian kegiatan berdoa dan mengecek kehadiran. Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas apersepsi: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas motivasi: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas pengkondisian yang membangun semangat serta keterhubungan dengan pengalaman siswa: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas memberikan pertanyaan pemantik: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas menyampaikan tujuan pembelajaran: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas menyusun kesepakatan kelas bagi murid di kelas: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas Proses belajar yang merupakan penerapan  misi utama satuan pendidikan adalah  membangun keterampilan hidup dan karakter murid menjadi pribadi yang bermanfaat  bagi diri sendiri dan lingkungannya: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas Proses belajar yang memberikan penguatan dan pembiasaan untuk merawat keimanan dan ketakwaan pada Tuhan Yang Maha Esa sesuai ajaran agama/kepercayaan yang dianut demi terwujudnya akhlak yang mulia: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Aktivitas pembelajaran dengan Iklim lingkungan belajar yang memfasilitasi hak sipil anak  berkebutuhan khusus untuk beribadah, bermartabat sesuai latar belakang budayanya: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+
+Row 2 Col 1: Kegiatan Inti| 
+Row 2 Col 2: Isikan yang sesuai, beri keterangan secara detail (Tidak singkat) Langkah-langkah kegiatan inti berdasarkan tujuan pembelajaran diatas Prinsip pembelajaran yang digunakan tetap mindful (berkesadaran), meaningful (bermakna), dan joyful (menggembirakan) agar murid aktif menggali makna dari materi. Identifikasi prinsip pembelajaran yang digunakan misal berkesadaran, bermakna, menggembirakan. Buatkan aktivitas pembelajaran pada pembelajaran mendalam dengan tahapan sebagai berikut:
+
+Row 3 Col 1: Memahami | 
+Row 3 Col 2:Isikan secara detail, bukan keterangan singkat (Sesuaikan dengan sintak Model Pembelajaran yang dipilih) isikan dengan  materi: Isikan yang sesuai, beri keterangan secara detail; Membangun Pemahaman Awal (Berkesadaran: Kenyamanan peserta didik dalam belajar, Fokus, konsentrasi, dan perhatian, Kesadaran terhadap proses berpikir, Kesempatan peserta didik untuk menentukan pilihan dan memiliki alasan atas pilihannya, Keterlibatan murid dalam mengembangkan strategi belajarnya, Keterbukaan terhadap perspektif baru, Keingintahuan terhadap pengetahuan dan pengalaman baru) secara berdiferensiasi massing masing bagi murid: [NAMA-NAMA MURID].
+ Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” untuk setiap aktivitas pembelajaran
+
+Row 4 Col 1: Mengaplikasikan | 
+Row 4 Col 2:Isikan secara detail, bukan keterangan singkat (Sesuaikan dengan sintak Model Pembelajaran yang dipilih) isikan dengan  materi: Isikan yang sesuai, beri keterangan secara detail; Mengaplikasi: Berkesadaran, Bermakna, Menggembirakan: Berikan contoh Studi Kasus sederhana (Berkesadaran dan Menggembirakan) dengan melibatkan Pemanfaatan digital, Lingkungan pembelajaran secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID]: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” Untuk setiap aktivitas pembelajaran
+
+Row 5 Col 1: Merefleksi |
+Row 5 Col 2: Isikan secara detail, bukan keterangan singkat (Sesuaikan dengan sintak Model Pembelajaran yang dipilih) Sesuai dengan materi: Isikan yang sesuai, beri keterangan secara detail; Refleksi diri (Berkesadaran): secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” untuk setiap aktivitas pembelajaran
+(Memotivasi diri sendiri untuk terus belajar bagaimana cara belajar, Refleksi terhadap pencapaian tujuan pembelajaran (evaluasi diri), Menerapkan strategi berpikir, Memiliki kemampuan metakognisi (meregulasi diri dalam pembelajaran), Meregulasi emosi dalam pembelajaran. Contoh: Menyampaikan motivasi belajar sesuai pengalaman yang diperoleh, Penilaian diri sendiri terhadap pencapaian tujuan pembelajaran, Murid dapat membuat ringkasan materi yang dipahami untuk menguji pemahaman mereka sendiri, dll.): Isikan yang sesuai, beri keterangan secara detail; Refleksi diri (Berkesadaran): secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” untuk setiap aktivitas pembelajaran
+Aktifitas pembelajaran yang memuat memahami, mengaplikasikan, merefleksi memiliki kaitan dengan sintaks pembelajaran lengkap (sesuai model pembelajaran pada praktik pedagogis) dan juga memuat metode pembelajaran sesuai pada praktik pedagogis. Sintaks pembelajaran diintegrasikan dengan pengalaman belajar dan dituliskan setelah pengalaman belajar dan diberi batas dengan tanda kurung (misal Memahami (Orientasi pada masalah)) secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID]: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+Kegiatan pembelajaran inti untuk menggali Dimensi Profil Lulusan (DPL) sesuai dengan yang ada diatas. DPL dituliskan diakhir kalimat pada aktivitas dengan diberi tanda kurung. Topik pembelajaran sesuai dengan diatas secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Aktivitas pembelajaran dengan AHA moment sesuai tujuan pembelajaran secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Aktivitas pembelajaran dengan  Proses belajar memfasilitasi murid dengan pengalaman belajar dan pembiasaan agar mampu berkegiatan sehari-hari dan memahami perannya sesuai tujuan pembelajaran secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Aktivitas pembelajaran dengan Iklim lingkungan belajar membangun kesadaran, sikap, dan perilaku  positif terhadap keberagaman (termasuk kesetaraan gender) sesuai tujuan pembelajaran secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Aktivitas pembelajaran dengan muatan pembelajaran karakter, mampu hidup mandiri atau memiliki kecakapan hidup sesuai potensi  masing-masing murid sesuai tujuan pembelajaran secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Aktivitas pembelajaran yang meningkatkan Kompetensi Sosial Emosional (KSE) yang diintegrasikan dalam  pengetahuan dan keterampilan murid dengan kemampuan mengelola diri, berelasi, dan membuat keputusan secara bertanggung jawab sesuai tujuan pembelajaran secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Aktivitas pembelajaran dengan  Proses belajar memfasilitasi murid dengan pengalaman belajar dan pembiasaan agar mampu berkegiatan sehari-hari dan memahami perannya sesuai tujuan pembelajaran secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Aktivitas pembelajaran dengan  teknik STOP untuk mengelola emosi sesuai dengan tujuan pembelajaran secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].: Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….”
+
+
+Row 6 Col 1: Kegiatan Penutup  |
+Row 6 Col 2: Isikan dan uraikan langkah kegiatan penutup berdasarkan tujuan pembelajaran diatas. Identifikasi prinsip pembelajaran yang digunakan misal berkesadaran, bermakna, menggembirakan. Penutup pembelajaran dilakukan dengan : Isikan secara detail, bukan keterangan singkat:
+Menyimpulkan materi:  secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].:  Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Memberikan umpan balik secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].:  Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Merencanakan kegiatan selanjutnya secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].:  Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Kemitraan dengan orang tua di rumah secara berdiferensiasi massing masing bagi murid [NAMA-NAMA MURID].:  Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+Doa kemudian diakhiri salam. Awali kalimat dengan: “Pendidik (uraikan aktivitas yang dilakukan pendidik)….”,, dan dilanjutkan dengan “Murid (uraikan aktivitas yang dilakukan murid)….” 
+
+
+-------------------------------------
+D. ASESMEN PEMBELAJARAN
+-------------------------------------
+
+Asesmen sebagai lampiran berupa kolom untuk diisi deskripsi: 
+
+Asesmen pada Awal Pembelajaran
+Tabel 1: Asesmen pada Awal Pembelajaran: Buatkan rubrik observasi awal yang sesuai dengan materi secara berdiferensiasi masing-masing bagi murid . Buatkan dalam bentuk tabel ceklis. (blangko kosong)
+
+2. Asesmen pada Proses Pembelajaran
+Tabel 2; Asesmen pada Proses Pembelajaran: Buatkan rubrik unjuk kerja yang sesuai dengan materi secara berdiferensiasi masing-masing bagi murid . Buatkan dalam bentuk tabel ceklis. (blangko kosong)
+
+3. Asesmen pada Akhir Pembelajaran: 
+a. Buatkan 20 soal (yaitu objektif dan nonobjektif. Soal objektif meliputi pilihan ganda (Fase A dan B: a – c; Fase C dan D: a – d; Fase E dan F: a - e ), pilihan ganda kompleks, menjodohkan, dan isian singkat. Sementara soal nonobjektif berbentuk uraian) untuk setiap pertemuan (soal saja tanpa kunci jawaban, buat dengan rapi)
+b. Buatkan secara terpisah kunci jawaban lengkap untuk setiap soal. Tuliskan juga indikator penilaian untuk masing-masing soal (apa yang dinilai dari jawaban siswa).         

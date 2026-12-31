@@ -1,3 +1,84 @@
+  _getOrCreateSheet_(ss, SHEET_NAMES.PENJADWALAN, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'PolaJadwal',
+    'ConfigJson', 'GridJson', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.PRESENSI, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'SesiID',
+    'Tanggal', 'Label', 'MuridID', 'Status', 'Catatan', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.KAIH, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'Tanggal', 'MuridID',
+    'K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'Catatan', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.JURNAL, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'Tanggal',
+    'EntriesJson', 'CatatanUmum', 'TindakLanjut', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.TP_INTRA, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID',
+    'KodeTP', 'DeskripsiTP', 'Urutan', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.DPL_KOKU, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'DplJson', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.KOMP_EKSKUL, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'NamaEkskul',
+    'KompetensiJson', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.RAPOR_MURID, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'MuridID',
+    'CatatanWali', 'Keputusan', 'KelasTujuan', 'KeputusanCatatan',
+    'TglSerah', 'Penerima', 'Hubungan', 'KetSerah', 'UpdatedAt', 'DeskripsiKoku', 'SekolahID'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_CP, [
+    'ID','Fase','TahunAjaran','KurikulerID','Elemen','Capaian','Urutan','UpdatedAt','SekolahID']);
+  _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_TP, [
+    'ID','Fase','TahunAjaran','KurikulerID','CP_ID','KodeTP','DeskripsiTP','LingkupMateri','UrutTP','Tingkat','Urutan','UpdatedAt','SekolahID']);
+  // Aditif: kolom baru TP (LingkupMateri/UrutTP/Tingkat) untuk sheet fase-based lama
+  try {
+    const shTP = ss.getSheetByName(SHEET_NAMES.PERENCANAAN_TP);
+    if (shTP && shTP.getLastRow() >= 1) {
+      const hTP = shTP.getRange(1, 1, 1, Math.max(1, shTP.getLastColumn())).getValues()[0]
+        .map(x => String(x == null ? '' : x).trim());
+      let at = hTP.length;
+      ['LingkupMateri','UrutTP','Tingkat'].forEach(w => {
+        if (hTP.indexOf(w) === -1) { at++; shTP.getRange(1, at).setValue(w).setFontWeight('bold'); }
+      });
+    }
+    } catch (e) { Logger.log('⚠ aditif kolom TP: ' + e.message); }
+  // ===== ADITIF: kolom Fase di PerencanaanATP (fase-based) =====
+  try {
+    const shATP = ss.getSheetByName(SHEET_NAMES.PERENCANAAN_ATP);
+    if (shATP && shATP.getLastRow() >= 1) {
+      const hA = shATP.getRange(1, 1, 1, Math.max(1, shATP.getLastColumn())).getValues()[0]
+        .map(x => String(x == null ? '' : x).trim());
+      if (hA.indexOf('Fase') === -1) shATP.getRange(1, hA.length + 1).setValue('Fase').setFontWeight('bold');
+    }
+  } catch (e) { Logger.log('⚠ aditif kolom Fase ATP: ' + e.message); }
+  // ===== ADITIF: kolom Fase di KKTPPerTP (fase-based) =====
+  try {
+    const shKTP = ss.getSheetByName(SHEET_NAMES.KKTP_PER_TP);
+    if (shKTP && shKTP.getLastRow() >= 1) {
+      const hKTP = shKTP.getRange(1, 1, 1, Math.max(1, shKTP.getLastColumn())).getValues()[0]
+        .map(x => String(x == null ? '' : x).trim());
+      if (hKTP.indexOf('Fase') === -1) shKTP.getRange(1, hKTP.length + 1).setValue('Fase').setFontWeight('bold');
+    }
+  } catch (e) { Logger.log('⚠ aditif kolom Fase KKTP: ' + e.message); }
+  // Aditif: kolom IntervalJson di KKTPPerTP (nama murid per interval + catatan)
+  try {
+    const shK2 = ss.getSheetByName(SHEET_NAMES.KKTP_PER_TP);
+    if (shK2 && shK2.getLastRow() >= 1) {
+      const h2 = shK2.getRange(1, 1, 1, Math.max(1, shK2.getLastColumn())).getValues()[0]
+        .map(x => String(x == null ? '' : x).trim());
+      if (h2.indexOf('IntervalJson') === -1) shK2.getRange(1, h2.length + 1).setValue('IntervalJson').setFontWeight('bold');
+    }
+  } catch (e) { Logger.log('⚠ aditif kolom IntervalJson: ' + e.message); }
+  // ===== ADITIF: kolom Fase di PerencanaanProta (fase-based) =====
+  try {
+    const shPT = ss.getSheetByName(SHEET_NAMES.PERENCANAAN_PROTA);
+    if (shPT && shPT.getLastRow() >= 1) {
+      const hPT = shPT.getRange(1, 1, 1, Math.max(1, shPT.getLastColumn())).getValues()[0]
+        .map(x => String(x == null ? '' : x).trim());
       if (hPT.indexOf('Fase') === -1) {
         shPT.getRange(1, hPT.length + 1).setValue('Fase').setFontWeight('bold');
       }
@@ -100,20 +181,21 @@
     } catch (e) { Logger.log('⚠ migrasi ' + nm + ' gagal: ' + e.message); }
   });
   _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_ATP, [
-    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'ATPJson', 'UpdatedAt'
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'ATPJson', 'UpdatedAt', 'Fase', 'SekolahID'
   ]);
   _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_PROTA, [
-    'ID', 'KelasID', 'TahunAjaran', 'KurikulerID', 'ProtaJson', 'UpdatedAt'
+    'ID', 'KelasID', 'TahunAjaran', 'KurikulerID', 'ProtaJson', 'UpdatedAt', 'Fase', 'SekolahID'
   ]);
   _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_PROMES, [
-    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'PromesJson', 'UpdatedAt'
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'PromesJson', 'UpdatedAt', 'SekolahID'
   ]);
   _getOrCreateSheet_(ss, SHEET_NAMES.KKTP_PER_TP, [
-    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'TP_ID', 'KKTP', 'UpdatedAt'
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'TP_ID', 'KKTP', 'UpdatedAt', 'Fase', 'IntervalJson', 'SekolahID'
   ]);
 
-  // ===== MULTI-SEKOLAH: tambah kolom SekolahID ke 11 sheet =====
+  // ===== MULTI-SEKOLAH: tambah kolom SekolahID ke semua sheet multi-sekolah =====
   _addSekolahIDCols_(ss);
+  _autoMigrasiSekolahID_(ss);
 
   try {
     CacheService.getUserCache().put(schemaKey, '1', 21600);
@@ -316,85 +398,3 @@ function hapusFile(target) {
 
 function driveFileToDataUrl_(fileId, fallbackMime) {
   if (!fileId) return '';
-  try {
-    const file = DriveApp.getFileById(fileId);
-    const blob = file.getBlob();
-    const mime = blob.getContentType() || fallbackMime || 'image/png';
-    return 'data:' + mime + ';base64,' + Utilities.base64Encode(blob.getBytes());
-  } catch (e) {
-    return '';
-  }
-}
-
-/* ================= KURIKULER & MASTER MAPEL (M3.4) ================= */
-/** Naikkan angka ini bila daftar getDefaultMapelList_() berubah → semua guru ikut ter-update otomatis. */
-const MAPEL_SEED_VERSION_ = 1;
-
-/*
- * Database mapel dari ARUNDA (lebih lengkap, mencakup SLB)
- * Struktur kurikuler dari ANGULA (Fase, Tingkat, JP, KKTP)
- */
-
-/** Database mapel fresh ARTHA (bukan dari ARUNDA). Dipakai untuk seed awal. */
-function getDefaultMapelList_() {
-  return [
-    // === AGAMA & BUDI PEKERTI ===
-    'Pendidikan Agama Islam dan Budi Pekerti',
-    'Pendidikan Agama Kristen dan Budi Pekerti',
-    'Pendidikan Agama Katolik dan Budi Pekerti',
-    'Pendidikan Agama Buddha dan Budi Pekerti',
-    'Pendidikan Agama Hindu dan Budi Pekerti',
-    'Pendidikan Agama Konghucu dan Budi Pekerti',
-    'Pendidikan Agama dan Budi Pekerti',
-    'Pendidikan Pancasila',
-    'Bahasa Indonesia',
-    'Matematika',
-    'Matematika (Wajib)',
-    'Ilmu Pengetahuan Alam dan Sosial',
-    'Ilmu Pengetahuan Alam',
-    'Ilmu Pengetahuan Sosial',
-    'Ilmu Pengetahuan Alam (Fisika, Kimia, Biologi)',
-    'Ilmu Pengetahuan Sosial (Sosiologi, Ekonomi, Sejarah, Geografi)',
-    'Bahasa Inggris',
-    'Pendidikan Jasmani Olahraga dan Kesehatan',
-    'Sejarah',
-    'Sejarah (Wajib)',
-    'Sejarah Tingkat Lanjut',
-    'Informatika',
-    // === SENI & BUDAYA ===
-    'Seni dan Budaya',
-    'Seni Musik',
-    'Seni Rupa',
-    'Seni Teater',
-    'Seni Tari',
-    'Seni dan Budaya: Seni Musik',
-    'Seni dan Budaya: Seni Rupa',
-    'Seni dan Budaya: Seni Teater',
-    'Seni dan Budaya: Seni Tari',
-    // === PRAKARYA ===
-    'Prakarya Budi Daya',
-    'Prakarya Kerajinan',
-    'Prakarya Rekayasa',
-    'Prakarya Pengolahan',
-    'Prakarya (pilih salah satu cabang: Rekayasa/Kerajinan/Budidaya/Pengolahan)',
-    'Prakarya dan Kewirausahaan (budi daya, kerajinan, rekayasa, atau pengolahan)',
-    // === LANJUTAN / PEMINATAN ===
-    'Koding dan Kecerdasan Artifisial',
-    'Koding dan Kecerdasan Artifisial (pilihan)',
-    'Matematika Tingkat Lanjut',
-    'Fisika',
-    'Kimia',
-    'Biologi',
-    'Geografi',
-    'Sosiologi',
-    'Ekonomi',
-    'Antropologi',
-    'Bahasa Indonesia Tingkat Lanjut',
-    'Bahasa Inggris Tingkat Lanjut',
-    'Bahasa Arab',
-    'Bahasa Jepang',
-    'Bahasa Jerman',
-    'Bahasa Korea',
-    'Bahasa Mandarin',
-    'Bahasa Prancis',
-    // === KELOMPOK PEMINATAN SMA ===

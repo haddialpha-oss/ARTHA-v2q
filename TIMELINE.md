@@ -1,7 +1,7 @@
 # Timeline Pengembangan ARTHA v.2
 
-*Riwayat perjalanan (17–30 Des 2026) & rencana pengembangan lanjutan*
-Status acuan: commit terakhir `5c45be7` (30-12-2026), UI `5.8.5`, backend `5.8.6/5.8.8`.
+*Riwayat perjalanan (17–31 Des 2026) & rencana pengembangan lanjutan*
+Status acuan: commit terakhir `166cb5c` (31-12-2026), UI `5.9.30`, backend `5.9.30`.
 
 ---
 
@@ -10,7 +10,7 @@ Status acuan: commit terakhir `5c45be7` (30-12-2026), UI `5.8.5`, backend `5.8.6
 - **Nama**: ARTHA v.2 — *All-Round Teacher's Assistant* ("Memuliakan Guru, Mencerdaskan Generasi").
 - **Asal**: penggabungan **ANGULA** (basis administrasi kelas) + **ARUNDA** (perangkat ajar & asesmen SLB).
 - **Teknologi**: Google Apps Script (V8) + Google Sheets (database per guru) + Google Drive (logo/folder), frontend HTML/CSS/JS vanilla dengan `include()` partial.
-- **Arsitektur**: root = sumber kebenaran untuk `clasp push`; `backend/` + `frontend/` = mirror GitHub; `REFERENSI_ARTHA/` = kode referensi ANGULA/ARUNDA (`.txt` per 1500 baris); `parts/` = pecahan baca (snapshot).
+- **Arsitektur**: root = sumber kebenaran untuk `clasp push`; `backend/` + `frontend/` = mirror GitHub; `REFERENSI_ARTHA/` = kode referensi ANGULA/ARUNDA (`.txt` per 1500 baris); `parts/` = pecahan baca (snapshot generated).
 - **Prinsip kerja yang disepakati dari perjalanan**:
   1. Root tunggal, mirror disinkronkan tiap patch (`Copy-Item` + `audit.ps1`).
   2. Patch kecil & terarah, "jangan coding dulu" bila spesifikasi ambigu.
@@ -31,6 +31,7 @@ Status acuan: commit terakhir `5c45be7` (30-12-2026), UI `5.8.5`, backend `5.8.6
 | **F3 — Perencanaan Pembelajaran** | 24–27 Des | v5.4.0–5.4.48 | CP → TP → ATP → Prota → Promes → KKTP | Perencanaan berbasis fase, Analisis CP→TP, ATP tabel & grafis, Prota (minggu efektif Permendikdasmen 13/2025), Promes, KKTP dual-mode (skala interval), sinkron TP → Kelengkapan, Kelompok Paralel pindah ke Kurikuler |
 | **F4 — Multi-Sekolah & Branding** | 27–29 Des | v5.5–5.7 | Multi-sekolah, Profil Sekolah, logo | Sheet `Sekolah`, `SekolahID` di 22 fungsi + migrasi, `schemaKey` v11, CRUD sekolah + upload logo ke Drive, logo tunggal sidebar, fix blank saat ganti sekolah |
 | **F5 — RPM Prompt Generator** | 29–30 Des | v5.8.0–5.8.8 | RPM Reguler | Rombel → Semester → Mapel → TP, bridge Prota (jumlah pertemuan), durasi JP per jenjang, lingkup materi, 2 panel prompt (per/semua pertemuan), prompt 1:1 dengan `Prompt_perangkat_pembelajaran_rpm.md`, sapu mojibake |
+| **F6 — Suite SLB (ARUNDA)** | 30–31 Des | v5.9.0–5.9.30 | Asesmen SLB, Perangkat SLB | Asesmen Identifikasi Disabilitas, Perkembangan (6 instrumen), Gaya Belajar, Rekap Asesmen; Indikator TP + Level SOLO; Kesiapan Fase; **PPI** & **RPM SLB** + Prompt format ARUNDA; **Download Bundle HTML RPM SLB**; TP berkode kanonik + info Kelas/Semester; urutan TP mengikuti ATP (fallback otomatis); Rombel difilter sesuai tingkat TP & TA aktif; multi-sekolah |
 
 ### Peta versi penting
 
@@ -46,20 +47,24 @@ Status acuan: commit terakhir `5c45be7` (30-12-2026), UI `5.8.5`, backend `5.8.6
 28 Des  v5.7.0 multi-sekolah Hari 2
 29 Des  v5.8.5 RPM final (Prota bridge, JP, prompt .md)
 30 Des  v5.8.8 RPM hotfix (getMuridData array, mojibake)
+30-31   v5.9.0-5.9.27 Suite SLB: asesmen 3 jenis + rekap, Indikator TP, Kesiapan Fase, PPI, RPM SLB
+31 Des  v5.9.28 SLB polish: fix dropdown Rombel, urutan tab, Prompt PPI/RPM ARUNDA, Bundle RPM SLB, profil PPI
+31 Des  v5.9.29 TP berkode kanonik + info tingkat/semester, Rombel difilter tingkat TP & TA aktif
+31 Des  v5.9.30 urutan TP mengikuti ATP + fallback otomatis, semester otomatis sesuai TP
 ```
 
 ### Pelajaran dari perjalanan (yang membentuk kode saat ini)
 
 1. **File besar tidak terbaca AI** → partial + referensi `.txt`, patch per blok kecil.
-2. **Root vs mirror drift** → `Copy-Item` + `pre-push-check.sh`.
+2. **Root vs mirror drift** → `Copy-Item` + `pre-push-check.sh` / `audit.ps1`.
 3. **Duplikat & shadowing fungsi** (mis. `getProtaData`, `SHEET_NAMES` tertelan komentar) → `ArundaModules.gs` stub di-rename, guard pre-push.
-4. **Mojibake encoding** berulang → `fix-encoding.ps1` + sapu non-ASCII, **masih ada sisa** di `Code.gs`, `AngulaCore.gs`, `11_kaih.html`.
+4. **Mojibake encoding** berulang → `fix-encoding.ps1` + sapu non-ASCII (sisa mojibake komentar dibersihkan di Tahap 0 pasca v5.9.30).
 5. **Deploy GAS lambat** (15–30 menit) & `clasp deploy` menghasilkan Library → deploy manual "Versi baru", iterasi `/dev`.
-6. **Split ulang menimpa edit** → `parts/` jadi usang dan bukan sumber kebenaran.
+6. **Split ulang menimpa edit** → `parts/` hanya snapshot generated, bukan sumber kebenaran.
 
 ---
 
-## 3. Status modul saat ini (per 30 Des 2026)
+## 3. Status modul saat ini (per 31 Des 2026, v5.9.30)
 
 | Modul | Status | Catatan |
 |---|---|---|
@@ -72,11 +77,10 @@ Status acuan: commit terakhir `5c45be7` (30-12-2026), UI `5.8.5`, backend `5.8.6
 | Perencanaan (CP, Analisis, ATP, Prota, Promes, KKTP) | ✅ Selesai | Fase-based, sinkron TP ke Kelengkapan |
 | Kelengkapan Kurikuler | ✅ Selesai | TP/DPL/Ekskul + ambil TP dari Perencanaan |
 | Presensi / 7KAIH / Jurnal Kelas | ✅ Selesai | Sesi, rekap, cetak, isi dari jadwal |
-| Penilaian (4 menu) | 🟡 Sebagian | Perlu integrasi KKTP ke nilai/rapor |
+| Penilaian (4 menu) | 🟡 Sebagian | KKTP masih angka tunggal + deskripsi otomatis; belum tersambung ke KKTP interval Perencanaan |
 | RPM (Prompt Only) | ✅ Selesai | Reguler, 2 panel prompt |
-| RPM SLB | 🟡 Ditunda | Halaman ada; menunggu Menu SLB |
+| **Suite SLB** (Asesmen 3 jenis + Rekap, Indikator TP/SOLO, Kesiapan Fase, PPI, RPM SLB + Bundle) | ✅ Selesai | Multi-sekolah; ditutup sementara di v5.9.30 |
 | Rapor | ⛔ Belum | Menu "Segera" (Cover, Identitas, Nilai, Kenaikan, Serah Terima) |
-| Asesmen SLB (4 jenis) + Indikator TP/SOLO + PPI | ⛔ Belum | Suite ARUNDA |
 | Pembimbingan (4 jenis) | ⛔ Belum | Menu "Segera" |
 | Dokumen Kelas | ⛔ Belum | Cover, Statistik, Jadwal, Struktur, Denah, Inventaris |
 | Dashboard Hidup | ⛔ Belum | Live clock, kalender, murid perlu perhatian, ultah/WA |
@@ -88,28 +92,21 @@ Legenda: ✅ selesai · 🟡 sebagian/ditunda · ⛔ belum
 
 ---
 
-## 4. Timeline perencanaan pengembangan (ke depan)
+## 4. Roadmap pengembangan (ke depan)
 
-Urutan berikut mempertimbangkan ketergantungan data dan kesiapan kode saat ini.
+Urutan berikut mempertimbangkan nilai bagi guru dan ketergantungan data.
 Estimasi dalam **sesi kerja** (1 sesi ≈ 1–2 jam interaksi + push/deploy).
 
-### Sprint 0 — Stabilisasi & Keterbacaan (1–2 sesi) — *prasyarat semua sprint*
-**Tujuan**: bersihkan utang teknis hasil perjalanan cepat sebelum menambah fitur.
+### Tahap 0 — Rapikan cepat pasca Suite SLB ✅ SELESAI (31 Des 2026)
+- [x] Update `TIMELINE.md` & `HANDOFF.md` sesuai v5.9.30; `CHECKLIST_MULTI_SEKOLAH.md` sinkron.
+- [x] Hapus 2 file referensi kosong (`Contoh_Promp_PPI.txt`, `Contoh_Prompt_RPM_SLB.txt`).
+- [x] Sapu mojibake sisa (`ArundaModules.gs` komentar + `CHECKLIST_MULTI_SEKOLAH.md`); duplikat `parseJsonSafe_` sudah tunggal.
+- [x] `parts/` diregenerasi dari root (snapshot v5.9.30) — hanya bacaan, bukan sumber.
+- [x] Tag git `v5.9.30-slb-complete` sebagai titik aman sebelum Tahap 1.
 
-- [ ] Pulihkan mojibake sisa: `Code.gs`, `AngulaCore.gs`, `11_kaih.html`; **periksa `PARENT_FOLDER_NAME`** (jangan sampai mengubah nama folder Drive yang dicari).
-- [ ] Hapus/regenerasi `parts/` (atau tandai "generated — jangan diedit") dan perbaiki klaim README.
-- [ ] Hapus duplikat `parseJsonSafe_` di `AngulaCore.gs`.
-- [ ] Ganti `catch {}` kosong dengan minimal log; hapus `console.log` debug (`11_kaih`, `17_rpm`, `18_rpm_slb`, `10_presensi`, `90_boot`).
-- [ ] Samakan stempel versi (`STAMP_CODE` v5.8.6 vs UI 5.8.5 vs commit) → satu sumber versi.
-- [ ] Pastikan `tools/pre-push-check.sh` dan `audit.ps1` lolos (jadikan gate wajib sebelum push).
-- [ ] (Opsional) Pecah `AngulaCore.gs` (3.929 baris) per domain ke file `.gs` terpisah, atau minimal ekstrak data statis `DPL_DB_` dari `06_kurikuler.html`.
-
-**Definisi selesai**: tidak ada mojibake/duplikat/console debug; gate pre-push PASS; README mencerminkan struktur asli.
-
-### Sprint 1 — Penilaian Final & Rapor (3–5 sesi)
-**Tujuan**: menutup menu "Rapor Segera" dan mengikat Penilaian ke KKTP yang sudah jadi.
-
-- [ ] Integrasi KKTP → `NilaiIntrakurikuler` (deskripsi otomatis berbasis interval).
+### Tahap 1 — Penilaian Final + Rapor (3–5 sesi) ⭐ prioritas utama
+**Tujuan**: menutup menu "Rapor Segera" dan mengikat Penilaian ke KKTP Perencanaan.
+- [ ] Integrasi KKTP interval (Perencanaan) → deskripsi nilai Intra/Koku/Ekskul otomatis.
 - [ ] Rapor **Cover** (logo pilihan, cetak massal) & **Identitas**.
 - [ ] Rapor **Nilai** (Intra/Koku/Ekskul + catatan wali).
 - [ ] Rapor **Rekap Kenaikan Kelas** & **Serah Terima** (+ unduh blangko).
@@ -117,36 +114,33 @@ Estimasi dalam **sesi kerja** (1 sesi ≈ 1–2 jam interaksi + push/deploy).
 
 **Definisi selesai**: satu alur Penilaian → Rapor → Cetak berjalan dengan data KKTP; tidak ada menu "Segera" untuk Rapor.
 
-### Sprint 2 — Suite SLB / ARUNDA (4–6 sesi)
-**Tujuan**: melengkapi janji penggabungan ARUNDA.
+### Tahap 2 — Backup / Restore (1–2 sesi) ⭐ keamanan data
+**Tujuan**: menutup risiko kehilangan data sebelum pengguna bertambah.
+- [ ] Implementasi `Backup.gs`: export/import `.json` semua sheet, backup ke Drive, restore dari Drive/file.
+- [ ] Halaman Pengaturan: tombol "Backup sekarang", daftar backup, restore dengan konfirmasi.
+- [ ] Uji restore lintas akun.
 
-- [ ] 4 Asesmen SLB: Disabilitas, Perkembangan/IAP, Gaya Belajar, Kesiapan Fase.
-- [ ] Indikator TP + Level SOLO.
-- [ ] PPI (Program Pembelajaran Individual).
-- [ ] Aktifkan kembali **RPM SLB** (saat ini ditunda) dan hubungkan dengan asesmen/PPI.
-- [ ] Rekap asesmen.
+**Definisi selesai**: backup & restore teruji, `Backup.gs` bukan stub lagi.
 
-**Definisi selesai**: menu SLB aktif, data asesmen tersimpan per murid, PPI & RPM SLB memakai data tersebut.
-
-### Sprint 3 — Pembimbingan (2–3 sesi)
+### Tahap 3 — Pembimbingan (2–3 sesi)
 - [ ] Prestasi Murid, Bimbingan Murid, Panggilan Orang Tua, Home Visit.
 - [ ] Relasi ke data murid & ekspor/cetak.
 
 **Definisi selesai**: 4 menu "Segera" di grup Pembimbingan aktif.
 
-### Sprint 4 — Dokumen Kelas & Dashboard Hidup (3–4 sesi)
+### Tahap 4 — Dokumen Kelas & Dashboard Hidup (3–4 sesi)
 - [ ] Dokumen: Cover Administrasi, Profil Guru, Statistik Murid (donut + radar 7KAIH), Statistik Rombel, Jadwal Kelas, Struktur Kelas (bagan + piket), Denah Kelas, Inventaris.
 - [ ] Dashboard hidup: Jam & berikutnya, kalender kelengkapan, murid perlu perhatian, menuju rapor, kartu backup, ultah + WhatsApp.
 
 **Definisi selesai**: semua dokumen dapat dicetak dengan kop/TTD; dashboard menampilkan data dinamis.
 
-### Sprint 5 — Backup/Restore & Generator AI (2–3 sesi)
-- [ ] Implementasi `Backup.gs` (bukan stub): backup ke Drive, restore dari Drive, unduh `.json`, restore dari file.
+### Tahap 5 — Penyempurnaan opsional (2–3 sesi)
+- [ ] Bundle PPI (unduh beberapa murid/TP sekaligus).
 - [ ] LKPD Generator & Soal Generator (prompt-only) mengikuti pola RPM.
+- [ ] Kolom Semester permanen di TP Perencanaan (opsional, jika tidak ingin bergantung ATP).
+- [ ] Split `AngulaCore.gs` per domain / ekstrak `DPL_DB_` dari `06_kurikuler.html` (bila perlu).
 
-**Definisi selesai**: backup/restore teruji lintas akun; generator menghasilkan prompt siap salin.
-
-### Sprint 6 — Hardening, QA & Rilis v1.0 (2–4 sesi)
+### Tahap 6 — Hardening, QA & Rilis v1.0 (2–4 sesi)
 - [ ] Uji 2 akun (developer + multi-tenant), termasuk skenario sekolah ganda.
 - [ ] Audit cetak seluruh kop + TTD.
 - [ ] Audit duplikat fungsi & drift mirror (otomatis di pre-push).
@@ -161,15 +155,15 @@ Estimasi dalam **sesi kerja** (1 sesi ≈ 1–2 jam interaksi + push/deploy).
 ## 5. Ringkasan jadwal (Gantt sederhana)
 
 ```
-Sprint                     Sesi   Urutan
-S0 Stabilisasi             1-2    ██
-S1 Penilaian + Rapor       3-5      ████
-S2 Suite SLB               4-6          █████
-S3 Pembimbingan            2-3               ███
-S4 Dokumen + Dash hidup    3-4                  ████
-S5 Backup + Generator      2-3                       ███
-S6 QA + Rilis v1.0         2-4                          ████
-                                   └─ total estimasi: 17-27 sesi kerja
+Tahap                      Sesi   Urutan
+T0 Rapikan (v5.9.30)      0.5    █ (selesai)
+T1 Penilaian + Rapor      3-5     ████
+T2 Backup / Restore       1-2       ██
+T3 Pembimbingan           2-3         ███
+T4 Dokumen + Dash hidup  3-4            ████
+T5 Opsional               2-3               ███
+T6 QA + Rilis v1.0        2-4                  ████
+                                 └─ sisa estimasi: 13-21 sesi kerja
 ```
 
 ---
@@ -178,21 +172,23 @@ S6 QA + Rilis v1.0         2-4                          ████
 
 | Risiko | Dampak | Mitigasi |
 |---|---|---|
-| Root vs mirror drift | Fitur tidak ter-push ke GAS | `Copy-Item` + `pre-push-check.sh` wajib sebelum push |
+| Root vs mirror drift | Fitur tidak ter-push ke GAS | `Copy-Item` + `pre-push-check.sh` / `audit.ps1` wajib sebelum push |
 | Mojibake/encoding muncul lagi | Teks rusak, nama folder salah | Tulis patch dalam ASCII; jalankan cek UTF-8 di gate |
 | File besar tak terbaca AI / timeout | Patch "buta", bug berulang | Pertahankan partial < ±400 baris; patch per fungsi; `Select-String` dulu |
 | Duplikat fungsi/shadowing | Versi lama menimpa baru | Audit `grep function` di gate; satu file satu domain |
 | Deploy GAS lambat / `clasp deploy` = Library | Perubahan tidak terlihat | Iterasi `/dev`; deploy manual "Versi baru"; jangan `clasp deploy` |
 | Data hilang saat edit form (mis. upload logo) | Kehilangan input guru | Merge state (bukan replace), guard dirty, uji F5 |
 | Regresi cetak | Dokumen guru rusak | Checklist cetak tiap sprint + uji print |
+| Data guru hilang (belum ada backup) | Fatal | Prioritaskan Tahap 2 Backup/Restore sebelum rilis luas |
 
 ---
 
 ## 7. Checklist rilis v1.0
 
-- [ ] S0 Stabilisasi selesai (mojibake, parts, duplikat, gate PASS)
+- [x] Tahap 0 selesai (mojibake, parts regenerated, versi sinkron, gate PASS)
+- [x] Suite SLB selesai & ter-deploy (v5.9.30)
+- [ ] Rapor, Pembimbingan, Dokumen, Backup/Restore berfungsi & tercetak
 - [ ] Tidak ada menu berlabel "Segera"
-- [ ] Rapor, SLB, Pembimbingan, Dokumen, Backup/Restore berfungsi & tercetak
 - [ ] Uji 2 akun + 2 sekolah di akun multi-tenant
 - [ ] README + DEPLOYMENT sinkron dengan URL deploy aktif
 - [ ] Tag `v1.0` di git dan log 3 entri terakhir diperbarui

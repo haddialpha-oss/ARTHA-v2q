@@ -1,6 +1,6 @@
 ﻿/**
- * ARUNDA MODULES ΓÇö Fitur dari ARUNDA
- * ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ
+ * ARUNDA MODULES — Fitur dari ARUNDA
+ * ════════════════════════════════════════════════════════════
  * LOG (4 entri terakhir; riwayat lengkap: git log)
  * v5.9.23 31-12-2026: FIX Asesmen Kesiapan Fase — Rombel dropdown hitung murid dari rombelList & filter murid by kelasId agar tabel asesmen tampil.
  * v5.9.22 31-12-2026: FIX pengkodean TP di Indikator TP (Opsi C) — ganti kode manual dengan penomoran urut otomatis (elemen.tp) yang seragam.
@@ -13,12 +13,12 @@
  * v5.9.12 31-12-2026: Sinkronisasi versi fix filter SekolahID backend root.
  * v5.9.5 30-12-2026: SLB per sekolah (SekolahID), hapus cache include, slbMigrasiSekolahID.
  *        tambah slbCheckAndSetupAll (setup sheet otomatis, notifikasi hanya jika baru dibuat).
- * v5.9.0 30-12-2026: Suite SLB Tahap 1 ΓÇö backend Asesmen Identifikasi Disabilitas,
+ * v5.9.0 30-12-2026: Suite SLB Tahap 1 — backend Asesmen Identifikasi Disabilitas,
  *        Asesmen Perkembangan, Asesmen Gaya Belajar, Rekap Asesmen (sheet baru,
  *        lazy-create; tidak mengubah sheet lama).
- * v5.8.5 29-12-2026: stub getProtaData ΓåÆ getProtaDataArunda.
+ * v5.8.5 29-12-2026: stub getProtaData → getProtaDataArunda.
  * v3.0-placeholder (17/12/2026): kerangka modul ARUNDA.
- * ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ
+ * ══════════════════════════════════════════════════════════════
  */
 const STAMP_ARUNDAMODULES = 'ARUNDAMODULES v5.9.18 · 31-12-2026';
 
@@ -33,7 +33,7 @@ function getProtaDataArunda(mapel, fase) {
 }
 
 /* ============================================================
-   SUITE SLB TAHAP 1 ΓÇö ASESMEN (port ARUNDA, adaptasi ARTHA v2)
+   SUITE SLB TAHAP 1 — ASESMEN (port ARUNDA, adaptasi ARTHA v2)
    Sheet baru: Asesmen_Disabilitas, Asesmen_Perkembangan,
    Asesmen_Gaya_Belajar. Dibuat otomatis (lazy) saat pertama dipakai.
    ============================================================ */
@@ -404,7 +404,7 @@ function getRekapAsesmenData(rombel) {
       .filter(m => !kelasId || String(m.kelasId) === String(kelasId));
     if (!muridList.length) return { success: false, error: 'Belum ada murid di rombel ini.' };
 
-    // 1) Identifikasi ΓÇö terbaru per murid
+    // 1) Identifikasi — terbaru per murid
     const idData = {};
     _slbRows_(SLB_SHEET_DISABILITAS_, SLB_HDR_DISABILITAS_).rows.forEach(row => {
       if (!_eqNorm_(row[2], namaRombel)) return;
@@ -421,7 +421,7 @@ function getRekapAsesmenData(rombel) {
       };
     });
 
-    // 2) Perkembangan ΓÇö terbaru per murid, draft dilewati
+    // 2) Perkembangan — terbaru per murid, draft dilewati
     const perkData = {};
     _slbRows_(SLB_SHEET_PERKEMBANGAN_, SLB_HDR_PERKEMBANGAN_).rows.forEach(row => {
       if (!_eqNorm_(row[2], namaRombel)) return;
@@ -440,7 +440,7 @@ function getRekapAsesmenData(rombel) {
       };
     });
 
-    // 3) Gaya Belajar ΓÇö terbaru per murid
+    // 3) Gaya Belajar — terbaru per murid
     const gbData = {};
     _slbRows_(SLB_SHEET_GAYA_, SLB_HDR_GAYA_).rows.forEach(row => {
       if (!_eqNorm_(row[2], namaRombel)) return;

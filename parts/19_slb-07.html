@@ -1,0 +1,400 @@
+function prKesSimpanFinal() {
+  if (!prKesData || !prKesData._meta) { toast('Pilih murid & data dulu.', 'warn'); return; }
+  var meta = prKesData._meta;
+  var m = slbMurid_(meta.rombel, meta.murid) || slbMurid_(meta.rombelNama, meta.murid) || {};
+  var mi = prKesData.murid || {};
+  var kelas = mi.kelas || m.namaKelas || meta.rombelNama || '';
+  var tempat = mi.tempatLahir || m.tempatLahir || '';
+  var tglL = mi.tanggalLahir || m.tanggalLahir || '';
+  var ttl = [tempat, tglL ? slbFmtTgl_(tglL) : ''].filter(Boolean).join(', ');
+  var detail = {}; var total = 0, count = 0;
+  (prKesData.tpList || []).forEach(function(tp) {
+    (tp.indikatorList || []).forEach(function(ii) {
+      if (!ii.indikator) return;
+      var skor = Number(ii.skor || 0);
+      var key = (tp.atpNo || '') + '|' + ii.indikator;
+      detail[key] = { tp: tp.tp || '', indikator: ii.indikator, levelSolo: ii.levelSolo || 'Prestructural', skor: skor };
+      total += skor; count++;
+    });
+  });
+  if (!count) { toast('Belum ada indikator.', 'warn'); return; }
+  var maks = Math.max(1, count * 4);
+  var persen = Math.round((total / maks) * 100);
+  var kategori = persen >= 76 ? 'Sangat Berkembang' : persen >= 51 ? 'Berkembang' : persen >= 26 ? 'Mulai Berkembang' : 'Belum Berkembang';
+  var payload = {
+    rombel: meta.rombelNama || meta.rombel,
+    namaMurid: meta.murid,
+    mapel: meta.mapel,
+    fase: meta.fase,
+    elemen: meta.elemen,
+    cp: meta.cpId || meta.cp || '',
+    kelas: kelas,
+    ttl: ttl,
+    jenisKelamin: mi.jenisKelamin || m.jenisKelamin || '',
+    asesor: (_slbCache && _slbCache.namaGuru) || '',
+    tanggal: el('pr-kes-tanggal') ? el('pr-kes-tanggal').value : '',
+    nilaiTotal: total,
+    kategori: kategori,
+    detail: detail
+  };
+  rpc('saveKesiapanFaseSkor', payload).then(function(res) {
+    if (res && res.success) {
+      toast(res.message || 'Simpan & selesai.', 'success');
+      el('pr-kes-container').style.display = 'none';
+    } else toast('Gagal: ' + ((res && res.error) || 'tidak diketahui'), 'error');
+  }).catch(function(e) { toast('Gagal: ' + e.message, 'error'); });
+}
+function prKesTutup() {
+  el('pr-kes-container').style.display = 'none';
+  var al = el('pr-kes-alert'); if (al) al.style.display = 'none';
+}
+function prKesCetak() {
+  if (!prKesData || !prKesData._meta) { toast('Muat data dulu.', 'warn'); return; }
+  var meta = prKesData._meta;
+  var profil = prKesData.profil || {};
+  var total = 0, maks = 0;
+  var rows = ''; var no = 1;
+  (prKesData.tpList || []).forEach(function(tp) {
+    var span = (tp.indikatorList || []).length || 1;
+    (tp.indikatorList || []).forEach(function(ii, idx) {
+      var skor = Number(ii.skor || 0);
+      maks += 4; total += skor;
+      var label = skor === 1 ? 'Bantuan Penuh (BP)' : skor === 2 ? 'Banyak Bantuan (BB)' : skor === 3 ? 'Sedikit Bantuan (SB)' : skor === 4 ? 'Mandiri (SM)' : '-';
+      rows += '<tr>';
+      if (idx === 0) {
+        rows += '<td rowspan="' + span + '" style="text-align:center">' + no++ + '</td>' +
+          '<td rowspan="' + span + '">' + esc(tp.tp || '') + '</td>' +
+          '<td rowspan="' + span + '">' + esc(tp.materiEsensial || '') + '</td>';
+      }
+      rows += '<td>' + esc(ii.indikator || '') + '</td><td>' + esc(ii.levelSolo || '') + '</td>' +
+        '<td style="text-align:center">' + skor + ' - ' + label + '</td>' +
+        '<td>' + esc(prKesKeterangan_(tp.tp || '', ii.indikator || '', skor)) + '</td></tr>';
+    });
+  });
+  var pct = maks ? Math.round((total / maks) * 100) : 0;
+  var kategori = pct >= 76 ? 'Sangat Berkembang' : pct >= 51 ? 'Berkembang' : pct >= 26 ? 'Mulai Berkembang' : 'Belum Berkembang';
+  var html = '<html><head><meta charset="utf-8"><title>Asesmen Kesiapan Fase</title>' +
+    '<style>body{font-family:Arial;font-size:11px;margin:16px}h3{text-align:center;margin:4px}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #333;padding:4px;vertical-align:top}th{background:#e0e0e0}@page{size:A4 landscape;margin:10mm}</style></head><body>' +
+    '<h3>ASESMEN KESIAPAN FASE</h3>' +
+    '<table style="border:none;margin-bottom:8px"><tr>' +
+    '<td style="border:none">Sekolah: ' + esc(profil.namaSekolah || '-') + '</td>' +
+    '<td style="border:none">Nama Murid: ' + esc(meta.murid || '-') + '</td>' +
+    '<td style="border:none">Kelas/Rombel: ' + esc((prKesData.rombel || meta.rombelNama || '-')) + '</td></tr><tr>' +
+    '<td style="border:none">Mata Pelajaran: ' + esc(meta.mapelNama || '-') + '</td>' +
+    '<td style="border:none">Elemen: ' + esc(meta.elemen || '-') + '</td>' +
+    '<td style="border:none">Tanggal: ' + esc(slbFmtTgl_(el('pr-kes-tanggal') ? el('pr-kes-tanggal').value : '')) + '</td></tr></table>' +
+    '<table><thead><tr><th>NO</th><th>TUJUAN PEMBELAJARAN</th><th>MATERI ESENSIAL</th><th>INDIKATOR</th><th>LEVEL SOLO</th><th>SKOR</th><th>KETERANGAN</th></tr></thead>' +
+    '<tbody>' + rows + '</tbody></table>' +
+    '<p style="margin-top:14px"><b>Total Skor: ' + total + ' / ' + maks + ' (' + pct + '%) — ' + kategori + '</b></p>' +
+    '<p>Rekomendasi: &lt; 26 → Ulang fase sebelumnya, 26–50 → Penguatan/pendampingan, 51–75 → Lanjut fase ini, ≥76 → Lanjut fase berikutnya</p>' +
+    '</body></html>';
+  var w = window.open('', '_blank'); if (!w) { toast('Popup diblokir browser. Izinkan popup untuk mencetak.', 'warn'); return; }
+  w.document.write(html); w.document.close();
+  w.onload = function() { try { w.print(); } catch (e) {} };
+}
+
+/* ================= PERANGKAT SLB: PPI ================= */
+function prPPILoadTP() {
+  var sel = el('pr-ppi-mapel'); var opt = sel.options[sel.selectedIndex];
+  var mapel = sel.value;
+  var boxInfo = el('pr-ppi-info'), boxContainer = el('pr-ppi-container'), alertBox = el('pr-ppi-alert');
+  if (boxInfo) boxInfo.style.display = 'none';
+  if (boxContainer) boxContainer.style.display = 'none';
+  if (alertBox) alertBox.style.display = 'none';
+  prSetSingleSelect_('pr-ppi-fase', '');
+  prSetSingleSelect_('pr-ppi-tingkat', '');
+  el('pr-ppi-semester').innerHTML = '<option value="">— Pilih Mapel Dulu —</option>'; el('pr-ppi-semester').disabled = true;
+  el('pr-ppi-tp').innerHTML = '<option value="">— Pilih Mapel Terlebih Dahulu —</option>'; el('pr-ppi-tp').disabled = true;
+  el('pr-ppi-rombel').innerHTML = '<option value="">— Pilih TP Dulu —</option>'; el('pr-ppi-rombel').disabled = true;
+  el('pr-ppi-murid').innerHTML = '<option value="">— Pilih Rombel Dulu —</option>'; el('pr-ppi-murid').disabled = true;
+  if (!opt || !mapel) return;
+  var fase = opt.dataset.fase || '';
+  el('pr-ppi-mapelfase').value = mapel;
+  prSetSingleSelect_('pr-ppi-fase', fase);
+  var selTP = el('pr-ppi-tp'); selTP.innerHTML = '<option value="">Memuat TP...</option>';
+  rpc('getPerencanaanData', fase).then(function(per) {
+    prTahunAjaranAktif_ = (per && per.tahunAjaran) || '';
+    if (_slbCache) _slbCache.tahunAjaranAktif = prTahunAjaranAktif_;
+    prFillSemester_('pr-ppi-semester', (per && per.semester) || 'Ganjil');
+    var rawTp = ((per && per.tpList) || []).filter(function(t) { return String(t.kurikulerId) === String(mapel); });
+    return rpc('getPerencanaanATP', fase, mapel).catch(function() { return { atp: [] }; }).then(function(atpRes) {
+      var tpList = prEnrichTpList_(rawTp, per, (atpRes && atpRes.atp) || [], fase);
+      selTP.innerHTML = '<option value="">— Pilih TP —</option>';
+      tpList.forEach(function(t) {
+        var o = document.createElement('option');
+        o.value = t.deskripsiTP || t.kodeTP || '';
+        o.textContent = prTpLabel_(t);
+        o.dataset.kodeTP = t.kodeTP || '';
+        o.dataset.tingkat = t.tingkat || '';
+        o.dataset.semester = t.semester || '';
+        o.dataset.tpId = t.id || '';
+        selTP.appendChild(o);
+      });
+      if (!tpList.length) selTP.innerHTML = '<option value="">— Belum ada TP untuk mapel ini —</option>';
+      selTP.disabled = false;
+    });
+  }).catch(function(e) {
+    selTP.innerHTML = '<option value="">— Gagal memuat TP —</option>';
+    toast('Gagal memuat TP: ' + e.message, 'error');
+  });
+}
+function prPPILoadRombel() {
+  var selTP = el('pr-ppi-tp'), tp = selTP ? selTP.value : '';
+  var rombelSel = el('pr-ppi-rombel');
+  var boxInfo = el('pr-ppi-info'), boxContainer = el('pr-ppi-container'), alertBox = el('pr-ppi-alert');
+  if (boxInfo) boxInfo.style.display = 'none';
+  if (boxContainer) boxContainer.style.display = 'none';
+  if (alertBox) alertBox.style.display = 'none';
+  el('pr-ppi-murid').innerHTML = '<option value="">— Pilih Rombel Dulu —</option>'; el('pr-ppi-murid').disabled = true;
+  if (!tp) { rombelSel.innerHTML = '<option value="">— Pilih TP Dulu —</option>'; rombelSel.disabled = true; return; }
+  var tpOpt = selTP.options[selTP.selectedIndex] || {};
+  var ds = tpOpt.dataset || {};
+  var tpTingkat = ds.tingkat || '';
+  prSetSingleSelect_('pr-ppi-tingkat', tpTingkat);
+  var curSem = el('pr-ppi-semester') ? el('pr-ppi-semester').value : '';
+  prFillSemester_('pr-ppi-semester', ds.semester || curSem || 'Ganjil');
+  function applyRombel() {
+    var r = prFillRombelSelect_('pr-ppi-rombel', { tingkat: tpTingkat, activeTA: true });
+    if (r && r.message) { if (alertBox) { alertBox.style.display = ''; alertBox.textContent = r.message; } }
+    else if (alertBox) alertBox.style.display = 'none';
+    el('pr-ppi-murid').innerHTML = '<option value="">— Pilih Rombel Dulu —</option>'; el('pr-ppi-murid').disabled = true;
+  }
+  if (_slbCache && (_slbCache.rombelList || []).length) applyRombel();
+  else slbEnsureCache_().then(applyRombel).catch(function(e) { toast('Gagal memuat rombel: ' + e.message, 'error'); });
+}
+function prPPILoadMurid() {
+  var rombel = el('pr-ppi-rombel') ? el('pr-ppi-rombel').value : '';
+  prFillMuridSelect_('pr-ppi-murid', rombel);
+  var boxInfo = el('pr-ppi-info'), boxContainer = el('pr-ppi-container');
+  if (boxInfo) boxInfo.style.display = 'none';
+  if (boxContainer) boxContainer.style.display = 'none';
+}
+function buildPPIPromptBody_(res, meta) {
+  meta = meta || {};
+  var p = res.profil || {};
+  var m = res.murid || {};
+  var ak = res.akademik || {};
+  var pk = res.perkembangan || {};
+  var mapel = meta.mapelNama || res.mapel || meta.mapel || '-';
+  var fase = res.fase || meta.fase || '-';
+  var tpNoRaw = meta.tpNo || res.tpNo || '';
+  var tpNo = tpNoRaw ? ((String(tpNoRaw).replace(/^TP[-\s]?/i, '').replace(/\.$/, '').trim()) ? (String(tpNoRaw).replace(/^TP[-\s]?/i, '').replace(/\.$/, '').trim() + '. ') : '') : '';
+  var tpVal = res.tp || meta.tp || '-';
+  var fmtList = function(arr, kosong) {
+    return (arr && arr.length) ? arr.map(function(k, i) { return (i + 1) + '. ' + k; }).join('\n') : kosong;
+  };
+  var textKuatAk = fmtList(ak.kuat, '- Belum ada indikator yang mencapai kriteria Mandiri/Sedikit Bantuan.');
+  var textLemahAk = fmtList(ak.lemah, '- Tidak ada (Semua indikator dikuasai).');
+  var textKuatIAP = fmtList(pk.kuat, '- Belum ada aspek yang berkembang optimal.');
+  var textLemahIAP = fmtList(pk.lemah, '- Tidak ada.');
+
+  return `"Kamu adalah seorang guru profesional dan ahli dalam merancang Program Pembelajaran Individual (PPI). 
+Berdasarkan data asesmen murid berikut:
+
+Nama Murid: ${m.nama || meta.murid || '-'}
+Kelas: ${m.kelas || meta.rombelNama || '-'}
+Jenis Ketunaan: ${m.ketunaan || '-'}
+Sekolah: ${p.namaSekolah || '__________________'}
+Guru Kelas: ${p.namaGuru || '______________________'}
+
+Capaian Pembelajaran (CP): ${res.cp || '-'}
+Elemen: ${res.elemen || '-'}
+Mata Pelajaran: ${mapel} - FASE ${fase}
+Tujuan Pembelajaran (TP): ${tpNo}${tpVal}
+
+Hasil Asesmen Akademik:
+[KEKUATAN]
+${textKuatAk}
+
+[KELEMAHAN]
+${textLemahAk}
+
+Hasil Asesmen Perkembangan:
+[KEKUATAN]
+${textKuatIAP}
+
+[KELEMAHAN]
+${textLemahIAP}
+
+Tugas kamu adalah: Buatkan 1 Dokumen Program Pembelajaran Individual (PPI) dengan format penulisan yang sangat rapi dan profesional, dengan susunan sebagai berikut:
+
+A. IDENTITAS PPI
+(Meliputi: Nama, Usia, Kelas, Jenis Ketunaan, Sekolah, Guru Kelas)
+
+B. HASIL ASESMEN
+1. ASPEK AKADEMIK: ${mapel} - FASE ${fase} ${tpNo}${tpVal}
+Tabel 3 Kolom: No | Aspek | Kekuatan | Kelemahan
+(Isi Kekuatan & Kelemahan berdasarkan data asesmen akademik di atas).
+
+2. ASPEK PERKEMBANGAN
+Tabel 3 Kolom: No | Aspek Perkembangan | Kekuatan | Kelemahan
+(Isi berdasarkan data asesmen IAP di atas).
+
+C. ANALISIS HASIL ASESMEN DAN REKOMENDASI
+1. Analisis Hasil Asesmen (Uraikan permasalahan yang ditemukan berdasarkan Kelemahan Akademik dan Perkembangan di atas).
+2. Rekomendasi (Berikan rekomendasi apakah murid masih memerlukan capaian pembelajaran dari fase sebelumnya atau fase saat ini).
+
+D. ANALISIS CAPAIAN PEMBELAJARAN
+Tabel 4 Kolom: Mata Pelajaran | Elemen | Capaian Pembelajaran (CP) | Keterangan
+(Isi sesuai data CP dan Elemen di atas, Keterangan berisi kondisi murid target).
+
+E. RANCANGAN PPI
+Tabel 6 Kolom: Tujuan Jangka Panjang (CP) | Tujuan Jangka Pendek (TP) | Aktivitas Pembelajaran | Tanggal Mulai | Tanggal Selesai | Pelaksana / Asesmen
+(Buatkan rancangan spesifik untuk murid ini).
+
+F. PELAKSANAAN PPI
+1. Kegiatan Pendahuluan (Uraikan setting tempat duduk khusus, cara memancing fokus murid ini, dll).
+2. Kegiatan Inti (Uraikan langkah-langkah kegiatan dengan aktivitas khusus untuk murid ini).
+3. Kegiatan Penutup (Uraikan refleksi dan penguatan khusus).
+
+G. ASESMEN FORMATIF DAN SUMATIF SERTA TINDAK LANJUT
+1. Asesmen Formatif dan Sumatif (Buatkan rubrik penilaian sumatif dan formatif, serta buatkan 5 soal penilaian sumatif dengan instruksi unjuk kerja beserta rubrik penilaiannya).
+2. Tindak Lanjut PPI (Uraikan kriteria ketercapaian dan langkah jika tujuan PPI tercapai/belum tercapai).
+
+-----------------------------------------------------
+Pengesahan, berupa tabel 2 Kolom tanda tangan 
+Col 1 Row 1: Mengetahui
+Col 1 Row 2: Kepala Satuan Pendidikan ${p.namaSekolah || '__________________'}
+Col 1 Row 3-5: Blank
+Col 1 Row 6: ${p.namaKepalaSekolah || '______________'}
+Col 1 Row 6: NIP. ${p.nipKepalaSekolah || '______________'}
+
+Col 2 Row 1: ${p.tempatTTD || '_______, __________ 20____'}
+Col 2 Row 2: Guru Mata Pelajaran ${mapel} - FASE ${fase}
+Col 2 Row 3-5: Blank
+Col 2 Row 6: ${p.namaGuru || '______________________'}
+Col 2 Row 6: NIP. ${p.nipGuru || '______________________'}
+------------------------------------------------------
+
+BUAT DENGAN FORMAT PENULISAN YANG SANGAT RAPI DAN PROFESIONAL.
+LANGSUNG JAWAB TANPA ADA KOMENTAR ATAU PERTANYAAN TAMBAHAN.
+"`;
+}
+
+function prPPIGenerate() {
+  var selMapel = el('pr-ppi-mapel'), mapel = selMapel ? selMapel.value : '';
+  var mapelNama = prMapelNama_('pr-ppi-mapel');
+  var selFase = el('pr-ppi-fase'), fase = selFase ? selFase.value : '';
+  var selTP = el('pr-ppi-tp'), tp = selTP ? selTP.value : '';
+  var selRombel = el('pr-ppi-rombel'), rombel = selRombel ? selRombel.value : '';
+  var selMurid = el('pr-ppi-murid'), murid = selMurid ? selMurid.value : '';
+  if (!mapel || !fase || !tp || !rombel || !murid) { toast('Pilih Mapel, TP, Rombel, dan Murid terlebih dahulu.', 'warn'); return; }
+  var info = el('pr-ppi-info'); var container = el('pr-ppi-container');
+  if (info) info.style.display = '';
+  if (container) container.style.display = 'none';
+  var rombelNama = prRombelNama_(rombel);
+  var tpOpt = selTP.options[selTP.selectedIndex] || {};
+  var rawTpNo = (tpOpt.dataset && tpOpt.dataset.kodeTP) ? tpOpt.dataset.kodeTP : '';
+  var tpNo = String(rawTpNo).replace(/^TP[-\s]?/i, '').replace(/\.$/, '').trim();
+  var tingkat = el('pr-ppi-tingkat') ? el('pr-ppi-tingkat').value : '';
+  var semester = el('pr-ppi-semester') ? el('pr-ppi-semester').value : '';
+  rpc('getPPIData', rombel, mapel, fase, tp, murid).then(function(res) {
+    var alertBox = el('pr-ppi-alert');
+    if (alertBox) alertBox.style.display = 'none';
+    if (!res || !res.success) { var errMsg = (res && res.error) || 'tidak diketahui'; toast('Gagal: ' + errMsg, 'error'); if (alertBox) { alertBox.style.display = ''; alertBox.textContent = 'Gagal: ' + errMsg; } if (info) info.style.display = 'none'; return; }
+    setText('pr-ppi-nama', murid || '-');
+    setText('pr-ppi-kelas', (res.murid && res.murid.kelas) || rombelNama || '-');
+    setText('pr-ppi-ketunaan', (res.murid && res.murid.ketunaan) || '-');
+    setText('pr-ppi-mapel-disp', mapelNama || '-');
+    setText('pr-ppi-fase-disp', res.fase || fase || '-');
+    setText('pr-ppi-tp-disp', (tpNo ? tpNo + '. ' : '') + (res.tp || tp || '-'));
+    setText('pr-ppi-elemen', res.elemen || '-');
+    setText('pr-ppi-cp', res.cp || '-');
+    setText('pr-ppi-kuat-ak', (res.akademik && res.akademik.kuat && res.akademik.kuat.join('; ')) || '-');
+    setText('pr-ppi-lemah-ak', (res.akademik && res.akademik.lemah && res.akademik.lemah.join('; ')) || '-');
+    setText('pr-ppi-kuat-perk', (res.perkembangan && res.perkembangan.kuat && res.perkembangan.kuat.join('; ')) || '-');
+    setText('pr-ppi-lemah-perk', (res.perkembangan && res.perkembangan.lemah && res.perkembangan.lemah.join('; ')) || '-');
+    var prompt = buildPPIPromptBody_(res, {
+      mapelNama: mapelNama, fase: fase, tp: tp, tpNo: tpNo, tingkat: tingkat, semester: semester,
+      rombelNama: rombelNama, murid: murid, asesor: (_slbCache && _slbCache.namaGuru) || ''
+    });
+    el('pr-ppi-prompt').value = prompt;
+    if (container) container.style.display = '';
+  }).catch(function(e) { toast('Gagal: ' + e.message, 'error'); if (info) info.style.display = 'none'; });
+}
+
+function prCopyText_(id) {
+  var ta = el(id); if (!ta) return;
+  var text = ta.value || '';
+  function fallback() {
+    try { ta.focus(); ta.select(); if (ta.setSelectionRange) ta.setSelectionRange(0, text.length); document.execCommand('copy'); toast('Prompt disalin.', 'success'); }
+    catch (e) { toast('Gagal menyalin: ' + e.message, 'error'); }
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function() { toast('Prompt disalin.', 'success'); }).catch(fallback);
+  } else fallback();
+}
+function prPPICopy(id) { prCopyText_(id); }
+function prRPMCopy(id) { prCopyText_(id); }
+function prPPICetak() {
+  var ta = el('pr-ppi-prompt'); var text = ta ? ta.value : '';
+  if (!text) { toast('Generate prompt PPI terlebih dahulu.', 'warn'); return; }
+  var html = '<html><head><meta charset="utf-8"><title>Prompt PPI</title>' +
+    '<style>body{font-family:Arial;font-size:11px;margin:16px}h3{text-align:center;margin:4px}pre{white-space:pre-wrap;font-family:Arial;font-size:11px;line-height:1.55;border:1px solid #999;padding:10px}@page{size:A4;margin:12mm}</style></head><body>' +
+    '<h3>PROGRAM PEMBELAJARAN INDIVIDUAL (PPI)</h3>' +
+    '<p>Murid: <b>' + esc(el('pr-ppi-nama') ? el('pr-ppi-nama').textContent : '-') + '</b> · Kelas: ' + esc(el('pr-ppi-kelas') ? el('pr-ppi-kelas').textContent : '-') + ' · Mapel: ' + esc(el('pr-ppi-mapel-disp') ? el('pr-ppi-mapel-disp').textContent : '-') + '</p>' +
+    '<pre>' + esc(text) + '</pre></body></html>';
+  var w = window.open('', '_blank'); if (!w) { toast('Popup diblokir browser. Izinkan popup untuk mencetak.', 'warn'); return; }
+  w.document.write(html); w.document.close();
+  w.onload = function() { try { w.print(); } catch (e) {} };
+}
+
+/* ================= PERANGKAT SLB: RPM SLB ================= */
+var prRpmData = null;
+var prRpmParams = null;
+var prRpmTpList = [];
+function prRPMLoadTP() {
+  var sel = el('pr-rpm-mapel'); var opt = sel.options[sel.selectedIndex];
+  var mapel = sel.value;
+  var alertBox = el('pr-rpm-alert');
+  if (alertBox) alertBox.style.display = 'none';
+  var info = el('pr-rpm-info'); if (info) info.style.display = 'none';
+  var prev = el('pr-rpm-preview'); if (prev) prev.style.display = 'none';
+  var prompts = el('pr-rpm-prompts'); if (prompts) prompts.style.display = 'none';
+  prRpmData = null; prRpmParams = null; prRpmTpList = [];
+  prSetSingleSelect_('pr-rpm-fase', '');
+  prSetSingleSelect_('pr-rpm-tingkat', '');
+  el('pr-rpm-semester').innerHTML = '<option value="">— Pilih Mapel Dulu —</option>'; el('pr-rpm-semester').disabled = true;
+  el('pr-rpm-tp').innerHTML = '<option value="">— Pilih Mapel Terlebih Dahulu —</option>'; el('pr-rpm-tp').disabled = true;
+  el('pr-rpm-rombel').innerHTML = '<option value="">— Pilih TP Dulu —</option>'; el('pr-rpm-rombel').disabled = true;
+  el('pr-rpm-jml').disabled = true;
+  if (!opt || !mapel) return;
+  var fase = opt.dataset.fase || '';
+  el('pr-rpm-mapelfase').value = mapel;
+  prSetSingleSelect_('pr-rpm-fase', fase);
+  var selTP = el('pr-rpm-tp'); selTP.innerHTML = '<option value="">Memuat TP...</option>';
+  rpc('getPerencanaanData', fase).then(function(per) {
+    prTahunAjaranAktif_ = (per && per.tahunAjaran) || '';
+    if (_slbCache) _slbCache.tahunAjaranAktif = prTahunAjaranAktif_;
+    prFillSemester_('pr-rpm-semester', (per && per.semester) || 'Ganjil');
+    var rawTp = ((per && per.tpList) || []).filter(function(t) { return String(t.kurikulerId) === String(mapel); });
+    return rpc('getPerencanaanATP', fase, mapel).catch(function() { return { atp: [] }; }).then(function(atpRes) {
+      var tpList = prEnrichTpList_(rawTp, per, (atpRes && atpRes.atp) || [], fase);
+      selTP.innerHTML = '<option value="">— Pilih TP —</option>';
+      tpList.forEach(function(t) {
+        var o = document.createElement('option');
+        o.value = t.deskripsiTP || t.kodeTP || '';
+        o.textContent = prTpLabel_(t);
+        o.dataset.kodeTP = t.kodeTP || '';
+        o.dataset.tingkat = t.tingkat || '';
+        o.dataset.semester = t.semester || '';
+        o.dataset.tpId = t.id || '';
+        selTP.appendChild(o);
+      });
+      prRpmTpList = tpList;
+      if (!tpList.length) selTP.innerHTML = '<option value="">— Belum ada TP untuk mapel ini —</option>';
+      selTP.disabled = false;
+      el('pr-rpm-jml').disabled = false;
+    });
+  }).catch(function(e) {
+    selTP.innerHTML = '<option value="">— Gagal memuat TP —</option>';
+    toast('Gagal memuat TP: ' + e.message, 'error');
+  });
+}
+function prRPMLoadRombel() {
+  var selTP = el('pr-rpm-tp'), tp = selTP ? selTP.value : '';
+  var rombelSel = el('pr-rpm-rombel');
+  var info = el('pr-rpm-info'); if (info) info.style.display = 'none';
+  var prev = el('pr-rpm-preview'); if (prev) prev.style.display = 'none';
+  var prompts = el('pr-rpm-prompts'); if (prompts) prompts.style.display = 'none';
+  var al = el('pr-rpm-alert'); if (al) al.style.display = 'none';

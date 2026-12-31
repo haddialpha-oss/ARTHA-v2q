@@ -1,400 +1,400 @@
-        { no:15, text:'Senang mencoba hal-hal baru', bobot:10, tek:'Perintah' },
-        { no:16, text:'Mempunyai daya abstraksi, konseptualisasi dan sintetis yang tinggi', bobot:10, tek:'Perintah' },
-        { no:17, text:'Senang terhadap kegiatan intelektual dan pemecahan masalah', bobot:10, tek:'Perintah' },
-        { no:18, text:'Cepat menangkap hubungan sebab akibat', bobot:10, tek:'Perintah' },
-        { no:19, text:'Berprilaku terarah terhadap tujuan', bobot:10, tek:'Perintah' },
-        { no:20, text:'Mempunyai daya imajinasi yang kuat', bobot:10, tek:'Perintah' },
-        { no:21, text:'Mempunyai banyak kegemaran/hobi', bobot:10, tek:'Perintah' },
-        { no:22, text:'Mempunyai daya ingat yang kuat', bobot:10, tek:'Perintah' },
-        { no:23, text:'Tidak cepat puas dengan prestasinya', bobot:10, tek:'Perintah' },
-        { no:24, text:'Peka (sensitif) serta menggunakan firasat (intuisi)', bobot:10, tek:'Perintah' },
-        { no:25, text:'Menginginkan kebebasan dalam gerakan dan tindakan', bobot:10, tek:'Perintah' }
-    ]}
-};
-var AID_TABS = [
-  { k:'A',  label:'Tuna Netra',        subs:['A1','A'] },
-  { k:'B',  label:'Tuna Rungu',        subs:['B1','B'] },
-  { k:'C',  label:'Tuna Grahita',      subs:['C'] },
-  { k:'D',  label:'Tuna Daksa',        subs:['D'] },
-  { k:'E',  label:'Tunalaras',         subs:['E'] },
-  { k:'Q',  label:'Autis',             subs:['Q'] },
-  { k:'H',  label:'ADHD',              subs:['H'] },
-  { k:'SL', label:'Lamban Belajar',    subs:['SL'] },
-  { k:'K',  label:'Kesulitan Belajar', subs:['K1','K2','K3'] },
-  { k:'I',  label:'Cerdas Istimewa',   subs:['I'] }
-];
-var AID_LABELS = [
-  { key:'A1', name:'Tunanetra (Buta)', t:100 }, { key:'A', name:'Tunanetra (Low Vision)', t:100 },
-  { key:'B1', name:'Tunarungu (Berat)', t:100 }, { key:'B', name:'Tunarungu (Sedang)', t:100 },
-  { key:'C', name:'Tunagrahita', t:100 }, { key:'D', name:'Tunadaksa', t:100 },
-  { key:'E', name:'Tunalaras', t:100 }, { key:'Q', name:'Autis', t:70 },
-  { key:'H', name:'ADHD', t:100 }, { key:'SL', name:'Lamban Belajar', t:80 },
-  { key:'K1', name:'Disleksia', t:100 }, { key:'K2', name:'Disgrafia', t:100 },
-  { key:'K3', name:'Diskalkulia', t:100 }, { key:'I', name:'Cerdas Istimewa', t:100 }
-];
-var aidState = { tab:'A', jawaban:{}, editId:null };
-var aidRiwayat = [];
+            <div>Direkomendasikan untuk <b class="pr-txt-bb">penguatan/pendampingan</b> pembelajaran pada fase ini.</div>
+          </div>
+          <div class="pr-legend-row">
+            <div class="slb-center"><span class="pr-legend-num pr-num-bp">1</span></div>
+            <div class="slb-center"><span class="pr-legend-code pr-code-bp">BP</span></div>
+            <div>Dapat Melakukan dengan Bantuan Penuh</div>
+            <div class="slb-center"><span class="pr-legend-range pr-range-bp">0% - 25%</span></div>
+            <div>Direkomendasikan untuk <b class="pr-txt-bp">mengulang</b> pembelajaran pada fase sebelumnya.</div>
+          </div>
+        </div>
+      </div>
 
-var PK_STRUKTUR = {
-  A: {
-    nama: 'Asesmen Perkembangan Motorik',
-    sub: {
-      A1: { nama: 'Motorik Kasar', butir: 15, maks: 60 },
-      A2: { nama: 'Motorik Halus', butir: 10, maks: 40 }
-    },
-    totalButir: 25, totalMaks: 100
-  },
-  B: {
-    nama: 'Asesmen Kemampuan Persepsi',
-    sub: {
-      B1: { nama: 'Pendengaran (Persepsi Auditori)', butir: 13, maks: 52 },
-      B2: { nama: 'Perabaan (Kinestetik)', butir: 13, maks: 52 },
-      B3: { nama: 'Pengamatan (Persepsi Visual)', butir: 9, maks: 36 },
-      B4: { nama: 'Koordinasi Mata dan Tangan', butir: 6, maks: 24 },
-      B5: { nama: 'Koordinasi Mata dan Kaki', butir: 7, maks: 28 }
-    },
-    totalButir: 48, totalMaks: 192
-  },
-  C: {
-    nama: 'Asesmen Sosialisasi',
-    sub: {
-      C1: { nama: 'Sosialisasi', butir: 9, maks: 36 }
-    },
-    totalButir: 9, totalMaks: 36
-  },
-  D: {
-    nama: 'Asesmen Komunikasi',
-    sub: {
-      D1: { nama: 'Kemampuan Berbicara', butir: 4, maks: 16 },
-      D2: { nama: 'Kemampuan Mendengarkan', butir: 4, maks: 16 },
-      D3: { nama: 'Komunikasi Non Verbal', butir: 4, maks: 16 },
-      D4: { nama: 'Komunikasi Lisan', butir: 4, maks: 16 }
-    },
-    totalButir: 16, totalMaks: 64
-  },
-  E: {
-    nama: 'Perkembangan Emosi',
-    sub: {
-      E1: { nama: 'Perkembangan Emosi', butir: 4, maks: 16 }
-    },
-    totalButir: 4, totalMaks: 16
-  },
-  F: {
-    nama: 'Perkembangan Kemandirian',
-    sub: {
-      F1: { nama: 'Perkembangan Kemandirian', butir: 10, maks: 40 }
-    },
-    totalButir: 10, totalMaks: 40
-  }
-};
-var PK_BUTIR = [
-  // ===== A. MOTORIK =====
-  // A1 - Motorik Kasar (15)
-  { kode:'A1_1',  sub:'A1', ins:'A', teks:'Melompat dengan kedua kaki bersamaan' },
-  { kode:'A1_2',  sub:'A1', ins:'A', teks:'Melompat dengan satu kaki' },
-  { kode:'A1_3',  sub:'A1', ins:'A', teks:'Berjalan mengikuti garis lurus' },
-  { kode:'A1_4',  sub:'A1', ins:'A', teks:'Berjalan diatas papan titian' },
-  { kode:'A1_5',  sub:'A1', ins:'A', teks:'Mendaki dijalan tanjakan' },
-  { kode:'A1_6',  sub:'A1', ins:'A', teks:'Menuruni jalan turunan' },
-  { kode:'A1_7',  sub:'A1', ins:'A', teks:'Menangkap bola' },
-  { kode:'A1_8',  sub:'A1', ins:'A', teks:'Melempar bola' },
-  { kode:'A1_9',  sub:'A1', ins:'A', teks:'Mendorong dan menarik beban' },
-  { kode:'A1_10', sub:'A1', ins:'A', teks:'Merayap' },
-  { kode:'A1_11', sub:'A1', ins:'A', teks:'Memanjat' },
-  { kode:'A1_12', sub:'A1', ins:'A', teks:'Mengendarai sepeda (roda 3/roda 2/skuter)' },
-  { kode:'A1_13', sub:'A1', ins:'A', teks:'Sikap posisi jongkok dan melompat sejauh 50 cm' },
-  { kode:'A1_14', sub:'A1', ins:'A', teks:'Berdiri dengan satu kaki tegak' },
-  { kode:'A1_15', sub:'A1', ins:'A', teks:'Berdiri dengan satu kaki tegak berjingkat' },
-  // A2 - Motorik Halus (10)
-  { kode:'A2_1',  sub:'A2', ins:'A', teks:'Membuka dan menutup jari' },
-  { kode:'A2_2',  sub:'A2', ins:'A', teks:'Meremas kertas dengan jari' },
-  { kode:'A2_3',  sub:'A2', ins:'A', teks:'Mengacungkan jempol' },
-  { kode:'A2_4',  sub:'A2', ins:'A', teks:'Merapatkan/membuka restleting/kancing celana' },
-  { kode:'A2_5',  sub:'A2', ins:'A', teks:'Menggunting dengan terkontrol' },
-  { kode:'A2_6',  sub:'A2', ins:'A', teks:'Merobek kertas' },
-  { kode:'A2_7',  sub:'A2', ins:'A', teks:'Membuat bentuk dengan lilin platisin' },
-  { kode:'A2_8',  sub:'A2', ins:'A', teks:'Menyusun balok' },
-  { kode:'A2_9',  sub:'A2', ins:'A', teks:'Menuangkan air tanpa tumpah' },
-  { kode:'A2_10', sub:'A2', ins:'A', teks:'Menggunakan alat tulis dengan terkontrol' },
+      <div id="pr-kes-kesimpulan" class="pr-kesimpulan" style="display:none">
+        <h4><span data-icon="star"></span> Kesimpulan Elemen</h4>
+        <div id="pr-kes-kesimpulan-text"></div>
+      </div>
 
-  // ===== B. PERSEPSI =====
-  // B1 - Pendengaran (13)
-  { kode:'B1_1',  sub:'B1', ins:'B', teks:'Menoleh ketika dipanggil namanya' },
-  { kode:'B1_2',  sub:'B1', ins:'B', teks:'Membedakan suara tinggi dan rendah (gesture atau respon spontan terhadap suara)' },
-  { kode:'B1_3',  sub:'B1', ins:'B', teks:'Menuju sumber suara yang diperdengarkan' },
-  { kode:'B1_4',  sub:'B1', ins:'B', teks:'Menjawab apa ketika dipanggil' },
-  { kode:'B1_5',  sub:'B1', ins:'B', teks:'Memberi respon memberi ketika diminta benda yang ada di tangan' },
-  { kode:'B1_6',  sub:'B1', ins:'B', teks:'Fokus pada suara bel ketika musik dibunyikan (distraksi)' },
-  { kode:'B1_7',  sub:'B1', ins:'B', teks:'Mengulang lagi kata-kata sederhana yang didengarkan' },
-  { kode:'B1_8',  sub:'B1', ins:'B', teks:'Mengacungkan tangan ketika mendengarkan bunyi yang tidak terlihat (misalnya memukul gong di belakang anak)' },
-  { kode:'B1_9',  sub:'B1', ins:'B', teks:'Menirukan suara kucing' },
-  { kode:'B1_10', sub:'B1', ins:'B', teks:'Menirukan bunyi bel' },
-  { kode:'B1_11', sub:'B1', ins:'B', teks:'Menirukan gerakan kerincingan yang ditirukan' },
-  { kode:'B1_12', sub:'B1', ins:'B', teks:'Mengidentifikasi suara yang didengarkan (ayam dan kucing)' },
-  { kode:'B1_13', sub:'B1', ins:'B', teks:'Bergerak mengikuti irama musik' },
-  // B2 - Perabaan (13)
-  { kode:'B2_1',  sub:'B2', ins:'B', teks:'Menirukan gerakan yang ada di video' },
-  { kode:'B2_2',  sub:'B2', ins:'B', teks:'Membedakan sentuhan ringan (dengan menyentuh/menggenggam anak)' },
-  { kode:'B2_3',  sub:'B2', ins:'B', teks:'Membedakan sentuhan kuat (dengan menyentuh/menggenggam anak)' },
-  { kode:'B2_4',  sub:'B2', ins:'B', teks:'Membedakan benda berat (batu)' },
-  { kode:'B2_5',  sub:'B2', ins:'B', teks:'Membedakan benda ringan (kapas)' },
-  { kode:'B2_6',  sub:'B2', ins:'B', teks:'Membedakan benda kasar (amplas)' },
-  { kode:'B2_7',  sub:'B2', ins:'B', teks:'Membedakan benda halus (kapas/bulu ayam)' },
-  { kode:'B2_8',  sub:'B2', ins:'B', teks:'Benda keras (balok)' },
-  { kode:'B2_9',  sub:'B2', ins:'B', teks:'Benda lunak (lilin platisin)' },
-  { kode:'B2_10', sub:'B2', ins:'B', teks:'Merasakan panas (air panas)' },
-  { kode:'B2_11', sub:'B2', ins:'B', teks:'Merasakan dingin (batu es)' },
-  { kode:'B2_12', sub:'B2', ins:'B', teks:'Menirukan gerakan yang diperagakan' },
-  { kode:'B2_13', sub:'B2', ins:'B', teks:'Dapat menggunakan alat makan (benda sesuai fungsinya)' },
-  // B3 - Pengamatan (9)
-  { kode:'B3_1',  sub:'B3', ins:'B', teks:'Menyortir dua warna yang sama' },
-  { kode:'B3_2',  sub:'B3', ins:'B', teks:'Menyortir empat warna yang sama' },
-  { kode:'B3_3',  sub:'B3', ins:'B', teks:'Menyebutkan nama binatang yang ada pada gambar' },
-  { kode:'B3_4',  sub:'B3', ins:'B', teks:'Menyebutkan nama benda yang ada pada gambar' },
-  { kode:'B3_5',  sub:'B3', ins:'B', teks:'Membedakan macam-macam bentuk (persegi, segitiga, lingkaran)' },
-  { kode:'B3_6',  sub:'B3', ins:'B', teks:'Mengingat kembali gambar yang telah ditunjukkan' },
-  { kode:'B3_7',  sub:'B3', ins:'B', teks:'Membedakan bentuk besar-kecil' },
-  { kode:'B3_8',  sub:'B3', ins:'B', teks:'Melengkapi puzzle anggota tubuh manusia' },
-  { kode:'B3_9',  sub:'B3', ins:'B', teks:'Menyusun urutan benda menurut panjangnya' },
-  // B4 - Koordinasi Mata-Tangan (6)
-  { kode:'B4_1',  sub:'B4', ins:'B', teks:'Bermain puzzle dengan tepat' },
-  { kode:'B4_2',  sub:'B4', ins:'B', teks:'Melempar bola kecil' },
-  { kode:'B4_3',  sub:'B4', ins:'B', teks:'Menangkap bola kecil' },
-  { kode:'B4_4',  sub:'B4', ins:'B', teks:'Menghubungkan dua titik dengan pensil' },
-  { kode:'B4_5',  sub:'B4', ins:'B', teks:'Menempel benda dengan objek yang sama' },
-  { kode:'B4_6',  sub:'B4', ins:'B', teks:'Makan sendiri tanpa banyak tumpah' },
-  // B5 - Koordinasi Mata-Kaki (7)
-  { kode:'B5_1',  sub:'B5', ins:'B', teks:'Berjalan mengikuti satu garis lurus' },
-  { kode:'B5_2',  sub:'B5', ins:'B', teks:'Menendang bola ke satu arah' },
-  { kode:'B5_3',  sub:'B5', ins:'B', teks:'Berjalan lurus di atas balok kayu/papan titian' },
-  { kode:'B5_4',  sub:'B5', ins:'B', teks:'Melompat ke depan' },
-  { kode:'B5_5',  sub:'B5', ins:'B', teks:'Berjalan mengikuti tanda' },
-  { kode:'B5_6',  sub:'B5', ins:'B', teks:'Hentak kaki sesuai dengan tepuk tangan' },
-  { kode:'B5_7',  sub:'B5', ins:'B', teks:'Meniru gerakan kaki' },
+      <div class="pr-action-row">
+        <button type="button" class="btn btn-white" onclick="prKesTutup()"><span data-icon="x"></span> Batal</button>
+        <button type="button" class="btn btn-primary" onclick="prKesSimpanFinal()"><span data-icon="save"></span> Simpan Data Final</button>
+        <button type="button" class="btn btn-slate" onclick="prKesCetak()"><span data-icon="printer"></span> Cetak PDF</button>
+      </div>
+    </div>
+  </div>
 
-  // ===== C. SOSIALISASI (9) =====
-  { kode:'C1_1', sub:'C1', ins:'C', teks:'Mengenal nama-nama teman di lingkungannya' },
-  { kode:'C1_2', sub:'C1', ins:'C', teks:'Membalas sapaan orang lain' },
-  { kode:'C1_3', sub:'C1', ins:'C', teks:'Mengenal anggota keluarga inti (bapak, ibu, kakak, adik)' },
-  { kode:'C1_4', sub:'C1', ins:'C', teks:'Mengenal anggota keluarganya selain keluarga inti' },
-  { kode:'C1_5', sub:'C1', ins:'C', teks:'Menyapa temannya' },
-  { kode:'C1_6', sub:'C1', ins:'C', teks:'Bermain dengan aturan' },
-  { kode:'C1_7', sub:'C1', ins:'C', teks:'Bermain pura-pura memerankan sebuah peran' },
-  { kode:'C1_8', sub:'C1', ins:'C', teks:'Menunjukkan ekspresi emosi yang sesuai (marah, sedih, gembira)' },
-  { kode:'C1_9', sub:'C1', ins:'C', teks:'Berbagi dengan teman yang lain (makanan, mainan)' },
+  <!-- ===== RPM SLB ===== -->
+  <div id="pr-rpm" class="slb-per-panel" style="display:none">
+    <div class="pr-filter-card">
+      <div class="pr-filter-head"><span data-icon="book"></span> Generator RPM SLB — Filter Data</div>
+      <div class="pr-filter-grid pr-grid-2">
+        <div class="form-group">
+          <label class="form-label">Mata Pelajaran</label>
+          <select id="pr-rpm-mapel" class="form-input" onchange="prRPMLoadTP()"><option value="">— Pilih Mapel —</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tujuan Pembelajaran (TP)</label>
+          <select id="pr-rpm-tp" class="form-input" disabled onchange="prRPMLoadRombel()"><option value="">— Pilih Mapel Terlebih Dahulu —</option></select>
+        </div>
+      </div>
+      <div class="pr-filter-grid pr-grid-5" style="margin-top:16px">
+        <div class="form-group">
+          <label class="form-label">Fase</label>
+          <select id="pr-rpm-fase" class="form-input" disabled><option value="">—</option></select>
+          <input type="hidden" id="pr-rpm-mapelfase" value="">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tingkat</label>
+          <select id="pr-rpm-tingkat" class="form-input" disabled><option value="">—</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Semester</label>
+          <select id="pr-rpm-semester" class="form-input" disabled><option value="">—</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Rombel</label>
+          <select id="pr-rpm-rombel" class="form-input" disabled><option value="">— Pilih TP Dulu —</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Jumlah Pertemuan</label>
+          <input type="number" id="pr-rpm-jml" class="form-input" value="16" min="1" max="36" disabled>
+        </div>
+      </div>
+      <div class="pr-filter-actions">
+        <button type="button" class="btn btn-primary" onclick="prRPMGenerate()"><span data-icon="star"></span> Generate Prompt</button>
+        <button type="button" class="btn btn-white" onclick="openRPMSLBBundleModal()"><span data-icon="download"></span> Download Bundle (Semua TP)</button>
+      </div>
+      <div id="pr-rpm-alert" class="alert" style="display:none"></div>
+    </div>
 
-  // ===== D. KOMUNIKASI =====
-  // D1 - Berbicara (4)
-  { kode:'D1_1', sub:'D1', ins:'D', teks:'Mampu mengucapkan kata dengan benar' },
-  { kode:'D1_2', sub:'D1', ins:'D', teks:'Mampu mengucapkan kata untuk berkomunikasi' },
-  { kode:'D1_3', sub:'D1', ins:'D', teks:'Mampu menyusun kata menjadi kalimat yang dipahami' },
-  { kode:'D1_4', sub:'D1', ins:'D', teks:'Mampu menyebutkan nama-nama benda yang ada di lingkungannya' },
-  // D2 - Mendengarkan (4)
-  { kode:'D2_1', sub:'D2', ins:'D', teks:'Mengenali bunyi dan suara yang ada di sekitarnya' },
-  { kode:'D2_2', sub:'D2', ins:'D', teks:'Mampu mengidentifikasi bunyi dan suara yang ada di lingkungannya' },
-  { kode:'D2_3', sub:'D2', ins:'D', teks:'Memahami perintah sederhana' },
-  { kode:'D2_4', sub:'D2', ins:'D', teks:'Mampu mengikuti instruksi yang diberikan' },
-  // D3 - Non Verbal (4)
-  { kode:'D3_1', sub:'D3', ins:'D', teks:'Mampu melakukan kontak mata saat komunikasi' },
-  { kode:'D3_2', sub:'D3', ins:'D', teks:'Mampu mengekspresikan emosi sesuai dengan ekspresi wajah dan pikiran serta gerakan tubuh saat berkomunikasi' },
-  { kode:'D3_3', sub:'D3', ins:'D', teks:'Mampu melakukan gerakan atau isyarat tubuh untuk menyampaikan suatu pesan (seperti mengangguk, melambai)' },
-  { kode:'D3_4', sub:'D3', ins:'D', teks:'Menampilkan sikap dan gestur tubuh yang wajar ketika berhadapan dengan lawan komunikasi' },
-  // D4 - Lisan (4)
-  { kode:'D4_1', sub:'D4', ins:'D', teks:'Mampu menyampaikan kalimat sederhana (contoh: Saya mau makan)' },
-  { kode:'D4_2', sub:'D4', ins:'D', teks:'Mampu menyebutkan 3 benda yang ada di sekitarnya' },
-  { kode:'D4_3', sub:'D4', ins:'D', teks:'Memahami pesan makna gambar atau simbol' },
-  { kode:'D4_4', sub:'D4', ins:'D', teks:'Mampu menyampaikan pesan melalui gambar atau simbol' },
+    <div id="pr-rpm-info" class="pr-info-box" style="display:none">
+      <span data-icon="info" data-size="18"></span>
+      <div>
+        <b>Jumlah Pertemuan: <span id="pr-rpm-jml-disp">-</span></b>
+        <div class="pr-info-sub">
+          Mapel: <span id="pr-rpm-mapel-disp">-</span> · Fase: <span id="pr-rpm-fase-disp">-</span> · Tingkat: <span id="pr-rpm-tingkat-disp">-</span> · Semester: <span id="pr-rpm-sem-disp">-</span> · Rombel: <span id="pr-rpm-rombel-disp">-</span>
+        </div>
+        <div class="pr-info-sub" style="margin-top:4px">TP: <span id="pr-rpm-tp-disp">-</span></div>
+      </div>
+    </div>
 
-  // ===== E. EMOSI (4) =====
-  { kode:'E1_1', sub:'E1', ins:'E', teks:'Mampu mengenal emosi diri sendiri dan orang lain' },
-  { kode:'E1_2', sub:'E1', ins:'E', teks:'Mampu melakukan ekspresi emosi sesuai dengan konteksnya' },
-  { kode:'E1_3', sub:'E1', ins:'E', teks:'Mampu merasakan apa yang dirasakan oleh orang lain (empati)' },
-  { kode:'E1_4', sub:'E1', ins:'E', teks:'Mampu mengelola emosi dengan cara yang sesuai' },
+    <div id="pr-rpm-preview" class="pr-section-card" style="display:none">
+      <div class="pr-section-head">
+        <h3><span data-icon="users"></span> Preview Kelengkapan Data Asesmen</h3>
+        <span class="pr-info-sub">Data diambil dari modul Asesmen SLB per murid.</span>
+      </div>
+      <div id="pr-rpm-warning" class="alert" style="display:none; margin:0 0 12px"></div>
+      <div class="slb-tablewrap">
+        <table class="slb-table pr-rpm-table">
+          <thead>
+            <tr>
+              <th class="slb-center" style="width:44px">NO</th>
+              <th style="min-width:170px">NAMA MURID</th>
+              <th style="min-width:160px">KETUNAAN</th>
+              <th style="min-width:140px">GAYA BELAJAR</th>
+              <th style="min-width:220px">IAP (PERKEMBANGAN)</th>
+              <th style="min-width:220px">AKADEMIK KESIAPAN</th>
+            </tr>
+          </thead>
+          <tbody id="pr-rpm-tbody"></tbody>
+        </table>
+      </div>
+    </div>
 
-  // ===== F. KEMANDIRIAN (10) =====
-  { kode:'F1_1',  sub:'F1', ins:'F', teks:'Makan dan minum sendiri' },
-  { kode:'F1_2',  sub:'F1', ins:'F', teks:'Memakai dan melepas pakaian' },
-  { kode:'F1_3',  sub:'F1', ins:'F', teks:'Menggunakan toilet dan menjaga kebersihan diri' },
-  { kode:'F1_4',  sub:'F1', ins:'F', teks:'Merapikan barang milik sendiri' },
-  { kode:'F1_5',  sub:'F1', ins:'F', teks:'Mengungkapkan keinginan dan kebutuhan' },
-  { kode:'F1_6',  sub:'F1', ins:'F', teks:'Berinteraksi dengan orang lain' },
-  { kode:'F1_7',  sub:'F1', ins:'F', teks:'Mengikuti instruksi sederhana' },
-  { kode:'F1_8',  sub:'F1', ins:'F', teks:'Mengelola emosi sesuai kemampuan' },
-  { kode:'F1_9',  sub:'F1', ins:'F', teks:'Memilih dan melakukan aktivitas sendiri' },
-  { kode:'F1_10', sub:'F1', ins:'F', teks:'Melakukan keterampilan sederhana' }
-];
-var pkState = { tab:'A', jawaban:{}, isDraftOpen:false };
-var pkRiwayat = [];
-var pkLaporanCache = null;
+    <div id="pr-rpm-prompts" style="display:none">
+      <div class="pr-prompt-grid">
+        <div class="pr-prompt-card">
+          <div class="pr-section-head pr-prompt-head">
+            <h3><span data-icon="file"></span> PROMPT PER PERTEMUAN</h3>
+            <div class="pr-head-actions">
+              <select id="pr-rpm-pertemuan" class="form-input pr-mini-select" onchange="prRPMBuildPrompts()"><option value="1">1</option></select>
+              <button type="button" class="btn btn-primary btn-sm" onclick="prRPMCopy('pr-rpm-prompt-per')"><span data-icon="file"></span> Salin</button>
+            </div>
+          </div>
+          <textarea id="pr-rpm-prompt-per" class="form-input pr-prompt-ta" style="min-height:440px"></textarea>
+        </div>
+        <div class="pr-prompt-card">
+          <div class="pr-section-head pr-prompt-head">
+            <h3><span data-icon="file"></span> PROMPT SEMUA PERTEMUAN</h3>
+            <div class="pr-head-actions">
+              <button type="button" class="btn btn-primary btn-sm" onclick="prRPMCopy('pr-rpm-prompt-all')"><span data-icon="file"></span> Salin</button>
+            </div>
+          </div>
+          <textarea id="pr-rpm-prompt-all" class="form-input pr-prompt-ta" style="min-height:440px"></textarea>
+        </div>
+      </div>
+      <div class="pr-action-row">
+        <button type="button" class="btn btn-slate" onclick="prRPMCetak()"><span data-icon="printer"></span> Cetak Prompt</button>
+      </div>
+    </div>
+  </div>  <!-- ===== PPI ===== -->
+  <div id="pr-ppi" class="slb-per-panel" style="display:none">
+    <div class="pr-filter-card">
+      <div class="pr-filter-head"><span data-icon="file"></span> Generator PPI — Filter Data</div>
+      <div class="pr-filter-grid pr-grid-2">
+        <div class="form-group">
+          <label class="form-label">Mata Pelajaran</label>
+          <select id="pr-ppi-mapel" class="form-input" onchange="prPPILoadTP()"><option value="">— Pilih Mapel —</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tujuan Pembelajaran (TP)</label>
+          <select id="pr-ppi-tp" class="form-input" disabled onchange="prPPILoadRombel()"><option value="">— Pilih Mapel Terlebih Dahulu —</option></select>
+        </div>
+      </div>
+      <div class="pr-filter-grid pr-grid-5" style="margin-top:16px">
+        <div class="form-group">
+          <label class="form-label">Fase</label>
+          <select id="pr-ppi-fase" class="form-input" disabled><option value="">—</option></select>
+          <input type="hidden" id="pr-ppi-mapelfase" value="">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Tingkat</label>
+          <select id="pr-ppi-tingkat" class="form-input" disabled><option value="">—</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Semester</label>
+          <select id="pr-ppi-semester" class="form-input" disabled><option value="">—</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Rombel</label>
+          <select id="pr-ppi-rombel" class="form-input" disabled onchange="prPPILoadMurid()"><option value="">— Pilih TP Dulu —</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Murid Target PPI</label>
+          <select id="pr-ppi-murid" class="form-input" disabled><option value="">— Pilih Rombel Dulu —</option></select>
+        </div>
+      </div>
+      <div class="pr-filter-actions">
+        <button type="button" class="btn btn-primary" onclick="prPPIGenerate()"><span data-icon="star"></span> Generate Prompt PPI</button>
+      </div>
+      <div id="pr-ppi-alert" class="alert" style="display:none"></div>
+    </div>
 
-var GB_STRUKTUR = {
-  V: { nama: 'Visual', butir: 12, maks: 48 },
-  A: { nama: 'Auditori', butir: 9, maks: 36 },
-  K: { nama: 'Kinestetik', butir: 13, maks: 52 }
-};
-var GB_BUTIR = [
-  { kode:'V1', ins:'V', teks:'Anak mampu meletakkan benda secara rapi.' },
-  { kode:'V2', ins:'V', teks:'Anak mampu menyusun benda sesuai dengan jenisnya dengan tepat.' },
-  { kode:'V3', ins:'V', teks:'Anak mampu meletakkan benda secara teratur.' },
-  { kode:'V4', ins:'V', teks:'Anak mampu berbicara dengan cepat.' },
-  { kode:'V5', ins:'V', teks:'Anak mampu menjawab dengan singkat saat guru bertanya.' },
-  { kode:'V6', ins:'V', teks:'Anak mampu mengeja dalam menyebutkan kata-kata dengan baik.' },
-  { kode:'V7', ins:'V', teks:'Anak mampu mengeja kata-kata dengan tepat.' },
-  { kode:'V8', ins:'V', teks:'Konsentrasi anak tidak terganggu ketika di tengah keributan.' },
-  { kode:'V9', ins:'V', teks:'Anak lebih suka dibacakan sendiri daripada dibacakan guru.' },
-  { kode:'V10', ins:'V', teks:'Anak terlihat suka membaca yang diarahkan guru.' },
-  { kode:'V11', ins:'V', teks:'Anak lebih suka 3 dimensi daripada musik.' },
-  { kode:'V12', ins:'V', teks:'Anak terlihat menyukai seni.' },
-  { kode:'A1', ins:'A', teks:'Anak terlihat kurang fokus ketika mendengar suara baru didengar.' },
-  { kode:'A2', ins:'A', teks:'Anak mampu mengulang kembali lagu yang didengar.' },
-  { kode:'A3', ins:'A', teks:'Anak mampu menirukan lagu yang sudah didengar.' },
-  { kode:'A4', ins:'A', teks:'Anak terlihat senang ketika mendengar lagu.' },
-  { kode:'A5', ins:'A', teks:'Anak lebih suka mengeja nama sendiri daripada menuliskannya.' },
-  { kode:'A6', ins:'A', teks:'Anak terlihat semangat dalam mengeja.' },
-  { kode:'A7', ins:'A', teks:'Anak mampu menyebutkan kata-kata sendiri dengan suara yang nyaring.' },
-  { kode:'A8', ins:'A', teks:'Anak lebih suka bercerita daripada buku cerita.' },
-  { kode:'A9', ins:'A', teks:'Anak terlihat suka berkata-kata sambil tertawa.' },
-  { kode:'K1', ins:'K', teks:'Anak mampu berbicara dengan efektif ketika guru mengajak bercerita.' },
-  { kode:'K2', ins:'K', teks:'Anak mampu berbicara dengan mudah dimengerti oleh guru.' },
-  { kode:'K3', ins:'K', teks:'Anak terlihat memegang tangan guru untuk mendapatkan perhatian.' },
-  { kode:'K4', ins:'K', teks:'Anak menunjukkan gaya belajar kinestetik dengan terlihat senang.' },
-  { kode:'K5', ins:'K', teks:'Anak mampu melakukan kegiatan melibatkan banyak gerakan fisik.' },
-  { kode:'K6', ins:'K', teks:'Anak terlihat menyukai banyak melakukan gerakan.' },
-  { kode:'K7', ins:'K', teks:'Anak mampu mengingat sesuatu kegiatan dengan berjalan.' },
-  { kode:'K8', ins:'K', teks:'Anak terlihat tidak senang melakukan kegiatan dengan berjalan.' },
-  { kode:'K9', ins:'K', teks:'Anak mampu mengingat dengan melihat sambil berjalan.' },
-  { kode:'K10', ins:'K', teks:'Anak terlihat menikmati kegiatan dengan menggerakkan jarinya.' },
-  { kode:'K11', ins:'K', teks:'Anak mampu membaca dengan terlihat senang.' },
-  { kode:'K12', ins:'K', teks:'Anak mampu menggunakan banyak bahasa tubuh.' },
-  { kode:'K13', ins:'K', teks:'Anak terlihat banyak melakukan kegiatan.' }
-];
-var gbState = { tab:'V', jawaban:{} };
-var gbRiwayat = [];
+    <div id="pr-ppi-info" class="pr-section-card" style="display:none">
+      <div class="pr-section-head">
+        <h3><span data-icon="user"></span> Profil Murid Target</h3>
+      </div>
+      <div class="pr-info-grid">
+        <div class="pr-info-row"><span>Nama</span><b id="pr-ppi-nama">-</b></div>
+        <div class="pr-info-row"><span>Kelas</span><b id="pr-ppi-kelas">-</b></div>
+        <div class="pr-info-row"><span>Ketunaan</span><b id="pr-ppi-ketunaan" class="pr-danger">-</b></div>
+        <div class="pr-info-row"><span>Mata Pelajaran</span><b id="pr-ppi-mapel-disp">-</b></div>
+        <div class="pr-info-row"><span>Fase</span><b id="pr-ppi-fase-disp">-</b></div>
+        <div class="pr-info-row"><span>TP</span><b id="pr-ppi-tp-disp">-</b></div>
+        <div class="pr-info-row"><span>Elemen</span><b id="pr-ppi-elemen">-</b></div>
+        <div class="pr-info-row"><span>CP</span><b id="pr-ppi-cp">-</b></div>
+      </div>
+      <div class="pr-strength-grid">
+        <div><span>Kekuatan Akademik</span><b id="pr-ppi-kuat-ak" class="pr-success">-</b></div>
+        <div><span>Kelemahan Akademik</span><b id="pr-ppi-lemah-ak" class="pr-danger">-</b></div>
+        <div><span>Kekuatan Perkembangan</span><b id="pr-ppi-kuat-perk" class="pr-success">-</b></div>
+        <div><span>Kelemahan Perkembangan</span><b id="pr-ppi-lemah-perk" class="pr-danger">-</b></div>
+      </div>
+    </div>
 
-function slbToday_() {
-  var d = new Date();
-  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-}
-function slbFmtTgl_(s) {
-  if (!s) return '-';
-  var p = String(s).split('-'), d;
-  if (p.length === 3) { d = new Date(+p[0], +p[1] - 1, +p[2]); }
-  else { d = new Date(s); }
-  return isNaN(d.getTime()) ? String(s) : d.toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric' });
-}
-function slbTtl_(m) {
-  if (!m) return '-';
-  var t = [m.tempatLahir || '', m.tanggalLahir ? slbFmtTgl_(m.tanggalLahir) : ''].filter(Boolean).join(', ');
-  return t || '-';
-}
-function slbMurid_(rombelId, nama) {
-  if (!_slbCache) return null;
-  return (_slbCache.muridList || []).find(function(m) {
-    return String(m.namaPesertaDidik) === String(nama) &&
-      (!rombelId || String(m.kelasId) === String(rombelId) || String(m.namaKelas) === String(rombelId));
-  }) || null;
-}
-function slbFillMurid(rombelSelId, muridSelId) {
-  var rombelId = el(rombelSelId).value;
-  var sel = el(muridSelId);
-  sel.innerHTML = '<option value="">-- Pilih Murid --</option>';
-  if (!_slbCache || !rombelId) return;
-  (_slbCache.muridList || []).filter(function(m) {
-    return String(m.kelasId) === String(rombelId) || String(m.namaKelas) === String(rombelId);
-  }).forEach(function(m) {
-    var o = document.createElement('option');
-    o.value = m.namaPesertaDidik; o.textContent = m.namaPesertaDidik;
-    sel.appendChild(o);
-  });
-}
-function slbFillIdent_(p, m, rombelNama) {
-  var set = function(id, v) { var n = el(id); if (n) n.textContent = v || '-'; };
-  var foto = el(p + '-foto');
-  if (foto) foto.src = (m && m.fotoUrl) ? m.fotoUrl : '';
-  set(p + '-info-nama', m ? m.namaPesertaDidik : '-');
-  set(p + '-info-ttl', slbTtl_(m));
-  set(p + '-info-jk', m ? m.jenisKelamin : '-');
-  set(p + '-info-alamat', m ? m.alamatPesertaDidik : '-');
-  set(p + '-info-layanan', m ? (m.jenisKebutuhanKhusus || '-') : '-');
-  set(p + '-info-kelas', rombelNama || '-');
-  var t = el(p + '-tanggal'); if (t && !t.value) t.value = _slbToday;
-  var a = el(p + '-asesor');
-  if (a && !a.value && _slbCache && _slbCache.namaGuru) a.value = _slbCache.namaGuru;
-}
-function slbSetupSheet(fn) {
-  rpc(fn.trim()).then(function(res) {
-    if (res && res.success) toast(res.message || 'Sheet siap.', 'success');
-    else toast('Gagal: ' + ((res && res.error) || 'tidak diketahui'), 'error');
-  }).catch(function(e) { toast('Gagal: ' + e.message, 'error'); });
-}
-function slbMainTab(key, btn) {
-  document.querySelectorAll('#page-slb_asesmen .slb-sec').forEach(function(s) { s.style.display = 'none'; });
-  var sec = el('slbSec-' + key); if (sec) sec.style.display = '';
-  document.querySelectorAll('#slbMainTabs .tab-btn').forEach(function(b) { b.classList.remove('active'); });
-  if (btn) btn.classList.add('active');
-}
-function slbPerangkatTab(key, btn) {
-  document.querySelectorAll('.slb-per-panel').forEach(function(s) { s.style.display = 'none'; });
-  var p = el('slbPer-' + key); if (p) p.style.display = '';
-  document.querySelectorAll('#slbPerangkatTabs .tab-btn').forEach(function(b) { b.classList.remove('active'); });
-  if (btn) btn.classList.add('active');
-}
-function slbModalShow_(title, html) {
-  setText('slbModalTitle', title);
-  setHTML('slbModalBody', html);
-  openModal('slbModal');
-}
-function loadHalamanSlbAsesmen() {
-  _slbToday = slbToday_();
-  rpc('slbCheckAndSetupAll').then(function(res) {
-    if (res && res.success && res.created && res.created.length) {
-      toast('Sheet baru dibuat: ' + res.created.join(', '), 'success');
-    } else if (res && res.success) {
-      toast('Sheet sudah siap.', 'info');
-    } else if (res && !res.success) {
-      toast('Gagal menyiapkan sheet: ' + (res.error || 'tidak diketahui'), 'error');
-    }
-  }).catch(function(e) { toast('Gagal menyiapkan sheet: ' + e.message, 'error'); });
-  if (_slbCache) return;
-  rpc('getMuridData').then(function(res) {
-    _slbCache = {
-      rombelList: (res && res.rombelList) || [],
-      muridList: (res && res.muridList) || [],
-      namaGuru: ''
-    };
-    ['aid-rombel', 'pk-rombel', 'gb-rombel', 'rk-rombel'].forEach(function(id) {
-      var sel = el(id); if (!sel) return;
-      sel.innerHTML = '<option value="">-- Pilih Rombel --</option>';
-      _slbCache.rombelList.forEach(function(r) {
-        var o = document.createElement('option');
-        o.value = r.id;
-        o.textContent = r.namaKelas + (r.fase || r.tingkat ? ' (Fase ' + (r.fase || '-') + ' - Tingkat ' + (r.tingkat || '-') + ')' : '');
-        sel.appendChild(o);
-      });
-    });
-    return rpc('getProfilSettings').catch(function() { return null; }).then(function(st) {
-      if (st) _slbCache.namaGuru = st.NamaGuru || '';
-    });
-  }).catch(function(e) { toast('Gagal memuat data murid: ' + e.message, 'error'); });
-}
-function loadHalamanSlbPerangkat() { /* shell Tahap 1: tab statis */ }
+    <div id="pr-ppi-container" class="pr-prompt-grid pr-prompt-single" style="display:none">
+      <div class="pr-prompt-card">
+        <div class="pr-section-head">
+          <h3><span data-icon="file"></span> PROMPT PPI</h3>
+          <button type="button" class="btn btn-primary btn-sm" onclick="prPPICopy('pr-ppi-prompt')"><span data-icon="file"></span> Salin Prompt</button>
+        </div>
+        <textarea id="pr-ppi-prompt" class="form-input pr-prompt-ta" style="min-height:460px"></textarea>
+      </div>
+    </div>
+  </div>
 
-/* ---------- Identifikasi Disabilitas ---------- */
-function slbAidSkor_() {
-  var map = {};
-  Object.keys(AID_DATA).forEach(function(k) {
-    map[k] = 0;
-    (AID_DATA[k].list || []).forEach(function(q) {
-      if (aidState.jawaban[k] && aidState.jawaban[k][q.no]) map[k] += q.bobot;
-    });
-  });
-  return map;
-}
-function slbAidCounts_() {
-  var total = 0, terisi = 0;
-  Object.keys(AID_DATA).forEach(function(k) {
-    (AID_DATA[k].list || []).forEach(function(q) {
-      total++;
-      if (aidState.jawaban[k] && aidState.jawaban[k][q.no]) terisi++;
-    });
-  });
+
+</div>
+
+<!-- MODAL UNDUH BUNDLE RPM SLB -->
+<div id="modal-rpm-slb-bundle" class="modal-backdrop" onclick="if(event.target===this)closeRPMSLBBundleModal()">
+  <div class="modal-content wide">
+    <div class="modal-header">
+      <span id="prRpmBundleTitle">Unduh Bundle RPM SLB</span>
+      <button class="modal-close" type="button" onclick="closeRPMSLBBundleModal()" data-icon="x"></button>
+    </div>
+    <div class="modal-body">
+      <p class="rpm-bundle-intro" id="prRpmBundleIntro"></p>
+      <div class="rpm-bundle-tools">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+          <input type="checkbox" id="prRpmBundleAll" checked onchange="prRpmBundleToggleAll(this.checked)" style="width:16px;height:16px;accent-color:var(--brand-frame)">
+          Pilih semua TP
+        </label>
+        <span id="prRpmBundleCount" style="font-weight:600;color:var(--text-muted)"></span>
+      </div>
+      <div id="prRpmBundleTPList" class="rpm-bundle-tp-list"></div>
+      <label class="rpm-check-row">
+        <input type="checkbox" id="prRpmBundleWithNames" checked>
+        <span><strong>Sertakan nama murid</strong> di prompt</span>
+      </label>
+      <div class="rpm-bundle-hint">Jika dimatikan, prompt memakai <code>[NAMA-NAMA MURID]</code> tanpa daftar nama asli.</div>
+      <div id="prRpmBundleProgress" class="rpm-bundle-progress" style="display:none">
+        <span class="spinner"></span> <span id="prRpmBundleProgressText"></span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-white" type="button" id="prRpmBundleCancelBtn" onclick="closeRPMSLBBundleModal()">Batal</button>
+      <button class="btn btn-primary" type="button" id="prRpmBundleDownloadBtn" onclick="prRpmBundleDoDownload()">
+        <span data-icon="download"></span> Unduh File HTML
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal laporan SLB -->
+<div class="modal-backdrop" id="slbModal">
+  <div class="modal-content">
+    <div class="modal-header"><span id="slbModalTitle">Laporan Asesmen</span><button type="button" class="modal-close" onclick="closeModal('slbModal')" data-icon="x"></button></div>
+    <div class="modal-body" id="slbModalBody"></div>
+    <div class="modal-footer"><button type="button" class="btn btn-white" onclick="closeModal('slbModal')">Tutup</button></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ===== v5.9.18: Suite SLB — FIX dropdown Mata Pelajaran masih kosong: prefix ID loader salah ('indikator'/'kesiapan' -> 'ind'/'kes'), elemen asli pr-ind-mapel/pr-kes-mapel ===== */
+/* ===== v5.9.29: TP kanonik (kode fallback) + info tingkat & semester (dari Perencanaan TP & ATP) di opsi TP PPI/RPM SLB + rombel otomatis difilter sesuai tingkat TP & TA aktif (disembunyikan, pesan jika kosong) ===== */
+/* ===== v5.9.30: Urutan TP PPI/RPM SLB mengikuti urutan ATP (urut ATP); bila ATP belum disimpan, fallback otomatis meniru rencATPAuto (kelompok tingkat + urutTP, semester Ganjil/Genap) ===== */
+var _slbCache = null;
+var _slbCachePromise = null;
+var _slbToday = '';
+var _slbMapelLoaded = false;
+
+var AID_DATA = {
+    'A1': { name: 'Tunanetra | Buta', list: [
+        { no:1, text:'Tidak dapat melihat tetapi dapat membedakan sumber cahaya', bobot:100, tek:'Perintah' },
+        { no:2, text:'Tidak dapat melihat tetapi dapat memahami bayangan benda', bobot:100, tek:'Perintah' },
+        { no:3, text:'Tidak dapat melihat tetapi dapat membedakan benda bergerak', bobot:100, tek:'Perintah' },
+        { no:4, text:'Hanya dapat membedakan gelap dan terang', bobot:100, tek:'Perintah' },
+        { no:5, text:'Tidak dapat membedakan gelap dan terang', bobot:100, tek:'Perintah' }
+    ]},
+    'A': { name: 'Tunanetra | Low Vision', list: [
+        { no:1, text:'Kurang melihat (Kabur) tidak mampu menghitung jari asesor dalam jarak 1 m', bobot:60, tek:'Perintah' },
+        { no:2, text:'Kesulitan mengambil benda kecil di dekatnya', bobot:15, tek:'Perintah' },
+        { no:3, text:'Tidak dapat menulis mengikuti garis lurus', bobot:15, tek:'Perintah' },
+        { no:4, text:'Sering meraba dan tersandung waktu berjalan', bobot:15, tek:'Observasi' },
+        { no:5, text:'Bagian bola mata yang hitam bewarna keruh/ bersisik/kering', bobot:15, tek:'Observasi' },
+        { no:6, text:'Mata bergoyang terus (nistagmus)', bobot:15, tek:'Observasi' },
+        { no:7, text:'Peradangan hebat pada kedua bola mata', bobot:15, tek:'Observasi' },
+        { no:8, text:'Penglihatan periperal (melihat tepi), yang ditandai dengan kemampuan melihat bagian samping tetapi tidak mampu melihat bagian tengah (fokus)', bobot:20, tek:'Perintah' },
+        { no:9, text:'Penglihatan teropong, yang ditandai dengan kemampuan melihat seperti orang menggunakan teropong/ sempit', bobot:20, tek:'Perintah' }
+    ]},
+    'B1': { name: 'Tunarungu | Berat / Menyeluruh', list: [
+        { no:1, text:'Tidak memahami perintah (bicara sangat keras/ teriak) dalam jarak 1 m', bobot:100, tek:'Perintah' },
+        { no:2, text:'Ucapan kata tidak jelas dan sulit dipahami', bobot:100, tek:'Perintah' }
+    ]},
+    'B': { name: 'Tunarungu | Sedang / Sebagian', list: [
+        { no:1, text:'Tidak memahami perintah dalam jarak lebih 1 m', bobot:60, tek:'Perintah' },
+        { no:2, text:'Sering memiringkan kepala dalam usaha mendengar', bobot:10, tek:'Perintah' },
+        { no:3, text:'Banyak perhatian terhadap getaran', bobot:20, tek:'Observasi' },
+        { no:4, text:'Tidak ada reaksi terhadap bunyi di dekatnya lebih 1 meter', bobot:60, tek:'Perintah' },
+        { no:5, text:'Terlambat dalam perkembangan bahasa', bobot:40, tek:'Wawancara' },
+        { no:6, text:'Sering menggunakan isyarat dalam berkomunikasi', bobot:40, tek:'Perintah' },
+        { no:7, text:'Kurang atau tidak tanggap bila diajak bicara', bobot:20, tek:'Perintah' }
+    ]},
+    'C': { name: 'Tunagrahita', list: [
+        { no:1, text:'Tingkat kecerdasan jauh di bawah normal', bobot:20, tek:'Perintah' },
+        { no:2, text:'Mengalami kelambatan dalam segala hal kalau dibandingkan dengan anak-anak normal usia sebaya', bobot:20, tek:'Perintah' },
+        { no:3, text:'Tidak dapat konsentrasi terlalu lama (lekas bosan)', bobot:20, tek:'Perintah' },
+        { no:4, text:'Daya abstraksi sangat kurang', bobot:20, tek:'Perintah' },
+        { no:5, text:'Perbendaharaan kata sangat terbatas', bobot:20, tek:'Perintah' },
+        { no:6, text:'Perilakunya kurang luwes/fleksibel', bobot:20, tek:'Perintah' },
+        { no:7, text:'Pikiran, ingatan, kemauan, dan sifat-sifat mental lainnya terbelakang', bobot:20, tek:'Perintah' },
+        { no:8, text:'Jari kaki dan tangan pendek tebal', bobot:5, tek:'Observasi' },
+        { no:9, text:'Alis tumbuh mengikuti garis ke atas keluar (Epicantus)', bobot:5, tek:'Observasi' },
+        { no:10, text:'Mulut membuka', bobot:15, tek:'Observasi' },
+        { no:11, text:'Mulut berair liur', bobot:15, tek:'Observasi' },
+        { no:12, text:'Suara datar', bobot:15, tek:'Observasi' },
+        { no:13, text:'Bibir tebal', bobot:5, tek:'Observasi' },
+        { no:14, text:'Mata sipit', bobot:5, tek:'Observasi' },
+        { no:15, text:'Kepala bagian belakang pipih', bobot:10, tek:'Observasi' },
+        { no:16, text:'Rambut tegak kaku kasar', bobot:15, tek:'Observasi' }
+    ]},
+    'D': { name: 'Tunadaksa', list: [
+        { no:1, text:'Anggota gerak tubuh kaku/lemah/lumpuh', bobot:100, tek:'Observasi' },
+        { no:2, text:'Terdapat bagian anggota gerak yang berbeda dari biasa', bobot:100, tek:'Observasi' },
+        { no:3, text:'Terdapat anggota tubuh yang tremor/ bergerak-gerak terus', bobot:100, tek:'Observasi' },
+        { no:4, text:'Gangguan koordinasi gerak', bobot:100, tek:'Observasi' },
+        { no:5, text:'Kehilangan/ketidakmemperan sebagian anggota tubuh', bobot:100, tek:'Observasi' }
+    ]},
+    'E': { name: 'Tunalaras', list: [
+        { no:1, text:'Sering berbuat asusila', bobot:50, tek:'Perintah' },
+        { no:2, text:'Sering berkelahi', bobot:40, tek:'Perintah' },
+        { no:3, text:'Sering membolos', bobot:20, tek:'Perintah' },
+        { no:4, text:'Sering bicara cabul', bobot:20, tek:'Perintah' },
+        { no:5, text:'Sering mencuri', bobot:30, tek:'Perintah' },
+        { no:6, text:'Kecanduan minuman keras/narkoba', bobot:50, tek:'Perintah' },
+        { no:7, text:'Mudah terpancing emosi/emosional/mudah marah', bobot:20, tek:'Perintah' },
+        { no:8, text:'Sering melakukan tindakan agresif, merusak, mengganggu', bobot:30, tek:'Perintah' },
+        { no:9, text:'Sering bertindak melanggar norma sosial/norma susila/hukum', bobot:50, tek:'Perintah' }
+    ]},
+    'Q': { name: 'Autis', list: [
+        { no:1, text:'Tidak mau kontak mata, ekspresi muka kurang hidup', bobot:20, tek:'Dokumen' },
+        { no:2, text:'Tak dapat bermain dengan teman sebaya', bobot:10, tek:'Dokumen' },
+        { no:3, text:'Tak ada empati', bobot:10, tek:'Dokumen' },
+        { no:4, text:'Kurang mampu mengadakan hubungan sosial dan emosional timbal balik', bobot:20, tek:'Dokumen' },
+        { no:5, text:'Perkembangan bicara terlambat atau sama sekali tidak berkembang', bobot:10, tek:'Dokumen' },
+        { no:6, text:'Sering menggunakan bahasa yang aneh dan diulang-ulang', bobot:20, tek:'Dokumen' },
+        { no:7, text:'Cara bermain yang kurang variatif, kurang imajinatif', bobot:10, tek:'Dokumen' },
+        { no:8, text:'Mempertahankan satu minat atau lebih dengan cara yang sangat khas', bobot:10, tek:'Dokumen' },
+        { no:9, text:'Terpaku pada suatu kegiatan yang ritualistik atau rutinitas', bobot:20, tek:'Dokumen' },
+        { no:10, text:'Ada gerakan aneh yang khas dan diulang-ulang', bobot:20, tek:'Dokumen' },
+        { no:11, text:'Sering kali sangat terpaku pada bagian-bagian benda', bobot:10, tek:'Perintah' },
+        { no:12, text:'Tidak suka dipeluk', bobot:20, tek:'Perintah' },
+        { no:13, text:'Suka berjalan dengan "jinjit"', bobot:10, tek:'Perintah' }
+    ]},
+    'H': { name: 'ADHD (GPPH)', list: [
+        { no:1, text:'Tangan dan kaki sering tidak bisa diam', bobot:10, tek:'Observasi' },
+        { no:2, text:'Sering meninggalkan tempat duduk', bobot:17, tek:'Observasi' },
+        { no:3, text:'Sering berlari atau memanjat berlebihan', bobot:17, tek:'Observasi' },
+        { no:4, text:'Sering kesulitan bermain dengan tenang', bobot:17, tek:'Observasi' },
+        { no:5, text:'Sering dalam keadaan "siap bergerak"', bobot:17, tek:'Observasi' },
+        { no:6, text:'Sering bicara berlebihan', bobot:17, tek:'Gabungan' },
+        { no:7, text:'Sering melontarkan jawaban sebelum pertanyaan selesai', bobot:17, tek:'Gabungan' },
+        { no:8, text:'Sering sulit menunggu antrian', bobot:17, tek:'Gabungan' },
+        { no:9, text:'Sering menyela atau memaksakan diri', bobot:17, tek:'Gabungan' },
+        { no:10, text:'Sering membuat kesalahan pada hal kecil', bobot:17, tek:'Gabungan' },
+        { no:11, text:'Sering sulit mempertahankan perhatian', bobot:17, tek:'Gabungan' },
+        { no:12, text:'Sering seperti tidak mendengarkan saat diajak bicara', bobot:17, tek:'Gabungan' },
+        { no:13, text:'Sering gagal menyelesaikan pekerjaan', bobot:17, tek:'Gabungan' },
+        { no:14, text:'Sering sulit mengatur tugas dan kegiatan', bobot:17, tek:'Gabungan' },
+        { no:15, text:'Sering enggan terlibat dalam tugas yang memerlukan ketekunan', bobot:17, tek:'Gabungan' },
+        { no:16, text:'Sering menghilangkan benda yang diperlukan', bobot:17, tek:'Gabungan' },
+        { no:17, text:'Sering mudah teralih perhatian oleh rangsangan dari luar', bobot:17, tek:'Gabungan' },
+        { no:18, text:'Sering lupa dalam kegiatan sehari-hari', bobot:17, tek:'Gabungan' }
+    ]},
+    'SL': { name: 'Lamban Belajar (Slow Learner)', list: [
+        { no:1, text:'Pernah tidak naik kelas', bobot:20, tek:'Gabungan' },
+        { no:2, text:'Daya tangkap terhadap pelajaran lambat', bobot:30, tek:'Perintah' },
+        { no:3, text:'Sering lambat dalam menyelesaikan tugas-tugas akademik', bobot:30, tek:'Dokumen' },
+        { no:4, text:'Rata-rata prestasi belajar selalu rendah', bobot:30, tek:'Dokumen' },
+        { no:5, text:'Bisa membaca huruf gagal membaca kata', bobot:30, tek:'Perintah' },
+        { no:6, text:'Memahami perintah setelah diulang-ulang', bobot:30, tek:'Perintah' }
+    ]},
+    'K1': { name: 'Disleksia', list: [
+        { no:1, text:'Perkembangan kemampuan membaca terlambat', bobot:50, tek:'Dokumen' },
+        { no:2, text:'Kemampuan memahami isi bacaan rendah', bobot:50, tek:'Observasi' },
+        { no:3, text:'Sering salah membaca huruf b dengan p, p dengan q, v dengan u, dll', bobot:50, tek:'Observasi' }
+    ]},
+    'K2': { name: 'Disgrafia', list: [
+        { no:1, text:'Kalau menyali tulisan sering terlambat selesai', bobot:50, tek:'Dokumen' },
+        { no:2, text:'Sering salah menulis huruf b dengan p, p dengan q, v dengan u, dll', bobot:50, tek:'Dokumen' },
+        { no:3, text:'Tulisannya banyak salah/terbalik/huruf hilang', bobot:50, tek:'Dokumen' },
+        { no:4, text:'Sulit menulis dengan lurus pada kertas bergaris', bobot:50, tek:'Perintah' }
+    ]},
+    'K3': { name: 'Diskalkulia', list: [
+        { no:1, text:'Sulit membedakan tanda-tanda: +, -, x, :, <, >, =', bobot:50, tek:'Perintah' },
+        { no:2, text:'Sulit mengoperasikan hitungan/bilangan', bobot:50, tek:'Perintah' },
+        { no:3, text:'Sering salah membilang dengan urut', bobot:50, tek:'Dokumen' },
+        { no:4, text:'Sering salah membedakan angka 9 dengan 6; 17 dengan 71, dll', bobot:50, tek:'Dokumen' },
+        { no:5, text:'Sulit membedakan bangun geometri', bobot:50, tek:'Perintah' }
+    ]},
+    'I': { name: 'Cerdas Istimewa', list: [
+        { no:1, text:'Membaca pada usia kurang dari 6 tahun', bobot:10, tek:'Perintah' },
+        { no:2, text:'Membaca lebih cepat dan lebih banyak', bobot:10, tek:'Perintah' },
+        { no:3, text:'Memiliki perbendaharaan kata yang luas', bobot:10, tek:'Perintah' },
+        { no:4, text:'Mempunyai rasa ingin tahu yang kuat', bobot:10, tek:'Perintah' },
+        { no:5, text:'Mempunyai minat yang luas, juga terhadap masalah orang dewasa', bobot:10, tek:'Perintah' },
+        { no:6, text:'Mempunyai inisiatif dan dapat bekerja sendiri', bobot:10, tek:'Perintah' },
+        { no:7, text:'Menunjukkan keaslian (orisinalitas) dalam ungkapan verbal', bobot:10, tek:'Perintah' },
+        { no:8, text:'Memberi jawaban, jawaban yang baik', bobot:10, tek:'Perintah' },

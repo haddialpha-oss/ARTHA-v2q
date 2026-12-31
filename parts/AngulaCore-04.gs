@@ -1,3 +1,85 @@
+  try {
+    const file = DriveApp.getFileById(fileId);
+    const blob = file.getBlob();
+    const mime = blob.getContentType() || fallbackMime || 'image/png';
+    return 'data:' + mime + ';base64,' + Utilities.base64Encode(blob.getBytes());
+  } catch (e) {
+    return '';
+  }
+}
+
+/* ================= KURIKULER & MASTER MAPEL (M3.4) ================= */
+/** Naikkan angka ini bila daftar getDefaultMapelList_() berubah → semua guru ikut ter-update otomatis. */
+const MAPEL_SEED_VERSION_ = 1;
+
+/*
+ * Database mapel dari ARUNDA (lebih lengkap, mencakup SLB)
+ * Struktur kurikuler dari ANGULA (Fase, Tingkat, JP, KKTP)
+ */
+
+/** Database mapel fresh ARTHA (bukan dari ARUNDA). Dipakai untuk seed awal. */
+function getDefaultMapelList_() {
+  return [
+    // === AGAMA & BUDI PEKERTI ===
+    'Pendidikan Agama Islam dan Budi Pekerti',
+    'Pendidikan Agama Kristen dan Budi Pekerti',
+    'Pendidikan Agama Katolik dan Budi Pekerti',
+    'Pendidikan Agama Buddha dan Budi Pekerti',
+    'Pendidikan Agama Hindu dan Budi Pekerti',
+    'Pendidikan Agama Konghucu dan Budi Pekerti',
+    'Pendidikan Agama dan Budi Pekerti',
+    'Pendidikan Pancasila',
+    'Bahasa Indonesia',
+    'Matematika',
+    'Matematika (Wajib)',
+    'Ilmu Pengetahuan Alam dan Sosial',
+    'Ilmu Pengetahuan Alam',
+    'Ilmu Pengetahuan Sosial',
+    'Ilmu Pengetahuan Alam (Fisika, Kimia, Biologi)',
+    'Ilmu Pengetahuan Sosial (Sosiologi, Ekonomi, Sejarah, Geografi)',
+    'Bahasa Inggris',
+    'Pendidikan Jasmani Olahraga dan Kesehatan',
+    'Sejarah',
+    'Sejarah (Wajib)',
+    'Sejarah Tingkat Lanjut',
+    'Informatika',
+    // === SENI & BUDAYA ===
+    'Seni dan Budaya',
+    'Seni Musik',
+    'Seni Rupa',
+    'Seni Teater',
+    'Seni Tari',
+    'Seni dan Budaya: Seni Musik',
+    'Seni dan Budaya: Seni Rupa',
+    'Seni dan Budaya: Seni Teater',
+    'Seni dan Budaya: Seni Tari',
+    // === PRAKARYA ===
+    'Prakarya Budi Daya',
+    'Prakarya Kerajinan',
+    'Prakarya Rekayasa',
+    'Prakarya Pengolahan',
+    'Prakarya (pilih salah satu cabang: Rekayasa/Kerajinan/Budidaya/Pengolahan)',
+    'Prakarya dan Kewirausahaan (budi daya, kerajinan, rekayasa, atau pengolahan)',
+    // === LANJUTAN / PEMINATAN ===
+    'Koding dan Kecerdasan Artifisial',
+    'Koding dan Kecerdasan Artifisial (pilihan)',
+    'Matematika Tingkat Lanjut',
+    'Fisika',
+    'Kimia',
+    'Biologi',
+    'Geografi',
+    'Sosiologi',
+    'Ekonomi',
+    'Antropologi',
+    'Bahasa Indonesia Tingkat Lanjut',
+    'Bahasa Inggris Tingkat Lanjut',
+    'Bahasa Arab',
+    'Bahasa Jepang',
+    'Bahasa Jerman',
+    'Bahasa Korea',
+    'Bahasa Mandarin',
+    'Bahasa Prancis',
+    // === KELOMPOK PEMINATAN SMA ===
     'Mata Pelajaran Peminatan / Pendalaman (pilih satu kelompok saja)',
     'Kelompok MIPA (Matematika Lanjut, Fisika, Kimia, Biologi)',
     'Kelompok IPS (Ekonomi, Geografi, Sosiologi, Antropologi)',
@@ -63,7 +145,7 @@ function saveKurikuler(payload) {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
     const headers = [
-      'ID', 'Jenis', 'Fase', 'Tingkat', 'NamaKurikuler', 'Kode',
+      'ID', 'SekolahID', 'Jenis', 'Fase', 'Tingkat', 'NamaKurikuler', 'Kode',
       'GuruMapel', 'AlokasiIntra', 'AlokasiKoku', 'TotalJP', 'KKTP',
       'RombelTerkait', 'Kelompok', 'Catatan', 'UpdatedAt'
     ];
@@ -74,6 +156,8 @@ function saveKurikuler(payload) {
     const current = getKurikulerItemsMapped_(ss);
     const id = String(payload.id || '').trim() || ('KRK-' + Date.now());
     const idx = current.findIndex(x => x.id === id);
+    const rawExisting = readSheetObjects_(ss, SHEET_NAMES.KURIKULER).find(x => String(x.ID || '') === id);
+    const sekolahId = String((rawExisting && rawExisting.SekolahID) || payload.sekolahId || _sekolahAktif_(ss)).trim();
     const intra = Number(payload.alokasiIntra || 0);
     const koku = Number(payload.alokasiKoku || 0);
     let kelompokVal = '';
@@ -85,6 +169,7 @@ function saveKurikuler(payload) {
     }
     const rowObj = {
       ID: id,
+      SekolahID: sekolahId,
       Jenis: String(payload.jenis || 'Intrakurikuler').trim(),
       Fase: String(payload.fase || '').trim(),
       Tingkat: String(payload.tingkat || '').trim(),
@@ -100,11 +185,8 @@ function saveKurikuler(payload) {
       Catatan: String(payload.catatan || '').trim(),
       UpdatedAt: new Date().toISOString()
     };
-    if (idx >= 0) {
-      sh.getRange(_findRowById_(sh, id), 1, 1, headers.length).setValues([headers.map(h => rowObj[h])]);
-    } else {
-      sh.appendRow(headers.map(h => rowObj[h]));
-    }
+    const rowNoKur = _findRowById_(sh, id);
+    _writeRowObjByHeader_(sh, rowNoKur > 1 ? rowNoKur : 0, rowObj, headers);
     return { items: getKurikulerItemsMapped_(ss), masterMapel: getMasterMapelList_(ss) };
   });
 }
@@ -177,7 +259,7 @@ function deleteMasterMapel(id) {
 /** Helper: mapping kurikuler dengan rombel */
 function getKurikulerItemsMapped_(ss, rombelList) {
   const rombels = rombelList || getRombelList();
-  const rows = readSheetObjects_(ss, SHEET_NAMES.KURIKULER);
+  const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.KURIKULER));
   return rows.map(r => {
     const fase = String(r.Fase || '');
     const tingkat = String(r.Tingkat || '');
@@ -201,6 +283,7 @@ function getKurikulerItemsMapped_(ss, rombelList) {
     const totalJP = r.TotalJP !== '' && r.TotalJP !== undefined ? Number(r.TotalJP) : (intra + koku);
     return {
       id: String(r.ID || ''),
+      sekolahId: String(r.SekolahID || '').trim() || SEKOLAH_DEFAULT_,
       jenis: String(r.Jenis || 'Intrakurikuler'),
       fase: fase,
       tingkat: tingkat,
@@ -238,9 +321,10 @@ function getMasterMapelList_(ss) {
  */
 
 function getTPListMapped_(ss) {
-  const rows = readSheetObjects_(ss, SHEET_NAMES.TP_INTRA);
+  const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.TP_INTRA));
   return rows.map(r => ({
     id: String(r.ID || ''),
+    sekolahId: String(r.SekolahID || '').trim() || SEKOLAH_DEFAULT_,
     kelasId: String(r.KelasID || ''),
     tahunAjaran: String(r.TahunAjaran || ''),
     semester: String(r.Semester || 'Ganjil'),
@@ -252,9 +336,10 @@ function getTPListMapped_(ss) {
 }
 
 function getDPLListMapped_(ss) {
-  const rows = readSheetObjects_(ss, SHEET_NAMES.DPL_KOKU);
+  const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.DPL_KOKU));
   return rows.map(r => ({
     id: String(r.ID || ''),
+    sekolahId: String(r.SekolahID || '').trim() || SEKOLAH_DEFAULT_,
     kelasId: String(r.KelasID || ''),
     tahunAjaran: String(r.TahunAjaran || ''),
     semester: String(r.Semester || 'Ganjil'),
@@ -263,9 +348,10 @@ function getDPLListMapped_(ss) {
 }
 
 function getEkskulKompListMapped_(ss) {
-  const rows = readSheetObjects_(ss, SHEET_NAMES.KOMP_EKSKUL);
+  const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.KOMP_EKSKUL));
   return rows.map(r => ({
     id: String(r.ID || ''),
+    sekolahId: String(r.SekolahID || '').trim() || SEKOLAH_DEFAULT_,
     kelasId: String(r.KelasID || ''),
     tahunAjaran: String(r.TahunAjaran || ''),
     semester: String(r.Semester || 'Ganjil'),
@@ -303,98 +389,12 @@ function saveTPIntrakurikuler(payload) {
   return _withLock_(() => {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
+    const sekolahId = _sekolahAktif_(ss);
     const headers = [
       'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID',
-      'KodeTP', 'DeskripsiTP', 'Urutan', 'UpdatedAt'
+      'KodeTP', 'DeskripsiTP', 'Urutan', 'UpdatedAt', 'SekolahID'
     ];
     const sh = _getOrCreateSheet_(ss, SHEET_NAMES.TP_INTRA, headers);
-    const kelasId = String(payload.kelasId || '').trim();
-    const tahunAjaran = String(payload.tahunAjaran || '').trim();
-    const semester = String(payload.semester || 'Ganjil').trim();
-    const items = Array.isArray(payload.items) ? payload.items : [];
-    const nowIso = new Date().toISOString();
-
-    const lastRow = sh.getLastRow();
-    const periodeRows = {};
-    if (lastRow > 1) {
-      sh.getRange(2, 1, lastRow - 1, headers.length).getValues().forEach((row, i) => {
-        if (row.every(c => String(c === null || c === undefined ? '' : c).trim() === '')) return;
-        if (String(row[1]) !== kelasId) return;
-        if (String(row[2]) !== tahunAjaran) return;
-        if (String(row[3]) !== semester) return;
-        periodeRows[String(row[0])] = { row: i + 2, values: row };
-      });
-    }
-
-    const dipakai = {};
-    const tambahan = [];
-    items.forEach((it, i) => {
-      const id = String(it.id || '').trim() || ('TP-' + Date.now() + '-' + i);
-      const rowObj = {
-        ID: id,
-        KelasID: kelasId,
-        TahunAjaran: tahunAjaran,
-        Semester: semester,
-        KurikulerID: String(it.kurikulerId || '').trim(),
-        KodeTP: String(it.kodeTP || ('TP-' + (i + 1))).trim(),
-        DeskripsiTP: String(it.deskripsiTP || '').trim(),
-        Urutan: Number(it.urutan || (i + 1)),
-        UpdatedAt: nowIso
-      };
-      const values = headers.map(h => rowObj[h]);
-      const lama = periodeRows[id];
-      if (lama) {
-        dipakai[id] = true;
-        sh.getRange(lama.row, 1, 1, headers.length).setValues([values]);
-      } else {
-        tambahan.push(values);
-      }
-    });
-
-    Object.keys(periodeRows)
-      .filter(id => !dipakai[id])
-      .map(id => periodeRows[id].row)
-      .sort((a, b) => b - a)
-      .forEach(r => { if (r > 1 && r <= sh.getLastRow()) sh.deleteRow(r); });
-
-    if (tambahan.length > 0) {
-      const start = sh.getLastRow() + 1;
-      sh.getRange(start, 1, tambahan.length, headers.length).setValues(tambahan);
-    }
-
-    return { success: true, tpList: getTPListMapped_(ss) };
-  });
-}
-
-function saveDPLKokurikuler(payload) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const headers = ['ID', 'KelasID', 'TahunAjaran', 'Semester', 'DplJson', 'UpdatedAt'];
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.DPL_KOKU, headers);
-    const kelasId = String(payload.kelasId || '').trim();
-    const tahunAjaran = String(payload.tahunAjaran || '').trim();
-    const semester = String(payload.semester || 'Ganjil').trim();
-    const dplItems = Array.isArray(payload.dplItems) ? payload.dplItems : [];
-    const nowIso = new Date().toISOString();
-
-    const existing = getDPLListMapped_(ss);
-    const idx = existing.findIndex(
-      x => x.kelasId === kelasId && x.tahunAjaran === tahunAjaran && x.semester === semester
-    );
-    const id = idx >= 0 ? existing[idx].id : ('DPL-' + Date.now());
-    const rowObj = {
-      ID: id,
-      KelasID: kelasId,
-      TahunAjaran: tahunAjaran,
-      Semester: semester,
-      DplJson: JSON.stringify(dplItems),
-      UpdatedAt: nowIso
-    };
-
-    if (idx >= 0) {
-      sh.getRange(_findRowById_(sh, id), 1, 1, headers.length).setValues([headers.map(h => rowObj[h])]);
-    } else {
-      sh.appendRow(headers.map(h => rowObj[h]));
-    }
-
+    const hdrs = _ensureSheetHeaders_(sh, headers, headers);
+    const col = n => hdrs.indexOf(n);
+    const iId = col('ID'), iKelas = col('KelasID'), iTa = col('TahunAjaran'), iSem = col('Semester');

@@ -2,6 +2,7 @@
  * ARUNDA MODULES ΓÇö Fitur dari ARUNDA
  * ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ
  * LOG (4 entri terakhir; riwayat lengkap: git log)
+ * v5.9.16 31-12-2026: Fix kurung kurawal forEach di saveKesiapanFaseSkor (clasp push gagal: Unexpected token 'catch' line 883).
  * v5.9.15 31-12-2026: Sprint C Suite SLB — backend Asesmen Identifikasi Disabilitas, Asesmen Perkembangan, Asesmen Gaya Belajar, Rekap Asesmen (Kesiapan), Indikator TP, PPI, RPM SLB; sheet Data_Indikator_TP + Asesmen_Kesiapan_Fase + sekolah-awareness.
  * v5.9.14 31-12-2026: Lolos audit Penilaian (Nilai Intra/Koku/Ekskul per SekolahID).
  * v5.9.13 31-12-2026: Lolos audit Perencanaan (CP/TP/ATP/Prota/Promes/KKTP per SekolahID).
@@ -15,7 +16,7 @@
  * v3.0-placeholder (17/12/2026): kerangka modul ARUNDA.
  * ΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉΓòÉ
  */
-const STAMP_ARUNDAMODULES = 'ARUNDAMODULES v5.9.15 · 31-12-2026';
+const STAMP_ARUNDAMODULES = 'ARUNDAMODULES v5.9.16 · 31-12-2026';
 
 /** Stub: get analisis data (belum diimplementasikan). */
 function getAnalisisData(mapel, fase) {
@@ -695,7 +696,7 @@ function getKesiapanFaseData(mapel, fase, elemen, rombel, namaMurid) {
             savedTanggal = _slbDate_(r[1]);
           }
         }
-      }
+      });
     }
     
     // Load indicators from Indikator TP sheet
@@ -804,6 +805,7 @@ function saveKesiapanFaseSkor(data) {
             const detailJSON = String(r[elemenCol + 4] || ''); // elemenCol + 4 = detailCol index (10)
             try { detailObj = JSON.parse(detailJSON); } catch (e) { detailObj = {}; }
           }
+        });
       }
       
       // Update detail JSON with new indicator

@@ -654,6 +654,7 @@
 'use strict';
 /* ===== v5.9.18: Suite SLB — FIX dropdown Mata Pelajaran masih kosong: prefix ID loader salah ('indikator'/'kesiapan' -> 'ind'/'kes'), elemen asli pr-ind-mapel/pr-kes-mapel ===== */
 /* ===== v5.9.29: TP kanonik (kode fallback) + info tingkat & semester (dari Perencanaan TP & ATP) di opsi TP PPI/RPM SLB + rombel otomatis difilter sesuai tingkat TP & TA aktif (disembunyikan, pesan jika kosong) ===== */
+/* ===== v5.9.30: Urutan TP PPI/RPM SLB mengikuti urutan ATP (urut ATP); bila ATP belum disimpan, fallback otomatis meniru rencATPAuto (kelompok tingkat + urutTP, semester Ganjil/Genap) ===== */
 var _slbCache = null;
 var _slbCachePromise = null;
 var _slbToday = '';
@@ -2101,20 +2102,72 @@ function prKodeTpCanon_(t, per, tpList) {
   }
   return 'TP-' + (ci + 1) + '.' + noTP;
 }
-function prEnrichTpList_(tpList, per, atpList) {
+function prTingkatByFase_(fase) {
+  var map = { A: ['I', 'II'], B: ['III', 'IV'], C: ['V', 'VI'], D: ['VII', 'VIII', 'IX'], E: ['X'], F: ['XI', 'XII'] };
+  return map[String(fase || '').trim().toUpperCase()] || [];
+}
+/** Urutan & semester otomatis seperti rencATPAuto() di Perencanaan (fallback bila ATP belum disimpan). */
+function prFallbackAtpOrder_(tpList, fase) {
+  var levels = prTingkatByFase_(fase);
+  var tps = (tpList || []).slice().sort(function(a, b) {
+    var ua = Number(a.urutTP) || 9999, ub = Number(b.urutTP) || 9999;
+    if (ua !== ub) return ua - ub;
+    return String(a.kodeTP || '').localeCompare(String(b.kodeTP || '')) || String(a.id || '').localeCompare(String(b.id || ''));
+  });
+  if (!tps.length) return [];
+  if (!levels.length) {
+    return tps.map(function(t, i) { return { tpId: t.id, urut: i + 1, tingkat: String(t.tingkat || '').trim().toUpperCase(), semester: '' }; });
+  }
+  var groups = {}; levels.forEach(function(lv) { groups[lv] = []; });
+  tps.forEach(function(t, i) {
+    var lv = String(t.tingkat || '').trim().toUpperCase();
+    if (!groups[lv]) lv = levels[Math.min(levels.length - 1, Math.floor(i * levels.length / tps.length))];
+    groups[lv].push(t);
+  });
+  var out = [], urut = 1;
+  levels.forEach(function(lv) {
+    var g = groups[lv]; if (!g.length) return;
+    var half = Math.ceil(g.length / 2);
+    [[0, half, 'GANJIL'], [half, g.length, 'GENAP']].forEach(function(seg) {
+      var part = g.slice(seg[0], seg[1]); if (!part.length) return;
+      part.forEach(function(t) { out.push({ tpId: t.id, urut: urut++, tingkat: lv, semester: seg[2] }); });
+    });
+  });
+  return out;
+}
+function prEnrichTpList_(tpList, per, atpList, fase) {
+  var list = tpList || [];
   var atpByTp = {};
-  (atpList || []).forEach(function(a) { if (a && a.tpId) atpByTp[a.tpId] = a; });
-  return (tpList || []).map(function(t) {
+  var atpCount = 0;
+  (atpList || []).forEach(function(a) {
+    if (a && a.tpId) { atpByTp[a.tpId] = a; atpCount++; }
+  });
+  var fbByTp = {};
+  var fbList = prFallbackAtpOrder_(list, fase || (per && per.fase) || '');
+  fbList.forEach(function(f) { if (f.tpId) fbByTp[f.tpId] = f; });
+  var enriched = list.map(function(t) {
     var a = atpByTp[t.id] || {};
-    var tingkat = String(a.tingkat || t.tingkat || '').trim();
-    var semester = prNormSemester_(a.semester || '');
+    var fb = fbByTp[t.id] || {};
+    var tingkat = String(a.tingkat || t.tingkat || fb.tingkat || '').trim();
+    var semester = prNormSemester_(a.semester || fb.semester || '');
+    var urutAtp = Number(a.urut) || (fb.urut ? Number(fb.urut) : 0);
     return {
       id: t.id || '', cpId: t.cpId || '', kurikulerId: t.kurikulerId || '',
-      kodeTP: prKodeTpCanon_(t, per, tpList), kodeTPAsli: String(t.kodeTP || '').trim(),
+      kodeTP: prKodeTpCanon_(t, per, list), kodeTPAsli: String(t.kodeTP || '').trim(),
       deskripsiTP: String(t.deskripsiTP || ''), lingkupMateri: t.lingkupMateri || '',
-      urutTP: t.urutTP || 0, tingkat: tingkat, semester: semester, atpAda: !!a.tpId
+      urutTP: t.urutTP || 0, tingkat: tingkat, semester: semester,
+      atpAda: !!a.tpId, sumberUrutan: a.tpId ? 'ATP' : (fb.urut ? 'auto' : ''),
+      urutAtp: urutAtp, _sortBucket: atpCount ? (a.tpId ? 0 : 1) : 0
     };
   });
+  enriched.sort(function(x, y) {
+    if (x._sortBucket !== y._sortBucket) return x._sortBucket - y._sortBucket;
+    var ux = Number(x.urutAtp) || 99999, uy = Number(y.urutAtp) || 99999;
+    if (ux !== uy) return ux - uy;
+    return String(x.kodeTP || '').localeCompare(String(y.kodeTP || '')) || String(x.deskripsiTP || '').localeCompare(String(y.deskripsiTP || ''));
+  });
+  enriched.forEach(function(x) { delete x._sortBucket; });
+  return enriched;
 }
 function prTpLabel_(t) {
   var meta = [];
@@ -2465,7 +2518,7 @@ function prPPILoadTP() {
     prFillSemester_('pr-ppi-semester', (per && per.semester) || 'Ganjil');
     var rawTp = ((per && per.tpList) || []).filter(function(t) { return String(t.kurikulerId) === String(mapel); });
     return rpc('getPerencanaanATP', fase, mapel).catch(function() { return { atp: [] }; }).then(function(atpRes) {
-      var tpList = prEnrichTpList_(rawTp, per, (atpRes && atpRes.atp) || []);
+      var tpList = prEnrichTpList_(rawTp, per, (atpRes && atpRes.atp) || [], fase);
       selTP.innerHTML = '<option value="">— Pilih TP —</option>';
       tpList.forEach(function(t) {
         var o = document.createElement('option');
@@ -2716,7 +2769,7 @@ function prRPMLoadTP() {
     prFillSemester_('pr-rpm-semester', (per && per.semester) || 'Ganjil');
     var rawTp = ((per && per.tpList) || []).filter(function(t) { return String(t.kurikulerId) === String(mapel); });
     return rpc('getPerencanaanATP', fase, mapel).catch(function() { return { atp: [] }; }).then(function(atpRes) {
-      var tpList = prEnrichTpList_(rawTp, per, (atpRes && atpRes.atp) || []);
+      var tpList = prEnrichTpList_(rawTp, per, (atpRes && atpRes.atp) || [], fase);
       selTP.innerHTML = '<option value="">— Pilih TP —</option>';
       tpList.forEach(function(t) {
         var o = document.createElement('option');

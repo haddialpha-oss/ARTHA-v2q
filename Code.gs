@@ -2,6 +2,7 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.9.30 31-12-2026: PPI & RPM SLB — urutan TP mengikuti ATP (urut ATP), fallback otomatis seperti rencATPAuto bila ATP belum disimpan; semester & tingkat otomatis sesuai TP.
  * v5.9.29 31-12-2026: PPI & RPM SLB — TP selalu berkode kanonik + info tingkat/semester (ATP), Rombel otomatis difilter sesuai tingkat TP & tahun ajaran aktif (disembunyikan + pesan jika kosong), filter Tingkat/Semester mengikuti TP terpilih.
  * v5.9.28 31-12-2026: FIX dropdown Rombel Asesmen SLB + urutkan tab Perangkat SLB (Indikator TP, Kesiapan Fase, RPM SLB, PPI) + Prompt PPI & RPM SLB sesuai ARUNDA + Download Bundle HTML offline RPM SLB + profil PPI lengkap.
  * v5.9.27 31-12-2026: Rekonstruksi UI premium Perangkat SLB (Indikator TP, Kesiapan Fase, PPI, RPM SLB) + lengkapi fungsi PPI/RPM + radio BP/BB/SB/SM Kesiapan + simpan/rekap Kesiapan + fix getRPMDataSLB.
@@ -15,7 +16,7 @@
  * v5.9.15 31-12-2026: Sprint C Suite SLB — backend Asesmen Identifikasi Disabilitas, Asesmen Perkembangan, Asesmen Gaya Belajar, Rekap Asesmen (Kesiapan), Indikator TP, PPI, RPM SLB.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID (CP/TP/ATP/Prota/Promes/KKTP).
  */
-const STAMP_CODE = 'CODE v5.9.29 · 31-12-2026';
+const STAMP_CODE = 'CODE v5.9.30 · 31-12-2026';
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
 // Nama folder lama yang terlanjur ter-mojibake (v3.0–v5.8.9); dipakai sebagai fallback agar data pengguna lama tidak terpecah.

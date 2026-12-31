@@ -665,7 +665,7 @@ function getKesiapanFaseData(mapel, fase, elemen, rombel, namaMurid) {
     const tpList = (perencanaan.tpList || []).filter(tp => !mKey || String(tp.kurikulerId || '') === mKey);
     
     // Find the matching CP for this elemen
-    const matchingCP = cpList.find(cp => cp.elemen === elemen);
+    const matchingCP = cpList.find(cp => String(cp.elemen || '').trim().toLowerCase() === String(elemen || '').trim().toLowerCase());
     if (!matchingCP) return { success: true, elemen: elemen, cp: [], tpList: [], tanggal: '', profil: _slbProfil_() };
     // Build TP list from tpList where cpId matches
     const tpListData = tpList

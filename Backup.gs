@@ -9,7 +9,7 @@
  *        - Backup ke Drive (akan diimplementasi di M7)
  * ════════════════════════════════════════════════════════════
  */
-const STAMP_BACKUP = 'BACKUP v3.0-placeholder · 17-12-2026';
+const STAMP_BACKUP = 'BACKUP v5.9.37 · 01-01-2027';
 
 // TODO: Port fungsi backup/restore dari ANGULA/ARUNDA
 

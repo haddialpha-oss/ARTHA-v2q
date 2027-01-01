@@ -1,0 +1,257 @@
+/**
+ * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
+ * ════════════════════════════════════════════════════
+ * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.9.36 01-01-2027: NEW Mutasi (grup Pembimbingan), grup menu Dokumen (Cover & Daftar Isi, Statistik Murid, Statistik Rombel, Struktur Kelas, Denah Kelas, Inventaris Kelas; sheet DokumenKelas), Generator Prompt (LKPD & Soal Prompt Only), dan halaman Bantuan & Tentang.
+ * v5.9.35 01-01-2027: FIX Pembimbingan — ganti `getMuridList()` → `getMuridListMapped_(ss, true, rombelList)` di getPembimbinganData (ReferenceError).
+ * v5.9.34 01-01-2027: RECONSTRUCT Rapor (header, filter grid, preview A4 Cover/Identitas/Nilai, print rules) + NEW grup menu Pembimbingan (Prestasi Murid, Bimbingan Murid, Panggilan Orangtua, Home Visit; sheet Pembimbingan per Sekolah+TA+Kelas).
+ * v5.9.33 01-01-2027: NEW Kalender Pendidikan — menu baru di grup PERENCANAAN (di atas Perencanaan Pembelajaran) dengan 3 tab: Kalender (12 bulan Jul–Jun + preset + input tanggal/rentang), Matrix (Bulan×Tanggal 1–31 & Bulan×Minggu M1–M5), Minggu Efektif (rekap otomatis per bulan/semester + cetak A4 kop & TTD); sheet KalenderPendidikan per Sekolah+TA (hari kerja 5/6 hari).
+ * v5.9.32 01-01-2027: FIX Penilaian — tambah `const ns = nilaiState;` pada `nilaiDeskripsiOtomatis_` dan `nilaiSetKKTP` di 13_penilaian.html (error `ns is not defined`).
+ * v5.9.31 01-01-2027: FIX RAPOR v5.9.31 — getRaporData, getRaporFoto, saveRaporMurid, saveRaporCatatanTemplate, KKTP interval 4-level; menu Rapor → data-page="rapor"; tab raporGantiTab('rapor-cover'), etc.; cetak via window.print() beforeprint A4 portrait/landscape; modal-backdrop.active konvensi; toast(); confirmDialog(); hydrateIcons().
+ * v5.9.29 31-12-2026: PPI & RPM SLB — TP selalu berkode kanonik + info tingkat/semester (ATP), Rombel otomatis difilter sesuai tingkat TP & tahun ajaran aktif (disembunyikan + pesan jika kosong), filter Tingkat/Semester mengikuti TP terpilih.
+ * v5.9.28 31-12-2026: FIX dropdown Rombel Asesmen SLB + urutkan tab Perangkat SLB (Indikator TP, Kesiapan Fase, RPM SLB, PPI) + Prompt PPI & RPM SLB sesuai ARUNDA + Download Bundle HTML offline RPM SLB + profil PPI lengkap.
+ * v5.9.27 31-12-2026: Rekonstruksi UI premium Perangkat SLB (Indikator TP, Kesiapan Fase, PPI, RPM SLB) + lengkapi fungsi PPI/RPM + radio BP/BB/SB/SM Kesiapan + simpan/rekap Kesiapan + fix getRPMDataSLB.
+ * v5.9.26 31-12-2026: FIX error _slbFmtTgl_ is not defined pada Asesmen Kesiapan Fase (typo -> slbFmtTgl_).
+ * v5.9.25 31-12-2026: FIX Asesmen Kesiapan Fase — prKesLoadElemen panggil prKesSetFase_ agar Fase terisi (tabel asesmen tampil).
+ * v5.9.24 31-12-2026: FIX Asesmen Kesiapan Fase — Case-insensitive match elemen di backend getKesiapanFaseData.
+ * v5.9.23 31-12-2026: FIX Asesmen Kesiapan Fase — Rombel dropdown hitung murid dari rombelList & filter murid by kelasId agar tabel asesmen tampil.
+ * v5.9.22 31-12-2026: FIX pengkodean TP di Indikator TP (Opsi C) — ganti kode manual dengan penomoran urut otomatis (elemen.tp) yang seragam.
+ * v5.9.17 31-12-2026: FIX dropdown Mata Pelajaran di Perangkat SLB — ganti _normStr_ undefined dgn normalisasi inline; load mapel terpisah via _slbMapelLoaded; hapus setText top-level di 19_slb.
+ * v5.9.16 31-12-2026: Perbaikan kurung kurawal forEach di saveKesiapanFaseSkor (penyebab clasp gagal push), push ulang Suite SLB.
+ * v5.9.15 31-12-2026: Sprint C Suite SLB — backend Asesmen Identifikasi Disabilitas, Asesmen Perkembangan, Asesmen Gaya Belajar, Rekap Asesmen (Kesiapan), Indikator TP, PPI, RPM SLB.
+ * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID (CP/TP/ATP/Prota/Promes/KKTP).
+ */
+const STAMP_CODE = 'CODE v5.9.36 · 01-01-2027';
+const APP_NAME = 'ARTHA v.2';
+const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
+// Nama folder lama yang terlanjur ter-mojibake (v3.0–v5.8.9); dipakai sebagai fallback agar data pengguna lama tidak terpecah.
+const PARENT_FOLDER_NAME_LEGACY = '\u00f0\u0178\u2019\u009d_WISNU_untuk_GURU_INDONESIA';
+const APP_FOLDER_NAME = 'ARTHA';
+const DB_NAME = 'Artha_database';
+
+// Sheet names (shared across all modules)
+const SHEET_NAMES = {
+  SETTINGS: 'Settings',
+  SEKOLAH: 'Sekolah',
+  TAHUN_AJARAN: 'TahunAjaran',
+  ROMBEL: 'Rombel',
+  MURID: 'Murid',
+  RIWAYAT_MURID: 'RiwayatMurid',
+  KURIKULER: 'Kurikuler',
+  MASTER_MAPEL: 'MasterMapel',
+  PENGORGANISASIAN: 'Pengorganisasian',
+  PENJADWALAN: 'Penjadwalan',
+  PRESENSI: 'Presensi',
+  KAIH: 'KAIH7',
+  JURNAL: 'JurnalKelas',
+  TP_INTRA: 'TPIntrakurikuler',
+  DPL_KOKU: 'DPLKokurikuler',
+  KOMP_EKSKUL: 'KompetensiEkskul',
+  NILAI_INTRA: 'NilaiIntrakurikuler',
+  NILAI_KOKU: 'NilaiKokurikuler',
+  NILAI_EKSKUL: 'NilaiEkstrakurikuler',
+  RAPOR_MURID: 'RaporMurid',
+  MAPEL_MURID: 'MapelMurid',
+  PERENCANAAN_CP: 'PerencanaanCP',
+  PERENCANAAN_TP: 'PerencanaanTP',
+  PERENCANAAN_ATP: 'PerencanaanATP',
+  PERENCANAAN_PROTA: 'PerencanaanProta',
+  PERENCANAAN_PROMES: 'PerencanaanPromes',
+  KKTP_PER_TP: 'KKTPPerTP',
+  KALENDER_PENDIDIKAN: 'KalenderPendidikan',
+  PEMBIMBINGAN: 'Pembimbingan',
+  DOKUMEN_KELAS: 'DokumenKelas'
+};
+
+/**
+ * Favicon: logo sekolah. Setelah folder REFERENSI_ARTHA ter-push ke GitHub,
+ * ganti baris pertama dengan URL ARTHA (komentar sudah disediakan).
+ */
+const FAVICON_URL_ = 'https://raw.githubusercontent.com/haddialpha-oss/ARTHA-v2q/main/REFERENSI_ARTHA/ARTHA_logo.png';
+const FAVICON_FALLBACK_ = 'https://raw.githubusercontent.com/haddialpha-oss/angula-assets/main/logo.png';
+
+function doGet() {
+  const out = HtmlService.createTemplateFromFile('Index')
+    .evaluate()
+    .setTitle('ARTHA v.2 | Memuliakan Guru, Mencerdaskan Generasi')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  // GAS tidak bisa cek HTTP 404 secara murah di sini: pakai fallback statis.
+  // Setelah REFERENSI_ARTHA/logo.png ter-push, tukar nilai di bawah bila perlu.
+  const url = FAVICON_URL_;
+  try { out.setFaviconUrl(url); }
+  catch (e) {
+    try { out.setFaviconUrl(FAVICON_FALLBACK_); } catch (e2) { /* favicon opsional: fallback juga gagal, abaikan */ }
+    Logger.log('Favicon gagal: ' + e.message);
+  }
+  return out;
+}
+
+/** Helper: include file HTML. Tanpa cache, agar hasil deploy langsung terlihat. */
+function include(filename) {
+  return HtmlService.createTemplateFromFile(filename).evaluate().getContent();
+}
+
+/** Helper: cari subfolder dengan nama tsb, buat jika belum ada. */
+function _ensureFolder_(parent, name) {
+  const it = parent.getFoldersByName(name);
+  return it.hasNext() ? it.next() : parent.createFolder(name);
+}
+
+/** Helper: pastikan folder 💝_WISNU.../ARTHA ada di Drive guru ini (fallback nama lama). */
+function _getAppFolder_() {
+  const root = DriveApp.getRootFolder();
+  // Pengguna lama: pakai folder bernama lama agar data tidak terpecah; pengguna baru memakai nama benar.
+  const legacy = root.getFoldersByName(PARENT_FOLDER_NAME_LEGACY);
+  if (legacy.hasNext()) return _ensureFolder_(legacy.next(), APP_FOLDER_NAME);
+  const master = _ensureFolder_(root, PARENT_FOLDER_NAME);
+  return _ensureFolder_(master, APP_FOLDER_NAME);
+}
+
+/**
+ * Dipanggil frontend saat halaman dibuka.
+ * Mengembalikan { isSetup, email }.
+ */
+function getSetupStatus() {
+  const props = PropertiesService.getUserProperties();
+  const ssId = props.getProperty('ARTHA_SS_ID');
+  const email = Session.getActiveUser().getEmail() || '';
+  let ok = false;
+  if (ssId) {
+    try { DriveApp.getFileById(ssId); ok = true; } catch (e) { ok = false; }
+  }
+  return { isSetup: ok, email: email };
+}
+
+/**
+ * Tombol "Aktifkan Ruang Kerja".
+ * Idempotent: aman diklik berulang. Membuat folder + database + sheet Settings.
+ */
+function setupWorkspace() {
+  const props = PropertiesService.getUserProperties();
+  const appFolder = _getAppFolder_();
+
+  // Cari database lama di folder; kalau tidak ada, buat baru.
+  let ss = null;
+  const it = appFolder.getFilesByName(DB_NAME);
+  while (it.hasNext()) {
+    const f = it.next();
+    if (f.getMimeType() === MimeType.GOOGLE_SHEETS && !f.isTrashed()) {
+      ss = SpreadsheetApp.openById(f.getId());
+      break;
+    }
+  }
+  let baru = false;
+  if (!ss) {
+    ss = SpreadsheetApp.create(DB_NAME);
+    DriveApp.getFileById(ss.getId()).moveTo(appFolder);
+    try { ss.setSpreadsheetTimeZone('Asia/Jakarta'); } catch (e) { Logger.log('⚠ set timezone gagal: ' + e.message); }
+    baru = true;
+  }
+
+  // Pastikan sheet Settings ada (fondasi semua fitur nanti).
+  let sh = ss.getSheetByName('Settings');
+  if (!sh) sh = ss.insertSheet('Settings');
+  if (sh.getLastRow() === 0) sh.getRange(1, 1, 1, 2).setValues([['Key', 'Value']]);
+
+  // Buang sheet kosong bawaan "Sheet1" hanya saat database baru dibuat.
+  if (baru) {
+    const s1 = ss.getSheetByName('Sheet1');
+    if (s1 && ss.getSheets().length > 1) { try { ss.deleteSheet(s1); } catch (e) { Logger.log('⚠ hapus Sheet1 gagal: ' + e.message); } }
+  }
+
+  // Simpan pointer ke UserProperties (terpisah per guru).
+  props.setProperty('ARTHA_SS_ID', ss.getId());
+  props.setProperty('ARTHA_FOLDER_ID', appFolder.getId());
+
+  return {
+    success: true,
+    message: 'Ruang kerja ARTHA siap di Google Drive Anda!',
+    folderUrl: appFolder.getUrl(),
+    databaseUrl: ss.getUrl(),
+    baru: baru
+  };
+}
+
+/** Helper: dapatkan spreadsheet dari UserProperties. */
+function _getSpreadsheet_() {
+  const ssId = PropertiesService.getUserProperties().getProperty('ARTHA_SS_ID');
+  if (!ssId) throw new Error('WORKSPACE_BELUM_SIAP');
+  return SpreadsheetApp.openById(ssId);
+}
+
+/** Helper: buat sheet jika belum ada, dengan header. */
+function _getOrCreateSheet_(ss, name, headers) {
+  let sh = ss.getSheetByName(name);
+  if (!sh) sh = ss.insertSheet(name);
+  if (headers && headers.length > 0 && sh.getLastRow() === 0) {
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+  }
+  return sh;
+}
+
+/** Helper: format tanggal ke yyyy-MM-dd. */
+function _formatDate_(val) {
+  if (!val) return '';
+  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
+    return Utilities.formatDate(val, 'Asia/Jakarta', 'yyyy-MM-dd');
+  }
+  return String(val).trim();
+}
+
+/** Helper: angka atau default. */
+function _numOr_(v, d) {
+  const n = Number(v);
+  return (v === '' || v === null || v === undefined || isNaN(n)) ? d : n;
+}
+
+/** Helper: normalisasi string (lowercase, trim, single space). */
+function _normStr_(s) {
+  if (s == null) return '';
+  return String(s).toLowerCase().trim().replace(/\s+/g, ' ');
+}
+
+/** Helper: bandingkan string (case-insensitive). */
+function _eqNorm_(a, b) {
+  return _normStr_(a) === _normStr_(b);
+}
+
+/** Helper: dengan lock (mencegah race condition). */
+function _withLock_(fn) {
+  const lock = LockService.getUserLock();
+  lock.waitLock(30000);
+  try {
+    return fn();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** Helper: cari baris by ID. */
+function _findRowById_(sh, id) {
+  const last = sh.getLastRow();
+  if (last < 2) return -1;
+  const ids = sh.getRange(2, 1, last - 1, 1).getValues();
+  for (let i = 0; i < ids.length; i++) {
+    if (String(ids[i][0]) === String(id)) return i + 2;
+  }
+  return -1;
+}
+
+/**
+ * DIAGNOSTIK — laporkan versi tiap file backend yang TERPASANG di GAS.
+ * Panggil dari Console browser:
+ *   google.script.run.withSuccessHandler(console.log).getBuildInfo();
+ */
+function getBuildInfo() {
+  return {
+    app: APP_NAME,
+    dicekPada: Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss'),
+    code:          (typeof STAMP_CODE !== 'undefined')          ? STAMP_CODE          : '❌ TIDAK TERPUSH',
+    wisnuLib:      (typeof STAMP_WISNULIB !== 'undefined')      ? STAMP_WISNULIB      : '❌ TIDAK TERPUSH',
+    angulaCore:    (typeof STAMP_ANGULACORE !== 'undefined')    ? STAMP_ANGULACORE    : '❌ TIDAK TERPUSH',
+    dashboard:     (typeof STAMP_DASHBOARD !== 'undefined')     ? STAMP_DASHBOARD     : '❌ TIDAK TERPUSH',
+    arundaModules: (typeof STAMP_ARUNDAMODULES !== 'undefined') ? STAMP_ARUNDAMODULES : '❌ TIDAK TERPUSH',
+    backup:        (typeof STAMP_BACKUP !== 'undefined')        ? STAMP_BACKUP        : '❌ TIDAK TERPUSH'
+  };
+}

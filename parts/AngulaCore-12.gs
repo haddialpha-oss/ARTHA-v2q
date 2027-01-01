@@ -1,3 +1,86 @@
+
+  // Enrich elemen & CP dari Perencanaan (v5.9.27)
+  try {
+    const perDataEn = getPerencanaanData(fase);
+    const perTP = (perDataEn.tpList || []).find(t =>
+      _normTP_(t.deskripsiTP) === _normTP_(tpVal) &&
+      (_normTP_(t.kurikulerId) === _normTP_(mapel) || !mapel));
+    if (perTP) {
+      const cpEn = (perDataEn.cpList || []).find(c => String(c.id) === String(perTP.cpId));
+      if (cpEn) {
+        base.elemen = cpEn.elemen || base.elemen;
+        base.cpText = cpEn.capaian || base.cpText;
+      }
+    }
+  } catch (e) {}
+
+  // Add asesmenPerMurid: ketunaan, gaya belajar, IAP, akademik kesiapan
+  const asesmenPerMurid = muridList.map(m => {
+    // 1. Ketunaan dari diagnosis disabilitas
+    const diag = getDiagnosisRingkas(rombelNama, m.nama);
+    const ketunaan = (diag && diag.success && diag.diagnosis && diag.diagnosis.length > 0)
+      ? diag.diagnosis.map(d => d.nama).join(', ')
+      : 'Belum diasesmen';
+
+    // 2. Gaya belajar terkini
+    const gb = getLatestGayaBelajar(rombelNama, m.nama);
+    const gayaBelajar = gb ? {
+      visual: gb.skorV, auditor: gb.skorA, kinestetik: gb.skorK, hasilAkhir: gb.hasilAkhir
+    } : { visual: 0, auditor: 0, kinestetik: 0, hasilAkhir: '' };
+
+    // 3. IAP terkini
+    const iap = getLatestIAP(rombelNama, m.nama);
+    const iapData = iap && iap.hasData ? iap : { hasData: false, instruments: {}, tanggal: '' };
+
+    // 4. Akademik kesiapan (filter Kesiapan by rombel/murid/mapel/fase/elemen/tp)
+    const akademik = getAkademikKesiapan(rombelNama, m.nama, mapel, fase, '', tpVal);
+    const akademikKesiapan = akademik && akademik.list ? {
+      kuat: akademik.list.filter(i => i.skor >= 3).map(i => {
+        let label = '';
+        if (i.skor === 1) label = 'Bantuan Penuh';
+        else if (i.skor === 2) label = 'Banyak Bantuan';
+        else if (i.skor === 3) label = 'Sedikit Bantuan';
+        else if (i.skor === 4) label = 'Mandiri';
+        return i.indikator + ' (' + label + ')';
+      }),
+      lemah: akademik.list.filter(i => i.skor > 0 && i.skor < 3).map(i => {
+        let label = '';
+        if (i.skor === 1) label = 'Bantuan Penuh';
+        else if (i.skor === 2) label = 'Banyak Bantuan';
+        else if (i.skor === 3) label = 'Sedikit Bantuan';
+        else if (i.skor === 4) label = 'Mandiri';
+        return i.indikator + ' (' + label + ')';
+      })
+    } : { kuat: [], lemah: [] };
+
+    return {
+      nama: m.nama,
+      ketunaan: ketunaan,
+      gayaBelajar: gayaBelajar,
+      iap: iapData,
+      akademikKesiapan: akademikKesiapan
+    };
+  });
+
+  base.muridList = asesmenPerMurid;
+  return base;
+}
+
+/* ================= TAHAP 1 (v5.9.31): KKTP INTERVAL + RAPOR ================= */
+const KKTP_SKALA_DEFAULT_SRV_ = [[1, 70], [71, 74], [75, 85], [86, 100]];
+
+/** Skala interval KKTP global (Settings.KKTPSkala) — 4 pasang [min,max]. */
+function getKKTPSkalaGlobal_(ss) {
+  try {
+    const st = getSettingsMap_(ss);
+    const p = JSON.parse(st.KKTPSkala || 'null');
+    if (Array.isArray(p) && p.length === 4) {
+      const ok = p.every((x, i) => Array.isArray(x) && x.length === 2 &&
+        Number(x[0]) >= 1 && Number(x[1]) <= 100 && Number(x[0]) <= Number(x[1]) &&
+        (i === 0 || Number(x[0]) > Number(p[i - 1][1])));
+      if (ok) return p.map(x => [Number(x[0]), Number(x[1])]);
+    }
+  } catch (e) { /* skala tidak valid: pakai default */ }
   return KKTP_SKALA_DEFAULT_SRV_.map(x => x.slice());
 }
 
@@ -315,86 +398,3 @@ function getKalenderData(tahunAjaran) {
   };
 }
 
-function saveKalenderData(payload) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const p = payload || {};
-    const sekolahId = _sekolahAktif_(ss);
-    const settings = getSettingsMap_(ss);
-    const ta = String(p.tahunAjaran || settings.TahunAjaranAktif || '').trim();
-    if (!ta) throw new Error('Tahun Ajaran wajib dipilih.');
-    const hariKerja = Number(p.hariKerja) === 6 ? 6 : 5;
-    const allowedKat = {
-      libur_nasional: 1, libur_semester: 1, asesmen: 1,
-      kegiatan: 1, rapor: 1, efektif: 1, tidak_efektif: 1
-    };
-    const rawEvents = Array.isArray(p.events) ? p.events : [];
-    const cleanEvents = rawEvents.map((e, i) => {
-      if (!e) return null;
-      const start = String(e.start || '').trim().slice(0, 10);
-      const end = String(e.end || start).trim().slice(0, 10);
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end)) return null;
-      const s = start <= end ? start : end;
-      const t = start <= end ? end : start;
-      const kat = allowedKat[e.kategori] ? e.kategori : 'kegiatan';
-      const label = String(e.label || '').trim().slice(0, 120);
-      if (!label) return null;
-      return {
-        id: String(e.id || ('ev_' + Date.now() + '_' + i)),
-        start: s,
-        end: t,
-        label: label,
-        kategori: kat
-      };
-    }).filter(Boolean).sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
-
-    const sh = kalGetSheet_(ss);
-    const id = ['KAL', sekolahId, ta].join('|');
-    const nowIso = new Date().toISOString();
-    const rowValues = [id, sekolahId, ta, String(hariKerja), JSON.stringify(cleanEvents), nowIso];
-
-    const rowIdx = _findRowById_(sh, id);
-    if (rowIdx > 0) {
-      const rng = sh.getRange(rowIdx, 1, 1, KAL_HEADERS_.length);
-      rng.setNumberFormat('@');
-      rng.setValues([rowValues]);
-    } else {
-      const nextRow = sh.getLastRow() + 1;
-      if (sh.getMaxRows() < nextRow) sh.insertRowsAfter(sh.getMaxRows(), 10);
-      const rng = sh.getRange(nextRow, 1, 1, KAL_HEADERS_.length);
-      rng.setNumberFormat('@');
-      rng.setValues([rowValues]);
-    }
-    return {
-      success: true,
-      id: id,
-      sekolahId: sekolahId,
-      tahunAjaran: ta,
-      hariKerja: hariKerja,
-      events: cleanEvents,
-      updatedAt: nowIso
-    };
-  });
-}
-
-/* ============================================================
-   PEMBIMBINGAN (v5.9.34) — Prestasi, Bimbingan, Panggilan Ortu, Home Visit
-   Sheet: Pembimbingan (satu tabel terpadu per Sekolah aktif)
-   ============================================================ */
-const PMB_HEADERS_ = [
-  'ID', 'SekolahID', 'Jenis', 'TahunAjaran', 'Semester',
-  'KelasID', 'MuridID', 'Tanggal', 'Judul', 'Kategori',
-  'Tingkat', 'Status', 'Deskripsi', 'TindakLanjut',
-  'PihakTerkait', 'Lokasi', 'UpdatedAt'
-];
-const PMB_JENIS_ALLOWED_ = { prestasi: 1, bimbingan: 1, panggilan: 1, homevisit: 1, mutasi: 1 };
-
-function pmbGetSheet_(ss) {
-  const name = (typeof SHEET_NAMES !== 'undefined' && SHEET_NAMES.PEMBIMBINGAN)
-    ? SHEET_NAMES.PEMBIMBINGAN : 'Pembimbingan';
-  return _getOrCreateSheet_(ss, name, PMB_HEADERS_);
-}
-
-function getPembimbinganData(jenis, kelasId) {
-  ensureSheetsInitialized_();

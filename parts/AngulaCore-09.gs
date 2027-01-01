@@ -294,6 +294,8 @@ function savePerencanaanPromes(payload) {
     const vals = hdrs.map(h => (obj[h] === undefined ? '' : String(obj[h])));
     if (target > 0) { const r = sh.getRange(target, 1, 1, nCol); r.setNumberFormat('@'); r.setValues([vals]); }
     else sh.appendRow(vals);
+    _applySekolahAktifSync_(ss);
+    _dashCacheClear_();
     return { success: true, id: id };
   });
 }
@@ -396,5 +398,3 @@ function saveKKTP(payload) {
         IntervalJson: JSON.stringify({ names: o.names || ['', '', '', ''], ket: o.ket || '', skala: Array.isArray(o.skala) && o.skala.length === 3 ? o.skala.map(Number) : null }),
         SekolahID: lamaSid[tp] || aktif };
       const vals = hdrs.map(h => (obj[h] === undefined ? '' : String(obj[h])));
-      if (lama[tp]) sh.getRange(lama[tp], 1, 1, nCol).setValues([vals]);
-      else { const start = sh.getLastRow() + 1; if (sh.getMaxRows() < start) sh.insertRowsAfter(sh.getMaxRows(), 1); sh.getRange(start, 1, 1, nCol).setValues([vals]); }

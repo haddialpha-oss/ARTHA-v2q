@@ -337,7 +337,9 @@ function hydrateSettingsMedia_(settings) {
 function getProfilSettings() {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
-  return hydrateSettingsMedia_(getSettingsMap_(ss));
+  // Proyeksi baris sekolah aktif ke keys profil sekolah (satu sumber kebenaran: sheet Sekolah).
+  const st = _applySekolahAktifSync_(ss, getSettingsMap_(ss));
+  return hydrateSettingsMedia_(st);
 }
 
 function saveSettings(payload) {
@@ -345,10 +347,8 @@ function saveSettings(payload) {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
     const current = getSettingsMap_(ss);
+    // Data sekolah dikelola lewat sheet Sekolah (laman Profil Sekolah); periode lewat menu Tahun Ajaran.
     const allowedKeys = [
-      'NamaSekolah', 'NPSN', 'NSS', 'Jenjang', 'JenisSekolah',
-      'AlamatSekolah', 'Desa', 'Kecamatan', 'Kabupaten', 'Provinsi',
-      'KodePos', 'EmailSekolah', 'NamaKepsek', 'NIPKepsek',
       'NamaGuru', 'NIP', 'NUPTK', 'JenisKelaminGuru', 'Penugasan',
       'EmailGuru', 'NoHPGuru', 'Sosmed',
       'KelasAktif', 'TempatTTD', 'TanggalTTD'

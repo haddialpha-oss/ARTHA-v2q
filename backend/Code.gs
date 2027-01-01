@@ -2,6 +2,7 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.9.43 01-01-2027: UX Profil Sekolah — baris sekolah aktif kini diproyeksikan ke keys Settings (widget Kelengkapan Profil & Dashboard ikut benar; saveSettings hanya terima keys guru), guard hapus sekolah aktif, upload logo pakai MIME/ekstensi asli + fungsi hapus logo, penempatan partial halaman (Sekolah/RPM/RPM SLB) ke dalam main-shell tanpa hack reparent, header & empty-state konsisten design system, dedup CSS sekolah + token var(--brand) diprongoti, modal Tambah Sekolah sidebar diarahkan ke alur laman.
  * v5.9.42 01-01-2027: UX Profil Guru — hapus isian "Periode Akademik Aktif" dari form profil (TA/Semester aktif kini hanya diatur lewat menu Tahun Ajaran; saveSettings tidak lagi menerima TahunAjaranAktif/SemesterAktif), banner periode aktif tampil kembali + tombol "Kelola Tahun Ajaran", hapus strip tab tunggal & patch JS profilGuruPolish_, dedup CSS banner/tab.
  * v5.9.41 01-01-2027: FIX refresh brand sekolah saat navigasi menu + pembaruan Dashboard.
  * v5.9.40 01-01-2027: NEW Backup & Restore (Tahap C) — Backup.gs (backup database ke Drive .../ARTHA/Backup, daftar/unduh .json/pulihkan/hapus, pulihkan dari file, backup pengaman otomatis sebelum restore, invalidasi cache skema & dashboard), kartu Backup di Dashboard (getDashboardRingkasan v3.8), halaman Pengaturan (26_backup.html).
@@ -23,7 +24,7 @@
  * v5.9.15 31-12-2026: Sprint C Suite SLB — backend Asesmen Identifikasi Disabilitas, Asesmen Perkembangan, Asesmen Gaya Belajar, Rekap Asesmen (Kesiapan), Indikator TP, PPI, RPM SLB.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID (CP/TP/ATP/Prota/Promes/KKTP).
  */
-const STAMP_CODE = 'CODE v5.9.42 · 01-01-2027';
+const STAMP_CODE = 'CODE v5.9.43 · 01-01-2027';
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
 // Nama folder lama yang terlanjur ter-mojibake (v3.0–v5.8.9); dipakai sebagai fallback agar data pengguna lama tidak terpecah.

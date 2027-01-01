@@ -100,13 +100,6 @@
 </div>
 
 <script>
-/* Self-heal: pastikan #page-rpm berada di dalam kontainer konten */
-(function(){
-  var pg=document.getElementById('page-rpm');
-  var ref=document.getElementById('page-profil')||document.getElementById('page-sekolah')
-        ||document.getElementById('page-dashboard')||document.getElementById('page-kurikuler');
-  if(pg&&ref&&ref.parentElement&&pg.parentElement!==ref.parentElement){ref.parentElement.appendChild(pg);}
-})();
 var rpmMapelCache=[], rpmDataList=[], rpmCurrentData=null, rpmCurrentParams=null;
 var rpmTahunAjaran='2026/2027';
 var rpmActiveTab='per', rpmCurrentPertemuan=1, rpmTPReqId=0, rpmGenerating=false;

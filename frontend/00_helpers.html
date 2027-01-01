@@ -179,41 +179,8 @@ function pilihSekolah(id) {
 
 function modalTambahSekolah() {
   closeModal('modal-pilih-sekolah');
-  const old = document.getElementById('modal-form-sekolah'); if (old) old.remove();
-  const div = document.createElement('div');
-  div.id = 'modal-form-sekolah'; div.className = 'modal-backdrop active';
-  div.innerHTML = '<div class="modal-content narrow"><div class="modal-header"><span>Tambah Sekolah</span>' +
-    '<button class="modal-close" onclick="closeModal(\'modal-form-sekolah\')" data-icon="x"></button></div>' +
-    '<div class="modal-body">' +
-    '<div class="form-group"><label class="form-label">ID Sekolah</label><input class="form-input" id="fSekId" placeholder="SCH-002" value="SCH-002"></div>' +
-    '<div class="form-group"><label class="form-label">Nama Sekolah *</label><input class="form-input" id="fSekNama" placeholder="SMA Negeri 1 …"></div>' +
-    '<div class="form-group"><label class="form-label">NPSN *</label><input class="form-input" id="fSekNpsn" placeholder="12345678"></div>' +
-    '<div class="form-group"><label class="form-label">Jenis Sekolah</label><select class="form-input" id="fSekJenis"><option>Reguler</option><option>SLB</option><option>SMK</option><option>Madrasah</option></select></div>' +
-    '<div class="form-group"><label class="form-label">Alamat</label><textarea class="form-input" id="fSekAlamat" rows="2"></textarea></div>' +
-    '<div class="form-group"><label class="form-label">Kepala Sekolah</label><input class="form-input" id="fSekKepsek"></div>' +
-    '<div class="form-group"><label class="form-label">NIP Kepala Sekolah</label><input class="form-input" id="fSekNipKepsek"></div>' +
-    '</div><div class="modal-footer"><button class="btn btn-white" onclick="closeModal(\'modal-form-sekolah\')">Batal</button>' +
-    '<button class="btn btn-primary" onclick="simpanSekolahBaru()"><span data-icon="save"></span> Simpan</button></div></div>';
-  document.body.appendChild(div); hydrateIcons(div);
-}
-
-function simpanSekolahBaru() {
-  const payload = {
-    id: String(document.getElementById('fSekId').value || '').trim(),
-    nama: String(document.getElementById('fSekNama').value || '').trim(),
-    npsn: String(document.getElementById('fSekNpsn').value || '').trim(),
-    jenisSekolah: String(document.getElementById('fSekJenis').value || '').trim(),
-    alamat: String(document.getElementById('fSekAlamat').value || '').trim(),
-    kepalaSekolah: String(document.getElementById('fSekKepsek').value || '').trim(),
-    nipKepsek: String(document.getElementById('fSekNipKepsek').value || '').trim(),
-    aktif: true
-  };
-  if (!payload.id || !payload.nama || !payload.npsn) { toast('ID, Nama, NPSN wajib diisi.', 'warn'); return; }
-  rpc('saveSekolah', payload).then(() => {
-    closeModal('modal-form-sekolah');
-    toast('Sekolah ' + payload.id + ' ditambahkan.', 'success');
-    setTimeout(() => modalPilihSekolah(), 300);
-  }).catch(e => toast('Gagal: ' + e.message, 'error'));
+  gotoPage('sekolah');
+  try { if (typeof sekolahBaru === 'function') setTimeout(sekolahBaru, 350); } catch (e) { /* halaman opsional */ }
 }
 
 // Panggil saat halaman siap

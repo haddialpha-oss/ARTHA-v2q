@@ -41,7 +41,7 @@ function fillPresKelas() {
   let pool = ta ? list.filter(r => r.tahunAjaran === ta) : list;
   if (!pool.length) pool = list;
   sel.innerHTML = '<option value="">-- Pilih Rombel --</option>' +
-    pool.map(r => '<option value="'+esc(r.id)+'">'+esc(r.namaKelas)+' ('+esc(r.tahunAjaran||'-')+' • '+esc(r.semester||'-')+')</option>').join('');
+    pool.map(r => '<option value="'+esc(r.id)+'">'+esc(r.namaKelas)+' ('+esc(r.tahunAjaran||'-')+')</option>').join('');
   presState.kelasId = pilihKelasPrioritas_(presState.kelasId, pool, 'presensi',
     String(presData.settings.KelasAktif || '').trim());
   sel.value = presState.kelasId;

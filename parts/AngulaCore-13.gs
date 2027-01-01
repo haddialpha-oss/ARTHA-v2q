@@ -1,3 +1,14 @@
+      deskripsiKoku: String(r.DeskripsiKoku || ''),
+      keputusan: String(r.Keputusan || ''),
+      kelasTujuan: String(r.KelasTujuan || ''),
+      keputusanCatatan: String(r.KeputusanCatatan || ''),
+      tglSerah: formatDateYMD_(r.TglSerah),
+      penerima: String(r.Penerima || ''),
+      hubungan: String(r.Hubungan || ''),
+      ketSerah: String(r.KetSerah || '')
+    }));
+}
+
 /** Jumlah Hadir/Sakit/Izin/Alpa per murid per TA + semester (dihitung di server). */
 function getRaporPresensiRekap_(ss, kelasId) {
   const agg = {};
@@ -387,14 +398,3 @@ function savePembimbinganItem(payload) {
       String(p.kelasId || ''),
       String(p.muridId || ''),
       String(p.tanggal || '').slice(0, 10),
-      judul.slice(0, 160),
-      String(p.kategori || '').slice(0, 80),
-      String(p.tingkat || '').slice(0, 80),
-      String(p.status || '').slice(0, 80),
-      String(p.deskripsi || '').slice(0, 1500),
-      String(p.tindakLanjut || '').slice(0, 1000),
-      String(p.pihakTerkait || '').slice(0, 160),
-      String(p.lokasi || '').slice(0, 200),
-      nowIso
-    ];
-

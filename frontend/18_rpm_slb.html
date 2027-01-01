@@ -143,7 +143,7 @@ function loadTPRPMSLB() {
     const rombelObj = (data.rombelList || []).find(r => r.namaKelas === rombelVal);
     if (rombelObj) {
       selTingkat.value = rombelObj.tingkat || '';
-      selSemester.value = rombelObj.semester || 'Ganjil';
+      selSemester.value = String((data.settings || {}).SemesterAktif || 'Ganjil');
     }
     const ta = String((data.settings || {}).TahunAjaranAktif || '').trim();
     const semester = selSemester.value || 'Ganjil';

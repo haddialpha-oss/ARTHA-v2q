@@ -1,3 +1,14 @@
+  const ta = String(getSettingsMap_(ss).TahunAjaranAktif || '').trim();
+  const f = String(fase || '').trim().toUpperCase();
+  const kid = String(kurikulerId || '').trim();
+  const idUnik = ['ATP', f, ta, kid].join('|');
+  const hit = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_ATP))
+    .find(r => String(r.ID || '') === idUnik);
+  const atp = hit ? parseJsonSafe_(hit.ATPJson, []) : [];
+  return { success: true, atp: atp, tahunAjaran: ta, fase: f, kurikulerId: kid };
+}
+
+/** Sekali-jalan (jalankan dari editor GAS): skema PerencanaanCP/TP dari KelasID → Fase.
  *  Data lama disimpan di sheet *_lama_v1 (aman dihapus manual nanti). Idempoten. */
 function migrasiPerencanaanFase() {
   const ss = _getSpreadsheet_();
@@ -387,14 +398,3 @@ function getParalelContext(kelasId) {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
   const st = getSettingsMap_(ss);
-  const kelBy = {}; getMapelKelompokLangsung_(ss).forEach(k => { kelBy[k.id] = k.kelompok; });
-  const rombels = getRombelList();
-  let kid = String(kelasId || '').trim();
-  if (!rombels.some(r => r.id === kid)) {
-    const ka = String(st.KelasAktif || '').trim();
-    const t = rombels.find(r => r.namaKelas === ka);
-    kid = t ? t.id : (rombels.length ? rombels[0].id : '');
-  }
-  const mapel = kid ? (getMapelTersediaUntukRombel(kid).semua || []) : [];
-  return { success: true, kelasId: kid, ta: String(st.TahunAjaranAktif || '').trim(),
-    semester: String(st.SemesterAktif || 'Ganjil').trim(),

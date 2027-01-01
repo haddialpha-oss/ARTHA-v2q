@@ -110,13 +110,11 @@ function renderRombel(){
     setDisplay('rombelStatus',true); setDisplay('rombelTableWrap',false); return;
   }
   setHTML('rombelTbody',rows.map(x=>{
-    const pasanganHadir = S.rombel.some(r => r !== x && _taEq(r.tahunAjaran, x.tahunAjaran) && r.semester !== x.semester && _taEq(r.namaKelas, x.namaKelas));
     const isKelasAktif = _taEq(String((S.profil||{}).KelasAktif||''), x.namaKelas);
-    return '<tr><td><strong>'+esc(x.namaKelas)+'</strong></td><td>'+esc(x.fase||'-')+'</td><td>'+esc(x.tingkat||'-')+'</td><td>'+esc(x.jenisSekolah||'-')+'</td><td>'+esc(x.tahunAjaran||'-')+'</td><td>'+esc(x.semester||'-')+'</td><td>'+(x.jmlMurid||0)+'</td><td>'+esc(x.waliKelas||'-')+'</td>'+
+    return '<tr><td><strong>'+esc(x.namaKelas)+'</strong></td><td>'+esc(x.fase||'-')+'</td><td>'+esc(x.tingkat||'-')+'</td><td>'+esc(x.jenisSekolah||'-')+'</td><td>'+esc(x.tahunAjaran||'-')+'</td><td>'+(x.jmlMurid||0)+'</td><td>'+esc(x.waliKelas||'-')+'</td>'+
     '<td><div class="table-actions">'+
       (isKelasAktif ? '<span class="badge badge-aktif">Kelas Aktif</span>' :
         '<button class="btn btn-sm btn-white" title="Jadikan kelas aktif" onclick="jadikanKelasAktif(\''+esc(x.id)+'\')">'+icon('star',12)+'</button>')+
-      (pasanganHadir ? '' : '<button class="btn btn-sm btn-white btn-icon" title="Duplikat ke semester pasangan" onclick="gandakanRombelSem(\''+esc(x.id)+'\')">'+icon('copy',12)+'</button>')+
       '<button class="btn btn-sm btn-white btn-icon" title="Edit" onclick="openModalRombel(\''+esc(x.id)+'\')">'+icon('edit',12)+'</button>'+
       '<button class="btn btn-sm btn-danger btn-icon" title="Hapus" onclick="hapusRombel(\''+esc(x.id)+'\')">'+icon('trash',12)+'</button>'+
     '</div></td></tr>';}).join(''));
@@ -163,16 +161,15 @@ function openModalRombel(id){
   isiTingkatSelect_(f.tingkat, '', '');
   const selTA = el('rombelTASelect');
   if (selTA) selTA.innerHTML = '<option value="">-- Pilih Tahun Ajaran --</option>' +
-    (S.ta||[]).map(t => '<option value="'+esc(t.tahun)+'">'+esc(t.tahun)+' • '+esc(t.semester)+'</option>').join('');
+    (S.ta||[]).map(t => '<option value="'+esc(t.tahun)+'">'+esc(t.tahun)+'</option>').join('');
   if(id){ const x=S.rombel.find(t=>t.id===id);
-    if(x) { ['id','sekolahId','namaKelas','fase','tingkat','jenisSekolah','tahunAjaran','semester','waliKelas','catatan'].forEach(k=>{ if(f[k]) f[k].value=x[k]||''; }); isiTingkatSelect_(f.tingkat, x.fase, x.tingkat);
+    if(x) { ['id','sekolahId','namaKelas','fase','tingkat','jenisSekolah','tahunAjaran','waliKelas','catatan'].forEach(k=>{ if(f[k]) f[k].value=x[k]||''; }); isiTingkatSelect_(f.tingkat, x.fase, x.tingkat);
       if (selTA && x.tahunAjaran) selTA.value = x.tahunAjaran; }
     if (f.jenisSekolah) f.jenisSekolah.value = (S.rombel.find(t=>t.id===id)||{}).jenisSekolah || 'Sekolah Reguler';
     rombelJenisSinkron_(); }
   else { if(f.jenisSekolah) f.jenisSekolah.value = S.profil.JenisSekolah || 'Sekolah Reguler';
     if(f.waliKelas)    f.waliKelas.value = S.profil.NamaGuru || '';
     if (selTA) selTA.value = (S.profil.TahunAjaranAktif || ((S.ta||[])[0] && S.ta[0].tahun) || '');
-    if(f.semester)     f.semester.value = S.profil.SemesterAktif || 'Ganjil';
     rombelJenisSinkron_(); }
   rpc('getSekolahList').then(res => {
     const sid = String((f.sekolahId && f.sekolahId.value) || res.sekolahAktif || 'SCH-001');
@@ -193,7 +190,7 @@ function simpanRombel(btn){
   const f=el('form-rombel'); if(!f) return;
   if(!f.namaKelas.value.trim()){ toast('Nama kelas wajib diisi','error'); return; }
   if(btn){ btn.disabled=true; btn.innerHTML='<span class="spinner"></span> Menyimpan...'; }
-  const p={}; ['id','sekolahId','namaKelas','fase','tingkat','jenjang','jenisSekolah','tahunAjaran','semester','waliKelas','catatan'].forEach(k=>p[k]=f[k]?f[k].value:'');
+  const p={}; ['id','sekolahId','namaKelas','fase','tingkat','jenjang','jenisSekolah','tahunAjaran','waliKelas','catatan'].forEach(k=>p[k]=f[k]?f[k].value:'');
   rpc('saveRombel',p).then(l=>{
     S.rombel=l||[];
     closeModal('modal-rombel');
@@ -227,14 +224,6 @@ function jadikanKelasAktif(id){
     S.profil.KelasAktif=res.kelasAktif||'';
     renderRombel(); toast('Kelas aktif: '+(res.kelasAktif||'-'),'success'); loadDashboard(); loadProfil();
   }).catch(e=>toast('Error: '+e.message,'error'));
-}
-function gandakanRombelSem(id){
-  const x=S.rombel.find(r=>r.id===id); if(!x) return;
-  confirmDialog('Gandakan Semester','Buat pasangan '+(x.semester==='Ganjil'?'Genap':'Ganjil')+' untuk rombel '+x.namaKelas+' TA '+x.tahunAjaran+'?','Buat').then(ok=>{
-    if(!ok) return;
-    rpc('gandakanRombelSemester',id).then(l=>{ S.rombel=l||[]; rombelState.ta=''; renderRombel(); setText('badgeRombel',S.rombel.length); fillKelasSelects(); toast('Rombel semester pasangan dibuat','success'); loadDashboard(); })
-      .catch(e=>toast('Error: '+e.message,'error'));
-  });
 }
 function duplikatRombelTA(){
   confirmDialog('Duplikat ke TA Berikutnya','Salin semua rombel TA aktif ke tahun ajaran berikutnya yang terdaftar (tanpa murid)?','Duplikat').then(ok=>{

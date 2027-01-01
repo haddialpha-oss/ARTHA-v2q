@@ -1,3 +1,14 @@
+    } else if (idx >= 0 && kelIdx >= 0) {
+      const row = _findRowById_(sh, id);
+      if (row > 0) kelompokVal = String(sh.getRange(row, kelIdx + 1).getValue() || '').trim().toUpperCase();
+    }
+    const rowObj = {
+      ID: id,
+      SekolahID: sekolahId,
+      Jenis: String(payload.jenis || 'Intrakurikuler').trim(),
+      Fase: String(payload.fase || '').trim(),
+      Tingkat: String(payload.tingkat || '').trim(),
+      NamaKurikuler: String(payload.namaKurikuler || '').trim(),
       Kode: String(payload.kode || '').trim(),
       GuruMapel: String(payload.guruMapel || '').trim(),
       AlokasiIntra: intra,
@@ -387,14 +398,3 @@ function saveKompetensiEkskul(payload) {
     }
 
     return { success: true, ekskulKompList: getEkskulKompListMapped_(ss) };
-  });
-}
-
-/* ================= PRESENSI (M4.1 — port ANGULA) =================
-Satu baris = satu murid pada satu sesi. Sesi = (tanggal + label).
-Status: H/S/I/A. Baris penanda sesi kosong memakai MuridID='' agar
-sesi tanpa isian tetap tercatat.
-*/
-/** true bila isi baris lama berbeda dengan baru pada kolom selain skipIdx. */
-function barisBerbeda_(lama, baru, skipIdx, kolomTanggal) {
-  for (let j = 0; j < baru.length; j++) {

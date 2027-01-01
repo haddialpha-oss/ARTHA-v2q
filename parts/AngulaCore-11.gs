@@ -1,3 +1,14 @@
+  const kelBy = {}; getMapelKelompokLangsung_(ss).forEach(k => { kelBy[k.id] = k.kelompok; });
+  const rombels = getRombelList();
+  let kid = String(kelasId || '').trim();
+  if (!rombels.some(r => r.id === kid)) {
+    const ka = String(st.KelasAktif || '').trim();
+    const t = rombels.find(r => r.namaKelas === ka);
+    kid = t ? t.id : (rombels.length ? rombels[0].id : '');
+  }
+  const mapel = kid ? (getMapelTersediaUntukRombel(kid).semua || []) : [];
+  return { success: true, kelasId: kid, ta: String(st.TahunAjaranAktif || '').trim(),
+    semester: String(st.SemesterAktif || 'Ganjil').trim(),
     rombelList: rombels,
     mapelList: mapel.map(m => Object.assign({}, m, { kelompok: kelBy[m.id] || '' })) };
 }
@@ -387,14 +398,3 @@ function _getProfilSekolah_(ss, sekolahAktif, st) {
 
 /* ================= RPM DATA ================= */
 function getRPMData(mapel, fase, tpVal, tingkat, semester, rombel) {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  const st = getSettingsMap_(ss);
-  const sekolahAktif = String(st.SekolahAktif || 'SCH-001');
-  const tahunAjaran = String(st.TahunAjaranAktif || '2026/2027');
-  const semNorm = _normTP_(semester);
-
-  // 1. Rombel -> kelasId
-  const rombelList = getRombelList().filter(r => String(r.SekolahID||'')===sekolahAktif || String(r.SekolahID||'')==='');
-  const rombelObj = rombelList.find(r => String(r.id)===String(rombel) || String(r.namaKelas||'')===String(rombel));
-  if (!rombelObj) throw new Error('Rombel tidak ditemukan: ' + rombel);

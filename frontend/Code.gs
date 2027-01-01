@@ -2,8 +2,11 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.9.44 01-01-2027: UX Profil Guru — poles UI: preview TTD 2:1, tombol Pilih/Ganti & Hapus dinamis, bagian Identitas & Kontak, field Email Guru, validasi ringan (Nama wajib, HP, email), indikator & konfirmasi perubahan belum disimpan, banner dirapikan (chip Kelas Aktif dihapus).
- * v5.9.43 01-01-2027: UX Profil Sekolah — baris sekolah aktif kini diproyeksikan ke keys Settings (widget Kelengkapan Profil & Dashboard ikut benar; saveSettings hanya terima keys guru), guard hapus sekolah aktif, upload logo pakai MIME/ekstensi asli + fungsi hapus logo, penempatan partial halaman (Sekolah/RPM/RPM SLB) ke dalam main-shell tanpa hack reparent, header & empty-state konsisten design system, dedup CSS sekolah + token var(--brand) diprongoti, modal Tambah Sekolah sidebar diarahkan ke alur laman.
+ * v5.9.48 01-01-2027: REKONSTRUKSI Rombel Tahunan — rombel tidak lagi terikat semester (entitas tahunan per TA; semester hidup di data operasional & SemesterAktif), migrasi otomatis _migrasiRombelTahunan_ sekali jalan (gabung pasangan rombel per SekolahID+TA+Nama kelas; ID Ganjil bertahan; semua data ber-KelasID di seluruh sheet diikat ulang ke ID yang bertahan; baris kembar dihapus; kolom Semester Rombel dikosongkan), getRombelList tanpa semester + tetap jmlMurid & normalisasi TA/jenis, saveRombel guard duplikat cukup Nama+TA (Semester kolom dikosongkan; payload semester diabaikan), gandakanRombelSemester dihapus & digantikan duplikatRombelTABerikutnya (tahunan), tabel & modal rombel tanpa Semester, rombel TA dropdown hanya tahun, guard hapus rombel tetap memeriksa semua data terikat, _withLock_ aman untuk pemanggilan bersarang.
+ * v5.9.47 01-01-2027: STAMP VERIFIKASI DEPLOY — re-push penuh ke GAS sebagai penanda versi terpantau (isi rilis sama dengan v5.9.46); penanda ARTHA_UI_VERSION (00_helpers.html), STAMP_CODE (Code.gs) & STAMP_ANGULACORE (AngulaCore.gs) disinkronkan ke 5.9.47 agar setiap deploy terlihat jelas di UI/Pengaturan; urutan log rilis dirapikan.
+ * v5.9.46 01-01-2027: UX Rombongan Belajar — TA rombel wajib terdaftar (dropdown dari daftar TA + validasi backend + fallback TA aktif), jenis sekolah dikononikkan (_jenisSekolahNorm_; baca backward-compat) dan JenisSekolah Settings ikut kanonik, Jenjang rombel otomatis readonly dari jenis sekolah, guard hapus rombel diperluas ke murid/nilai intra-koku-ekskul/presensi/jurnal/penjadwalan/TP, getRombelList menambah jmlMurid + normalisasi TA/semester/jenis, tabel rombel menampilkan kolom Semester & jumlah murid + tombol Jadikan Kelas Aktif (setKelasAktif), rollover gandakanRombelSemester (pasangan semester) & duplikatRombelTABerikutnya (salin rombel TA aktif ke TA berikutnya), modal rombel: label for/id, hint, spinner simpan; header sheet deleteRombel disamakan (SekolahID aman).
+ * v5.9.45 01-01-2027: UX Tahun Ajaran — normalisasi+validasi format TA (_normTAStr_; variasi 2026-2027/2026/27 dinormalisasi, format lain ditolak), guard duplikat TA+Semester dan urutan tanggal mulai/selesai, guard hapus TA yang masih terikat rombel (pesan jumlah rombel), tombol rollover "Gandakan Semester" (pasangan Ganjil/Genap + tanggal default) & "Naik Tahun Ajaran" (TA+1 Nonaktif), getTahunAjaranList urut aktif-dulu lalu tahun terbaru, modal TA: label for/id, pattern, hint format, spinner saat menyimpan.
+ * v5.9.44 01-01-2027: UX Profil Guru — baris sekolah aktif kini diproyeksikan ke keys Settings (widget Kelengkapan Profil & Dashboard ikut benar; saveSettings hanya terima keys guru), guard hapus sekolah aktif, upload logo pakai MIME/ekstensi asli + fungsi hapus logo, penempatan partial halaman (Sekolah/RPM/RPM SLB) ke dalam main-shell tanpa hack reparent, header & empty-state konsisten design system, dedup CSS sekolah + token var(--brand) diprongoti, modal Tambah Sekolah sidebar diarahkan ke alur laman.
  * v5.9.42 01-01-2027: UX Profil Guru — hapus isian "Periode Akademik Aktif" dari form profil (TA/Semester aktif kini hanya diatur lewat menu Tahun Ajaran; saveSettings tidak lagi menerima TahunAjaranAktif/SemesterAktif), banner periode aktif tampil kembali + tombol "Kelola Tahun Ajaran", hapus strip tab tunggal & patch JS profilGuruPolish_, dedup CSS banner/tab.
  * v5.9.40 01-01-2027: NEW Backup & Restore (Tahap C) — Backup.gs (backup database ke Drive .../ARTHA/Backup, daftar/unduh .json/pulihkan/hapus, pulihkan dari file, backup pengaman otomatis sebelum restore, invalidasi cache skema & dashboard), kartu Backup di Dashboard (getDashboardRingkasan v3.8), halaman Pengaturan (26_backup.html).
  * v5.9.39 01-01-2027: NEW Dashboard Pintar (Tahap B) — backend getDashboardRingkasan v3.7 (tren kehadiran 6 minggu, perhatianMurid: alpa berulang/beruntun, kehadiran rendah, nilai di bawah KKTP; kesiapan rapor koku/ekskul/catatan/keputusan/serah; ulang tahun pekan ini + nomor WA); frontend: Sekarang & Berikutnya (jam live 30 dtk), Lanjutkan pekerjaan terakhir, Menuju Rapor/Perjalanan Semester, Murid Perlu Perhatian + pintasan Panggilan Orangtua/Bimbingan, grafik kehadiran + komposisi + progres nilai, Ulang Tahun via WhatsApp, Tips harian, panel kanan dinamis, dashBuka_ mendukung murid/tanggal/sub-tab.
@@ -24,7 +27,7 @@
  * v5.9.15 31-12-2026: Sprint C Suite SLB — backend Asesmen Identifikasi Disabilitas, Asesmen Perkembangan, Asesmen Gaya Belajar, Rekap Asesmen (Kesiapan), Indikator TP, PPI, RPM SLB.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID (CP/TP/ATP/Prota/Promes/KKTP).
  */
-const STAMP_CODE = 'CODE v5.9.44 · 01-01-2027';
+const STAMP_CODE = 'CODE v5.9.48 · 01-01-2027';
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
 // Nama folder lama yang terlanjur ter-mojibake (v3.0–v5.8.9); dipakai sebagai fallback agar data pengguna lama tidak terpecah.
@@ -220,12 +223,19 @@ function _eqNorm_(a, b) {
 }
 
 /** Helper: dengan lock (mencegah race condition). */
+let __lockDepth__ = 0;
 function _withLock_(fn) {
+  if (__lockDepth__ > 0) {
+    __lockDepth__++;
+    try { return fn(); } finally { __lockDepth__--; }
+  }
   const lock = LockService.getUserLock();
   lock.waitLock(30000);
+  __lockDepth__ = 1;
   try {
     return fn();
   } finally {
+    __lockDepth__ = 0;
     lock.releaseLock();
   }
 }

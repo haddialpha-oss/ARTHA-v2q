@@ -1,3 +1,14 @@
+  });
+}
+
+/* ================= PRESENSI (M4.1 — port ANGULA) =================
+Satu baris = satu murid pada satu sesi. Sesi = (tanggal + label).
+Status: H/S/I/A. Baris penanda sesi kosong memakai MuridID='' agar
+sesi tanpa isian tetap tercatat.
+*/
+/** true bila isi baris lama berbeda dengan baru pada kolom selain skipIdx. */
+function barisBerbeda_(lama, baru, skipIdx, kolomTanggal) {
+  for (let j = 0; j < baru.length; j++) {
     if (j === skipIdx) continue;
     let a = lama[j];
     if (j === kolomTanggal) a = formatDateYMD_(a);
@@ -387,14 +398,3 @@ function saveKaihHarian(payload) {
       tersimpan++;
       const lama = periodeRows[id];
       if (lama) {
-        dipakai[id] = true;
-        if (barisBerbeda_(lama.values, values, col('UpdatedAt'), kolTanggal)) {
-          const rng = sh.getRange(lama.row, 1, 1, nCol);
-          rng.setNumberFormat('@');
-          rng.setValues([values]);
-        }
-      } else {
-        tambahan.push(values);
-      }
-    });
-    Object.keys(periodeRows)

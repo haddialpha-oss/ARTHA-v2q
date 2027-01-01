@@ -10,7 +10,13 @@
  * v5.9.14 31-12-2026: Penilaian per SekolahID — baca Nilai Intra/Koku/Ekskul terfilter sekolah aktif, batchAssign & simpan nilai stempel SekolahID (edit preservasi pemilik), enrollment MapelMurid di getPenilaianData terfilter sekolah.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID — PerencanaanCP/TP/ATP/Prota/Promes/KKTPPerTP terfilter per sekolah aktif, stempel SekolahID saat simpan & preservasi saat edit, ambilTPDariAnalisis menulis SekolahID ke TPIntrakurikuler, migrasi v2 (flag MigrasiSekolahIDv2) untuk data lama, RaporMurid siap SekolahID.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.9.47 · 01-01-2027';
+const STAMP_ANGULACORE = 'ANGULACORE v5.9.48 · 01-01-2027';
+
+/* ================= MIGRASI ROMBEL TAHUNAN ================= */
+function migrasiRombelTahunan() {
+  return _migrasiRombelTahunan_();
+}
+let __migrasiRombelTahunanSelesai__ = false;
 
 /* ================= MULTI-SEKOLAH: FILTER & STEMPEL SEKOLAHID ================= */
 const MULTI_SHEET_ = [
@@ -329,8 +335,11 @@ function _jenisToJenjangRombel_(jenis) {
   return 'Reguler';
 }
 function getRombelList() {
-  _migrasiRombelTahunan_();
   ensureSheetsInitialized_();
+  if (!__migrasiRombelTahunanSelesai__) {
+    _migrasiRombelTahunan_();
+    __migrasiRombelTahunanSelesai__ = true;
+  }
   const ss = _getSpreadsheet_();
   const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.ROMBEL));
   const muridRows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.MURID));
@@ -387,14 +396,5 @@ function saveRombel(payload) {
     const bentrok = list.find(x => x.id !== id && _eqNorm_(x.namaKelas, namaKelas) &&
       _eqNorm_(x.tahunAjaran, tahunAjaran));
     if (bentrok) {
-      throw new Error('Rombel "' + namaKelas + '" pada tahun ajaran ' + tahunAjaran +
-        ' semester ' + semester + ' sudah ada.');
+      throw new Error('Rombel "' + namaKelas + '" pada tahun ajaran ' + tahunAjaran + ' sudah ada.');
     }
-    
-    const rowObj = {
-      ID: id,
-      SekolahID: sekolahId,
-      NamaKelas: namaKelas,
-      Fase: String(payload.fase || '').trim(),
-      Tingkat: String(payload.tingkat || '').trim(),
-      Jenjang: jenjang,

@@ -1,3 +1,14 @@
+        dipakai[id] = true;
+        if (barisBerbeda_(lama.values, values, col('UpdatedAt'), kolTanggal)) {
+          const rng = sh.getRange(lama.row, 1, 1, nCol);
+          rng.setNumberFormat('@');
+          rng.setValues([values]);
+        }
+      } else {
+        tambahan.push(values);
+      }
+    });
+    Object.keys(periodeRows)
       .filter(id => !dipakai[id])
       .map(id => periodeRows[id].row)
       .sort((a, b) => b - a)
@@ -387,14 +398,3 @@ function getMapelTersediaUntukRombel(kelasId) {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
     const rombelList = getRombelList();
-    const rm = rombelList.find(r => r.id === kelasId);
-    if (!rm) return { reguler: [], khusus: [], semua: [] };
-    const kurikulerItems = getKurikulerItemsMapped_(ss, rombelList);
-    const reguler = kurikulerItems.filter(it => {
-      if (_normStr_(it.jenis) !== 'intrakurikuler') return false;
-      const rt = _normStr_(it.rombelTerkait);
-      const kelasNorm = _normStr_(rm.namaKelas);
-      const idNorm = _normStr_(rm.id);
-      const rombelOk = !it.rombelTerkait || rt.indexOf(kelasNorm) !== -1 || rt.indexOf(idNorm) !== -1;
-      const tingkatOk = !it.tingkat || _normStr_(it.tingkat) === _normStr_(rm.tingkat);
-      const faseOk = !it.fase || _normStr_(it.fase) === _normStr_(rm.fase);

@@ -1,3 +1,14 @@
+    const statusBaru = String(payload.statusMurid || m.statusMurid || 'Aktif').trim();
+    const targetKelasId = statusBaru === 'Aktif' ? String(payload.targetKelasId || m.kelasId || '').trim() : '';
+    const rombels = getRombelList();
+    const rm = rombels.find(r => r.id === targetKelasId);
+    
+    const rawMurid = readSheetObjects_(ss, SHEET_NAMES.MURID).find(x => String(x.ID || '') === String(m.id));
+    const rowObj = {
+      ID: m.id,
+      SekolahID: String((rawMurid && rawMurid.SekolahID) || m.sekolahId || _sekolahAktif_(ss)).trim(),
+      NamaPesertaDidik: m.namaPesertaDidik,
+      NIPD: m.nipd,
       NISN: m.nisn,
       JenisKelamin: m.jenisKelamin,
       Agama: m.agama,
@@ -387,14 +398,3 @@ function ensureSheetsInitialized_() {
           };
           hdrNew.forEach(h => { if (rec[h] === undefined) rec[h] = col(h) >= 0 ? String(r[col(h)] || '') : ''; });
           migrated.push(hdrNew.map(h => rec[h]));
-        });
-      }
-      if (migrated.length) {
-        const tmp = ss.insertSheet(nm + '_tmp');
-        tmp.getRange(1, 1, 1, hdrNew.length).setValues([hdrNew]);
-        tmp.getRange(2, 1, migrated.length, hdrNew.length).setValues(migrated);
-        sh.setName(lamaNm);
-        tmp.setName(nm);
-        Logger.log('✅ ' + nm + ': ' + migrated.length + ' baris dimigrasi ke skema Fase.');
-      } else {
-        sh.setName(lamaNm);

@@ -1,3 +1,14 @@
+        });
+      }
+      if (migrated.length) {
+        const tmp = ss.insertSheet(nm + '_tmp');
+        tmp.getRange(1, 1, 1, hdrNew.length).setValues([hdrNew]);
+        tmp.getRange(2, 1, migrated.length, hdrNew.length).setValues(migrated);
+        sh.setName(lamaNm);
+        tmp.setName(nm);
+        Logger.log('✅ ' + nm + ': ' + migrated.length + ' baris dimigrasi ke skema Fase.');
+      } else {
+        sh.setName(lamaNm);
         const baru = ss.insertSheet(nm);
         baru.getRange(1, 1, 1, hdrNew.length).setValues([hdrNew]);
         Logger.log('✅ ' + nm + ': sheet baru fase-based dibuat.');
@@ -387,14 +398,3 @@ function saveKurikuler(payload) {
     let kelompokVal = '';
     if (payload.kelompok !== undefined) {
       kelompokVal = String(payload.kelompok || '').trim().toUpperCase();
-    } else if (idx >= 0 && kelIdx >= 0) {
-      const row = _findRowById_(sh, id);
-      if (row > 0) kelompokVal = String(sh.getRange(row, kelIdx + 1).getValue() || '').trim().toUpperCase();
-    }
-    const rowObj = {
-      ID: id,
-      SekolahID: sekolahId,
-      Jenis: String(payload.jenis || 'Intrakurikuler').trim(),
-      Fase: String(payload.fase || '').trim(),
-      Tingkat: String(payload.tingkat || '').trim(),
-      NamaKurikuler: String(payload.namaKurikuler || '').trim(),

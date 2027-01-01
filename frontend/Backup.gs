@@ -8,7 +8,7 @@
  * Bergantung pada: Code.gs (_getSpreadsheet_, _getAppFolder_, _ensureFolder_, _withLock_),
  * AngulaCore.gs (ensureSheetsInitialized_, SHEET_NAMES).
  */
-const STAMP_BACKUP = 'BACKUP v5.9.40 · 01-01-2027';
+const STAMP_BACKUP = 'BACKUP v5.9.41 · 01-01-2027';
 
 const BACKUP_FOLDER_NAME_ = 'Backup';
 const BACKUP_PREFIX_ = 'Artha_database_backup_';

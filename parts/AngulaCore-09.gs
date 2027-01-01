@@ -1,3 +1,14 @@
+  return { success: true, enrollment: enrollment, mapelKelompok: mapelKelompok, muridList: muridList };
+}
+
+/** Upsert enrollment rows for a class/period; delete rows not present in payload. */
+function saveMapelMurid(payload) {
+  return _withLock_(function() {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const kelasId = String(payload && payload.kelasId || '').trim();
+    const ta = String(payload && payload.tahunAjaran || '').trim();
+    const sem = String(payload && payload.semester || 'Ganjil').trim();
     const rows = Array.isArray(payload && payload.rows) ? payload.rows : [];
     if (!kelasId) throw new Error('Rombel belum dipilih.');
     const sekolahId = _sekolahAktif_(ss);
@@ -387,14 +398,3 @@ function savePerencanaanATP(payload) {
 function getPerencanaanATP(fase, kurikulerId) {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
-  const ta = String(getSettingsMap_(ss).TahunAjaranAktif || '').trim();
-  const f = String(fase || '').trim().toUpperCase();
-  const kid = String(kurikulerId || '').trim();
-  const idUnik = ['ATP', f, ta, kid].join('|');
-  const hit = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_ATP))
-    .find(r => String(r.ID || '') === idUnik);
-  const atp = hit ? parseJsonSafe_(hit.ATPJson, []) : [];
-  return { success: true, atp: atp, tahunAjaran: ta, fase: f, kurikulerId: kid };
-}
-
-/** Sekali-jalan (jalankan dari editor GAS): skema PerencanaanCP/TP dari KelasID → Fase.

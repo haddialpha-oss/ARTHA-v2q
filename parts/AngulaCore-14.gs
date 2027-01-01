@@ -1,3 +1,14 @@
+      judul.slice(0, 160),
+      String(p.kategori || '').slice(0, 80),
+      String(p.tingkat || '').slice(0, 80),
+      String(p.status || '').slice(0, 80),
+      String(p.deskripsi || '').slice(0, 1500),
+      String(p.tindakLanjut || '').slice(0, 1000),
+      String(p.pihakTerkait || '').slice(0, 160),
+      String(p.lokasi || '').slice(0, 200),
+      nowIso
+    ];
+
     const rowIdx = p.id ? _findRowById_(sh, id) : -1;
     if (rowIdx > 0) {
       const rng = sh.getRange(rowIdx, 1, 1, PMB_HEADERS_.length);

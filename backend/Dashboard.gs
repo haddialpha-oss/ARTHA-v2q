@@ -2,12 +2,12 @@
  * DASHBOARD — statistik halaman utama ARTHA v.2
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir)
+ * v3.8 01-01-2027: Tahap C Backup — ringkasan backup (terakhir, jumlah, otomatis) untuk kartu Backup di dashboard.
  * v3.7 01-01-2027: Tahap B Dashboard Pintar — tren kehadiran 6 minggu, murid perlu perhatian (alpa berulang/beruntun, kehadiran rendah, nilai di bawah KKTP), kesiapan rapor (koku/ekskul/catatan/keputusan/serah), ulang tahun pekan ini + WhatsApp.
  * v3.6 01-01-2027: Tahap A Dashboard Hidup — getDashboardRingkasan() 1 panggilan (multi-sekolah + cache): kelas, hari ini (jadwal/presensi/jurnal), bulan, nilai intra, perhatian, libur Kalender Pendidikan.
- * v3.5 18-12-2026: Badge Kurikuler di sidebar.
  * ════════════════════════════════════════════════════
  */
-const STAMP_DASHBOARD = 'DASHBOARD v3.7 · 01-01-2027';
+const STAMP_DASHBOARD = 'DASHBOARD v3.8 · 01-01-2027';
 
 function getDashboardData() {
   try {
@@ -552,6 +552,7 @@ function getDashboardRingkasan(force) {
     kelas: rombel.map(r => peta[r.id]).filter(Boolean),
     perhatian: perhatian.slice(0, 15),
     ulangTahun: ulangTahun.slice(0, 6),
+    backup: (typeof backupRingkas_ === 'function') ? backupRingkas_() : null,
     libur: libur,
     liburInfo: liburInfo,
     agenda: agendaBulan,

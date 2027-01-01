@@ -30,7 +30,7 @@ function showPage(id,btn){
   if(id==='presensi') loadPresensi();
   if(id==='jurnal') loadJurnal();
   if(id==='kaih') loadKaih();
-  if(id==='pengaturan'){ loadBuildInfo(); loadWorkspaceInfo(); }
+  if(id==='pengaturan'){ loadBuildInfo(); loadWorkspaceInfo(); if (typeof loadBackupList === 'function') loadBackupList(); }
   if(id==='pengorganisasian') loadPengorganisasian();
   if(id==='penjadwalan') loadPenjadwalan();
   if(id==='penilaian') loadPenilaian();
@@ -780,7 +780,8 @@ const DASH_TIPS_ = [
   'Isi nomor HP orang tua di Data Murid agar ucapan ulang tahun bisa dikirim lewat WhatsApp dari dashboard.',
   'Mengisi presensi dan jurnal di hari yang sama menjaga kalender tetap hijau dan data rapor akurat.',
   'Lengkapi tanggal mulai dan selesai semester di Tahun Ajaran agar kemajuan semester dan kesiapan rapor muncul.',
-  'Tombol Segarkan di kanan atas memuat ulang dashboard setelah Anda mengubah data dari perangkat lain.'
+  'Tombol Segarkan di kanan atas memuat ulang dashboard setelah Anda mengubah data dari perangkat lain.',
+  'Buat backup data secara berkala dari kartu Backup di dashboard atau menu Pengaturan, terutama sebelum pergantian semester.'
 ];
 function dashTipsHtml_(){
   const d = new Date();
@@ -834,6 +835,28 @@ function dashNilaiHtml_(tampil, detail){
         '<div class="dsh-prog"><div style="width:' + (ada ? n.pct : 0) + '%"></div></div></div>';
     }).join('') + '</div>';
 }
+/* ---------- Backup data ---------- */
+function dashBackupHtml_(){
+  const b = (dashHome && dashHome.backup) || null;
+  if (!b) return '';
+  if (b.gagal) {
+    return '<div class="card"><div class="dsh-title"><span>Backup Data</span><span class="dsh-pill warn">Cek folder</span></div>' +
+      '<div class="dsh-meta">Ringkasan backup belum bisa dibaca. Buka menu Pengaturan untuk memeriksa folder Drive.</div>' +
+      '<button class="dsh-mini" type="button" style="margin:10px 0 0" onclick="dashBuka_(\'pengaturan\')">Buka Pengaturan</button></div>';
+  }
+  const waktu = b.terakhir ? dashWaktuLalu_(b.terakhir) : '';
+  const info = b.terakhir
+    ? 'Terakhir: <b>' + esc(waktu) + '</b> &bull; ' + (b.jumlah || 0) + ' backup tersimpan'
+    : 'Belum ada backup. Buat backup agar data aman.';
+  return '<div class="card"><div class="dsh-title"><span>Backup Data</span>' +
+    '<span class="dsh-sub">' + (b.terakhir ? 'aman' : 'belum pernah') + '</span></div>' +
+    '<div class="dsh-meta" style="line-height:1.6">' + info + '</div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">' +
+      '<button class="dsh-mini" type="button" id="dshBackupNow" style="margin-left:0" onclick="backupSekarang(\'dashboard\')">' + icon('download', 12) + ' Backup Sekarang</button>' +
+      '<button class="dsh-mini" type="button" style="margin-left:0" onclick="dashBuka_(\'pengaturan\')">Kelola Backup</button>' +
+    '</div></div>';
+}
+
 function dashNamaMurid_(mid){
   const id = String(mid || '');
   if (!id || !dashHome) return '';
@@ -996,6 +1019,7 @@ function dashRender(){
   if (!baru) kartu.push(langkahHtml);
   if (!now.aktif) kartu.push(nowCard);
   kartu.push(profilHtml);
+  kartu.push(dashBackupHtml_());
   kartu.push(dashUltahHtml_());
   const kartuIsi = kartu.filter(Boolean);
   if (kartuIsi.length < 4) kartuIsi.push(dashTipsHtml_());

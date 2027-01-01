@@ -1155,6 +1155,18 @@
     </div>
     <div class="card"><h2><span data-icon="info"></span> Build Backend Terpasang</h2><div class="build-grid" id="buildGridSet"><div class="loading"><span class="spinner"></span>Memuat...</div></div></div>
     <div class="card"><h2><span data-icon="box"></span> Ruang Kerja</h2><div id="workspaceInfo"><div class="loading"><span class="spinner"></span>Memuat...</div></div></div>
+    <div class="card">
+      <h2><span data-icon="download"></span> Backup &amp; Restore Data</h2>
+      <div class="bk-bar">
+        <div class="bk-bar-info" id="bkRingkas"><div class="loading"><span class="spinner"></span>Memuat ringkasan backup...</div></div>
+        <div class="bk-bar-aksi">
+          <button class="btn btn-primary" id="bkNowBtn" type="button" onclick="backupSekarang()"><span data-icon="download"></span> Backup Sekarang</button>
+          <label class="btn btn-white" style="cursor:pointer;margin:0"><span data-icon="upload"></span> Pulihkan dari File<input type="file" accept=".json,application/json" style="display:none" onchange="backupRestoreFile(this)"></label>
+        </div>
+      </div>
+      <div class="dsh-meta" style="margin:8px 0 14px;line-height:1.6">Backup disimpan sebagai salinan spreadsheet di folder Google Drive Anda (<b>💝_WISNU_untuk_GURU_INDONESIA / ARTHA / Backup</b>). Setiap pemulihan otomatis membuat backup pengaman lebih dulu.</div>
+      <div id="bkList"><div class="loading"><span class="spinner"></span>Memuat daftar backup...</div></div>
+    </div>
   </div>
 
   <!-- Modal Kurikuler (lengkap seperti ANGULA) -->
@@ -1352,6 +1364,7 @@
 <?!= include('23_dokumen'); ?>
 <?!= include('24_generator'); ?>
 <?!= include('25_bantuan'); ?>
+<?!= include('26_backup'); ?>
 <?!= include('14_perencanaan'); ?>
 <?!= include('15_perencanaan2'); ?>
 <?!= include('90_boot'); ?>

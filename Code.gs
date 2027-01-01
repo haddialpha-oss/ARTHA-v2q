@@ -2,6 +2,7 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.9.34 01-01-2027: RECONSTRUCT Rapor (header, filter grid, preview A4 Cover/Identitas/Nilai, print rules) + NEW grup menu Pembimbingan (Prestasi Murid, Bimbingan Murid, Panggilan Orangtua, Home Visit; sheet Pembimbingan per Sekolah+TA+Kelas).
  * v5.9.33 01-01-2027: NEW Kalender Pendidikan — menu baru di grup PERENCANAAN (di atas Perencanaan Pembelajaran) dengan 3 tab: Kalender (12 bulan Jul–Jun + preset + input tanggal/rentang), Matrix (Bulan×Tanggal 1–31 & Bulan×Minggu M1–M5), Minggu Efektif (rekap otomatis per bulan/semester + cetak A4 kop & TTD); sheet KalenderPendidikan per Sekolah+TA (hari kerja 5/6 hari).
  * v5.9.32 01-01-2027: FIX Penilaian — tambah `const ns = nilaiState;` pada `nilaiDeskripsiOtomatis_` dan `nilaiSetKKTP` di 13_penilaian.html (error `ns is not defined`).
  * v5.9.31 01-01-2027: FIX RAPOR v5.9.31 — getRaporData, getRaporFoto, saveRaporMurid, saveRaporCatatanTemplate, KKTP interval 4-level; menu Rapor → data-page="rapor"; tab raporGantiTab('rapor-cover'), etc.; cetak via window.print() beforeprint A4 portrait/landscape; modal-backdrop.active konvensi; toast(); confirmDialog(); hydrateIcons().
@@ -18,7 +19,7 @@
  * v5.9.15 31-12-2026: Sprint C Suite SLB — backend Asesmen Identifikasi Disabilitas, Asesmen Perkembangan, Asesmen Gaya Belajar, Rekap Asesmen (Kesiapan), Indikator TP, PPI, RPM SLB.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID (CP/TP/ATP/Prota/Promes/KKTP).
  */
-const STAMP_CODE = 'CODE v5.9.33 · 01-01-2027';
+const STAMP_CODE = 'CODE v5.9.34 · 01-01-2027';
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
 // Nama folder lama yang terlanjur ter-mojibake (v3.0–v5.8.9); dipakai sebagai fallback agar data pengguna lama tidak terpecah.
@@ -55,7 +56,8 @@ const SHEET_NAMES = {
   PERENCANAAN_PROTA: 'PerencanaanProta',
   PERENCANAAN_PROMES: 'PerencanaanPromes',
   KKTP_PER_TP: 'KKTPPerTP',
-  KALENDER_PENDIDIKAN: 'KalenderPendidikan'
+  KALENDER_PENDIDIKAN: 'KalenderPendidikan',
+  PEMBIMBINGAN: 'Pembimbingan'
 };
 
 /**

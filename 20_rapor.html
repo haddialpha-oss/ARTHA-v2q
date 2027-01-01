@@ -857,12 +857,12 @@ function renderRapor() {
     return '<button type="button" class="tab-btn' + (ns.menu === t[0] ? ' active' : '') + '" onclick="raporGantiTab(\'' + t[0] + '\')" data-icon="' + t[2] + '">' + t[1] + '</button>';
   }).join('');
 
-  const head = '<div class="page-header no-print">'
-    + '<div class="page-title"><h1>' + esc(cfg.title) + '</h1><div class="page-subtitle">' + esc(cfg.sub) + '</div></div>'
+  const head = '<div class="header no-print">'
+    + '<div><h1>' + esc(cfg.title) + '</h1><p>' + esc(cfg.sub) + '</p></div>'
     + '<div class="header-actions">'
-    + (cfg.simpan ? '<span class="rp-dirty" id="rpDirtyBadge">\u25cf Belum disimpan</span>'
-      + '<button class="btn btn-slate" id="rpSimpanBtn" type="button" onclick="simpanRapor()" data-icon="check">Simpan</button>' : '')
-    + '<button class="btn btn-white" type="button" onclick="window.print()" data-icon="printer">Cetak / PDF</button>'
+    + (cfg.simpan ? '<span class="badge badge-warm rp-dirty" id="rpDirtyBadge" style="display:none;padding:8px 12px;font-size:12px">\u25cf Belum disimpan</span>'
+      + '<button class="btn btn-slate" id="rpSimpanBtn" type="button" onclick="simpanRapor()"><span data-icon="save"></span> Simpan</button>' : '')
+    + '<button class="btn btn-white" type="button" onclick="window.print()"><span data-icon="printer"></span> Cetak / PDF</button>'
     + '</div></div>';
 
   const tabsHtml = '<div class="tabs no-print">' + tabs + '</div>';
@@ -922,8 +922,8 @@ function renderRapor() {
   else if (ns.menu === 'rekap-kenaikan') body = renderRaporKenaikan_(murid);
   else body = renderRaporSerah_(murid);
 
-  host.innerHTML = head + tabsHtml + '<div class="card no-print" style="margin-bottom:16px;">'
-    + '<div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));align-items:end;">' + filters + '</div>'
+  host.innerHTML = head + tabsHtml + '<div class="card no-print" style="margin-bottom:16px;padding:16px 20px;">'
+    + '<div class="rp-filter-grid">' + filters + '</div>'
     + '</div>' + body;
   rpRefreshDirty_();
   hydrateIcons(host);

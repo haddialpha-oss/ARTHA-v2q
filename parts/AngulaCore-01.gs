@@ -313,10 +313,33 @@ function deleteTahunAjaran(id) {
 }
 
 // === ROMBEL ===
+function _jenisSekolahNorm_(v) {
+  const s = String(v || '').trim().toLowerCase();
+  if (/luar biasa|^slb$/.test(s)) return 'Sekolah Luar Biasa';
+  if (/^smk$/.test(s)) return 'SMK';
+  if (/madrasah/.test(s)) return 'Madrasah';
+  if (/reguler/.test(s) || s) return 'Sekolah Reguler';
+  return 'Sekolah Reguler';
+}
+function _jenisToJenjangRombel_(jenis) {
+  const j = _jenisSekolahNorm_(jenis);
+  if (j === 'Sekolah Luar Biasa') return 'SLB';
+  if (j === 'SMK') return 'SMK';
+  if (j === 'Madrasah') return 'Madrasah';
+  return 'Reguler';
+}
 function getRombelList() {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
   const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.ROMBEL));
+  const muridRows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.MURID));
+  const muridPerKelas = {};
+  muridRows.forEach(m => {
+    const k = String(m.KelasID || '');
+    if (!k) return;
+    if (String(m.StatusMurid || 'Aktif') !== 'Aktif') return;
+    muridPerKelas[k] = (muridPerKelas[k] || 0) + 1;
+  });
   return rows.map(r => ({
     id: String(r.ID || ''),
     sekolahId: String(r.SekolahID || '').trim() || SEKOLAH_DEFAULT_,
@@ -324,11 +347,12 @@ function getRombelList() {
     fase: String(r.Fase || ''),
     tingkat: String(r.Tingkat || ''),
     jenjang: String(r.Jenjang || ''),
-    jenisSekolah: String(r.JenisSekolah || 'Sekolah Reguler'),
-    tahunAjaran: String(r.TahunAjaran || ''),
-    semester: String(r.Semester || 'Ganjil'),
+    jenisSekolah: _jenisSekolahNorm_(r.JenisSekolah),
+    tahunAjaran: _normTAStr_(r.TahunAjaran) || String(r.TahunAjaran || '').trim(),
+    semester: (String(r.Semester || 'Ganjil').toLowerCase() === 'genap') ? 'Genap' : 'Ganjil',
     waliKelas: String(r.WaliKelas || ''),
-    catatan: String(r.Catatan || '')
+    catatan: String(r.Catatan || ''),
+    jmlMurid: muridPerKelas[String(r.ID || '')] || 0
   }));
 }
 
@@ -348,15 +372,23 @@ function saveRombel(payload) {
     const rawExisting = readSheetObjects_(ss, SHEET_NAMES.ROMBEL).find(x => String(x.ID || '') === id);
     const sekolahId = String((rawExisting && rawExisting.SekolahID) || payload.sekolahId || _sekolahAktif_(ss)).trim();
     const namaKelas = String(payload.namaKelas || '').trim();
-    const tahunAjaran = String(payload.tahunAjaran || '').trim();
-    const semester = String(payload.semester || 'Ganjil').trim();
-    
     if (!namaKelas) throw new Error('Nama kelas / rombel wajib diisi.');
     
+    // TA wajib terdaftar di daftar Tahun Ajaran (fallback: TA aktif).
+    const taList = getTahunAjaranList();
+    let tahunAjaran = _normTAStr_(payload.tahunAjaran);
+    const taAktif = String(getSettingsMap_(ss).TahunAjaranAktif || '').trim();
+    if (!tahunAjaran) tahunAjaran = _normTAStr_(taAktif) || taAktif;
+    if (!tahunAjaran || !taList.some(t => _eqNorm_(t.tahun, tahunAjaran)))
+      throw new Error('Tahun ajaran "' + String(payload.tahunAjaran || '-') + '" belum terdaftar di menu Tahun Ajaran.');
+    const semester = (String(payload.semester || 'Ganjil').toLowerCase() === 'genap') ? 'Genap' : 'Ganjil';
+    const jenisSekolah = _jenisSekolahNorm_(payload.jenisSekolah);
+    const jenjang = String(payload.jenjang || '').trim() || _jenisToJenjangRombel_(jenisSekolah);
+    
     const bentrok = list.find(x => x.id !== id && _eqNorm_(x.namaKelas, namaKelas) &&
-      _eqNorm_(x.tahunAjaran, tahunAjaran) && _eqNorm_(x.semester, semester));
+      _eqNorm_(x.tahunAjaran, tahunAjaran) && ((x.semester === 'Genap') === (semester === 'Genap')));
     if (bentrok) {
-      throw new Error('Rombel "' + namaKelas + '" pada tahun ajaran ' + (tahunAjaran || '-') +
+      throw new Error('Rombel "' + namaKelas + '" pada tahun ajaran ' + tahunAjaran +
         ' semester ' + semester + ' sudah ada.');
     }
     
@@ -366,35 +398,3 @@ function saveRombel(payload) {
       NamaKelas: namaKelas,
       Fase: String(payload.fase || '').trim(),
       Tingkat: String(payload.tingkat || '').trim(),
-      Jenjang: String(payload.jenjang || '').trim(),
-      JenisSekolah: String(payload.jenisSekolah || 'Sekolah Reguler').trim(),
-      TahunAjaran: tahunAjaran,
-      Semester: semester,
-      WaliKelas: String(payload.waliKelas || '').trim(),
-      Catatan: String(payload.catatan || '').trim(),
-      UpdatedAt: new Date().toISOString()
-    };
-    
-    const rowNo = _findRowById_(sh, id);
-    _writeRowObjByHeader_(sh, rowNo > 1 ? rowNo : 0, rowObj, headers);
-    
-    return getRombelList();
-  });
-}
-
-function deleteRombel(id) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const headers = [
-      'ID', 'NamaKelas', 'Fase', 'Tingkat', 'Jenjang', 'JenisSekolah',
-      'TahunAjaran', 'Semester', 'WaliKelas', 'Catatan', 'UpdatedAt'
-    ];
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.ROMBEL, headers);
-    if (getRombelList().some(x => x.id === id)) {
-      const masihAda = readSheetObjects_(ss, SHEET_NAMES.MURID)
-        .filter(m => String(m.KelasID || '') === String(id));
-      if (masihAda.length > 0) {
-        throw new Error('Rombel ini masih memiliki ' + masihAda.length +
-          ' murid. Pindahkan atau hapus murid terlebih dahulu.');
-      }

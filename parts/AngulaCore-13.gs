@@ -1,3 +1,113 @@
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const aktif = _sekolahAktif_(ss);
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.RAPOR_MURID, RAPOR_HEADERS_);
+    const hdrs = _ensureSheetHeaders_(sh, RAPOR_HEADERS_, RAPOR_HEADERS_);
+
+    const jenis = String((payload && payload.jenis) || '');
+    const fields = RAPOR_JENIS_[jenis];
+    if (!fields) throw new Error('Jenis data rapor tidak dikenal.');
+    const kelasId = String(payload.kelasId || '').trim();
+    const tahunAjaran = String(payload.tahunAjaran || '').trim();
+    const semester = String(payload.semester || 'Ganjil').trim();
+    if (!kelasId) throw new Error('Rombel belum dipilih.');
+    const rows = (Array.isArray(payload.rows) ? payload.rows : []).filter(e => e && e.muridId);
+
+    const lastRow = sh.getLastRow();
+    const nCol = hdrs.length;
+    const col = name => hdrs.indexOf(name);
+    const data = lastRow > 1 ? sh.getRange(2, 1, lastRow - 1, nCol).getValues() : [];
+    const index = {};
+    data.forEach((row, i) => {
+      const sid = col('SekolahID') >= 0 ? String(row[col('SekolahID')] || '').trim() : '';
+      if (sid && sid !== aktif) return; // baris sekolah lain jangan tersentuh
+      const id = String(row[col('ID')] || '');
+      if (id) index[id] = i;
+    });
+
+    const nowIso = new Date().toISOString();
+    rows.forEach(e => {
+      const muridId = String(e.muridId);
+      const id = ['R', kelasId, tahunAjaran, semester, muridId].join('|');
+      const nilai = {};
+      fields.forEach(f => { nilai[f] = raporNilaiField_(f, e[f.charAt(0).toLowerCase() + f.slice(1)]); });
+      const kosong = fields.every(f => nilai[f] === '');
+
+      let row;
+      if (index[id] === undefined) {
+        if (kosong) return; // jangan membuat baris kosong baru
+        row = hdrs.map(() => '');
+        row[col('ID')] = id;
+        row[col('KelasID')] = kelasId;
+        row[col('TahunAjaran')] = tahunAjaran;
+        row[col('Semester')] = semester;
+        row[col('MuridID')] = muridId;
+        if (col('SekolahID') >= 0) row[col('SekolahID')] = aktif;
+        index[id] = data.length;
+        data.push(row);
+      } else {
+        row = data[index[id]];
+      }
+      fields.forEach(f => { if (col(f) !== -1) row[col(f)] = nilai[f]; });
+      if (col('UpdatedAt') >= 0) row[col('UpdatedAt')] = nowIso;
+    });
+
+    if (data.length > 0) {
+      const butuh = data.length + 1;
+      if (sh.getMaxRows() < butuh) sh.insertRowsAfter(sh.getMaxRows(), butuh - sh.getMaxRows());
+      const rng = sh.getRange(2, 1, data.length, nCol);
+      rng.setNumberFormat('@');
+      rng.setValues(data.map(r => r.map(c => (c === undefined || c === null ? '' : String(c)))));
+    }
+    return { success: true, kelasId: kelasId, raporList: getRaporListMapped_(ss, kelasId) };
+  });
+}
+
+/** Tabel catatan wali kelas berdasarkan rata-rata nilai → Settings.RaporCatatanJson. */
+function saveRaporCatatanTemplate(rows) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const clean = (Array.isArray(rows) ? rows : []).map(r => ({
+      min: Math.max(0, Math.min(100, parseInt(r && r.min, 10))),
+      max: Math.max(0, Math.min(100, parseInt(r && r.max, 10))),
+      teks: String((r && r.teks) || '').trim().slice(0, 600)
+    })).filter(r => !isNaN(r.min) && !isNaN(r.max) && r.min <= r.max && r.teks)
+      .sort((a, b) => a.min - b.min);
+    for (let i = 1; i < clean.length; i++) {
+      if (clean[i].min <= clean[i - 1].max) throw new Error('Rentang nilai tumpang tindih: ' + clean[i - 1].min + '–' + clean[i - 1].max + ' dan ' + clean[i].min + '–' + clean[i].max + '.');
+    }
+    if (clean.length > 30) throw new Error('Maksimal 30 baris.');
+    const current = getSettingsMap_(ss);
+    current.RaporCatatanJson = clean.length ? JSON.stringify(clean) : '';
+    saveSettingsMap_(ss, current);
+    return { success: true, json: current.RaporCatatanJson };
+  });
+}
+
+/* ============================================================
+   KALENDER PENDIDIKAN (v5.9.33) — per Sekolah + Tahun Ajaran
+   Disiapkan stand-alone, nanti bisa dibaca Prota/Promes & Pengorganisasian.
+   Sheet: KalenderPendidikan
+   Headers: ID, SekolahID, TahunAjaran, HariKerja, EventsJson, UpdatedAt
+   ============================================================ */
+const KAL_HEADERS_ = ['ID', 'SekolahID', 'TahunAjaran', 'HariKerja', 'EventsJson', 'UpdatedAt'];
+
+function kalGetSheet_(ss) {
+  const name = (typeof SHEET_NAMES !== 'undefined' && SHEET_NAMES.KALENDER_PENDIDIKAN)
+    ? SHEET_NAMES.KALENDER_PENDIDIKAN : 'KalenderPendidikan';
+  return _getOrCreateSheet_(ss, name, KAL_HEADERS_);
+}
+
+function kalSafeParseEvents_(raw) {
+  if (!raw) return [];
+  try {
+    const arr = JSON.parse(String(raw));
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
 }
 
 function getKalenderData(tahunAjaran) {
@@ -288,52 +398,3 @@ function getDokumenKelasData(kelasId) {
   rows.forEach(r => {
     if (String(r.SekolahID || '') !== sekolahId) return;
     if (String(r.KelasID || '') !== kId) return;
-    const j = String(r.Jenis || '').trim();
-    if (!j) return;
-    try { saved[j] = JSON.parse(String(r.DataJson || '{}')); } catch (e) { saved[j] = {}; }
-  });
-
-  return {
-    sekolahId: sekolahId,
-    kelasId: kId,
-    tahunAjaranAktif: String(settings.TahunAjaranAktif || ''),
-    semesterAktif: String(settings.SemesterAktif || 'Ganjil'),
-    rombelList: rombelList,
-    muridList: muridList,
-    saved: saved,
-    settings: settings,
-    sekolahInfo: sekolahInfo
-  };
-}
-
-function saveDokumenKelasData(payload) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const p = payload || {};
-    const sekolahId = _sekolahAktif_(ss);
-    const kId = String(p.kelasId || '').trim();
-    const jenis = String(p.jenis || '').trim().toLowerCase();
-    if (!kId) throw new Error('Kelas wajib dipilih.');
-    if (!{ struktur: 1, denah: 1, inventaris: 1, cover: 1 }[jenis]) throw new Error('Jenis dokumen tidak valid.');
-
-    const sh = dokGetSheet_(ss);
-    const id = ['DOK', sekolahId, kId, jenis].join('|');
-    const nowIso = new Date().toISOString();
-    const rowValues = [id, sekolahId, kId, jenis, JSON.stringify(p.data || {}), nowIso];
-    const rowIdx = _findRowById_(sh, id);
-    if (rowIdx > 0) {
-      const rng = sh.getRange(rowIdx, 1, 1, DOK_HEADERS_.length);
-      rng.setNumberFormat('@');
-      rng.setValues([rowValues]);
-    } else {
-      const nextRow = sh.getLastRow() + 1;
-      if (sh.getMaxRows() < nextRow) sh.insertRowsAfter(sh.getMaxRows(), 10);
-      const rng = sh.getRange(nextRow, 1, 1, DOK_HEADERS_.length);
-      rng.setNumberFormat('@');
-      rng.setValues([rowValues]);
-    }
-    return { success: true, id: id, jenis: jenis, kelasId: kId, updatedAt: nowIso };
-  });
-}
-

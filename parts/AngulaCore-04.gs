@@ -1,3 +1,113 @@
+    });
+  }
+  return map;
+}
+
+function saveSettingsMap_(ss, map) {
+  const sh = _getOrCreateSheet_(ss, SHEET_NAMES.SETTINGS, ['Key', 'Value']);
+  const keys = Object.keys(map);
+  const rows = keys.map(k => {
+    let v = map[k] === undefined || map[k] === null ? '' : String(map[k]);
+    if (v.length > 45000 || v.indexOf('data:') === 0) v = '';
+    return [k, v];
+  });
+  const oldLast = sh.getLastRow();
+  if (rows.length > 0) {
+    sh.getRange(2, 1, rows.length, 2).setValues(rows);
+  }
+  if (oldLast > rows.length + 1) {
+    sh.getRange(rows.length + 2, 1, oldLast - rows.length - 1, 2).clearContent();
+  }
+}
+
+function formatDateYMD_(val) {
+  if (!val) return '';
+  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
+    return Utilities.formatDate(val, 'Asia/Jakarta', 'yyyy-MM-dd');
+  }
+  const s = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+  const parsed = new Date(s);
+  if (!isNaN(parsed.getTime())) {
+    return Utilities.formatDate(parsed, 'Asia/Jakarta', 'yyyy-MM-dd');
+  }
+  return s;
+}
+
+function deleteDriveFileSafe_(fileId) {
+  if (!fileId) return;
+  try {
+    DriveApp.getFileById(fileId).setTrashed(true);
+  } catch (e) { Logger.log('⚠ hapus media lama: ' + e.message); }
+}
+
+function saveBase64Media_(ss, prefix, fileName, mimeType, dataBase64, oldFileId) {
+  // Strip prefix data URL + whitespace: yang di-decode harus base64 murni
+  const raw = String(dataBase64 || '')
+    .replace(/^data:[^;]+;base64,/, '')
+    .replace(/\s+/g, '');
+  if (!raw) throw new Error('File kosong.');
+  const bytes = Utilities.base64Decode(raw);
+
+  const ext = (mimeType && mimeType.indexOf('png') !== -1) ? '.png'
+    : (mimeType && mimeType.indexOf('webp') !== -1) ? '.webp' : '.jpg';
+  const cleanName = prefix + '_' + Date.now() + ext;
+  const blob = Utilities.newBlob(bytes, mimeType || 'image/png', cleanName);
+  const file = getOrCreateDriveFolder_().createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+
+  if (oldFileId) deleteDriveFileSafe_(oldFileId);
+
+  const fileId = file.getId();
+  return {
+    fileId: fileId,
+    url: 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w400'
+  };
+}
+
+/* ================= PROFIL SEKOLAH & GURU (port dari ANGULA) ================= */
+const MEDIA_TARGETS_ = {
+  logo:        { id: 'LogoFileId',        url: 'LogoUrl',        mime: 'image/png'  },
+  logoDinas:   { id: 'LogoDinasFileId',   url: 'LogoDinasUrl',   mime: 'image/png'  },
+  logoTutWuri: { id: 'LogoTutWuriFileId', url: 'LogoTutWuriUrl', mime: 'image/png'  },
+  fotoGuru:    { id: 'FotoGuruFileId',    url: 'FotoGuruUrl',    mime: 'image/jpeg' },
+  ttdGuru:     { id: 'TtdGuruFileId',     url: 'TtdGuruUrl',     mime: 'image/png'  }
+};
+const ARTHA_MEDIA_FOLDER_PROP_ = 'ARTHA_MEDIA_FOLDER_ID';
+const MEDIA_FOLDER_NAME_ = 'Folder foto';
+
+function getOrCreateDriveFolder_() {
+  const props = PropertiesService.getUserProperties();
+  const tersimpan = wisnuFolderAktif(props.getProperty(ARTHA_MEDIA_FOLDER_PROP_));
+  if (tersimpan) return tersimpan;
+  const folder = wisnuEnsureSubFolder(_getAppFolder_(), MEDIA_FOLDER_NAME_);
+  props.setProperty(ARTHA_MEDIA_FOLDER_PROP_, folder.getId());
+  return folder;
+}
+
+function hydrateSettingsMedia_(settings) {
+  Object.keys(MEDIA_TARGETS_).forEach(t => {
+    const m = MEDIA_TARGETS_[t];
+    if (settings[m.id]) {
+      const u = driveFileToDataUrl_(settings[m.id], m.mime);
+      if (u) settings[m.url] = u;
+    }
+  });
+  return settings;
+}
+
+function getProfilSettings() {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  // Proyeksi baris sekolah aktif ke keys profil sekolah (satu sumber kebenaran: sheet Sekolah).
+  const st = _applySekolahAktifSync_(ss, getSettingsMap_(ss));
+  return hydrateSettingsMedia_(st);
+}
+
+function saveSettings(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
     const current = getSettingsMap_(ss);
     // Data sekolah dikelola lewat sheet Sekolah (laman Profil Sekolah); periode lewat menu Tahun Ajaran.
     const allowedKeys = [
@@ -287,114 +397,4 @@ function addMasterMapel(payload) {
       masterMapel: getMasterMapelList_(ss)
     };
   });
-}
-
-/** Hapus mapel custom dari database master */
-function deleteMasterMapel(id) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const headers = ['ID', 'NamaMapel', 'Kategori', 'Sumber'];
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.MASTER_MAPEL, headers);
-    const item = getMasterMapelList_(ss).find(m => m.id === id);
-    if (item && item.sumber === 'Custom') {
-      const row = _findRowById_(sh, id);
-      if (row > 1) sh.deleteRow(row);
-    }
-    return {
-      success: true,
-      masterMapel: getMasterMapelList_(ss)
-    };
-  });
-}
-
-/** Helper: mapping kurikuler dengan rombel */
-function getKurikulerItemsMapped_(ss, rombelList) {
-  const rombels = rombelList || getRombelList();
-  const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.KURIKULER));
-  return rows.map(r => {
-    const fase = String(r.Fase || '');
-    const tingkat = String(r.Tingkat || '');
-    let rombelTerkait = String(r.RombelTerkait || '');
-    if (!rombelTerkait && (fase || tingkat)) {
-      const fNorm = fase.trim().toLowerCase();
-      const tNorm = tingkat.trim().toLowerCase();
-      rombelTerkait = rombels
-        .filter(rm => {
-          const rf = String(rm.fase || '').trim().toLowerCase();
-          const rt = String(rm.tingkat || '').trim().toLowerCase();
-          if (fNorm && tNorm) return rf === fNorm && rt === tNorm;
-          if (tNorm) return rt === tNorm;
-          return rf === fNorm;
-        })
-        .map(rm => rm.namaKelas)
-        .join(', ');
-    }
-    const intra = Number(r.AlokasiIntra || 0);
-    const koku = Number(r.AlokasiKoku || 0);
-    const totalJP = r.TotalJP !== '' && r.TotalJP !== undefined ? Number(r.TotalJP) : (intra + koku);
-    return {
-      id: String(r.ID || ''),
-      sekolahId: String(r.SekolahID || '').trim() || SEKOLAH_DEFAULT_,
-      jenis: String(r.Jenis || 'Intrakurikuler'),
-      fase: fase,
-      tingkat: tingkat,
-      namaKurikuler: String(r.NamaKurikuler || ''),
-      kode: String(r.Kode || ''),
-      guruMapel: String(r.GuruMapel || ''),
-      alokasiIntra: intra,
-      alokasiKoku: koku,
-      totalJP: totalJP,
-      kktp: String(r.KKTP || ''),
-      rombelTerkait: rombelTerkait,
-      kelompok: String(r.Kelompok || ''),
-      catatan: String(r.Catatan || '')
-    };
-  });
-}
-
-/** Helper: mapping master mapel */
-function getMasterMapelList_(ss) {
-  const rows = readSheetObjects_(ss, SHEET_NAMES.MASTER_MAPEL);
-  return rows.map(r => ({
-    id: String(r.ID || ''),
-    namaMapel: String(r.NamaMapel || ''),
-    kategori: String(r.Kategori || 'Standar'),
-    sumber: String(r.Sumber || 'Sistem')
-  }));
-}
-
-
-/* ================= KELENGKAPAN KURIKULER (M3.5) ================= */
-/*
- * Port dari ANGULA: TP Intra, DPL Koku, Kompetensi Ekskul
- * Setiap fungsi menerima payload per (kelasId + tahunAjaran + semester)
- * dan menulis hanya baris periode itu (baris lain tidak disentuh).
- */
-
-function getTPListMapped_(ss) {
-  const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.TP_INTRA));
-  return rows.map(r => ({
-    id: String(r.ID || ''),
-    sekolahId: String(r.SekolahID || '').trim() || SEKOLAH_DEFAULT_,
-    kelasId: String(r.KelasID || ''),
-    tahunAjaran: String(r.TahunAjaran || ''),
-    semester: String(r.Semester || 'Ganjil'),
-    kurikulerId: String(r.KurikulerID || ''),
-    kodeTP: String(r.KodeTP || ''),
-    deskripsiTP: String(r.DeskripsiTP || ''),
-    urutan: Number(r.Urutan || 0)
-  }));
-}
-
-function getDPLListMapped_(ss) {
-  const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.DPL_KOKU));
-  return rows.map(r => ({
-    id: String(r.ID || ''),
-    sekolahId: String(r.SekolahID || '').trim() || SEKOLAH_DEFAULT_,
-    kelasId: String(r.KelasID || ''),
-    tahunAjaran: String(r.TahunAjaran || ''),
-    semester: String(r.Semester || 'Ganjil'),
-    dplItems: parseJsonSafe_(r.DplJson, [])
-  }));
 }

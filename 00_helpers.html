@@ -1,6 +1,6 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.9.45 · 01-01-2027'; // LOG: Tahun Ajaran — normalisasi+validasi format TA (YYYY/YYYY; variasi seperti 2026-2027 atau 2026/27 dinormalisasi otomatis), guard duplikat TA+Semester & urutan tanggal mulai/selesai, guard hapus TA terikat rombel, tombol Gandakan Semester & Naik Tahun Ajaran (rollover), urutan tabel aktif-dulu lalu tahun terbaru, modal TA: label for/id + pattern + hint + spinner simpan.
+window.ARTHA_UI_VERSION = '5.9.46 · 01-01-2027'; // LOG: Rombongan Belajar — modal TA kini dropdown dari daftar TA (validasi backend TA terdaftar + fallback TA aktif), jenis sekolah kanonik (_jenisSekolahNorm_) & jenjang otomatis readonly, guard hapus rombel diperluas (murid/nilai/presensi/jurnal/penjadwalan/TP), kolom tabel Semester & jumlah murid + badge jumlah murid per rombel, tombol Jadikan Kelas Aktif per baris, rollover Lanjutkan Semester Pasangan & Duplikat ke TA Berikutnya, modal poles (label for/id + hint + spinner).
 function el(id){ return document.getElementById(id); }
 function setText(id,v){ const n=el(id); if(n) n.textContent=(v===undefined||v===null)?'':String(v); }
 function setHTML(id,v){ const n=el(id); if(n) n.innerHTML=v; }

@@ -8,7 +8,10 @@
   <div id="page-rombel" class="page">
     <div class="header">
       <div><h1>Rombongan Belajar</h1><p>Kelola kelas dan rombongan belajar</p></div>
-      <div class="header-actions"><button class="btn btn-primary" onclick="openModalRombel()"><span data-icon="plus"></span> Tambah Rombel</button></div>
+      <div class="header-actions">
+        <button class="btn btn-white" onclick="duplikatRombelTA()"><span data-icon="copy"></span> Duplikat ke TA Berikutnya</button>
+        <button class="btn btn-primary" onclick="openModalRombel()"><span data-icon="plus"></span> Tambah Rombel</button>
+      </div>
     </div>
     <div class="card">
       <div class="toolbar">
@@ -17,7 +20,7 @@
       </div>
       <div id="rombelStatus"><div class="loading"><span class="spinner"></span>Memuat data...</div></div>
       <div class="table-wrap" id="rombelTableWrap" style="display:none">
-        <table><thead><tr><th>Nama Kelas</th><th>Fase</th><th>Tingkat</th><th>Jenis Sekolah</th><th>Tahun Ajaran</th><th>Wali Kelas</th><th style="width:110px">Aksi</th></tr></thead><tbody id="rombelTbody"></tbody></table>
+        <table><thead><tr><th>Nama Kelas</th><th>Fase</th><th>Tingkat</th><th>Jenis Sekolah</th><th>Tahun Ajaran</th><th>Semester</th><th>Murid</th><th>Wali Kelas</th><th style="width:150px">Aksi</th></tr></thead><tbody id="rombelTbody"></tbody></table>
       </div>
     </div>
   </div>
@@ -395,6 +398,3 @@
       <div class="form-group" style="margin:0">
         <label class="form-label">Tahun Ajaran</label>
         <input class="form-input" id="orgTA" placeholder="2026/2027" onchange="orgState.tahunAjaran=this.value">
-      </div>
-      <div class="form-group" style="margin:0">
-        <label class="form-label">Minggu Efektif Sem 1</label>

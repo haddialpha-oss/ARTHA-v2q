@@ -24,26 +24,27 @@
     <div class="modal-header"><span id="modal-rombel-title">Tambah Rombel</span><button class="modal-close" onclick="closeModal('modal-rombel')" data-icon="x"></button></div>
     <div class="modal-body"><form id="form-rombel" onsubmit="return false">
       <input type="hidden" name="id">
-      <div class="form-group"><label class="form-label">Sekolah</label><input class="form-input" id="rombelSekolahNama" readonly disabled></div>
+      <div class="form-group"><label class="form-label" for="rombelSekolahNama">Sekolah</label><input class="form-input" id="rombelSekolahNama" readonly disabled></div>
       <input type="hidden" name="sekolahId">
-      <div class="form-group"><label class="form-label">Nama Kelas / Rombel *</label><input class="form-input" name="namaKelas" placeholder="Contoh: 1A" required></div>
+      <div class="form-group"><label class="form-label" for="rombelNamaKelas">Nama Kelas / Rombel *</label><input class="form-input" id="rombelNamaKelas" name="namaKelas" placeholder="Contoh: 1A" required></div>
       <div class="form-row">
-        <div class="form-group"><label class="form-label">Fase</label><select class="form-input" name="fase" onchange="autoTingkatRombel(this)"><option value="">-- Pilih --</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select></div>
-        <div class="form-group"><label class="form-label">Tingkat</label>
-          <select class="form-input" name="tingkat" id="rombelTingkatSelect" disabled><option value="">-- Pilih Fase Dulu --</option></select></div>
+        <div class="form-group"><label class="form-label" for="rombelFase">Fase</label><select class="form-input" id="rombelFase" name="fase" onchange="autoTingkatRombel(this)"><option value="">-- Pilih --</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select></div>
+        <div class="form-group"><label class="form-label" for="rombelTingkatSelect">Tingkat</label>
+          <select class="form-input" id="rombelTingkatSelect" name="tingkat" disabled><option value="">-- Pilih Fase Dulu --</option></select></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label class="form-label">Jenjang</label><input class="form-input" name="jenjang" placeholder="SD / SMP / SMA / SLB"></div>
-        <div class="form-group"><label class="form-label">Jenis Sekolah</label><select class="form-input" name="jenisSekolah"><option>Sekolah Reguler</option><option>Sekolah Luar Biasa</option></select></div>
+        <div class="form-group"><label class="form-label" for="rombelJenisSekolah">Jenis Sekolah</label><select class="form-input" id="rombelJenisSekolah" name="jenisSekolah" onchange="rombelJenisSinkron_()"><option>Sekolah Reguler</option><option>Sekolah Luar Biasa</option><option>SMK</option><option>Madrasah</option></select></div>
+        <div class="form-group"><label class="form-label" for="rombelJenjang">Jenjang (otomatis)</label><input class="form-input" id="rombelJenjang" name="jenjang" readonly></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label class="form-label">Tahun Ajaran</label><input class="form-input" name="tahunAjaran" placeholder="2026/2027"></div>
-        <div class="form-group"><label class="form-label">Semester</label><select class="form-input" name="semester"><option>Ganjil</option><option>Genap</option></select></div>
+        <div class="form-group"><label class="form-label" for="rombelTASelect">Tahun Ajaran *</label><select class="form-input" id="rombelTASelect" name="tahunAjaran"><option value="">-- Pilih Tahun Ajaran --</option></select></div>
+        <div class="form-group"><label class="form-label" for="rombelSemester">Semester</label><select class="form-input" id="rombelSemester" name="semester"><option>Ganjil</option><option>Genap</option></select></div>
       </div>
-      <div class="form-group"><label class="form-label">Wali Kelas</label><input class="form-input" name="waliKelas"></div>
-      <div class="form-group"><label class="form-label">Catatan</label><textarea class="form-input" name="catatan" rows="2"></textarea></div>
+      <div class="form-group"><label class="form-label" for="rombelWaliKelas">Wali Kelas</label><input class="form-input" id="rombelWaliKelas" name="waliKelas"></div>
+      <div class="form-group"><label class="form-label" for="rombelCatatan">Catatan</label><textarea class="form-input" id="rombelCatatan" name="catatan" rows="2"></textarea></div>
+      <div class="form-hint">Tahun Ajaran harus sudah terdaftar di menu Tahun Ajaran. Jenjang diisi otomatis dari jenis sekolah.</div>
     </form></div>
-    <div class="modal-footer"><button class="btn btn-white" onclick="closeModal('modal-rombel')">Batal</button><button class="btn btn-primary" onclick="simpanRombel()"><span data-icon="save"></span> Simpan</button></div>
+    <div class="modal-footer"><button class="btn btn-white" onclick="closeModal('modal-rombel')">Batal</button><button class="btn btn-primary" onclick="simpanRombel(this)"><span data-icon="save"></span> Simpan</button></div>
   </div>
 </div>
 

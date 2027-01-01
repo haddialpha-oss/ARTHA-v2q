@@ -1,3 +1,4 @@
+      catatanWali: String(r.CatatanWali || ''),
       deskripsiKoku: String(r.DeskripsiKoku || ''),
       keputusan: String(r.Keputusan || ''),
       kelasTujuan: String(r.KelasTujuan || ''),
@@ -397,4 +398,3 @@ function savePembimbinganItem(payload) {
       String(p.semester || settings.SemesterAktif || 'Ganjil'),
       String(p.kelasId || ''),
       String(p.muridId || ''),
-      String(p.tanggal || '').slice(0, 10),

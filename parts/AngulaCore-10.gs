@@ -1,3 +1,4 @@
+  const ss = _getSpreadsheet_();
   const ta = String(getSettingsMap_(ss).TahunAjaranAktif || '').trim();
   const f = String(fase || '').trim().toUpperCase();
   const kid = String(kurikulerId || '').trim();
@@ -397,4 +398,3 @@ function ambilTPDariAnalisis(kelasId, semester) {
 function getParalelContext(kelasId) {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
-  const st = getSettingsMap_(ss);

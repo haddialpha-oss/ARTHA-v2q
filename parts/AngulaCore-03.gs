@@ -1,3 +1,4 @@
+    const m = currentList[idx];
     const statusBaru = String(payload.statusMurid || m.statusMurid || 'Aktif').trim();
     const targetKelasId = statusBaru === 'Aktif' ? String(payload.targetKelasId || m.kelasId || '').trim() : '';
     const rombels = getRombelList();
@@ -397,4 +398,3 @@ function ensureSheetsInitialized_() {
             KurikulerID: col('KurikulerID') >= 0 ? String(r[col('KurikulerID')] || '') : ''
           };
           hdrNew.forEach(h => { if (rec[h] === undefined) rec[h] = col(h) >= 0 ? String(r[col(h)] || '') : ''; });
-          migrated.push(hdrNew.map(h => rec[h]));

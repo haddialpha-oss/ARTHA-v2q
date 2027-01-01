@@ -1,3 +1,4 @@
+    .map(m => ({ id: m.id, namaPesertaDidik: m.namaPesertaDidik, agama: m.agama, jenisKebutuhanKhusus: m.jenisKebutuhanKhusus }));
   return { success: true, enrollment: enrollment, mapelKelompok: mapelKelompok, muridList: muridList };
 }
 
@@ -397,4 +398,3 @@ function savePerencanaanATP(payload) {
 /** Baca ATP untuk satu mapel di satu fase. */
 function getPerencanaanATP(fase, kurikulerId) {
   ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();

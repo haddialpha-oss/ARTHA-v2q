@@ -1,3 +1,4 @@
+      if (lama) {
         dipakai[id] = true;
         if (barisBerbeda_(lama.values, values, col('UpdatedAt'), kolTanggal)) {
           const rng = sh.getRange(lama.row, 1, 1, nCol);
@@ -397,4 +398,3 @@ function getMapelTersediaUntukRombel(kelasId) {
   return _withLock_(function() {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
-    const rombelList = getRombelList();

@@ -1,3 +1,4 @@
+    const rombelList = getRombelList();
     const rm = rombelList.find(r => r.id === kelasId);
     if (!rm) return { reguler: [], khusus: [], semua: [] };
     const kurikulerItems = getKurikulerItemsMapped_(ss, rombelList);
@@ -397,4 +398,3 @@ function getMapelMuridData(kelasId, tahunAjaran, semester) {
   }
   const muridList = getMuridListMapped_(ss, true, getRombelList()).filter(m =>
     String(m.kelasId) === kelasIdN && (m.statusMurid || 'Aktif') === 'Aktif')
-    .map(m => ({ id: m.id, namaPesertaDidik: m.namaPesertaDidik, agama: m.agama, jenisKebutuhanKhusus: m.jenisKebutuhanKhusus }));

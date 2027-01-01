@@ -2,6 +2,7 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.9.49 01-01-2027: VERIFIKASI DEPLOY — penanda versi disinkronkan ke 5.9.49 (ARTHA_UI_VERSION / STAMP_CODE / STAMP_ANGULACORE) setelah finalisasi Rombel Tahunan: migrasi gabung rombel per SekolahID+TA+Nama kelas, remap semua KelasID, kosongkan kolom Semester Rombel, perbaikan pesan duplikat, _withLock_ reentrant, sinkron mirror & regen parts; tidak ada perubahan perilaku lain.
  * v5.9.48 01-01-2027: REKONSTRUKSI Rombel Tahunan — rombel tidak lagi terikat semester (entitas tahunan per TA; semester hidup di data operasional & SemesterAktif), migrasi otomatis _migrasiRombelTahunan_ sekali jalan (gabung pasangan rombel per SekolahID+TA+Nama kelas; ID Ganjil bertahan; semua data ber-KelasID di seluruh sheet diikat ulang ke ID yang bertahan; baris kembar dihapus; kolom Semester Rombel dikosongkan), getRombelList tanpa semester + tetap jmlMurid & normalisasi TA/jenis, saveRombel guard duplikat cukup Nama+TA (Semester kolom dikosongkan; payload semester diabaikan), gandakanRombelSemester dihapus & digantikan duplikatRombelTABerikutnya (tahunan), tabel & modal rombel tanpa Semester, rombel TA dropdown hanya tahun, guard hapus rombel tetap memeriksa semua data terikat, _withLock_ aman untuk pemanggilan bersarang.
  * v5.9.47 01-01-2027: STAMP VERIFIKASI DEPLOY — re-push penuh ke GAS sebagai penanda versi terpantau (isi rilis sama dengan v5.9.46); penanda ARTHA_UI_VERSION (00_helpers.html), STAMP_CODE (Code.gs) & STAMP_ANGULACORE (AngulaCore.gs) disinkronkan ke 5.9.47 agar setiap deploy terlihat jelas di UI/Pengaturan; urutan log rilis dirapikan.
  * v5.9.46 01-01-2027: UX Rombongan Belajar — TA rombel wajib terdaftar (dropdown dari daftar TA + validasi backend + fallback TA aktif), jenis sekolah dikononikkan (_jenisSekolahNorm_; baca backward-compat) dan JenisSekolah Settings ikut kanonik, Jenjang rombel otomatis readonly dari jenis sekolah, guard hapus rombel diperluas ke murid/nilai intra-koku-ekskul/presensi/jurnal/penjadwalan/TP, getRombelList menambah jmlMurid + normalisasi TA/semester/jenis, tabel rombel menampilkan kolom Semester & jumlah murid + tombol Jadikan Kelas Aktif (setKelasAktif), rollover gandakanRombelSemester (pasangan semester) & duplikatRombelTABerikutnya (salin rombel TA aktif ke TA berikutnya), modal rombel: label for/id, hint, spinner simpan; header sheet deleteRombel disamakan (SekolahID aman).
@@ -27,7 +28,7 @@
  * v5.9.15 31-12-2026: Sprint C Suite SLB — backend Asesmen Identifikasi Disabilitas, Asesmen Perkembangan, Asesmen Gaya Belajar, Rekap Asesmen (Kesiapan), Indikator TP, PPI, RPM SLB.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID (CP/TP/ATP/Prota/Promes/KKTP).
  */
-const STAMP_CODE = 'CODE v5.9.48 · 01-01-2027';
+const STAMP_CODE = 'CODE v5.9.49 · 01-01-2027';
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
 // Nama folder lama yang terlanjur ter-mojibake (v3.0–v5.8.9); dipakai sebagai fallback agar data pengguna lama tidak terpecah.

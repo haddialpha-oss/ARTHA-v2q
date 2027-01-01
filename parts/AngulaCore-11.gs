@@ -1,3 +1,4 @@
+  const st = getSettingsMap_(ss);
   const kelBy = {}; getMapelKelompokLangsung_(ss).forEach(k => { kelBy[k.id] = k.kelompok; });
   const rombels = getRombelList();
   let kid = String(kelasId || '').trim();
@@ -397,4 +398,3 @@ function _getProfilSekolah_(ss, sekolahAktif, st) {
 }
 
 /* ================= RPM DATA ================= */
-function getRPMData(mapel, fase, tpVal, tingkat, semester, rombel) {

@@ -1,6 +1,6 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.9.48 · 01-01-2027'; // LOG: Rombel Tahunan — rombel kini entitas tahunan terikat Tahun Ajaran saja (tidak lagi terikat semester; semester aktif diatur di menu Tahun Ajaran), migrasi otomatis _migrasiRombelTahunan_ (gabungkan pasangan rombel TA+Nama kelas, ikat ulang murid & data terikat ke ID Ganjil, hapus baris kembar), tabel & modal rombel tanpa kolom/isian Semester, guard duplikat cukup Nama kelas+TA, tombol Gandakan Semester rombel dihapus (digantikan Duplikat ke TA Berikutnya).
+window.ARTHA_UI_VERSION = '5.9.49 · 01-01-2027'; // LOG: Rilis verifikasi deploy v5.9.49 — finalisasi Rombel Tahunan (mirror backend/frontend & parts sinkron, migrasi _migrasiRombelTahunan_ gabung per SekolahID+TA+Nama kelas, remap semua KelasID, kosongkan kolom Semester Rombel, guard duplikat & lock reentrant, tampilan presensi/RPM SLB tanpa semester rombel); penanda versi ARTHA_UI_VERSION / STAMP_CODE / STAMP_ANGULACORE disinkronkan ke 5.9.49.
 function el(id){ return document.getElementById(id); }
 function setText(id,v){ const n=el(id); if(n) n.textContent=(v===undefined||v===null)?'':String(v); }
 function setHTML(id,v){ const n=el(id); if(n) n.innerHTML=v; }

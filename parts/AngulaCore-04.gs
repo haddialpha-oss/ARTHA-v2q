@@ -1,3 +1,4 @@
+          migrated.push(hdrNew.map(h => rec[h]));
         });
       }
       if (migrated.length) {
@@ -397,4 +398,3 @@ function saveKurikuler(payload) {
     const koku = Number(payload.alokasiKoku || 0);
     let kelompokVal = '';
     if (payload.kelompok !== undefined) {
-      kelompokVal = String(payload.kelompok || '').trim().toUpperCase();

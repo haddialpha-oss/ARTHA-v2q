@@ -1,3 +1,4 @@
+    }
     
     const rowObj = {
       ID: id,
@@ -397,4 +398,3 @@ function mutasiMurid(payload) {
     const idx = currentList.findIndex(x => x.id === payload.muridId);
     if (idx < 0) throw new Error('Data murid tidak ditemukan.');
     
-    const m = currentList[idx];

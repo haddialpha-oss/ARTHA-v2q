@@ -1,3 +1,4 @@
+function getRPMData(mapel, fase, tpVal, tingkat, semester, rombel) {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
   const st = getSettingsMap_(ss);
@@ -397,4 +398,3 @@ function getRaporListMapped_(ss, kelasId) {
       muridId: String(r.MuridID || ''),
       tahunAjaran: String(r.TahunAjaran || ''),
       semester: String(r.Semester || 'Ganjil'),
-      catatanWali: String(r.CatatanWali || ''),

@@ -1,3 +1,4 @@
+      kelompokVal = String(payload.kelompok || '').trim().toUpperCase();
     } else if (idx >= 0 && kelIdx >= 0) {
       const row = _findRowById_(sh, id);
       if (row > 0) kelompokVal = String(sh.getRange(row, kelIdx + 1).getValue() || '').trim().toUpperCase();
@@ -397,4 +398,3 @@ function saveKompetensiEkskul(payload) {
       sh.getRange(start, 1, tambahan.length, hdrs.length).setValues(tambahan);
     }
 
-    return { success: true, ekskulKompList: getEkskulKompListMapped_(ss) };

@@ -1,3 +1,4 @@
+      String(p.tanggal || '').slice(0, 10),
       judul.slice(0, 160),
       String(p.kategori || '').slice(0, 80),
       String(p.tingkat || '').slice(0, 80),

@@ -1,3 +1,4 @@
+    return { success: true, ekskulKompList: getEkskulKompListMapped_(ss) };
   });
 }
 
@@ -397,4 +398,3 @@ function saveKaihHarian(payload) {
       const values = hdrs.map(h => (rowObj[h] === undefined ? '' : String(rowObj[h])));
       tersimpan++;
       const lama = periodeRows[id];
-      if (lama) {

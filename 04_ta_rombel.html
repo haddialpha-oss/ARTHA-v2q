@@ -13,16 +13,18 @@ function renderTA(){
     setHTML('taStatus','<div class="empty-state">'+icon('calendar',44)+'<h3>Belum Ada Tahun Ajaran</h3><p>Klik "Tambah Tahun Ajaran" untuk memulai.</p></div>');
     setDisplay('taStatus',true); setDisplay('taTableWrap',false); return;
   }
-  setHTML('taTbody',rows.map(x=>
-    '<tr><td><strong>'+esc(x.tahun)+'</strong></td><td>'+esc(x.semester)+'</td><td>'+esc(x.tglMulai||'-')+'</td><td>'+esc(x.tglSelesai||'-')+'</td>'+
+  setHTML('taTbody',rows.map(x=>{
+    const pasanganHadir = S.ta.some(t => t !== x && _taEq(t.tahun, x.tahun) && t.semester !== x.semester);
+    return '<tr><td><strong>'+esc(x.tahun)+'</strong></td><td>'+esc(x.semester)+'</td><td>'+esc(x.tglMulai||'-')+'</td><td>'+esc(x.tglSelesai||'-')+'</td>'+
     '<td><span class="badge '+(x.status==='Aktif'?'badge-aktif':'badge-nonaktif')+'">'+esc(x.status)+'</span></td>'+
     '<td><div class="table-actions">' +
       (x.status !== 'Aktif'
-        ? '<button class="btn btn-sm btn-slate" title="Jadikan periode ini aktif" onclick="aktifkanTA(\'' + esc(x.id) + '\')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Aktifkan</button>'
+        ? '<button class="btn btn-sm btn-slate" title="Jadikan periode ini aktif" onclick="aktifkanTA(\'' + esc(x.id) + '\')">' + icon('check', 12) + ' Aktifkan</button>'
         : '<span class="badge badge-aktif">Periode Aktif</span>') +
+      (pasanganHadir ? '' : '<button class="btn btn-sm btn-white" title="Buat pasangan semester untuk TA ini" onclick="gandakanSemesterTA(\'' + esc(x.id) + '\')">' + icon('copy', 12) + ' Gandakan Semester</button>') +
       '<button class="btn btn-sm btn-white btn-icon" title="Edit" onclick="openModalTA(\''+esc(x.id)+'\')">' + icon('edit', 12) + '</button>' +
       '<button class="btn btn-sm btn-danger btn-icon" title="Hapus" onclick="hapusTA(\''+esc(x.id)+'\')">' + icon('trash', 12) + '</button>' +
-    '</div></td></tr>').join(''));
+    '</div></td></tr>';}).join(''));
   setDisplay('taStatus',false); setDisplay('taTableWrap',true);
 }
 function openModalTA(id){
@@ -32,13 +34,30 @@ function openModalTA(id){
     if(x){ f.id.value=x.id; f.tahun.value=x.tahun; f.semester.value=x.semester; f.tglMulai.value=x.tglMulai||''; f.tglSelesai.value=x.tglSelesai||''; f.catatan.value=x.catatan||''; } }
   openModal('modal-ta');
 }
-function simpanTA(){
+function simpanTA(btn){
   const f=el('form-ta'); if(!f) return;
-  if(!f.tahun.value.trim()){ toast('Tahun ajaran wajib diisi','error'); return; }
-  rpc('saveTahunAjaran',{id:f.id.value,tahun:f.tahun.value,semester:f.semester.value,tglMulai:f.tglMulai.value,tglSelesai:f.tglSelesai.value,catatan:f.catatan.value})
+  const tv=f.tahun.value.trim();
+  if(!/^\d{4}\s*[-/]\s*(\d{4}|\d{2})$/.test(tv.replace(/\s+/g,''))){ toast('Format Tahun Ajaran: YYYY/YYYY (contoh 2026/2027)','error'); return; }
+  if(f.tglMulai.value && f.tglSelesai.value && f.tglSelesai.value < f.tglMulai.value){ toast('Tanggal selesai tidak boleh lebih awal dari tanggal mulai.','error'); return; }
+  if(btn){ btn.disabled=true; btn.innerHTML='<span class="spinner"></span> Menyimpan...'; }
+  rpc('saveTahunAjaran',{id:f.id.value,tahun:tv,semester:f.semester.value,tglMulai:f.tglMulai.value,tglSelesai:f.tglSelesai.value,catatan:f.catatan.value})
     .then(l=>{ S.ta=l||[]; closeModal('modal-ta'); renderTA(); setText('badgeTa',S.ta.length); toast('Tahun ajaran disimpan','success'); loadDashboard(); })
+    .catch(e=>toast('Error: '+e.message,'error'))
+    .finally(()=>{ if(btn){ btn.disabled=false; btn.innerHTML='<span data-icon="save"></span> Simpan'; hydrateIcons(btn); } });
+}
+function gandakanSemesterTA(id){
+  const x=S.ta.find(t=>t.id===id); if(!x) return;
+  confirmDialog('Gandakan Semester','Buat pasangan '+(x.semester==='Ganjil'?'Genap':'Ganjil')+' untuk TA '+x.tahun+'?','Buat').then(ok=>{
+    if(!ok) return;
+    rpc('gandakanSemesterTA',id).then(l=>{ S.ta=l||[]; renderTA(); setText('badgeTa',S.ta.length); toast('Semester pasangan dibuat','success'); loadDashboard(); loadProfil(); })
+      .catch(e=>toast('Error: '+e.message,'error'));
+  });
+}
+function tambahTABerikutnya(){
+  rpc('tambahTahunAjaranBerikutnya').then(l=>{ S.ta=l||[]; renderTA(); setText('badgeTa',S.ta.length); toast('Tahun ajaran berikutnya dibuat (Nonaktif)','success'); })
     .catch(e=>toast('Error: '+e.message,'error'));
 }
+function _taEq(a,b){ return String(a||'').trim()===String(b||'').trim(); }
 function hapusTA(id){
   confirmDialog('Hapus tahun ajaran','Yakin ingin menghapus tahun ajaran ini?').then(ok=>{
     if(!ok) return;

@@ -1,3 +1,55 @@
+    const jpKokuThn = Number(m.alokasiKoku || 0);
+    const totalJP = jpIntraThn + jpKokuThn;
+    const jpIntraMinggu = intraSem1 > 0 ? Math.round(jpIntraThn / intraSem1) : 0;
+    const jpKokuMinggu = intraSem1 > 0 ? Math.round(jpKokuThn / intraSem1) : 0;
+    return {
+      nama: m.namaKurikuler,
+      kode: m.kode || '',
+      jpIntraThn: jpIntraThn,
+      jpKokuThn: jpKokuThn,
+      totalJP: totalJP,
+      jpIntraMinggu: jpIntraMinggu,
+      jpKokuMinggu: jpKokuMinggu,
+      kurikulerId: m.id
+    };
+  });
+  
+  // Baris KO (Kokurikuler)
+  const totalKokuMinggu = matrixRows.reduce((a, r) => a + r.jpKokuMinggu, 0);
+  matrixRows.push({
+    nama: 'Kokurikuler',
+    kode: 'KO-KOK-' + rombel.tingkat,
+    jpIntraThn: 0,
+    jpKokuThn: totalKokuMinggu * (intraSem1 + intraSem2),
+    totalJP: totalKokuMinggu * (intraSem1 + intraSem2),
+    jpIntraMinggu: 0,
+    jpKokuMinggu: totalKokuMinggu,
+    kurikulerId: 'KO',
+    isKokurikuler: true
+  });
+  
+  // Baris Jumlah
+  const totalIntraMinggu = matrixRows.filter(r => !r.isKokurikuler).reduce((a, r) => a + r.jpIntraMinggu, 0);
+  const totalJPMinggu = totalIntraMinggu + totalKokuMinggu;
+  matrixRows.push({
+    nama: 'Jumlah JP / Minggu',
+    kode: '',
+    jpIntraThn: totalIntraMinggu * (intraSem1 + intraSem2),
+    jpKokuThn: totalKokuMinggu * (intraSem1 + intraSem2),
+    totalJP: totalJPMinggu * (intraSem1 + intraSem2),
+    jpIntraMinggu: totalIntraMinggu,
+    jpKokuMinggu: totalKokuMinggu,
+    isTotal: true
+  });
+  
+  // KPI
+  const kpi = {
+    mingguEfektif: intraSem1 + intraSem2,
+    alokasiTahunan: totalJPMinggu * (intraSem1 + intraSem2),
+    intraTahunan: totalIntraMinggu * (intraSem1 + intraSem2),
+    kokuTahunan: totalKokuMinggu * (intraSem1 + intraSem2),
+    jpPerMinggu: totalJPMinggu,
+    jpPerMenit: 40
   };
   
   return {
@@ -346,55 +398,3 @@ function saveNilaiIntraV2(payload) {
     const aktif = _sekolahAktif_(ss);
     const col = n => headers.indexOf(n);
     const tp = {};
-    Object.keys(payload.tp || {}).forEach(k => { const n = angka(payload.tp[k]); if (n !== '') tp[k] = n; });
-    const data = {
-      KKTP: angka(payload.kktp),
-      NilaiTPJson: JSON.stringify(tp),
-      STS: angka(payload.sts),
-      SAS: angka(payload.sas),
-      DeskripsiTP: String(payload.deskripsiTP || '').trim().slice(0, 2000),
-      NilaiMapel: angka(payload.nilaiMapel),
-      DeskripsiMapel: String(payload.deskripsiMapel || '').trim().slice(0, 2000),
-      UpdatedAt: new Date().toISOString()
-    };
-    const kosong = !Object.keys(tp).length && data.STS === '' && data.SAS === '' && !data.DeskripsiTP &&
-                   data.NilaiMapel === '' && !data.DeskripsiMapel && data.KKTP === '';
-    // Cari baris via kolom ID — bukan indeks kolom data yang rawan bergeser
-    const lastRow = sh.getLastRow();
-    let targetRow = -1; let existingSid = '';
-    if (lastRow > 1) {
-      const rows = sh.getRange(2, 1, lastRow - 1, headers.length).getValues();
-      const iId = col('ID'), iSid = col('SekolahID');
-      for (let i = 0; i < rows.length; i++) {
-        if (String(rows[i][iId]) !== idUnik) continue;
-        const sid = iSid >= 0 ? String(rows[i][iSid] || '').trim() : '';
-        if (sid && sid !== aktif) continue;
-        targetRow = i + 2; existingSid = sid; break;
-      }
-    }
-    if (kosong) {
-      if (targetRow > 0) sh.deleteRow(targetRow);
-      return { success: true, id: idUnik, tersimpan: false };
-    }
-    const rowObj = Object.assign({
-      ID: idUnik, KelasID: kelasId, TahunAjaran: tahunAjaran, Semester: semester,
-      MuridID: muridId, KurikulerID: kurikulerId
-    }, data, { SekolahID: existingSid || aktif });
-    const values = headers.map(h => (rowObj[h] === undefined ? '' : String(rowObj[h])));
-    if (targetRow > 0) {
-      const rng = sh.getRange(targetRow, 1, 1, headers.length);
-      rng.setNumberFormat('@'); rng.setValues([values]);
-    } else {
-      sh.appendRow(values);
-    }
-    return { success: true, id: idUnik, tersimpan: true };
-  });
-}
-
-/** Sekali-jalan: pastikan 3 sheet Penilaian terbentuk dengan header lengkap. Aman dijalankan berulang. */
-function siapkanSheetPenilaian() {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  _getOrCreateSheet_(ss, 'NilaiIntrakurikuler', NILAI_HEADERS_INTRA_);
-  _getOrCreateSheet_(ss, 'NilaiKokurikuler', ['ID','KelasID','TahunAjaran','Semester','MuridID','CapaianJson','UpdatedAt','SekolahID']);
-  _getOrCreateSheet_(ss, 'NilaiEkstrakurikuler', ['ID','KelasID','TahunAjaran','Semester','MuridID','NilaiJson','UpdatedAt','SekolahID']);

@@ -139,19 +139,32 @@ function _sekolahAktif_(ss) {
 }
 
 // === TAHUN AJARAN ===
+/** Normalisasi string TA ke bentuk kanonik YYYY/YYYY; kembalikan '' bila tak valid. */
+function _normTAStr_(v) {
+  const s = String(v || '').trim().replace(/\s+/g, '');
+  let m = /^(\d{4})[-/](\d{4})$/.exec(s);
+  if (m) return (Number(m[2]) === Number(m[1]) + 1) ? (m[1] + '/' + m[2]) : '';
+  m = /^(\d{4})[-/](\d{2})$/.exec(s);
+  if (m) { const b = Number(m[1]) + 1; return (Number(m[2]) === Number(String(b).slice(-2))) ? (m[1] + '/' + b) : ''; }
+  return '';
+}
 function getTahunAjaranList() {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
-  const rows = readSheetObjects_(ss, SHEET_NAMES.TAHUN_AJARAN);
-  return rows.map(r => ({
+  const rows = readSheetObjects_(ss, SHEET_NAMES.TAHUN_AJARAN).map(r => ({
     id: String(r.ID || ''),
-    tahun: String(r.Tahun || ''),
-    semester: String(r.Semester || 'Ganjil'),
+    tahun: _normTAStr_(r.Tahun) || String(r.Tahun || '').trim(),
+    semester: (String(r.Semester || 'Ganjil').toLowerCase() === 'genap') ? 'Genap' : 'Ganjil',
     tglMulai: formatDateYMD_(r.TglMulai),
     tglSelesai: formatDateYMD_(r.TglSelesai),
     status: String(r.Status || 'Nonaktif'),
     catatan: String(r.Catatan || '')
   }));
+  rows.sort((a, b) =>
+    ((a.status === 'Aktif') ? 0 : 1) - ((b.status === 'Aktif') ? 0 : 1) ||
+    String(b.tahun).localeCompare(String(a.tahun)) ||
+    (a.semester === 'Ganjil' ? -1 : 1));
+  return rows;
 }
 
 function saveTahunAjaran(payload) {
@@ -162,15 +175,25 @@ function saveTahunAjaran(payload) {
     const sh = _getOrCreateSheet_(ss, SHEET_NAMES.TAHUN_AJARAN, headers);
     const list = getTahunAjaranList();
     const id = String(payload.id || '').trim() || ('TA-' + Date.now());
+    const tahun = _normTAStr_(payload.tahun);
+    if (!tahun) throw new Error('Format Tahun Ajaran tidak valid. Gunakan YYYY/YYYY, contoh 2026/2027.');
+    const semester = (String(payload.semester || 'Ganjil').toLowerCase() === 'genap') ? 'Genap' : 'Ganjil';
     const existingIdx = list.findIndex(x => x.id === id);
+    if (list.some(x => x.id !== id && _eqNorm_(x.tahun, tahun) &&
+      ((x.semester === 'Genap') === (semester === 'Genap'))))
+      throw new Error('TA ' + tahun + ' semester ' + semester + ' sudah ada.');
+    const tglMulai = formatDateYMD_(payload.tglMulai);
+    const tglSelesai = formatDateYMD_(payload.tglSelesai);
+    if (tglMulai && tglSelesai && String(tglSelesai) < String(tglMulai))
+      throw new Error('Tanggal selesai tidak boleh lebih awal dari tanggal mulai.');
     const statusVal = existingIdx >= 0 ? list[existingIdx].status : (list.length === 0 ? 'Aktif' : 'Nonaktif');
     
     const item = {
       ID: id,
-      Tahun: String(payload.tahun || '').trim(),
-      Semester: String(payload.semester || 'Ganjil').trim(),
-      TglMulai: formatDateYMD_(payload.tglMulai),
-      TglSelesai: formatDateYMD_(payload.tglSelesai),
+      Tahun: tahun,
+      Semester: semester,
+      TglMulai: tglMulai,
+      TglSelesai: tglSelesai,
       Status: statusVal,
       Catatan: String(payload.catatan || '').trim(),
       UpdatedAt: new Date().toISOString()
@@ -219,6 +242,30 @@ function setAktifTahunAjaran(id) {
   });
 }
 
+/* ===== ROLLOVER TA ===== */
+function gandakanSemesterTA(id) {
+  const list = getTahunAjaranList();
+  const x = list.find(t => String(t.id) === String(id));
+  if (!x) throw new Error('Tahun ajaran tidak ditemukan.');
+  const tahun = _normTAStr_(x.tahun) || x.tahun;
+  const lain = x.semester === 'Ganjil' ? 'Genap' : 'Ganjil';
+  if (list.some(t => _eqNorm_(t.tahun, tahun) && t.semester === lain))
+    throw new Error('Semester ' + lain + ' untuk TA ' + tahun + ' sudah ada.');
+  const parts = String(tahun).split('/');
+  const y1 = Number(parts[0]) || new Date().getFullYear(), y2 = Number(parts[1]) || (y1 + 1);
+  const tgl = lain === 'Genap' ? [y2 + '-01-01', y2 + '-06-30'] : [y1 + '-07-01', y1 + '-12-31'];
+  return saveTahunAjaran({ tahun: tahun, semester: lain, tglMulai: tgl[0], tglSelesai: tgl[1],
+    catatan: 'Pasangan ' + x.semester + ' ' + tahun });
+}
+function tambahTahunAjaranBerikutnya() {
+  const list = getTahunAjaranList();
+  let maks = 0;
+  list.forEach(t => { const n = _normTAStr_(t.tahun); if (n) maks = Math.max(maks, Number(n.split('/')[0])); });
+  const y = maks ? maks + 1 : new Date().getFullYear();
+  return saveTahunAjaran({ tahun: y + '/' + (y + 1), semester: 'Ganjil',
+    tglMulai: y + '-07-01', tglSelesai: y + '-12-31', catatan: 'Rollover otomatis' });
+}
+
 function deleteTahunAjaran(id) {
   return _withLock_(() => {
     ensureSheetsInitialized_();
@@ -228,6 +275,11 @@ function deleteTahunAjaran(id) {
     const list = getTahunAjaranList();
     const target = list.find(x => x.id === id);
     const row = _findRowById_(sh, id);
+    if (target) {
+      const terikat = readSheetObjects_(ss, SHEET_NAMES.ROMBEL)
+        .filter(r => _eqNorm_(r.TahunAjaran, target.tahun)).length;
+      if (terikat > 0) throw new Error('Tidak bisa hapus: masih ada ' + terikat + ' rombel terikat TA ' + target.tahun + '. Hapus atau pindahkan rombel tersebut dahulu.');
+    }
     if (row > 1) sh.deleteRow(row);
     
     const remaining = list.filter(x => x.id !== id);

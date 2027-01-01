@@ -1,3 +1,12 @@
+  return base.map((t, i) => {
+    const v = list.map(k => (k.tren && k.tren[i]) ? k.tren[i].pct : null).filter(p => typeof p === 'number' && !isNaN(p));
+    return { label: t.label, pct: v.length ? Math.round(v.reduce((x, y) => x + y, 0) / v.length) : null };
+  });
+}
+
+function dashGrafikHtml_(tampil, agg){
+  const tren = dashTren_(tampil);
+  const barHtml = tren.map(t => {
     const ada = typeof t.pct === 'number' && !isNaN(t.pct);
     const tinggi = ada ? Math.max(3, Math.round(t.pct * 0.9)) : 3;
     const cls = !ada ? 'none' : (t.pct < 75 ? 'low' : '');

@@ -1,3 +1,55 @@
+  _getOrCreateSheet_(ss, SHEET_NAMES.KURIKULER, [
+    'ID', 'SekolahID', 'Jenis', 'Fase', 'Tingkat', 'NamaKurikuler', 'Kode',
+    'GuruMapel', 'AlokasiIntra', 'AlokasiKoku', 'TotalJP', 'KKTP',
+    'RombelTerkait', 'Kelompok', 'Catatan', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.MAPEL_MURID, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'MuridID',
+    'KurikulerID', 'Kelompok', 'Sumber', 'UpdatedAt', 'SekolahID'
+  ]);
+  // Migration: add 'Kelompok' column to Kurikuler if missing
+  try {
+    const shK = ss.getSheetByName(SHEET_NAMES.KURIKULER);
+    if (shK && shK.getLastColumn() > 0) {
+      const hdrs = shK.getRange(1, 1, 1, shK.getLastColumn()).getValues()[0]
+        .map(x => String(x == null ? '' : x).trim());
+      if (hdrs.indexOf('Kelompok') === -1) {
+        const catIdx = hdrs.indexOf('Catatan');
+        const insertAt = catIdx >= 0 ? (catIdx + 1) : (hdrs.length + 1);
+        shK.insertColumnBefore(insertAt);
+        shK.getRange(1, insertAt).setValue('Kelompok');
+      }
+    }
+  } catch (e) { Logger.log('⚠ migrasi kolom Kelompok: ' + e.message); }
+  const shMapel = _getOrCreateSheet_(ss, SHEET_NAMES.MASTER_MAPEL, [
+    'ID', 'NamaMapel', 'Kategori', 'Sumber'
+  ]);
+  const seedMap = getSettingsMap_(ss);
+  if (Number(seedMap.MapelSeedVersi || 0) < MAPEL_SEED_VERSION_) {
+    const last = shMapel.getLastRow();
+    if (last > 1) {
+      const rows = shMapel.getRange(2, 1, last - 1, 4).getValues();
+      const del = [];
+      rows.forEach((r, i) => { if (String(r[3]) === 'Sistem') del.push(i + 2); });
+      del.sort((a, b) => b - a).forEach(rr => shMapel.deleteRow(rr));
+    }
+    const fresh = getDefaultMapelList_().map((nama, i) => {
+      const isML = /muatan lokal|keminangkabauan/i.test(nama);
+      const isKtr = /kelompok keterampilan/i.test(nama);
+      const isPem = /peminatan|kelompok mipa|kelompok ips|kelompok bahasa/i.test(nama);
+      const isKhs = /program kebutuhan khusus|pengembangan (orientasi|komunikasi|diri)/i.test(nama);
+      const isSmk = /konsentrasi keahlian|praktik kerja|kreativitas/i.test(nama);
+      const kategori = isML ? 'Muatan Lokal' : isKtr ? 'Pilihan Keterampilan SLB' : isPem ? 'Peminatan SMA' : isKhs ? 'Kebutuhan Khusus' : isSmk ? 'SMK' : 'Standar';
+      return ['MP-FR-' + String(i + 1).padStart(3, '0'), String(nama).replace(/\s+/g, ' ').trim(), kategori, 'Sistem'];
+    });
+    if (fresh.length) shMapel.getRange(shMapel.getLastRow() + 1, 1, fresh.length, 4).setValues(fresh);
+    seedMap.MapelSeedVersi = String(MAPEL_SEED_VERSION_);
+    saveSettingsMap_(ss, seedMap);
+  }
+  _getOrCreateSheet_(ss, SHEET_NAMES.PENGORGANISASIAN, [
+    'ID', 'KelasID', 'TahunAjaran', 'MingguSem1', 'MingguSem2',
+    'IntraSem1', 'IntraSem2', 'MatrixJson', 'EkskulJson', 'Catatan', 'UpdatedAt'
+  ]);
   _getOrCreateSheet_(ss, SHEET_NAMES.PENJADWALAN, [
     'ID', 'KelasID', 'TahunAjaran', 'Semester', 'PolaJadwal',
     'ConfigJson', 'GridJson', 'UpdatedAt'
@@ -346,55 +398,3 @@ function saveSettings(payload) {
   return _withLock_(() => {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
-    const current = getSettingsMap_(ss);
-    // Data sekolah dikelola lewat sheet Sekolah (laman Profil Sekolah); periode lewat menu Tahun Ajaran.
-    const allowedKeys = [
-      'NamaGuru', 'NIP', 'NUPTK', 'JenisKelaminGuru', 'Penugasan',
-      'EmailGuru', 'NoHPGuru', 'Sosmed',
-      'KelasAktif', 'TempatTTD', 'TanggalTTD'
-    ];
-    allowedKeys.forEach(k => {
-      if (payload && Object.prototype.hasOwnProperty.call(payload, k)) {
-        current[k] = String(payload[k] || '').trim();
-      }
-    });
-    saveSettingsMap_(ss, current);
-    return hydrateSettingsMedia_(current);
-  });
-}
-
-function uploadFile(payload) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const current = getSettingsMap_(ss);
-    const m = MEDIA_TARGETS_[payload && payload.target];
-    if (!m) throw new Error('Target unggahan tidak valid.');
-    if (!payload.dataBase64) throw new Error('File kosong.');
-    const saved = saveBase64Media_(ss, payload.target, payload.fileName,
-      payload.mimeType, payload.dataBase64, current[m.id]);
-    current[m.id] = saved.fileId;
-    current[m.url] = '';
-    saveSettingsMap_(ss, current);
-    return { url: saved.url, fileId: saved.fileId };
-  });
-}
-
-function hapusFile(target) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const current = getSettingsMap_(ss);
-    const m = MEDIA_TARGETS_[target];
-    if (m) {
-      deleteDriveFileSafe_(current[m.id]);
-      current[m.id] = '';
-      current[m.url] = '';
-    }
-    saveSettingsMap_(ss, current);
-    return hydrateSettingsMedia_(current);
-  });
-}
-
-function driveFileToDataUrl_(fileId, fallbackMime) {
-  if (!fileId) return '';

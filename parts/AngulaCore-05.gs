@@ -1,3 +1,55 @@
+
+function getEkskulKompListMapped_(ss) {
+  const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.KOMP_EKSKUL));
+  return rows.map(r => ({
+    id: String(r.ID || ''),
+    sekolahId: String(r.SekolahID || '').trim() || SEKOLAH_DEFAULT_,
+    kelasId: String(r.KelasID || ''),
+    tahunAjaran: String(r.TahunAjaran || ''),
+    semester: String(r.Semester || 'Ganjil'),
+    namaEkskul: String(r.NamaEkskul || ''),
+    kompetensiList: parseJsonSafe_(r.KompetensiJson, [])
+  }));
+}
+
+function getKelengkapanKurikulerData() {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const rombelList = getRombelList();
+  return {
+    success: true,
+    settings: getSettingsMap_(ss),
+    rombelList: rombelList,
+    kurikulerItems: getKurikulerItemsMapped_(ss, rombelList),
+    tpList: getTPListMapped_(ss),
+    dplList: getDPLListMapped_(ss),
+    ekskulKompList: getEkskulKompListMapped_(ss)
+  };
+}
+
+function parseJsonSafe_(str, fallback) {
+  if (!str) return fallback;
+  try { return JSON.parse(String(str)); } catch (e) { return fallback; }
+}
+
+/**
+ * Simpan TP satu periode (kelas + TA + semester).
+ * Baris yang isinya sama dibiarkan, baris yang berubah ditimpa,
+ * baris baru di-append, baris periode yang tidak lagi dikirim dihapus.
+ */
+function saveTPIntrakurikuler(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const sekolahId = _sekolahAktif_(ss);
+    const headers = [
+      'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID',
+      'KodeTP', 'DeskripsiTP', 'Urutan', 'UpdatedAt', 'SekolahID'
+    ];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.TP_INTRA, headers);
+    const hdrs = _ensureSheetHeaders_(sh, headers, headers);
+    const col = n => hdrs.indexOf(n);
+    const iId = col('ID'), iKelas = col('KelasID'), iTa = col('TahunAjaran'), iSem = col('Semester');
     const kelasId = String(payload.kelasId || '').trim();
     const tahunAjaran = String(payload.tahunAjaran || '').trim();
     const semester = String(payload.semester || 'Ganjil').trim();
@@ -346,55 +398,3 @@ const JURNAL_HEADERS_ = [
   'EntriesJson', 'CatatanUmum', 'TindakLanjut', 'UpdatedAt', 'SekolahID'
 ];
 
-const KAIH_HEADERS_ = [
-  'ID', 'KelasID', 'TahunAjaran', 'Semester', 'Tanggal', 'MuridID',
-  'K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'Catatan', 'UpdatedAt'
-];
-
-function jurnalCleanEntries_(arr) {
-  const src = Array.isArray(arr) ? arr : [];
-  const out = [];
-  src.forEach((e, i) => {
-    if (!e || out.length >= 15) return;
-    const x = {
-      id: String(e.id || ('e' + Date.now() + '_' + i)).slice(0, 40),
-      jam: String(e.jam || '').trim().slice(0, 20),
-      mapel: String(e.mapel || '').trim().slice(0, 100),
-      materi: String(e.materi || '').trim().slice(0, 400),
-      kegiatan: String(e.kegiatan || '').trim().slice(0, 1000),
-      catatan: String(e.catatan || '').trim().slice(0, 400)
-    };
-    if (x.jam || x.mapel || x.materi || x.kegiatan || x.catatan) out.push(x);
-  });
-  return out;
-}
-
-function getJurnalRowsMapped_(ss, kelasId) {
-  const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.JURNAL, JURNAL_HEADERS_));
-  const out = [];
-  rows.forEach(r => {
-    if (kelasId && String(r.KelasID || '') !== String(kelasId)) return;
-    out.push({
-      id: String(r.ID || ''),
-      kelasId: String(r.KelasID || ''),
-      tahunAjaran: String(r.TahunAjaran || ''),
-      semester: String(r.Semester || 'Ganjil'),
-      tanggal: formatDateYMD_(r.Tanggal),
-      entries: jurnalCleanEntries_(parseJsonSafe_(r.EntriesJson, [])),
-      catatanUmum: String(r.CatatanUmum || ''),
-      tindakLanjut: String(r.TindakLanjut || '')
-    });
-  });
-  return out;
-}
-
-function getJurnalData(kelasId) {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  const rombelList = getRombelList();
-  let kid = String(kelasId || '').trim();
-  if (!rombelList.some(r => r.id === kid)) kid = rombelList.length ? rombelList[0].id : '';
-  // Presensi dipadatkan: hanya tanggal, murid, status (untuk ringkasan kehadiran di jurnal).
-  const presensi = [];
-  if (kid) {
-    getPresensiListMapped_(ss).forEach(p => {

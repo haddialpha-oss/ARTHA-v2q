@@ -4,17 +4,18 @@
     <div class="modal-header"><span id="modal-ta-title">Tambah Tahun Ajaran</span><button class="modal-close" onclick="closeModal('modal-ta')" data-icon="x"></button></div>
     <div class="modal-body"><form id="form-ta" onsubmit="return false">
       <input type="hidden" name="id">
-      <div class="form-group"><label class="form-label">Tahun Ajaran *</label><input class="form-input" name="tahun" placeholder="Contoh: 2026/2027" required></div>
+      <div class="form-group"><label class="form-label" for="taTahun">Tahun Ajaran *</label><input class="form-input" id="taTahun" name="tahun" placeholder="Contoh: 2026/2027" pattern="\\d{4}[-/](\\d{4}|\\d{2})" required></div>
       <div class="form-row">
-        <div class="form-group"><label class="form-label">Semester *</label><select class="form-input" name="semester"><option>Ganjil</option><option>Genap</option></select></div>
-        <div class="form-group"><label class="form-label">Catatan</label><input class="form-input" name="catatan"></div>
+        <div class="form-group"><label class="form-label" for="taSemester">Semester *</label><select class="form-input" id="taSemester" name="semester"><option>Ganjil</option><option>Genap</option></select></div>
+        <div class="form-group"><label class="form-label" for="taCatatan">Catatan</label><input class="form-input" id="taCatatan" name="catatan"></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label class="form-label">Tanggal Mulai</label><input type="date" class="form-input" name="tglMulai"></div>
-        <div class="form-group"><label class="form-label">Tanggal Selesai</label><input type="date" class="form-input" name="tglSelesai"></div>
+        <div class="form-group"><label class="form-label" for="taTglMulai">Tanggal Mulai</label><input type="date" class="form-input" id="taTglMulai" name="tglMulai"></div>
+        <div class="form-group"><label class="form-label" for="taTglSelesai">Tanggal Selesai</label><input type="date" class="form-input" id="taTglSelesai" name="tglSelesai"></div>
       </div>
+      <div class="form-hint">Format wajib YYYY/YYYY. Variasi seperti 2026-2027 atau 2026/27 akan dinormalisasi otomatis.</div>
     </form></div>
-    <div class="modal-footer"><button class="btn btn-white" onclick="closeModal('modal-ta')">Batal</button><button class="btn btn-primary" onclick="simpanTA()"><span data-icon="save"></span> Simpan</button></div>
+    <div class="modal-footer"><button class="btn btn-white" onclick="closeModal('modal-ta')">Batal</button><button class="btn btn-primary" onclick="simpanTA(this)"><span data-icon="save"></span> Simpan</button></div>
   </div>
 </div>
 

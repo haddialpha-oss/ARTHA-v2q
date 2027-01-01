@@ -1,3 +1,55 @@
+    const current = getSettingsMap_(ss);
+    // Data sekolah dikelola lewat sheet Sekolah (laman Profil Sekolah); periode lewat menu Tahun Ajaran.
+    const allowedKeys = [
+      'NamaGuru', 'NIP', 'NUPTK', 'JenisKelaminGuru', 'Penugasan',
+      'EmailGuru', 'NoHPGuru', 'Sosmed',
+      'KelasAktif', 'TempatTTD', 'TanggalTTD'
+    ];
+    allowedKeys.forEach(k => {
+      if (payload && Object.prototype.hasOwnProperty.call(payload, k)) {
+        current[k] = String(payload[k] || '').trim();
+      }
+    });
+    saveSettingsMap_(ss, current);
+    return hydrateSettingsMedia_(current);
+  });
+}
+
+function uploadFile(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const current = getSettingsMap_(ss);
+    const m = MEDIA_TARGETS_[payload && payload.target];
+    if (!m) throw new Error('Target unggahan tidak valid.');
+    if (!payload.dataBase64) throw new Error('File kosong.');
+    const saved = saveBase64Media_(ss, payload.target, payload.fileName,
+      payload.mimeType, payload.dataBase64, current[m.id]);
+    current[m.id] = saved.fileId;
+    current[m.url] = '';
+    saveSettingsMap_(ss, current);
+    return { url: saved.url, fileId: saved.fileId };
+  });
+}
+
+function hapusFile(target) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const current = getSettingsMap_(ss);
+    const m = MEDIA_TARGETS_[target];
+    if (m) {
+      deleteDriveFileSafe_(current[m.id]);
+      current[m.id] = '';
+      current[m.url] = '';
+    }
+    saveSettingsMap_(ss, current);
+    return hydrateSettingsMedia_(current);
+  });
+}
+
+function driveFileToDataUrl_(fileId, fallbackMime) {
+  if (!fileId) return '';
   try {
     const file = DriveApp.getFileById(fileId);
     const blob = file.getBlob();
@@ -346,55 +398,3 @@ function getDPLListMapped_(ss) {
     dplItems: parseJsonSafe_(r.DplJson, [])
   }));
 }
-
-function getEkskulKompListMapped_(ss) {
-  const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.KOMP_EKSKUL));
-  return rows.map(r => ({
-    id: String(r.ID || ''),
-    sekolahId: String(r.SekolahID || '').trim() || SEKOLAH_DEFAULT_,
-    kelasId: String(r.KelasID || ''),
-    tahunAjaran: String(r.TahunAjaran || ''),
-    semester: String(r.Semester || 'Ganjil'),
-    namaEkskul: String(r.NamaEkskul || ''),
-    kompetensiList: parseJsonSafe_(r.KompetensiJson, [])
-  }));
-}
-
-function getKelengkapanKurikulerData() {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  const rombelList = getRombelList();
-  return {
-    success: true,
-    settings: getSettingsMap_(ss),
-    rombelList: rombelList,
-    kurikulerItems: getKurikulerItemsMapped_(ss, rombelList),
-    tpList: getTPListMapped_(ss),
-    dplList: getDPLListMapped_(ss),
-    ekskulKompList: getEkskulKompListMapped_(ss)
-  };
-}
-
-function parseJsonSafe_(str, fallback) {
-  if (!str) return fallback;
-  try { return JSON.parse(String(str)); } catch (e) { return fallback; }
-}
-
-/**
- * Simpan TP satu periode (kelas + TA + semester).
- * Baris yang isinya sama dibiarkan, baris yang berubah ditimpa,
- * baris baru di-append, baris periode yang tidak lagi dikirim dihapus.
- */
-function saveTPIntrakurikuler(payload) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const sekolahId = _sekolahAktif_(ss);
-    const headers = [
-      'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID',
-      'KodeTP', 'DeskripsiTP', 'Urutan', 'UpdatedAt', 'SekolahID'
-    ];
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.TP_INTRA, headers);
-    const hdrs = _ensureSheetHeaders_(sh, headers, headers);
-    const col = n => hdrs.indexOf(n);
-    const iId = col('ID'), iKelas = col('KelasID'), iTa = col('TahunAjaran'), iSem = col('Semester');

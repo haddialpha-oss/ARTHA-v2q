@@ -1,3 +1,55 @@
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const aktif = _sekolahAktif_(ss);
+    const f = String(payload.fase || '').trim().toUpperCase();
+    const ta = String(payload.tahunAjaran || '').trim();
+    const kid = String(payload.kurikulerId || '').trim();
+    if (!f || !kid) throw new Error('Fase/mapel belum dipilih.');
+    // 1) default mapel -> kolom KKTP sheet Kurikuler (by header)
+    if (payload.mapel !== undefined) {
+      const shK = ss.getSheetByName(SHEET_NAMES.KURIKULER);
+      if (shK && shK.getLastRow() > 1) {
+        const hK = shK.getRange(1, 1, 1, shK.getLastColumn()).getValues()[0].map(x => String(x == null ? '' : x).trim());
+        const iId = hK.indexOf('ID'), iK = hK.indexOf('KKTP'), iSidK = hK.indexOf('SekolahID');
+        if (iId >= 0 && iK >= 0) {
+          const ids = shK.getRange(2, 1, shK.getLastRow() - 1, Math.max(iId, iK, iSidK >= 0 ? iSidK : 0) + 1).getValues();
+          for (let i = 0; i < ids.length; i++) {
+            if (String(ids[i][iId]) !== kid) continue;
+            const sid = iSidK >= 0 ? String(ids[i][iSidK] || '').trim() : '';
+            if (sid && sid !== aktif) continue;
+            shK.getRange(i + 2, iK + 1).setValue(String(payload.mapel || '').trim()); break;
+          }
+        }
+      }
+    }
+    // 2) override per TP -> KKTPPerTP (upsert by Fase+TA+Mapel+TP_ID)
+    const headers = ['ID','KelasID','TahunAjaran','Semester','KurikulerID','TP_ID','KKTP','UpdatedAt','Fase','IntervalJson','SekolahID'];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.KKTP_PER_TP, headers);
+    const hdrs = _ensureSheetHeaders_(sh, headers, headers);
+    const nCol = hdrs.length;
+    const col = n => hdrs.indexOf(n);
+    const lama = {}; const lamaSid = {};
+    if (sh.getLastRow() > 1) {
+      sh.getRange(2, 1, sh.getLastRow() - 1, nCol).getValues().forEach((r, i) => {
+        if (String(r[col('Fase')] || '').trim().toUpperCase() !== f) return;
+        if (String(r[col('TahunAjaran')] || '') !== ta || String(r[col('KurikulerID')] || '') !== kid) return;
+        const sid = col('SekolahID') >= 0 ? String(r[col('SekolahID')] || '').trim() : '';
+        if (sid && sid !== aktif) return;
+        const tp = String(r[col('TP_ID')] || ''); if (tp) { lama[tp] = i + 2; lamaSid[tp] = sid; }
+      });
+    }
+    const nowIso = new Date().toISOString();
+    const dipakai = {};
+    (payload.overrides || []).forEach(o => {
+      const tp = String(o.tpId || '').trim(); if (!tp) return;
+      const val = String(o.kktp == null ? '' : o.kktp).trim();
+      if (val === '' && !(Array.isArray(o.skala) && o.skala.length === 3)) return;
+      dipakai[tp] = true;
+      const obj = { ID: ['KKTP', f, ta, kid, tp].join('|'), KelasID: '', TahunAjaran: ta, Semester: '',
+        KurikulerID: kid, TP_ID: tp, KKTP: val, UpdatedAt: nowIso, Fase: f,
+        IntervalJson: JSON.stringify({ names: o.names || ['', '', '', ''], ket: o.ket || '', skala: Array.isArray(o.skala) && o.skala.length === 3 ? o.skala.map(Number) : null }),
+        SekolahID: lamaSid[tp] || aktif };
+      const vals = hdrs.map(h => (obj[h] === undefined ? '' : String(obj[h])));
       if (lama[tp]) sh.getRange(lama[tp], 1, 1, nCol).setValues([vals]);
       else { const start = sh.getLastRow() + 1; if (sh.getMaxRows() < start) sh.insertRowsAfter(sh.getMaxRows(), 1); sh.getRange(start, 1, 1, nCol).setValues([vals]); }
     });
@@ -346,55 +398,3 @@ function saveSekolahLogo(sekolahId, jenis, dataBase64, mime) {
       sekolahId + '_' + jenis + '.' + ext);
     let folder = null;
     const itF = DriveApp.getFoldersByName('ARTHA LOGO');
-    if (itF.hasNext()) folder = itF.next(); else folder = DriveApp.createFolder('ARTHA LOGO');
-    const it = folder.getFilesByName(blob.getName());
-    while (it.hasNext()) it.next().setTrashed(true);
-    const file = folder.createFile(blob);
-    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-    const url = 'https://lh3.googleusercontent.com/d/' + file.getId();
-    const ss = _getSpreadsheet_();
-    const sh = ss.getSheetByName('Sekolah');
-    const hdrs = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x == null ? '' : x).trim());
-    const idCol = hdrs.indexOf('ID'), jCol = hdrs.indexOf(jenis);
-    if (idCol === -1 || jCol === -1) throw new Error('Header Sekolah belum lengkap (LogoSekolah/LogoKepala).');
-    const rows = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), Math.max(idCol, jCol) + 1).getValues();
-    for (let i = 0; i < rows.length; i++) {
-      if (String(rows[i][idCol]) === String(sekolahId)) { sh.getRange(i + 2, jCol + 1).setValue(url); break; }
-    }
-    return { success: true, url: url };
-  });
-}
-
-function deleteSekolahLogo(sekolahId, jenis) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    if (['LogoSekolah','LogoKepala','LogoInstansi'].indexOf(jenis) === -1) throw new Error('Jenis logo tidak dikenal.');
-    const ss = _getSpreadsheet_();
-    try {
-      const itF = DriveApp.getFoldersByName('ARTHA LOGO');
-      if (itF.hasNext()) {
-        const folder = itF.next();
-        ['png','jpg','webp'].forEach(ext => {
-          const it = folder.getFilesByName(sekolahId + '_' + jenis + '.' + ext);
-          while (it.hasNext()) it.next().setTrashed(true);
-        });
-      }
-    } catch (e) { /* Drive opsional */ }
-    const sh = ss.getSheetByName('Sekolah');
-    if (sh && sh.getLastRow() > 1) {
-      const hdrs = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x == null ? '' : x).trim());
-      const idCol = hdrs.indexOf('ID'), jCol = hdrs.indexOf(jenis);
-      if (idCol >= 0 && jCol >= 0) {
-        const rows = sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(idCol, jCol) + 1).getValues();
-        for (let i = 0; i < rows.length; i++) {
-          if (String(rows[i][idCol]) === String(sekolahId)) { sh.getRange(i + 2, jCol + 1).setValue(''); break; }
-        }
-      }
-    }
-    return { success: true };
-  });
-}
-
-/** Diagnostik izin tulis TPIntrakurikuler — jalankan dari editor GAS (Run) sebagai pemilik. */
-function ujiIzinTPIntra() {
-  const ss = _getSpreadsheet_();

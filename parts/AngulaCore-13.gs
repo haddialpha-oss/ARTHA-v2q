@@ -1,3 +1,55 @@
+}
+
+function getKalenderData(tahunAjaran) {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const settings = getSettingsMap_(ss);
+  const sekolahId = _sekolahAktif_(ss);
+  const taSheet = readSheetObjects_(ss, SHEET_NAMES.TAHUN_AJARAN) || [];
+  const taSet = {};
+  const taList = [];
+  taSheet.forEach(r => {
+    const t = String(r.Tahun || '').trim();
+    if (t && !taSet[t]) { taSet[t] = true; taList.push(t); }
+  });
+  const taAktif = String(settings.TahunAjaranAktif || taList[0] || '').trim();
+  const ta = String(tahunAjaran || taAktif || '').trim();
+  if (ta && !taSet[ta]) taList.unshift(ta);
+  taList.sort().reverse();
+
+  // Info sekolah aktif untuk kop cetak
+  let sekolahInfo = {};
+  try {
+    const sRows = readSheetObjects_(ss, SHEET_NAMES.SEKOLAH) || [];
+    const found = sRows.find(r => String(r.ID || r.SekolahID || '') === sekolahId);
+    if (found) sekolahInfo = found;
+  } catch (e) { /* opsional */ }
+
+  const sh = kalGetSheet_(ss);
+  const targetId = ['KAL', sekolahId, ta].join('|');
+  const rows = readSheetObjects_(ss, sh.getName()) || [];
+  let rec = rows.find(r => String(r.ID || '') === targetId);
+  if (!rec) {
+    // Fallback jika ada baris tanpa ID tapi SekolahID + TA cocok
+    rec = rows.find(r =>
+      String(r.SekolahID || '') === sekolahId &&
+      String(r.TahunAjaran || '').trim() === ta
+    );
+  }
+
+  return {
+    sekolahId: sekolahId,
+    tahunAjaran: ta,
+    tahunAjaranAktif: taAktif,
+    tahunAjaranList: taList,
+    hariKerja: (rec && Number(rec.HariKerja) === 6) ? 6 : 5,
+    events: rec ? kalSafeParseEvents_(rec.EventsJson) : [],
+    updatedAt: rec ? String(rec.UpdatedAt || '') : '',
+    settings: settings,
+    sekolahInfo: sekolahInfo
+  };
+}
+
 function saveKalenderData(payload) {
   return _withLock_(() => {
     ensureSheetsInitialized_();

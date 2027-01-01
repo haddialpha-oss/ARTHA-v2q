@@ -1,3 +1,12 @@
+  const tanpaJ = kerja.find(k => !punya(k, 2));
+  if (tanpaJ) { dashBuka_('jurnal', tanpaJ.id, '', t); return; }
+  const k0 = kerja[0] || kls[0];
+  dashBuka_('presensi', k0 ? k0.id : '', '', t);
+}
+
+/* ---------- Lanjutkan pekerjaan terakhir ---------- */
+const DASH_KERJA_MENU_ = ['presensi','jurnal','penjadwalan','penilaian','rapor','kaih','prestasi','bimbingan','panggilan','homevisit','dokumen'];
+const DASH_MENU_FALLBACK_ = {
   presensi: 'Presensi', jurnal: 'Jurnal Kelas', penjadwalan: 'Penjadwalan',
   penilaian: 'Penilaian', rapor: 'Rapor', kaih: '7KAIH',
   prestasi: 'Prestasi Murid', bimbingan: 'Bimbingan Murid',
@@ -389,12 +398,3 @@ function dashTren_(list){
   const first = list.find(k => Array.isArray(k.tren) && k.tren.length) || list[0];
   const base = (first && first.tren) || [];
   if (!base.length) return [];
-  return base.map((t, i) => {
-    const v = list.map(k => (k.tren && k.tren[i]) ? k.tren[i].pct : null).filter(p => typeof p === 'number' && !isNaN(p));
-    return { label: t.label, pct: v.length ? Math.round(v.reduce((x, y) => x + y, 0) / v.length) : null };
-  });
-}
-
-function dashGrafikHtml_(tampil, agg){
-  const tren = dashTren_(tampil);
-  const barHtml = tren.map(t => {

@@ -1,3 +1,55 @@
+    if (itF.hasNext()) folder = itF.next(); else folder = DriveApp.createFolder('ARTHA LOGO');
+    const it = folder.getFilesByName(blob.getName());
+    while (it.hasNext()) it.next().setTrashed(true);
+    const file = folder.createFile(blob);
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    const url = 'https://lh3.googleusercontent.com/d/' + file.getId();
+    const ss = _getSpreadsheet_();
+    const sh = ss.getSheetByName('Sekolah');
+    const hdrs = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x == null ? '' : x).trim());
+    const idCol = hdrs.indexOf('ID'), jCol = hdrs.indexOf(jenis);
+    if (idCol === -1 || jCol === -1) throw new Error('Header Sekolah belum lengkap (LogoSekolah/LogoKepala).');
+    const rows = sh.getRange(2, 1, Math.max(1, sh.getLastRow() - 1), Math.max(idCol, jCol) + 1).getValues();
+    for (let i = 0; i < rows.length; i++) {
+      if (String(rows[i][idCol]) === String(sekolahId)) { sh.getRange(i + 2, jCol + 1).setValue(url); break; }
+    }
+    return { success: true, url: url };
+  });
+}
+
+function deleteSekolahLogo(sekolahId, jenis) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    if (['LogoSekolah','LogoKepala','LogoInstansi'].indexOf(jenis) === -1) throw new Error('Jenis logo tidak dikenal.');
+    const ss = _getSpreadsheet_();
+    try {
+      const itF = DriveApp.getFoldersByName('ARTHA LOGO');
+      if (itF.hasNext()) {
+        const folder = itF.next();
+        ['png','jpg','webp'].forEach(ext => {
+          const it = folder.getFilesByName(sekolahId + '_' + jenis + '.' + ext);
+          while (it.hasNext()) it.next().setTrashed(true);
+        });
+      }
+    } catch (e) { /* Drive opsional */ }
+    const sh = ss.getSheetByName('Sekolah');
+    if (sh && sh.getLastRow() > 1) {
+      const hdrs = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x == null ? '' : x).trim());
+      const idCol = hdrs.indexOf('ID'), jCol = hdrs.indexOf(jenis);
+      if (idCol >= 0 && jCol >= 0) {
+        const rows = sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(idCol, jCol) + 1).getValues();
+        for (let i = 0; i < rows.length; i++) {
+          if (String(rows[i][idCol]) === String(sekolahId)) { sh.getRange(i + 2, jCol + 1).setValue(''); break; }
+        }
+      }
+    }
+    return { success: true };
+  });
+}
+
+/** Diagnostik izin tulis TPIntrakurikuler — jalankan dari editor GAS (Run) sebagai pemilik. */
+function ujiIzinTPIntra() {
+  const ss = _getSpreadsheet_();
   const sh = ss.getSheetByName(SHEET_NAMES.TP_INTRA);
   Logger.log('Sheet: ' + (sh ? sh.getName() + ' rows=' + sh.getMaxRows() + ' last=' + sh.getLastRow() : 'TIDAK ADA'));
   try { sh.getRange(sh.getMaxRows(), 1, 1, 1).setValue(''); Logger.log('✅ setValues OK'); }
@@ -346,55 +398,3 @@ function getRPMBundleData(mapel, fase, tingkat, semester, rombel) {
     let jumlahMinggu = tpObj.jumlahMinggu || 2, sumber = 'TP';
     let lingkupMateri = '';
     const perTP = (perData.tpList || []).find(t =>
-      _normTP_(t.deskripsiTP) === _normTP_(tpObj.tpText) && _normTP_(t.kurikulerId) === _normTP_(tpObj.kurikulerId)
-    ) || (perData.tpList || []).find(t => _normTP_(t.deskripsiTP) === _normTP_(tpObj.tpText));
-    if (perTP) {
-      lingkupMateri = perTP.lingkupMateri || '';
-      const protaRows = getProtaRows(tpObj.kurikulerId);
-      const hit = protaRows.find(p => String(p.tpId) === String(perTP.id) &&
-        (semNorm === 'semua' || _normTP_(p.semester) === semNorm));
-      if (hit && hit.minggu) { jumlahMinggu = Number(hit.minggu); sumber = 'Prota'; }
-    }
-    const alokasiJP = tpObj.alokasiJP || (jumlahMinggu * 2);
-    const jpPerPertemuan = Math.max(1, Math.round(alokasiJP / jumlahMinggu));
-    const totalMenit = jpPerPertemuan * durasiJP;
-    return {
-      id: tpObj.id,
-      success: true, mapel, fase: faseN,
-      tpText: tpObj.tpText,
-      tpNo: String(tpObj.tpNo || '').replace(/^TP-?/i, ''),
-      kodeTP: String(tpObj.tpNo || tpObj.kodeTP || ''),
-      tingkat: tingkatN, semester: semester,
-      rombel: rombelObj.namaKelas || rombel,
-      jumlahMinggu, sumberJumlahMinggu: sumber, jpPerPertemuan, alokasiJP, durasiJP, totalMenit,
-      elemen: tpObj.elemen || lingkupMateri || '',
-      cpText: tpObj.cpText || '',
-      lingkupMateri: lingkupMateri || tpObj.elemen || tpObj.tpText,
-      muridNames: muridNames,
-      profil: profil
-    };
-  });
-
-  return {
-    success: true, mapel, fase: faseN, tingkat: tingkatN, semester,
-    tahunAjaran, rombelId: kelasId, rombel: rombelObj.namaKelas || rombel,
-    profil, muridNames, items
-  };
-}
-
-function getRPMDataSLB(mapel, fase, tpVal, tingkat, semester, rombel) {
-  const base = getRPMData(mapel, fase, tpVal, tingkat, semester, rombel);
-  const ss = _getSpreadsheet_(); const st = getSettingsMap_(ss);
-  const sekolahAktif = String(st.SekolahAktif || 'SCH-001');
-  const rombelList = getRombelList();
-  const rombelObj = rombelList.find(r=>String(r.id)===String(rombel)||String(r.namaKelas||'')===String(rombel));
-  const kelasId = rombelObj ? rombelObj.id : '';
-  const rombelNama = rombelObj ? String(rombelObj.namaKelas || rombel) : String(rombel || '');
-  // v5.9.27: perbaiki getMuridData(kelasId) -> daftar murid mapped kelas ini
-  const muridList = getMuridListMapped_(ss, false, rombelList)
-    .filter(m => String(m.kelasId) === String(kelasId) && String(m.statusMurid || 'Aktif') !== 'Nonaktif')
-    .map(m => ({
-      nama: String(m.namaPesertaDidik || ''),
-      hambatan: String(m.jenisKebutuhanKhusus || 'Tidak Ada'),
-      kebutuhan: String(m.catatan || '')
-    })).filter(x => x.nama);

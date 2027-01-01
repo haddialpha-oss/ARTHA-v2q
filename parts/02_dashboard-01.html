@@ -3,6 +3,15 @@
 function showPage(id,btn){
   let prevPage = '';
   try { prevPage = localStorage.getItem('ARTHA_PAGE') || ''; } catch (e) { /* localStorage tidak tersedia */ }
+  if (prevPage === 'profil' && typeof profilAdaPerubahan_ === 'function' && profilAdaPerubahan_()) {
+    confirmDialog('Perubahan belum disimpan', 'Ada perubahan pada Profil Guru yang belum disimpan. Tinggalkan halaman ini?', 'Tinggalkan').then(ok => {
+      if (ok) {
+        if (typeof profilTandaiBersih_ === 'function') profilTandaiBersih_();
+        showPage(id, btn);
+      }
+    });
+    return;
+  }
   try { localStorage.setItem('ARTHA_PAGE', id); } catch (e) { /* localStorage tidak tersedia */ }
   if (prevPage && prevPage !== id && typeof dashCatatKerja_ === 'function') {
     try { dashCatatKerja_(prevPage); } catch (e) { /* abaikan */ }
@@ -389,12 +398,3 @@ function dashKalKlik_(tgl){
   const punya = (k, bit) => (((k.kalender || {})[t] || 0) & bit) !== 0;
   const tanpaP = kerja.find(k => !punya(k, 1));
   if (tanpaP) { dashBuka_('presensi', tanpaP.id, '', t); return; }
-  const tanpaJ = kerja.find(k => !punya(k, 2));
-  if (tanpaJ) { dashBuka_('jurnal', tanpaJ.id, '', t); return; }
-  const k0 = kerja[0] || kls[0];
-  dashBuka_('presensi', k0 ? k0.id : '', '', t);
-}
-
-/* ---------- Lanjutkan pekerjaan terakhir ---------- */
-const DASH_KERJA_MENU_ = ['presensi','jurnal','penjadwalan','penilaian','rapor','kaih','prestasi','bimbingan','panggilan','homevisit','dokumen'];
-const DASH_MENU_FALLBACK_ = {

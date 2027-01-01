@@ -1,3 +1,55 @@
+      _normTP_(t.deskripsiTP) === _normTP_(tpObj.tpText) && _normTP_(t.kurikulerId) === _normTP_(tpObj.kurikulerId)
+    ) || (perData.tpList || []).find(t => _normTP_(t.deskripsiTP) === _normTP_(tpObj.tpText));
+    if (perTP) {
+      lingkupMateri = perTP.lingkupMateri || '';
+      const protaRows = getProtaRows(tpObj.kurikulerId);
+      const hit = protaRows.find(p => String(p.tpId) === String(perTP.id) &&
+        (semNorm === 'semua' || _normTP_(p.semester) === semNorm));
+      if (hit && hit.minggu) { jumlahMinggu = Number(hit.minggu); sumber = 'Prota'; }
+    }
+    const alokasiJP = tpObj.alokasiJP || (jumlahMinggu * 2);
+    const jpPerPertemuan = Math.max(1, Math.round(alokasiJP / jumlahMinggu));
+    const totalMenit = jpPerPertemuan * durasiJP;
+    return {
+      id: tpObj.id,
+      success: true, mapel, fase: faseN,
+      tpText: tpObj.tpText,
+      tpNo: String(tpObj.tpNo || '').replace(/^TP-?/i, ''),
+      kodeTP: String(tpObj.tpNo || tpObj.kodeTP || ''),
+      tingkat: tingkatN, semester: semester,
+      rombel: rombelObj.namaKelas || rombel,
+      jumlahMinggu, sumberJumlahMinggu: sumber, jpPerPertemuan, alokasiJP, durasiJP, totalMenit,
+      elemen: tpObj.elemen || lingkupMateri || '',
+      cpText: tpObj.cpText || '',
+      lingkupMateri: lingkupMateri || tpObj.elemen || tpObj.tpText,
+      muridNames: muridNames,
+      profil: profil
+    };
+  });
+
+  return {
+    success: true, mapel, fase: faseN, tingkat: tingkatN, semester,
+    tahunAjaran, rombelId: kelasId, rombel: rombelObj.namaKelas || rombel,
+    profil, muridNames, items
+  };
+}
+
+function getRPMDataSLB(mapel, fase, tpVal, tingkat, semester, rombel) {
+  const base = getRPMData(mapel, fase, tpVal, tingkat, semester, rombel);
+  const ss = _getSpreadsheet_(); const st = getSettingsMap_(ss);
+  const sekolahAktif = String(st.SekolahAktif || 'SCH-001');
+  const rombelList = getRombelList();
+  const rombelObj = rombelList.find(r=>String(r.id)===String(rombel)||String(r.namaKelas||'')===String(rombel));
+  const kelasId = rombelObj ? rombelObj.id : '';
+  const rombelNama = rombelObj ? String(rombelObj.namaKelas || rombel) : String(rombel || '');
+  // v5.9.27: perbaiki getMuridData(kelasId) -> daftar murid mapped kelas ini
+  const muridList = getMuridListMapped_(ss, false, rombelList)
+    .filter(m => String(m.kelasId) === String(kelasId) && String(m.statusMurid || 'Aktif') !== 'Nonaktif')
+    .map(m => ({
+      nama: String(m.namaPesertaDidik || ''),
+      hambatan: String(m.jenisKebutuhanKhusus || 'Tidak Ada'),
+      kebutuhan: String(m.catatan || '')
+    })).filter(x => x.nama);
 
   // Enrich elemen & CP dari Perencanaan (v5.9.27)
   try {
@@ -346,55 +398,3 @@ function kalSafeParseEvents_(raw) {
   } catch (e) {
     return [];
   }
-}
-
-function getKalenderData(tahunAjaran) {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  const settings = getSettingsMap_(ss);
-  const sekolahId = _sekolahAktif_(ss);
-  const taSheet = readSheetObjects_(ss, SHEET_NAMES.TAHUN_AJARAN) || [];
-  const taSet = {};
-  const taList = [];
-  taSheet.forEach(r => {
-    const t = String(r.Tahun || '').trim();
-    if (t && !taSet[t]) { taSet[t] = true; taList.push(t); }
-  });
-  const taAktif = String(settings.TahunAjaranAktif || taList[0] || '').trim();
-  const ta = String(tahunAjaran || taAktif || '').trim();
-  if (ta && !taSet[ta]) taList.unshift(ta);
-  taList.sort().reverse();
-
-  // Info sekolah aktif untuk kop cetak
-  let sekolahInfo = {};
-  try {
-    const sRows = readSheetObjects_(ss, SHEET_NAMES.SEKOLAH) || [];
-    const found = sRows.find(r => String(r.ID || r.SekolahID || '') === sekolahId);
-    if (found) sekolahInfo = found;
-  } catch (e) { /* opsional */ }
-
-  const sh = kalGetSheet_(ss);
-  const targetId = ['KAL', sekolahId, ta].join('|');
-  const rows = readSheetObjects_(ss, sh.getName()) || [];
-  let rec = rows.find(r => String(r.ID || '') === targetId);
-  if (!rec) {
-    // Fallback jika ada baris tanpa ID tapi SekolahID + TA cocok
-    rec = rows.find(r =>
-      String(r.SekolahID || '') === sekolahId &&
-      String(r.TahunAjaran || '').trim() === ta
-    );
-  }
-
-  return {
-    sekolahId: sekolahId,
-    tahunAjaran: ta,
-    tahunAjaranAktif: taAktif,
-    tahunAjaranList: taList,
-    hariKerja: (rec && Number(rec.HariKerja) === 6) ? 6 : 5,
-    events: rec ? kalSafeParseEvents_(rec.EventsJson) : [],
-    updatedAt: rec ? String(rec.UpdatedAt || '') : '',
-    settings: settings,
-    sekolahInfo: sekolahInfo
-  };
-}
-

@@ -268,9 +268,8 @@
         <div class="banner-label">Status Periode Aktif</div>
         <div class="banner-value" id="bannerPeriode">Tahun Ajaran - — Semester -</div>
         <div class="banner-meta">
-          <span>Kurikulum Operasional</span>
+          <span>Kurikulum</span>
           <span class="chip-light" id="bannerKurikulum">Kurikulum Merdeka</span>
-          <span class="chip-light" id="bannerKelas">Kelas Aktif: -</span>
         </div>
       </div>
       <div class="banner-actions">
@@ -289,10 +288,10 @@
                 <div class="media-name">Foto Profil Guru</div>
                 <div class="media-desc">PNG, JPG, WEBP • Maks 5 MB</div>
                 <div class="upload-actions">
-                  <label class="btn btn-sm btn-white" style="cursor:pointer">Ganti File
+                  <label class="btn btn-sm btn-white" style="cursor:pointer"><span id="lbl-fotoGuru">Pilih File</span>
                     <input type="file" accept="image/*" style="display:none" onchange="pilihFileProfil('fotoGuru',this)">
                   </label>
-                  <button type="button" class="btn btn-sm btn-danger" onclick="hapusProfilFile('fotoGuru')">Hapus</button>
+                  <button type="button" class="btn btn-sm btn-danger" id="hapus-fotoGuru" style="display:none" onclick="hapusProfilFile('fotoGuru')">Hapus</button>
                 </div>
               </div>
               <div class="upload-box">
@@ -300,10 +299,10 @@
                 <div class="media-name">Tanda Tangan Digital</div>
                 <div class="media-desc">Wajib PNG transparan • Maks 5 MB</div>
                 <div class="upload-actions">
-                  <label class="btn btn-sm btn-white" style="cursor:pointer">Pilih File
+                  <label class="btn btn-sm btn-white" style="cursor:pointer"><span id="lbl-ttdGuru">Pilih File</span>
                     <input type="file" accept="image/png,image/*" style="display:none" onchange="pilihFileProfil('ttdGuru',this)">
                   </label>
-                  <button type="button" class="btn btn-sm btn-danger" onclick="hapusProfilFile('ttdGuru')">Hapus</button>
+                  <button type="button" class="btn btn-sm btn-danger" id="hapus-ttdGuru" style="display:none" onclick="hapusProfilFile('ttdGuru')">Hapus</button>
                 </div>
               </div>
             </div>
@@ -313,9 +312,10 @@
           <div class="panel-right">
             <div class="card">
               <h2><span data-icon="user"></span> Biodata &amp; Penugasan Guru</h2>
+              <div class="form-section-title"><span data-icon="user"></span> Identitas &amp; Kontak</div>
               <div class="form-group">
-                <label class="form-label">Nama Lengkap (Beserta Gelar)</label>
-                <input class="form-input" name="NamaGuru" placeholder="Contoh: Wisnu Hadi Santoso, S.Pd.">
+                <label class="form-label">Nama Lengkap (Beserta Gelar) <span class="req">*</span></label>
+                <input class="form-input" name="NamaGuru" required aria-required="true" placeholder="Contoh: Wisnu Hadi Santoso, S.Pd.">
               </div>
               <div class="form-row">
                 <div class="form-group">
@@ -349,12 +349,16 @@
               <div class="form-row">
                 <div class="form-group">
                   <label class="form-label">No. Handphone / WhatsApp</label>
-                  <input class="form-input" name="NoHPGuru" placeholder="08xxxxxxxxxx">
+                  <input class="form-input" name="NoHPGuru" type="tel" inputmode="tel" placeholder="08xxxxxxxxxx">
                 </div>
                 <div class="form-group">
-                  <label class="form-label">Media Sosial / Website</label>
-                  <input class="form-input" name="Sosmed" placeholder="@username">
+                  <label class="form-label">Email Guru</label>
+                  <input class="form-input" name="EmailGuru" type="email" inputmode="email" placeholder="nama@sekolah.sch.id">
                 </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Media Sosial / Website</label>
+                <input class="form-input" name="Sosmed" placeholder="@username">
               </div>
 
               <div class="form-section-title"><span data-icon="pen"></span> Penandatanganan Dokumen</div>
@@ -369,8 +373,9 @@
                 </div>
               </div>
 
-              <div style="display:flex;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--border-light)">
-                <button type="button" class="btn btn-primary" onclick="simpanProfil(this)">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid var(--border-light)">
+                <span class="badge badge-warm" id="profilDirtyBadge" style="display:none">● Perubahan belum disimpan</span>
+                <button type="button" class="btn btn-primary" style="margin-left:auto" onclick="simpanProfil(this)">
                   <span data-icon="save"></span> Simpan Profil Guru
                 </button>
               </div>
@@ -385,16 +390,11 @@
   <div id="page-tahun-ajaran" class="page">
     <div class="header">
       <div><h1>Tahun Ajaran</h1><p>Kelola periode akademik</p></div>
-      <div class="header-actions"><button class="btn btn-primary" onclick="openModalTA()"><span data-icon="plus"></span> Tambah Tahun Ajaran</button></div>
+      <div class="header-actions">
+        <button class="btn btn-white" onclick="tambahTABerikutnya()"><span data-icon="calendar"></span> Naik Tahun Ajaran</button>
+        <button class="btn btn-primary" onclick="openModalTA()"><span data-icon="plus"></span> Tambah Tahun Ajaran</button>
+      </div>
     </div>
     <div class="card">
       <div class="toolbar"><div class="search-box"><span data-icon="search"></span><input id="taSearch" placeholder="Cari tahun ajaran..." oninput="renderTA()"></div></div>
       <div id="taStatus"><div class="loading"><span class="spinner"></span>Memuat data...</div></div>
-      <div class="table-wrap" id="taTableWrap" style="display:none">
-        <table><thead><tr><th>Tahun Ajaran</th><th>Semester</th><th>Tanggal Mulai</th><th>Tanggal Selesai</th><th>Status</th><th style="width:110px">Aksi</th></tr></thead><tbody id="taTbody"></tbody></table>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===== ROMBEL ===== -->
-  <div id="page-rombel" class="page">

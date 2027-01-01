@@ -1,3 +1,65 @@
+      .filter(id => !dipakai[id])
+      .map(id => periodeRows[id].row)
+      .sort((a, b) => b - a)
+      .forEach(r => { if (r > 1 && r <= sh.getLastRow()) sh.deleteRow(r); });
+    if (tambahan.length > 0) {
+      const start = sh.getLastRow() + 1;
+      const butuh = start + tambahan.length - 1;
+      if (sh.getMaxRows() < butuh) sh.insertRowsAfter(sh.getMaxRows(), butuh - sh.getMaxRows());
+      const rng = sh.getRange(start, 1, tambahan.length, nCol);
+      rng.setNumberFormat('@');
+      rng.setValues(tambahan);
+    }
+    return {
+      success: true,
+      kelasId: kelasId,
+      tanggal: tanggal,
+      jumlahTersimpan: tersimpan,
+      kaihList: getKaihRowsMapped_(ss, kelasId)
+    };
+  });
+}
+
+/** DIAGNOSTIK 7KAIH — jalankan dari editor GAS (bukan browser). Pilih ujiKaihBackend → Run. */
+function ujiKaihBackend() {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const rombel = getRombelList()[0];
+  if (!rombel) { Logger.log('❌ Tidak ada rombel.'); return; }
+  const murid = getMuridListMapped_(ss, true).find(m => m.kelasId === rombel.id);
+  if (!murid) { Logger.log('❌ Tidak ada murid di rombel ' + rombel.namaKelas); return; }
+  const tgl = formatDateYMD_(new Date());
+  const res = saveKaihHarian({
+    kelasId: rombel.id,
+    tahunAjaran: '2026/2027',
+    semester: 'Ganjil',
+    tanggal: tgl,
+    entries: { [murid.id]: { k: [1,1,0,'','','',''], catatan: 'TEST UJI' } }
+  });
+  Logger.log('✅ SAVE OK → jumlahTersimpan: ' + res.jumlahTersimpan);
+  const baca = getKaihRowsMapped_(ss, rombel.id).filter(r => r.tanggal === tgl);
+  Logger.log('📖 BACA ULANG (' + baca.length + ' baris): ' + JSON.stringify(baca));
+}
+
+/* ================= PENGORGANISASIAN (M5.1) — pola ANGULA ================= */
+function getDefaultMingguEfektif(kelasId) {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const settings = getSettingsMap_(ss);
+  const rm = getRombelList().find(r => r.id === kelasId) || {};
+  const t = String(rm.tingkat || '').trim().toUpperCase();
+  const js = String(rm.jenisSekolah || settings.JenisSekolah || '').trim().toLowerCase();
+  const isSLB = js.indexOf('luar biasa') !== -1 || js.indexOf('slb') !== -1;
+  const isKelasAkhir = (t === 'VI' || t === '6' || t === 'IX' || t === '9' || t === 'XII' || t === '12');
+  const isTingkatAtas = (
+    t === 'VII' || t === '7' || t === 'VIII' || t === '8' || t === 'IX' || t === '9' ||
+    t === 'X' || t === '10' || t === 'XI' || t === '11' || t === 'XII' || t === '12'
+  );
+  const mingguSem1 = 20;
+  const mingguSem2 = isKelasAkhir ? 12 : 16;
+  const intraSem1 = (isSLB && isTingkatAtas) ? 15 : mingguSem1;
+  const intraSem2 = (isSLB && isTingkatAtas) ? (isKelasAkhir ? 9 : 12) : mingguSem2;
+  return { mingguSem1: mingguSem1, mingguSem2: mingguSem2, intraSem1: intraSem1, intraSem2: intraSem2 };
 }
 
 function getPengorganisasianListMapped_(ss) {
@@ -336,65 +398,3 @@ function getMapelTersediaUntukRombel(kelasId) {
       const rombelOk = !it.rombelTerkait || rt.indexOf(kelasNorm) !== -1 || rt.indexOf(idNorm) !== -1;
       const tingkatOk = !it.tingkat || _normStr_(it.tingkat) === _normStr_(rm.tingkat);
       const faseOk = !it.fase || _normStr_(it.fase) === _normStr_(rm.fase);
-      return rombelOk && (tingkatOk || faseOk);
-    });
-    const nilaiRows = getNilaiIntraRows_(ss, kelasId, '', '');
-    const khususMap = {};
-    nilaiRows.forEach(r => {
-      if (String(r.KelasID || '') !== String(kelasId)) return;
-      const kid = String(r.KurikulerID || '');
-      if (!kid || reguler.some(m => m.id === kid)) return;
-      if (!khususMap[kid]) {
-        const found = kurikulerItems.find(m => m.id === kid);
-        khususMap[kid] = found ? {
-          id: found.id, namaKurikuler: found.namaKurikuler, kode: found.kode,
-          jenis: found.jenis, alokasiIntra: found.alokasiIntra, alokasiKoku: found.alokasiKoku,
-          kktp: found.kktp, rombelTerkait: found.rombelTerkait, isKhusus: true
-        } : {
-          id: kid, namaKurikuler: 'Mapel Khusus #' + kid.slice(-6),
-          kode: '', jenis: 'Intrakurikuler', alokasiIntra: 0, alokasiKoku: 0,
-          kktp: '', rombelTerkait: '', isKhusus: true
-        };
-      }
-    });
-    const khusus = Object.values(khususMap);
-    const semua = reguler.concat(khusus).map(m => {
-      const nama = _normStr_(m.namaKurikuler);
-      const isPilihan = /agama|seni|keterampilan|muatan lokal|mulok|pilihan|khusus/i.test(nama);
-      return Object.assign({}, m, { isPilihan: isPilihan });
-    });
-    return { reguler: reguler, khusus: khusus, semua: semua };
-  });
-}
-
-/** Daftar mapel Intrakurikuler untuk satu FASE (Perencanaan fase-based, tanpa rombel). */
-function getMapelTersediaUntukFase(fase) {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  const f = String(fase || '').trim().toUpperCase();
-  const items = getKurikulerItemsMapped_(ss, getRombelList());
-  const kelBy = {}; getMapelKelompokLangsung_(ss).forEach(k => { kelBy[k.id] = k.kelompok; });
-  return items.filter(it => {
-    if (_normStr_(it.jenis) !== 'intrakurikuler') return false;
-    const itF = String(it.fase || '').trim().toUpperCase();
-    return !f || !itF || itF === f;
-  }).map(m => Object.assign({}, m, {
-    kelompok: kelBy[m.id] || '',
-    isPilihan: /agama|seni|keterampilan|muatan lokal|mulok|pilihan|khusus/i.test(String(m.namaKurikuler || ''))
-  }));
-}
-
-/** Batch assign mapel ke semua murid aktif di rombel (baris baru hanya yang belum ada). */
-function batchAssignMapelKeMurid(payload) {
-  return _withLock_(function() {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const kelasId = String(payload.kelasId || '').trim();
-    const tahunAjaran = String(payload.tahunAjaran || '').trim();
-    const semester = String(payload.semester || 'Ganjil').trim();
-    const kurikulerIds = Array.isArray(payload.kurikulerIds) ? payload.kurikulerIds : [];
-    if (!kelasId) throw new Error('Rombel belum dipilih.');
-    if (!kurikulerIds.length) throw new Error('Tidak ada mapel yang dipilih.');
-    const muridList = getMuridListMapped_(ss, true).filter(m =>
-      String(m.kelasId) === kelasId && (m.statusMurid || 'Aktif') === 'Aktif'
-    );

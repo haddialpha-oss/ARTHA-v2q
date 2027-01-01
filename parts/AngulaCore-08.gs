@@ -1,3 +1,65 @@
+      return rombelOk && (tingkatOk || faseOk);
+    });
+    const nilaiRows = getNilaiIntraRows_(ss, kelasId, '', '');
+    const khususMap = {};
+    nilaiRows.forEach(r => {
+      if (String(r.KelasID || '') !== String(kelasId)) return;
+      const kid = String(r.KurikulerID || '');
+      if (!kid || reguler.some(m => m.id === kid)) return;
+      if (!khususMap[kid]) {
+        const found = kurikulerItems.find(m => m.id === kid);
+        khususMap[kid] = found ? {
+          id: found.id, namaKurikuler: found.namaKurikuler, kode: found.kode,
+          jenis: found.jenis, alokasiIntra: found.alokasiIntra, alokasiKoku: found.alokasiKoku,
+          kktp: found.kktp, rombelTerkait: found.rombelTerkait, isKhusus: true
+        } : {
+          id: kid, namaKurikuler: 'Mapel Khusus #' + kid.slice(-6),
+          kode: '', jenis: 'Intrakurikuler', alokasiIntra: 0, alokasiKoku: 0,
+          kktp: '', rombelTerkait: '', isKhusus: true
+        };
+      }
+    });
+    const khusus = Object.values(khususMap);
+    const semua = reguler.concat(khusus).map(m => {
+      const nama = _normStr_(m.namaKurikuler);
+      const isPilihan = /agama|seni|keterampilan|muatan lokal|mulok|pilihan|khusus/i.test(nama);
+      return Object.assign({}, m, { isPilihan: isPilihan });
+    });
+    return { reguler: reguler, khusus: khusus, semua: semua };
+  });
+}
+
+/** Daftar mapel Intrakurikuler untuk satu FASE (Perencanaan fase-based, tanpa rombel). */
+function getMapelTersediaUntukFase(fase) {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const f = String(fase || '').trim().toUpperCase();
+  const items = getKurikulerItemsMapped_(ss, getRombelList());
+  const kelBy = {}; getMapelKelompokLangsung_(ss).forEach(k => { kelBy[k.id] = k.kelompok; });
+  return items.filter(it => {
+    if (_normStr_(it.jenis) !== 'intrakurikuler') return false;
+    const itF = String(it.fase || '').trim().toUpperCase();
+    return !f || !itF || itF === f;
+  }).map(m => Object.assign({}, m, {
+    kelompok: kelBy[m.id] || '',
+    isPilihan: /agama|seni|keterampilan|muatan lokal|mulok|pilihan|khusus/i.test(String(m.namaKurikuler || ''))
+  }));
+}
+
+/** Batch assign mapel ke semua murid aktif di rombel (baris baru hanya yang belum ada). */
+function batchAssignMapelKeMurid(payload) {
+  return _withLock_(function() {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const kelasId = String(payload.kelasId || '').trim();
+    const tahunAjaran = String(payload.tahunAjaran || '').trim();
+    const semester = String(payload.semester || 'Ganjil').trim();
+    const kurikulerIds = Array.isArray(payload.kurikulerIds) ? payload.kurikulerIds : [];
+    if (!kelasId) throw new Error('Rombel belum dipilih.');
+    if (!kurikulerIds.length) throw new Error('Tidak ada mapel yang dipilih.');
+    const muridList = getMuridListMapped_(ss, true).filter(m =>
+      String(m.kelasId) === kelasId && (m.statusMurid || 'Aktif') === 'Aktif'
+    );
     if (!muridList.length) throw new Error('Tidak ada murid aktif di rombel ini.');
     const existing = getNilaiIntraRows_(ss, kelasId, tahunAjaran, semester);
     const existingMap = {};
@@ -336,65 +398,3 @@ function saveMapelMurid(payload) {
     const kelasId = String(payload && payload.kelasId || '').trim();
     const ta = String(payload && payload.tahunAjaran || '').trim();
     const sem = String(payload && payload.semester || 'Ganjil').trim();
-    const rows = Array.isArray(payload && payload.rows) ? payload.rows : [];
-    if (!kelasId) throw new Error('Rombel belum dipilih.');
-    const sekolahId = _sekolahAktif_(ss);
-    const required = ['ID', 'KelasID', 'TahunAjaran', 'Semester', 'MuridID', 'KurikulerID', 'Kelompok', 'Sumber', 'UpdatedAt', 'SekolahID'];
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.MAPEL_MURID, required);
-    const headers = _ensureSheetHeaders_(sh, required, required);
-    const col = n => headers.indexOf(n);
-    const iKelas = col('KelasID'), iTa = col('TahunAjaran'), iSem = col('Semester'), iMurid = col('MuridID'), iKur = col('KurikulerID');
-    const nowIso = new Date().toISOString();
-    const existing = {};
-    const lastRow0 = sh.getLastRow();
-    if (lastRow0 > 1) {
-      sh.getRange(2, 1, lastRow0 - 1, headers.length).getValues().forEach((r, i) => {
-        if (String(r[iKelas]) !== kelasId || String(r[iTa]) !== ta || String(r[iSem]) !== sem) return;
-        existing[String(r[iMurid]) + '|' + String(r[iKur])] = i + 2;
-      });
-    }
-    const incomingKeys = {};
-    rows.forEach(row => {
-      const muridId = String(row.muridId || '').trim();
-      const kurikulerId = String(row.kurikulerId || '').trim();
-      if (!muridId || !kurikulerId) return;
-      const kelompok = String(row.kelompok || '').trim();
-      const sumber = String(row.sumber || 'MANUAL').trim();
-      const key = muridId + '|' + kurikulerId;
-      incomingKeys[key] = true;
-      const rowObj = {
-        ID: 'ENR|' + kelasId + '|' + ta + '|' + sem + '|' + muridId + '|' + kurikulerId,
-        KelasID: kelasId, TahunAjaran: ta, Semester: sem,
-        MuridID: muridId, KurikulerID: kurikulerId,
-        Kelompok: kelompok, Sumber: sumber,
-        UpdatedAt: nowIso, SekolahID: sekolahId
-      };
-      if (existing[key]) {
-        _writeRowObjByHeader_(sh, existing[key], rowObj, headers);
-      } else {
-        _writeRowObjByHeader_(sh, 0, rowObj, headers);
-      }
-    });
-    const curLast = sh.getLastRow();
-    if (curLast > 1) {
-      const toDelete = [];
-      sh.getRange(2, 1, curLast - 1, headers.length).getValues().forEach((r, i) => {
-        if (String(r[iKelas]) !== kelasId || String(r[iTa]) !== ta || String(r[iSem]) !== sem) return;
-        const key = String(r[iMurid]) + '|' + String(r[iKur]);
-        if (!incomingKeys[key]) toDelete.push(i + 2);
-      });
-      toDelete.sort((a, b) => b - a).forEach(rr => sh.deleteRow(rr));
-    }
-    return { success: true, saved: rows.length };
-  });
-}
-
-/** Auto-seed enrollment from Murid.Agama & jenisKebutuhanKhusus. Supports dryRun. */
-function autoSeedMapelMurid(payload) {
-  return _withLock_(function() {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const kelasId = String(payload && payload.kelasId || '').trim();
-    const ta = String(payload && payload.tahunAjaran || '').trim();
-    const sem = String(payload && payload.semester || 'Ganjil').trim();
-    const dryRun = !!(payload && payload.dryRun);

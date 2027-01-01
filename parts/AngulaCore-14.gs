@@ -1,3 +1,65 @@
+    const rowIdx = p.id ? _findRowById_(sh, id) : -1;
+    if (rowIdx > 0) {
+      const rng = sh.getRange(rowIdx, 1, 1, PMB_HEADERS_.length);
+      rng.setNumberFormat('@');
+      rng.setValues([rowValues]);
+    } else {
+      const nextRow = sh.getLastRow() + 1;
+      if (sh.getMaxRows() < nextRow) sh.insertRowsAfter(sh.getMaxRows(), 20);
+      const rng = sh.getRange(nextRow, 1, 1, PMB_HEADERS_.length);
+      rng.setNumberFormat('@');
+      rng.setValues([rowValues]);
+    }
+    return { success: true, id: id, updatedAt: nowIso };
+  });
+}
+
+function deletePembimbinganItem(id) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const sh = pmbGetSheet_(ss);
+    const rowIdx = _findRowById_(sh, String(id || ''));
+    if (rowIdx < 2) throw new Error('Data tidak ditemukan.');
+    sh.deleteRow(rowIdx);
+    return { success: true, id: String(id) };
+  });
+}
+
+/* ============================================================
+   DOKUMEN KELAS (v5.9.36) — Cover, Statistik, Struktur, Denah, Inventaris
+   Sheet: DokumenKelas (JSON per SekolahID + KelasID + Jenis)
+   ============================================================ */
+const DOK_HEADERS_ = ['ID', 'SekolahID', 'KelasID', 'Jenis', 'DataJson', 'UpdatedAt'];
+
+function dokGetSheet_(ss) {
+  const name = (typeof SHEET_NAMES !== 'undefined' && SHEET_NAMES.DOKUMEN_KELAS)
+    ? SHEET_NAMES.DOKUMEN_KELAS : 'DokumenKelas';
+  return _getOrCreateSheet_(ss, name, DOK_HEADERS_);
+}
+
+function getDokumenKelasData(kelasId) {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const settings = getSettingsMap_(ss);
+  const sekolahId = _sekolahAktif_(ss);
+  const rombelList = getRombelList() || [];
+  const muridList = getMuridListMapped_(ss, true, rombelList) || [];
+  const kId = String(kelasId || (rombelList[0] ? rombelList[0].id : '')).trim();
+
+  let sekolahInfo = {};
+  try {
+    const sRows = readSheetObjects_(ss, SHEET_NAMES.SEKOLAH) || [];
+    const found = sRows.find(r => String(r.ID || r.SekolahID || '') === sekolahId);
+    if (found) sekolahInfo = found;
+  } catch (e) { /* opsional */ }
+
+  const sh = dokGetSheet_(ss);
+  const rows = readSheetObjects_(ss, sh.getName()) || [];
+  const saved = {};
+  rows.forEach(r => {
+    if (String(r.SekolahID || '') !== sekolahId) return;
+    if (String(r.KelasID || '') !== kId) return;
     const j = String(r.Jenis || '').trim();
     if (!j) return;
     try { saved[j] = JSON.parse(String(r.DataJson || '{}')); } catch (e) { saved[j] = {}; }

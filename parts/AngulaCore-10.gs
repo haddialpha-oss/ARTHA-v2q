@@ -1,3 +1,65 @@
+ *  Data lama disimpan di sheet *_lama_v1 (aman dihapus manual nanti). Idempoten. */
+function migrasiPerencanaanFase() {
+  const ss = _getSpreadsheet_();
+  const defs = [
+    { name: 'PerencanaanCP', hdr: ['ID','Fase','TahunAjaran','KurikulerID','Elemen','Capaian','Urutan','UpdatedAt'] },
+    { name: 'PerencanaanTP', hdr: ['ID','Fase','TahunAjaran','KurikulerID','CP_ID','KodeTP','DeskripsiTP','Urutan','UpdatedAt'] }
+  ];
+  defs.forEach(d => {
+    const sh = ss.getSheetByName(d.name);
+    if (!sh) return;
+    const hdr = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x || '').trim());
+    if (hdr.indexOf('Fase') !== -1) { Logger.log(d.name + ': sudah fase-based, lewati.'); return; }
+    const lamaName = d.name + '_lama_v1';
+    const lama = ss.getSheetByName(lamaName); if (lama) ss.deleteSheet(lama);
+    sh.setName(lamaName);
+    const baru = ss.insertSheet(d.name);
+    baru.getRange(1, 1, 1, d.hdr.length).setValues([d.hdr]);
+    Logger.log('✅ ' + d.name + ': lama → ' + lamaName + ', baru (fase-based) dibuat.');
+  });
+}
+/* ================= R4.3 PROTA & PROMES ================= */
+function getProtaData(fase, kurikulerId) {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const ta = String(getSettingsMap_(ss).TahunAjaranAktif || '').trim();
+  const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_PROTA))
+    .filter(r => String(r.Fase || '').trim().toUpperCase() === String(fase || '').trim().toUpperCase() &&
+                 String(r.TahunAjaran || '') === ta &&
+                 String(r.KurikulerID || '') === String(kurikulerId || '').trim());
+  return { success: true, prota: rows.length ? parseJsonSafe_(rows[0].ProtaJson, []) : [] };
+}
+
+function savePerencanaanProta(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const aktif = _sekolahAktif_(ss);
+    const req = ['ID','KelasID','TahunAjaran','KurikulerID','ProtaJson','UpdatedAt','Fase','SekolahID'];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_PROTA, req);
+    const hdrs = _ensureSheetHeaders_(sh, req, req);
+    const nCol = hdrs.length;
+    const fase = String(payload.fase || '').trim().toUpperCase();
+    const ta = String(payload.tahunAjaran || '').trim();
+    const kid = String(payload.kurikulerId || '').trim();
+    if (!fase || !kid) throw new Error('Fase/mapel belum dipilih.');
+    const id = ['PROT', fase, ta, kid].join('|');
+    let target = -1; let existingSid = '';
+    if (sh.getLastRow() > 1) {
+      const rows = sh.getRange(2, 1, sh.getLastRow() - 1, nCol).getValues();
+      const iId = hdrs.indexOf('ID'), iSid = hdrs.indexOf('SekolahID');
+      for (let i = 0; i < rows.length; i++) {
+        if (String(rows[i][iId]) !== id) continue;
+        const sid = iSid >= 0 ? String(rows[i][iSid] || '').trim() : '';
+        if (sid && sid !== aktif) continue;
+        target = i + 2; existingSid = sid; break;
+      }
+    }
+    const obj = { ID: id, KelasID: '', TahunAjaran: ta, KurikulerID: kid,
+      ProtaJson: JSON.stringify(payload.rows || []), UpdatedAt: new Date().toISOString(), Fase: fase,
+      SekolahID: existingSid || aktif };
+    const vals = hdrs.map(h => (obj[h] === undefined ? '' : String(obj[h])));
+    if (target > 0) { const r = sh.getRange(target, 1, 1, nCol); r.setNumberFormat('@'); r.setValues([vals]); }
     else sh.appendRow(vals);
     return { success: true, count: (payload.rows || []).length };
   });
@@ -336,65 +398,3 @@ function getParalelContext(kelasId) {
   const mapel = kid ? (getMapelTersediaUntukRombel(kid).semua || []) : [];
   return { success: true, kelasId: kid, ta: String(st.TahunAjaranAktif || '').trim(),
     semester: String(st.SemesterAktif || 'Ganjil').trim(),
-    rombelList: rombels,
-    mapelList: mapel.map(m => Object.assign({}, m, { kelompok: kelBy[m.id] || '' })) };
-}
-
-/* ================= MULTI-SEKOLAH TAHAP 1 ================= */
-function _dashCacheClear_() {
-  try { CacheService.getUserCache().remove('artha_dsh_bk_' + _getSpreadsheet_().getId()); } catch (e) { /* cache opsional */ }
-}
-function _jenisToJenjang_(jenis) {
-  const j = String(jenis || '').trim().toLowerCase();
-  if (/luar biasa|^slb$/.test(j)) return 'SLB';
-  if (/^smk$/.test(j)) return 'SMK';
-  if (/madrasah/.test(j)) return 'Madrasah';
-  return j ? 'Reguler' : '';
-}
-/** Proyeksikan baris sekolah aktif ke keys Settings (NamaSekolah, NPSN, kepsek, alamat, Jenjang). */
-function _applySekolahAktifSync_(ss, optSt) {
-  const st = optSt || getSettingsMap_(ss);
-  const aktif = String(st.SekolahAktif || 'SCH-001');
-  const sh = ss.getSheetByName('Sekolah');
-  if (!sh || sh.getLastRow() <= 1) return st;
-  const hdrs = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x == null ? '' : x).trim());
-  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, hdrs.length).getValues();
-  const row = rows.filter(r => String(r[hdrs.indexOf('ID')]) === aktif)[0];
-  if (row) {
-    const val = col => { const i = hdrs.indexOf(col); return i >= 0 ? String(row[i] == null ? '' : row[i]).trim() : ''; };
-    const put = (key, v, fn) => { if (v) st[key] = fn ? fn(v) : v; };
-    put('NamaSekolah', val('Nama'));
-    put('NPSN', val('NPSN'));
-    put('NSS', val('NSS'));
-    put('JenisSekolah', val('JenisSekolah'), _jenisSekolahNorm_);
-    put('Jenjang', val('JenisSekolah'), _jenisToJenjang_);
-    put('AlamatSekolah', val('Alamat'));
-    put('KodePos', val('KodePos'));
-    put('Desa', val('Desa'));
-    put('Kecamatan', val('Kecamatan'));
-    put('Kabupaten', val('Kabupaten'));
-    put('Provinsi', val('Provinsi'));
-    put('EmailSekolah', val('EmailSekolah'));
-    put('NamaKepsek', val('KepalaSekolah'));
-    put('NIPKepsek', val('NIPKepsek'));
-  }
-  return st;
-}
-function getSekolahList() {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  const st = _autoMigrasiSekolahID_(ss);
-  const rows = readSheetObjects_(ss, 'Sekolah')
-    .filter(r => String(r.Aktif || '').toUpperCase() !== 'FALSE')
-    .sort((a, b) => String(a.Nama).localeCompare(String(b.Nama)));
-  return { success: true, sekolahList: rows, sekolahAktif: String(st.SekolahAktif || 'SCH-001') };
-}
-
-function saveSekolah(payload) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const headers = ['ID','Nama','NPSN','JenisSekolah','Alamat','KepalaSekolah','NIPKepsek','Aktif','UpdatedAt'];
-    const sh = _getOrCreateSheet_(ss, 'Sekolah', headers);
-    const id = String(payload.id || '').trim();
-    if (!id) throw new Error('ID sekolah wajib.');

@@ -1,3 +1,65 @@
+      NISN: m.nisn,
+      JenisKelamin: m.jenisKelamin,
+      Agama: m.agama,
+      TempatLahir: m.tempatLahir,
+      TanggalLahir: m.tanggalLahir,
+      JenisKebutuhanKhusus: m.jenisKebutuhanKhusus,
+      PendidikanSebelumnya: m.pendidikanSebelumnya,
+      AlamatPesertaDidik: m.alamatPesertaDidik,
+      KelasID: targetKelasId,
+      StatusMurid: statusBaru,
+      TahunAjaran: String(payload.tahunAjaran || m.tahunAjaran || '').trim(),
+      Semester: String(payload.semester || m.semester || 'Ganjil').trim(),
+      NamaAyah: m.namaAyah,
+      PekerjaanAyah: m.pekerjaanAyah,
+      NoHPAyah: m.noHPAyah,
+      NamaIbu: m.namaIbu,
+      PekerjaanIbu: m.pekerjaanIbu,
+      NoHPIbu: m.noHPIbu,
+      AlamatOrangTua: m.alamatOrangTua,
+      NamaWali: m.namaWali,
+      PekerjaanWali: m.pekerjaanWali,
+      NoHPWali: m.noHPWali,
+      AlamatWali: m.alamatWali,
+      FotoUrl: '',
+      FotoFileId: m.fotoFileId,
+      Catatan: m.catatan,
+      UpdatedAt: new Date().toISOString()
+    };
+    
+    _writeRowObjByHeader_(sh, _findRowById_(sh, m.id), rowObj, headers);
+    
+    const shRiw = _getOrCreateSheet_(ss, SHEET_NAMES.RIWAYAT_MURID, [
+      'ID', 'MuridID', 'JenisPeristiwa', 'KelasID', 'NamaKelas',
+      'TahunAjaran', 'Semester', 'TanggalMulai', 'Status', 'Catatan', 'CreatedAt'
+    ]);
+    shRiw.appendRow([
+      'RWY-' + Date.now(),
+      m.id,
+      String(payload.jenisAksi || 'Mutasi').trim(),
+      targetKelasId,
+      rm ? rm.namaKelas : '',
+      rowObj.TahunAjaran,
+      rowObj.Semester,
+      formatDateYMD_(payload.tanggal || new Date()),
+      statusBaru,
+      String(payload.catatan || '').trim(),
+      new Date().toISOString()
+    ]);
+    
+    return {
+      success: true,
+      muridList: getMuridListMapped_(ss),
+      riwayatList: getRiwayatMuridMapped_(ss)
+    };
+  });
+}
+
+function deleteMurid(id) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = [
       'ID', 'NamaPesertaDidik', 'NIPD', 'NISN', 'JenisKelamin', 'Agama',
       'TempatLahir', 'TanggalLahir', 'JenisKebutuhanKhusus', 'PendidikanSebelumnya',
       'AlamatPesertaDidik', 'KelasID', 'StatusMurid', 'TahunAjaran', 'Semester',
@@ -336,65 +398,3 @@ function ensureSheetsInitialized_() {
         Logger.log('✅ ' + nm + ': ' + migrated.length + ' baris dimigrasi ke skema Fase.');
       } else {
         sh.setName(lamaNm);
-        const baru = ss.insertSheet(nm);
-        baru.getRange(1, 1, 1, hdrNew.length).setValues([hdrNew]);
-        Logger.log('✅ ' + nm + ': sheet baru fase-based dibuat.');
-      }
-    } catch (e) { Logger.log('⚠ migrasi ' + nm + ' gagal: ' + e.message); }
-  });
-  _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_ATP, [
-    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'ATPJson', 'UpdatedAt', 'Fase', 'SekolahID'
-  ]);
-  _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_PROTA, [
-    'ID', 'KelasID', 'TahunAjaran', 'KurikulerID', 'ProtaJson', 'UpdatedAt', 'Fase', 'SekolahID'
-  ]);
-  _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_PROMES, [
-    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'PromesJson', 'UpdatedAt', 'SekolahID'
-  ]);
-  _getOrCreateSheet_(ss, SHEET_NAMES.KKTP_PER_TP, [
-    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID', 'TP_ID', 'KKTP', 'UpdatedAt', 'Fase', 'IntervalJson', 'SekolahID'
-  ]);
-
-  // ===== MULTI-SEKOLAH: tambah kolom SekolahID ke semua sheet multi-sekolah =====
-  _addSekolahIDCols_(ss);
-  _autoMigrasiSekolahID_(ss);
-
-  try {
-    CacheService.getUserCache().put(schemaKey, '1', 21600);
-  } catch (e) { Logger.log('⚠ cache skema: ' + e.message); }
-  } finally {
-    globalThis.__ARTHA_INIT__ = false;
-  }
-}
-
-function readSheetObjects_(ss, sheetName, headers) {
-  const sh = _getOrCreateSheet_(ss, sheetName, headers);
-  const lastRow = sh.getLastRow();
-  if (lastRow <= 1) return [];
-  const lastCol = sh.getLastColumn();
-  const hdrs = sh.getRange(1, 1, 1, lastCol).getValues()[0];
-  const data = sh.getRange(2, 1, lastRow - 1, lastCol).getValues();
-  return data
-    .filter(row => row.some(cell => String(cell || '').trim() !== ''))
-    .map(row => {
-      const obj = {};
-      hdrs.forEach((h, idx) => {
-        if (!h) return;
-        let v = row[idx];
-        if (Object.prototype.toString.call(v) === '[object Date]') {
-          v = isNaN(v.getTime()) ? '' : Utilities.formatDate(v, 'Asia/Jakarta', 'yyyy-MM-dd');
-        }
-        obj[h] = v === undefined || v === null ? '' : v;
-      });
-      return obj;
-    });
-}
-
-function getSettingsMap_(ss) {
-  const sh = _getOrCreateSheet_(ss, SHEET_NAMES.SETTINGS, ['Key', 'Value']);
-  const map = {};
-  if (sh.getLastRow() > 1) {
-    const rows = sh.getRange(2, 1, sh.getLastRow() - 1, 2).getValues();
-    rows.forEach(r => {
-      const k = String(r[0] || '').trim();
-      if (k) map[k] = r[1] === undefined || r[1] === null ? '' : String(r[1]);

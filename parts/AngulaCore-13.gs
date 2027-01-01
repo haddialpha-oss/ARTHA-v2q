@@ -1,3 +1,65 @@
+/** Jumlah Hadir/Sakit/Izin/Alpa per murid per TA + semester (dihitung di server). */
+function getRaporPresensiRekap_(ss, kelasId) {
+  const agg = {};
+  getPresensiListMapped_(ss).forEach(p => {
+    if (String(p.kelasId) !== String(kelasId) || !p.muridId) return;
+    const k = String(p.status || '').trim().toUpperCase().charAt(0);
+    if (!k || 'HSIA'.indexOf(k) === -1) return;
+    const key = [p.muridId, p.tahunAjaran, p.semester].join('|');
+    const a = agg[key] || (agg[key] = { muridId: p.muridId, tahunAjaran: p.tahunAjaran, semester: p.semester, h: 0, s: 0, i: 0, a: 0 });
+    a[k.toLowerCase()]++;
+  });
+  return Object.keys(agg).map(k => agg[k]);
+}
+
+/** Semua data menu Rapor: data penilaian + settings lengkap (media/logo/TTD) + presensi + rapor + org. */
+function getRaporData(kelasId) {
+  ensureSheetsInitialized_();
+  const data = getPenilaianData(kelasId);
+  const ss = _getSpreadsheet_();
+  data.settings = hydrateSettingsMedia_(getSettingsMap_(ss));
+  data.kelasId = data.kelasId || String(kelasId || '').trim();
+  data.presensiRekap = data.kelasId ? getRaporPresensiRekap_(ss, data.kelasId) : [];
+  data.raporList = data.kelasId ? getRaporListMapped_(ss, data.kelasId) : [];
+  data.orgList = (getPengorganisasianListMapped_(ss) || []).filter(o => String(o.kelasId || '') === String(data.kelasId || ''));
+  return data;
+}
+
+/** Pas foto murid aktif satu rombel (dimuat terpisah karena berukuran besar): { muridId: dataUrl }. */
+function getRaporFoto(kelasId) {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const out = {};
+  _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.MURID)).forEach(r => {
+    if (String(r.KelasID || '') !== String(kelasId)) return;
+    if (String(r.StatusMurid || 'Aktif') !== 'Aktif') return;
+    let url = String(r.FotoUrl || '');
+    const fid = String(r.FotoFileId || '');
+    if (fid) {
+      const fresh = driveFileToDataUrl_(fid, 'image/jpeg');
+      if (fresh) url = fresh;
+    }
+    if (url) out[String(r.ID || '')] = url;
+  });
+  return out;
+}
+
+function raporNilaiField_(header, v) {
+  const s = String(v === undefined || v === null ? '' : v).trim();
+  if (header === 'Keputusan') return RAPOR_KEPUTUSAN_.indexOf(s) !== -1 ? s : '';
+  if (header === 'Hubungan') return RAPOR_HUBUNGAN_.indexOf(s) !== -1 ? s : '';
+  if (header === 'TglSerah') return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+  if (header === 'CatatanWali') return s.slice(0, 1000);
+  if (header === 'DeskripsiKoku') return s.slice(0, 5000);
+  return s.slice(0, 300);
+}
+
+/**
+ * payload = { jenis: 'catatan'|'kenaikan'|'serah', kelasId, tahunAjaran, semester,
+ *             rows: [{ muridId, ...field }] }
+ * Hanya kolom milik "jenis" yang diubah; kolom kelompok lain tidak tersentuh.
+ */
+function saveRaporMurid(payload) {
   return _withLock_(() => {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
@@ -336,65 +398,3 @@ function savePembimbinganItem(payload) {
       nowIso
     ];
 
-    const rowIdx = p.id ? _findRowById_(sh, id) : -1;
-    if (rowIdx > 0) {
-      const rng = sh.getRange(rowIdx, 1, 1, PMB_HEADERS_.length);
-      rng.setNumberFormat('@');
-      rng.setValues([rowValues]);
-    } else {
-      const nextRow = sh.getLastRow() + 1;
-      if (sh.getMaxRows() < nextRow) sh.insertRowsAfter(sh.getMaxRows(), 20);
-      const rng = sh.getRange(nextRow, 1, 1, PMB_HEADERS_.length);
-      rng.setNumberFormat('@');
-      rng.setValues([rowValues]);
-    }
-    return { success: true, id: id, updatedAt: nowIso };
-  });
-}
-
-function deletePembimbinganItem(id) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const sh = pmbGetSheet_(ss);
-    const rowIdx = _findRowById_(sh, String(id || ''));
-    if (rowIdx < 2) throw new Error('Data tidak ditemukan.');
-    sh.deleteRow(rowIdx);
-    return { success: true, id: String(id) };
-  });
-}
-
-/* ============================================================
-   DOKUMEN KELAS (v5.9.36) — Cover, Statistik, Struktur, Denah, Inventaris
-   Sheet: DokumenKelas (JSON per SekolahID + KelasID + Jenis)
-   ============================================================ */
-const DOK_HEADERS_ = ['ID', 'SekolahID', 'KelasID', 'Jenis', 'DataJson', 'UpdatedAt'];
-
-function dokGetSheet_(ss) {
-  const name = (typeof SHEET_NAMES !== 'undefined' && SHEET_NAMES.DOKUMEN_KELAS)
-    ? SHEET_NAMES.DOKUMEN_KELAS : 'DokumenKelas';
-  return _getOrCreateSheet_(ss, name, DOK_HEADERS_);
-}
-
-function getDokumenKelasData(kelasId) {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  const settings = getSettingsMap_(ss);
-  const sekolahId = _sekolahAktif_(ss);
-  const rombelList = getRombelList() || [];
-  const muridList = getMuridListMapped_(ss, true, rombelList) || [];
-  const kId = String(kelasId || (rombelList[0] ? rombelList[0].id : '')).trim();
-
-  let sekolahInfo = {};
-  try {
-    const sRows = readSheetObjects_(ss, SHEET_NAMES.SEKOLAH) || [];
-    const found = sRows.find(r => String(r.ID || r.SekolahID || '') === sekolahId);
-    if (found) sekolahInfo = found;
-  } catch (e) { /* opsional */ }
-
-  const sh = dokGetSheet_(ss);
-  const rows = readSheetObjects_(ss, sh.getName()) || [];
-  const saved = {};
-  rows.forEach(r => {
-    if (String(r.SekolahID || '') !== sekolahId) return;
-    if (String(r.KelasID || '') !== kId) return;

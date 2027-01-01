@@ -329,6 +329,7 @@ function _jenisToJenjangRombel_(jenis) {
   return 'Reguler';
 }
 function getRombelList() {
+  _migrasiRombelTahunan_();
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
   const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.ROMBEL));
@@ -349,7 +350,6 @@ function getRombelList() {
     jenjang: String(r.Jenjang || ''),
     jenisSekolah: _jenisSekolahNorm_(r.JenisSekolah),
     tahunAjaran: _normTAStr_(r.TahunAjaran) || String(r.TahunAjaran || '').trim(),
-    semester: (String(r.Semester || 'Ganjil').toLowerCase() === 'genap') ? 'Genap' : 'Ganjil',
     waliKelas: String(r.WaliKelas || ''),
     catatan: String(r.Catatan || ''),
     jmlMurid: muridPerKelas[String(r.ID || '')] || 0
@@ -381,12 +381,11 @@ function saveRombel(payload) {
     if (!tahunAjaran) tahunAjaran = _normTAStr_(taAktif) || taAktif;
     if (!tahunAjaran || !taList.some(t => _eqNorm_(t.tahun, tahunAjaran)))
       throw new Error('Tahun ajaran "' + String(payload.tahunAjaran || '-') + '" belum terdaftar di menu Tahun Ajaran.');
-    const semester = (String(payload.semester || 'Ganjil').toLowerCase() === 'genap') ? 'Genap' : 'Ganjil';
     const jenisSekolah = _jenisSekolahNorm_(payload.jenisSekolah);
     const jenjang = String(payload.jenjang || '').trim() || _jenisToJenjangRombel_(jenisSekolah);
     
     const bentrok = list.find(x => x.id !== id && _eqNorm_(x.namaKelas, namaKelas) &&
-      _eqNorm_(x.tahunAjaran, tahunAjaran) && ((x.semester === 'Genap') === (semester === 'Genap')));
+      _eqNorm_(x.tahunAjaran, tahunAjaran));
     if (bentrok) {
       throw new Error('Rombel "' + namaKelas + '" pada tahun ajaran ' + tahunAjaran +
         ' semester ' + semester + ' sudah ada.');
@@ -401,7 +400,7 @@ function saveRombel(payload) {
       Jenjang: jenjang,
       JenisSekolah: jenisSekolah,
       TahunAjaran: tahunAjaran,
-      Semester: semester,
+      Semester: '',
       WaliKelas: String(payload.waliKelas || '').trim(),
       Catatan: String(payload.catatan || '').trim(),
       UpdatedAt: new Date().toISOString()
@@ -466,24 +465,6 @@ function setKelasAktif(rombelId) {
   });
 }
 
-/** Rollover rombel: duplikat ke semester pasangan pada TA yang sama. */
-function gandakanRombelSemester(rombelId) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const list = getRombelList();
-    const x = list.find(r => String(r.id) === String(rombelId));
-    if (!x) throw new Error('Rombel tidak ditemukan.');
-    const lain = x.semester === 'Ganjil' ? 'Genap' : 'Ganjil';
-    if (list.some(r => r !== x && _eqNorm_(r.namaKelas, x.namaKelas) &&
-      _eqNorm_(r.tahunAjaran, x.tahunAjaran) && r.semester === lain))
-      throw new Error('Rombel ' + x.namaKelas + ' semester ' + lain + ' TA ' + x.tahunAjaran + ' sudah ada.');
-    return saveRombel({ sekolahId: x.sekolahId, namaKelas: x.namaKelas, fase: x.fase,
-      tingkat: x.tingkat, jenjang: x.jenjang, jenisSekolah: x.jenisSekolah,
-      tahunAjaran: x.tahunAjaran, semester: lain, waliKelas: x.waliKelas,
-      catatan: 'Pasangan ' + x.semester + ' ' + x.tahunAjaran });
-  });
-}
-
 /** Rollover massal: salin semua rombel TA aktif ke TA berikutnya yang terdaftar. */
 function duplikatRombelTABerikutnya() {
   return _withLock_(() => {
@@ -503,11 +484,11 @@ function duplikatRombelTABerikutnya() {
     let dibuat = 0;
     sumber.forEach(x => {
       const ada = list.some(r => _eqNorm_(r.namaKelas, x.namaKelas) &&
-        _eqNorm_(r.tahunAjaran, target.tahun) && r.semester === x.semester);
+        _eqNorm_(r.tahunAjaran, target.tahun));
       if (ada) return;
       saveRombel({ sekolahId: x.sekolahId, namaKelas: x.namaKelas, fase: x.fase,
         tingkat: x.tingkat, jenjang: x.jenjang, jenisSekolah: x.jenisSekolah,
-        tahunAjaran: target.tahun, semester: x.semester, waliKelas: x.waliKelas,
+        tahunAjaran: target.tahun, waliKelas: x.waliKelas,
         catatan: 'Duplikat dari ' + taAktif });
       dibuat++;
     });
@@ -516,6 +497,87 @@ function duplikatRombelTABerikutnya() {
 }
 
 // === MURID ===
+function _migrasiRombelTahunan_() {
+  return _withLock_(() => {
+    const ss = _getSpreadsheet_();
+    const st = getSettingsMap_(ss);
+    if (String(st.MigrasiRombelTahunan || '') === '1') return { dilewati: true };
+    const sh = ss.getSheetByName(SHEET_NAMES.ROMBEL);
+    if (!sh || sh.getLastRow() < 2) { st.MigrasiRombelTahunan = '1'; saveSettingsMap_(ss, st); return { kosong: true }; }
+    const hdr = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]
+      .map(x => String(x == null ? '' : x).trim());
+    const iId = hdr.indexOf('ID'), iSem = hdr.indexOf('Semester'), iTa = hdr.indexOf('TahunAjaran');
+    if (iId < 0 || iSem < 0) { st.MigrasiRombelTahunan = '1'; saveSettingsMap_(ss, st); return { tanpaKolom: true }; }
+    const lastCol = Math.max(hdr.length, sh.getLastColumn());
+    const data = sh.getRange(2, 1, sh.getLastRow() - 1, lastCol).getValues();
+    // Kelompokkan baris rombel per (TA + nama kelas).
+    const idxN = hdr.indexOf('NamaKelas');
+    const grup = {};
+    const urutan = [];
+    data.forEach((row, i) => {
+      const sem = String(row[iSem] || 'Ganjil').trim();
+      if (!sem) return;                       // baris hasil migrasi: kolom Semester sudah dikosongkan
+      const ta = String(iTa >= 0 ? row[iTa] : '').trim();
+      const nama = String(idxN >= 0 ? row[idxN] : '').trim();
+      const key = ta + '\u0001' + nama.toLowerCase();
+      if (!grup[key]) { grup[key] = []; urutan.push(key); }
+      grup[key].push({ rowIdx: i, sem: sem, id: String(row[iId] || '').trim() });
+    });
+    let gabungan = 0, muridDipindah = 0, barisDihapus = 0;
+    const hapusRows = [];
+    urutan.forEach(key => {
+      const g = grup[key];
+      if (g.length < 2) return;
+      // Prioritaskan Ganjil sebagai ID yang bertahan; fallback baris pertama.
+      const ganjil = g.find(x => x.sem.toLowerCase().indexOf('ganjil') === 0) || g[0];
+      const lainnya = g.filter(x => x !== ganjil);
+      const idTahan = ganjil.id;
+      if (!idTahan) return;
+      // Pindahkan murid & data terikat dari ID kembaran ke ID yang bertahan.
+      const sheetsKelas = [SHEET_NAMES.MURID, SHEET_NAMES.NILAI_INTRA, SHEET_NAMES.NILAI_KOKU,
+        SHEET_NAMES.NILAI_EKSKUL, SHEET_NAMES.PRESENSI, SHEET_NAMES.JURNAL,
+        SHEET_NAMES.PENJADWALAN, SHEET_NAMES.TP_INTRA, SHEET_NAMES.MAPEL_MURID];
+      sheetsKelas.forEach(nm => {
+        try {
+          const shX = ss.getSheetByName(nm);
+          if (!shX || shX.getLastRow() < 2) return;
+          const hX = shX.getRange(1, 1, 1, shX.getLastColumn()).getValues()[0]
+            .map(x => String(x == null ? '' : x).trim());
+          const iKel = hX.indexOf('KelasID');
+          if (iKel < 0) return;
+          const rng = shX.getRange(2, iKel + 1, shX.getLastRow() - 1, 1);
+          const vals = rng.getValues();
+          let n = 0;
+          for (let i = 0; i < vals.length; i++) {
+            const cur = String(vals[i][0] || '').trim();
+            const cocok = lainnya.find(x => x.id && cur === x.id);
+            if (cocok) { vals[i][0] = idTahan; n++; }
+          }
+          if (n) { rng.setValues(vals); if (nm === SHEET_NAMES.MURID) muridDipindah += n; }
+        } catch (e) { Logger.log('migrasi rombel tahunan ' + nm + ': ' + e.message); }
+      });
+      // Kosongkan kolom Semester di baris yang bertahan & tandai kembaran untuk dihapus.
+      data[ganjil.rowIdx][iSem] = '';
+      gabungan++;
+      lainnya.forEach(x => hapusRows.push(x.rowIdx));
+    });
+    if (hapusRows.length) {
+      barisDihapus = hapusRows.length;
+      hapusRows.sort((a, b) => b - a).forEach(ri => sh.deleteRow(ri + 2));
+    }
+    if (gabungan) {
+      const out = sh.getRange(2, 1, data.length, lastCol).getValues();
+      // Tulis ulang kolom Semester saja agar aman terhadap pergeseran baris akibat penghapusan.
+      const rowsSisa = out.length - barisDihapus;
+      const semOut = sh.getRange(2, iSem + 1, rowsSisa, 1).getValues();
+      sh.getRange(2, iSem + 1, rowsSisa, 1).setValues(semOut);
+    }
+    st.MigrasiRombelTahunan = '1';
+    saveSettingsMap_(ss, st);
+    Logger.log('Migrasi rombel tahunan: ' + gabungan + ' pasangan digabung, ' + muridDipindah + ' murid diikat ulang, ' + barisDihapus + ' baris kembar dihapus.');
+    return { gabungan: gabungan, muridDipindah: muridDipindah, barisDihapus: barisDihapus };
+  });
+}
 function getMuridListMapped_(ss, skipFoto, rombelList) {
   const rombels = rombelList || getRombelList();
   const rombelMap = {};

@@ -1,3 +1,65 @@
+    if (j === skipIdx) continue;
+    let a = lama[j];
+    if (j === kolomTanggal) a = formatDateYMD_(a);
+    a = String(a === null || a === undefined ? '' : a).trim();
+    const b = String(baru[j] === null || baru[j] === undefined ? '' : baru[j]).trim();
+    if (a !== b) return true;
+  }
+  return false;
+}
+
+/** Pastikan kolom ada di header sheet; tambahkan di kanan bila belum ada. */
+function pastikanKolom_(sh, nama) {
+  const lastCol = Math.max(sh.getLastColumn(), 1);
+  const hdrs = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h || '').trim());
+  if (hdrs.indexOf(nama) !== -1) return;
+  let lastUsed = 0;
+  hdrs.forEach((h, i) => { if (h !== '') lastUsed = i + 1; });
+  sh.getRange(1, lastUsed + 1).setValue(nama);
+}
+
+function getPresensiListMapped_(ss) {
+  const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.PRESENSI));
+  return rows.map(r => ({
+    id: String(r.ID || ''),
+    kelasId: String(r.KelasID || ''),
+    tahunAjaran: String(r.TahunAjaran || ''),
+    semester: String(r.Semester || 'Ganjil'),
+    sesiId: String(r.SesiID || ''),
+    tanggal: formatDateYMD_(r.Tanggal),
+    label: String(r.Label || ''),
+    muridId: String(r.MuridID || ''),
+    status: String(r.Status || ''),
+    catatan: String(r.Catatan || '')
+  }));
+}
+
+function getPresensiData() {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  return {
+    success: true,
+    settings: getSettingsMap_(ss),
+    rombelList: getRombelList(),
+    muridList: getMuridListMapped_(ss, true),
+    presensiList: getPresensiListMapped_(ss)
+  };
+}
+
+/**
+Simpan matriks presensi satu rombel+TA+semester.
+Hanya baris milik periode itu yang disentuh; periode lain utuh.
+payload: { kelasId, tahunAjaran, semester, sesiList:[{id,tanggal,label}],
+           records: { sesiId: { muridId: 'H'|'S'|'I'|'A' } },
+           catatan: { sesiId: { muridId: 'catatan...' } } }
+*/
+function savePresensiMatrix(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = [
+      'ID', 'KelasID', 'TahunAjaran', 'Semester', 'SesiID',
+      'Tanggal', 'Label', 'MuridID', 'Status', 'Catatan', 'UpdatedAt'
     ];
     const sh = _getOrCreateSheet_(ss, SHEET_NAMES.PRESENSI, headers);
     pastikanKolom_(sh, 'Catatan');
@@ -336,65 +398,3 @@ function saveKaihHarian(payload) {
       }
     });
     Object.keys(periodeRows)
-      .filter(id => !dipakai[id])
-      .map(id => periodeRows[id].row)
-      .sort((a, b) => b - a)
-      .forEach(r => { if (r > 1 && r <= sh.getLastRow()) sh.deleteRow(r); });
-    if (tambahan.length > 0) {
-      const start = sh.getLastRow() + 1;
-      const butuh = start + tambahan.length - 1;
-      if (sh.getMaxRows() < butuh) sh.insertRowsAfter(sh.getMaxRows(), butuh - sh.getMaxRows());
-      const rng = sh.getRange(start, 1, tambahan.length, nCol);
-      rng.setNumberFormat('@');
-      rng.setValues(tambahan);
-    }
-    return {
-      success: true,
-      kelasId: kelasId,
-      tanggal: tanggal,
-      jumlahTersimpan: tersimpan,
-      kaihList: getKaihRowsMapped_(ss, kelasId)
-    };
-  });
-}
-
-/** DIAGNOSTIK 7KAIH — jalankan dari editor GAS (bukan browser). Pilih ujiKaihBackend → Run. */
-function ujiKaihBackend() {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  const rombel = getRombelList()[0];
-  if (!rombel) { Logger.log('❌ Tidak ada rombel.'); return; }
-  const murid = getMuridListMapped_(ss, true).find(m => m.kelasId === rombel.id);
-  if (!murid) { Logger.log('❌ Tidak ada murid di rombel ' + rombel.namaKelas); return; }
-  const tgl = formatDateYMD_(new Date());
-  const res = saveKaihHarian({
-    kelasId: rombel.id,
-    tahunAjaran: '2026/2027',
-    semester: 'Ganjil',
-    tanggal: tgl,
-    entries: { [murid.id]: { k: [1,1,0,'','','',''], catatan: 'TEST UJI' } }
-  });
-  Logger.log('✅ SAVE OK → jumlahTersimpan: ' + res.jumlahTersimpan);
-  const baca = getKaihRowsMapped_(ss, rombel.id).filter(r => r.tanggal === tgl);
-  Logger.log('📖 BACA ULANG (' + baca.length + ' baris): ' + JSON.stringify(baca));
-}
-
-/* ================= PENGORGANISASIAN (M5.1) — pola ANGULA ================= */
-function getDefaultMingguEfektif(kelasId) {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  const settings = getSettingsMap_(ss);
-  const rm = getRombelList().find(r => r.id === kelasId) || {};
-  const t = String(rm.tingkat || '').trim().toUpperCase();
-  const js = String(rm.jenisSekolah || settings.JenisSekolah || '').trim().toLowerCase();
-  const isSLB = js.indexOf('luar biasa') !== -1 || js.indexOf('slb') !== -1;
-  const isKelasAkhir = (t === 'VI' || t === '6' || t === 'IX' || t === '9' || t === 'XII' || t === '12');
-  const isTingkatAtas = (
-    t === 'VII' || t === '7' || t === 'VIII' || t === '8' || t === 'IX' || t === '9' ||
-    t === 'X' || t === '10' || t === 'XI' || t === '11' || t === 'XII' || t === '12'
-  );
-  const mingguSem1 = 20;
-  const mingguSem2 = isKelasAkhir ? 12 : 16;
-  const intraSem1 = (isSLB && isTingkatAtas) ? 15 : mingguSem1;
-  const intraSem2 = (isSLB && isTingkatAtas) ? (isKelasAkhir ? 9 : 12) : mingguSem2;
-  return { mingguSem1: mingguSem1, mingguSem2: mingguSem2, intraSem1: intraSem1, intraSem2: intraSem2 };

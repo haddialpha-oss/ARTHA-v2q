@@ -1,3 +1,65 @@
+      Kode: String(payload.kode || '').trim(),
+      GuruMapel: String(payload.guruMapel || '').trim(),
+      AlokasiIntra: intra,
+      AlokasiKoku: koku,
+      TotalJP: intra + koku,
+      KKTP: String(payload.kktp || '').trim(),
+      RombelTerkait: String(payload.rombelTerkait || '').trim(),
+      Kelompok: kelompokVal,
+      Catatan: String(payload.catatan || '').trim(),
+      UpdatedAt: new Date().toISOString()
+    };
+    const rowNoKur = _findRowById_(sh, id);
+    _writeRowObjByHeader_(sh, rowNoKur > 1 ? rowNoKur : 0, rowObj, headers);
+    return { items: getKurikulerItemsMapped_(ss), masterMapel: getMasterMapelList_(ss) };
+  });
+}
+
+/** Hapus kurikuler */
+function deleteKurikuler(id) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = [
+      'ID', 'Jenis', 'Fase', 'Tingkat', 'NamaKurikuler', 'Kode',
+      'GuruMapel', 'AlokasiIntra', 'AlokasiKoku', 'TotalJP', 'KKTP',
+      'RombelTerkait', 'Kelompok', 'Catatan', 'UpdatedAt'
+    ];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.KURIKULER, headers);
+    const row = _findRowById_(sh, id);
+    if (row > 1) sh.deleteRow(row);
+    return {
+      success: true,
+      items: getKurikulerItemsMapped_(ss)
+    };
+  });
+}
+
+/** Tambah mapel baru ke database master */
+function addMasterMapel(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = ['ID', 'NamaMapel', 'Kategori', 'Sumber'];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.MASTER_MAPEL, headers);
+    const namaMapel = String(payload.namaMapel || '').trim();
+    if (!namaMapel) throw new Error('Nama mata pelajaran wajib diisi.');
+    const existing = getMasterMapelList_(ss);
+    const dup = existing.find(m => m.namaMapel.toLowerCase() === namaMapel.toLowerCase());
+    if (!dup) {
+      sh.appendRow([
+        'MP-CST-' + Date.now(),
+        namaMapel,
+        String(payload.kategori || 'Muatan Lokal').trim(),
+        'Custom'
+      ]);
+    }
+    return {
+      success: true,
+      masterMapel: getMasterMapelList_(ss)
+    };
+  });
+}
 
 /** Hapus mapel custom dari database master */
 function deleteMasterMapel(id) {
@@ -336,65 +398,3 @@ sesi tanpa isian tetap tercatat.
 /** true bila isi baris lama berbeda dengan baru pada kolom selain skipIdx. */
 function barisBerbeda_(lama, baru, skipIdx, kolomTanggal) {
   for (let j = 0; j < baru.length; j++) {
-    if (j === skipIdx) continue;
-    let a = lama[j];
-    if (j === kolomTanggal) a = formatDateYMD_(a);
-    a = String(a === null || a === undefined ? '' : a).trim();
-    const b = String(baru[j] === null || baru[j] === undefined ? '' : baru[j]).trim();
-    if (a !== b) return true;
-  }
-  return false;
-}
-
-/** Pastikan kolom ada di header sheet; tambahkan di kanan bila belum ada. */
-function pastikanKolom_(sh, nama) {
-  const lastCol = Math.max(sh.getLastColumn(), 1);
-  const hdrs = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h || '').trim());
-  if (hdrs.indexOf(nama) !== -1) return;
-  let lastUsed = 0;
-  hdrs.forEach((h, i) => { if (h !== '') lastUsed = i + 1; });
-  sh.getRange(1, lastUsed + 1).setValue(nama);
-}
-
-function getPresensiListMapped_(ss) {
-  const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.PRESENSI));
-  return rows.map(r => ({
-    id: String(r.ID || ''),
-    kelasId: String(r.KelasID || ''),
-    tahunAjaran: String(r.TahunAjaran || ''),
-    semester: String(r.Semester || 'Ganjil'),
-    sesiId: String(r.SesiID || ''),
-    tanggal: formatDateYMD_(r.Tanggal),
-    label: String(r.Label || ''),
-    muridId: String(r.MuridID || ''),
-    status: String(r.Status || ''),
-    catatan: String(r.Catatan || '')
-  }));
-}
-
-function getPresensiData() {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  return {
-    success: true,
-    settings: getSettingsMap_(ss),
-    rombelList: getRombelList(),
-    muridList: getMuridListMapped_(ss, true),
-    presensiList: getPresensiListMapped_(ss)
-  };
-}
-
-/**
-Simpan matriks presensi satu rombel+TA+semester.
-Hanya baris milik periode itu yang disentuh; periode lain utuh.
-payload: { kelasId, tahunAjaran, semester, sesiList:[{id,tanggal,label}],
-           records: { sesiId: { muridId: 'H'|'S'|'I'|'A' } },
-           catatan: { sesiId: { muridId: 'catatan...' } } }
-*/
-function savePresensiMatrix(payload) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const headers = [
-      'ID', 'KelasID', 'TahunAjaran', 'Semester', 'SesiID',
-      'Tanggal', 'Label', 'MuridID', 'Status', 'Catatan', 'UpdatedAt'

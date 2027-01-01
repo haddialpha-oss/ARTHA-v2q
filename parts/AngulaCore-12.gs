@@ -1,3 +1,65 @@
+  const kelasId = rombelObj.id;
+
+  // 2. TP dari sheet TPIntra (untuk alokasiJP, urutATP)
+  const tpIntra = getTPIntraData(kelasId, tahunAjaran, semester === 'Semua' ? 'Ganjil' : semester);
+  const _m = _normTP_(mapel);
+  const matchMapel = t => _normTP_(t.namaMapel) === _m || _normTP_(t.kurikulerId) === _m;
+  let tpList = tpIntra.filter(matchMapel);
+  if (semester === 'Semua') {
+    const tpGenap = getTPIntraData(kelasId, tahunAjaran, 'Genap').filter(matchMapel);
+    tpList = tpList.concat(tpGenap);
+  }
+  let tpObj = tpList.find(t => _normTP_(t.tpText) === _normTP_(tpVal));
+  if (!tpObj && semester !== 'Semua') {
+    const otherSem = String(semester) === 'Genap' ? 'Ganjil' : 'Genap';
+    try {
+      const tpOther = getTPIntraData(kelasId, tahunAjaran, otherSem).filter(matchMapel);
+      tpObj = tpOther.find(t => _normTP_(t.tpText) === _normTP_(tpVal));
+    } catch (e) {}
+  }
+  // v5.9.27: Fallback TP dari Perencanaan (TP SLB tersimpan di Perencanaan TP)
+  if (!tpObj) {
+    try {
+      const perDataFb = getPerencanaanData(fase);
+      const perTP = (perDataFb.tpList || []).find(t =>
+        (_normTP_(t.kurikulerId) === _m || !_m) && _normTP_(t.deskripsiTP) === _normTP_(tpVal));
+      if (perTP) {
+        const cpFb = (perDataFb.cpList || []).find(c => String(c.id) === String(perTP.cpId));
+        tpObj = {
+          id: perTP.id, kurikulerId: String(perTP.kurikulerId || mapel || ''),
+          namaMapel: '', tpText: perTP.deskripsiTP, tpNo: perTP.kodeTP || '',
+          kodeTP: perTP.kodeTP || '', alokasiJP: 0, jumlahMinggu: 2,
+          elemen: cpFb ? (cpFb.elemen || '') : '', cpText: cpFb ? (cpFb.capaian || '') : ''
+        };
+      }
+    } catch (e) {}
+  }
+  if (!tpObj) throw new Error('TP tidak ditemukan utk "'+mapel+'" / "'+semester+'". Field: '+(tpList[0]?Object.keys(tpList[0]).join(','):'(kosong)'));
+
+  // 3. BRIDGE: PerencanaanTP -> id -> Prota.minggu
+  let jumlahMinggu = tpObj.jumlahMinggu || 2, sumber = 'TP';
+  let lingkupMateri = '';
+  try {
+    const perData = getPerencanaanData(fase);
+    const perTP = (perData.tpList || []).find(t =>
+      _normTP_(t.deskripsiTP) === _normTP_(tpVal) && _normTP_(t.kurikulerId) === _normTP_(tpObj.kurikulerId)
+    ) || (perData.tpList || []).find(t => _normTP_(t.deskripsiTP) === _normTP_(tpVal));
+    if (perTP) {
+      lingkupMateri = perTP.lingkupMateri || '';
+      const pr = getProtaData(fase, tpObj.kurikulerId);
+      const protaRows = (pr && pr.prota) || [];
+      const hit = protaRows.find(p => String(p.tpId) === String(perTP.id) &&
+        (semNorm === 'semua' || _normTP_(p.semester) === semNorm));
+      if (hit && hit.minggu) { jumlahMinggu = Number(hit.minggu); sumber = 'Prota'; }
+    }
+  } catch (e) { /* fallback TP */ }
+
+  // 4. Durasi JP dari jenis sekolah
+  const shSek = ss.getSheetByName('Sekolah');
+  let namaSek='', kepsek='', nipKep='', jenisSek='';
+  if (shSek && shSek.getLastRow() > 1) {
+    const hs = shSek.getRange(1,1,1,shSek.getLastColumn()).getValues()[0].map(x=>String(x==null?'':x).trim());
+    const iId=hs.indexOf('ID'),iN=hs.indexOf('Nama'),iK=hs.indexOf('KepalaSekolah'),iNk=hs.indexOf('NIPKepsek'),iJ=hs.indexOf('JenisSekolah');
     const rows=shSek.getRange(2,1,shSek.getLastRow()-1,Math.max(1,hs.length)).getValues();
     for (let i=0;i<rows.length;i++) if (String(rows[i][iId])===sekolahAktif) {
       namaSek=String(rows[i][iN]||''); kepsek=iK>=0?String(rows[i][iK]||''):'';
@@ -336,65 +398,3 @@ function getRaporListMapped_(ss, kelasId) {
     }));
 }
 
-/** Jumlah Hadir/Sakit/Izin/Alpa per murid per TA + semester (dihitung di server). */
-function getRaporPresensiRekap_(ss, kelasId) {
-  const agg = {};
-  getPresensiListMapped_(ss).forEach(p => {
-    if (String(p.kelasId) !== String(kelasId) || !p.muridId) return;
-    const k = String(p.status || '').trim().toUpperCase().charAt(0);
-    if (!k || 'HSIA'.indexOf(k) === -1) return;
-    const key = [p.muridId, p.tahunAjaran, p.semester].join('|');
-    const a = agg[key] || (agg[key] = { muridId: p.muridId, tahunAjaran: p.tahunAjaran, semester: p.semester, h: 0, s: 0, i: 0, a: 0 });
-    a[k.toLowerCase()]++;
-  });
-  return Object.keys(agg).map(k => agg[k]);
-}
-
-/** Semua data menu Rapor: data penilaian + settings lengkap (media/logo/TTD) + presensi + rapor + org. */
-function getRaporData(kelasId) {
-  ensureSheetsInitialized_();
-  const data = getPenilaianData(kelasId);
-  const ss = _getSpreadsheet_();
-  data.settings = hydrateSettingsMedia_(getSettingsMap_(ss));
-  data.kelasId = data.kelasId || String(kelasId || '').trim();
-  data.presensiRekap = data.kelasId ? getRaporPresensiRekap_(ss, data.kelasId) : [];
-  data.raporList = data.kelasId ? getRaporListMapped_(ss, data.kelasId) : [];
-  data.orgList = (getPengorganisasianListMapped_(ss) || []).filter(o => String(o.kelasId || '') === String(data.kelasId || ''));
-  return data;
-}
-
-/** Pas foto murid aktif satu rombel (dimuat terpisah karena berukuran besar): { muridId: dataUrl }. */
-function getRaporFoto(kelasId) {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  const out = {};
-  _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.MURID)).forEach(r => {
-    if (String(r.KelasID || '') !== String(kelasId)) return;
-    if (String(r.StatusMurid || 'Aktif') !== 'Aktif') return;
-    let url = String(r.FotoUrl || '');
-    const fid = String(r.FotoFileId || '');
-    if (fid) {
-      const fresh = driveFileToDataUrl_(fid, 'image/jpeg');
-      if (fresh) url = fresh;
-    }
-    if (url) out[String(r.ID || '')] = url;
-  });
-  return out;
-}
-
-function raporNilaiField_(header, v) {
-  const s = String(v === undefined || v === null ? '' : v).trim();
-  if (header === 'Keputusan') return RAPOR_KEPUTUSAN_.indexOf(s) !== -1 ? s : '';
-  if (header === 'Hubungan') return RAPOR_HUBUNGAN_.indexOf(s) !== -1 ? s : '';
-  if (header === 'TglSerah') return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
-  if (header === 'CatatanWali') return s.slice(0, 1000);
-  if (header === 'DeskripsiKoku') return s.slice(0, 5000);
-  return s.slice(0, 300);
-}
-
-/**
- * payload = { jenis: 'catatan'|'kenaikan'|'serah', kelasId, tahunAjaran, semester,
- *             rows: [{ muridId, ...field }] }
- * Hanya kolom milik "jenis" yang diubah; kolom kelompok lain tidak tersentuh.
- */
-function saveRaporMurid(payload) {

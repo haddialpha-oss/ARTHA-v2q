@@ -2,12 +2,12 @@
  * DASHBOARD — statistik halaman utama ARTHA v.2
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir)
+ * v3.7 01-01-2027: Tahap B Dashboard Pintar — tren kehadiran 6 minggu, murid perlu perhatian (alpa berulang/beruntun, kehadiran rendah, nilai di bawah KKTP), kesiapan rapor (koku/ekskul/catatan/keputusan/serah), ulang tahun pekan ini + WhatsApp.
  * v3.6 01-01-2027: Tahap A Dashboard Hidup — getDashboardRingkasan() 1 panggilan (multi-sekolah + cache): kelas, hari ini (jadwal/presensi/jurnal), bulan, nilai intra, perhatian, libur Kalender Pendidikan.
  * v3.5 18-12-2026: Badge Kurikuler di sidebar.
- * v3.4.1 18-12-2026: Hydrate media di settings dashboard.
  * ════════════════════════════════════════════════════
  */
-const STAMP_DASHBOARD = 'DASHBOARD v3.6 · 01-01-2027';
+const STAMP_DASHBOARD = 'DASHBOARD v3.7 · 01-01-2027';
 
 function getDashboardData() {
   try {
@@ -65,6 +65,22 @@ function _dashParseYmdUtc_(s) {
   return new Date(Date.UTC(p[0], p[1] - 1, p[2]));
 }
 
+function _dashDayNum_(s) {
+  const d = _dashParseYmdUtc_(s);
+  return d ? Math.floor(d.getTime() / 86400000) : NaN;
+}
+
+/** Nomor HP -> format internasional tanpa tanda (628xxxx) untuk tautan WhatsApp; '' bila tidak valid. */
+function _dashNormHP_(v) {
+  let d = String(v === null || v === undefined ? '' : v).replace(/\D/g, '');
+  if (!d) return '';
+  if (d.indexOf('62') !== 0) {
+    if (d.charAt(0) === '0') d = '62' + d.slice(1);
+    else if (d.charAt(0) === '8') d = '62' + d;
+  }
+  return (d.indexOf('62') === 0 && d.length >= 10 && d.length <= 15) ? d : '';
+}
+
 function getDashboardRingkasan(force) {
   try {
     ensureSheetsInitialized_();
@@ -85,8 +101,10 @@ function getDashboardRingkasan(force) {
   const bulanIni = hariIni.slice(0, 7);
   const dow = Number(Utilities.formatDate(now, TZ, 'u')) || 1; // 1=Senin .. 7=Minggu
   const namaHari = DASH_HARI_ISO_[dow] || 'Senin';
+  const todayNum = _dashDayNum_(hariIni);
+  const mondayNum = todayNum - (dow - 1);
 
-  const cacheKey = ['dsh2', sekolahAktif, taAktif || '-', smt, hariIni].join('|');
+  const cacheKey = ['dsh3', sekolahAktif, taAktif || '-', smt, hariIni].join('|');
   let cache = null;
   try { cache = CacheService.getUserCache(); } catch (e) { cache = null; }
   if (!force && cache) {
@@ -163,14 +181,20 @@ function getDashboardRingkasan(force) {
         jurnal: false
       },
       bulan: { H: 0, S: 0, I: 0, A: 0, total: 0, pct: null, jurnalHari: 0 },
+      tren: [],
       kalender: {},
       hariKerja: hariKerjaDefault.slice(),
-      nilai: { mapel: 0, target: 0, terisi: 0, pct: null }
+      nilai: { mapel: 0, target: 0, terisi: 0, pct: null },
+      perhatianMurid: [],
+      rapor: { kokuAda: false, koku: 0, ekskul: 0, catatan: 0, keputusan: 0, serah: 0 }
     };
   });
 
-  // ---- Murid aktif ----
+  // ---- Murid aktif (+ nama, daftar aktif, ulang tahun pekan ini) ----
   const muridRows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.MURID));
+  const namaMurid = {};
+  const aktifIds = {};
+  const ulangTahun = [];
   let totalMuridAll = 0;
   muridRows.forEach(r => {
     if (String(r.StatusMurid || 'Aktif') !== 'Aktif') return;
@@ -179,9 +203,32 @@ function getDashboardRingkasan(force) {
     const k = peta[kid];
     if (!k) return;
     k.murid++;
+    const nm = String(r.NamaPesertaDidik || '');
+    const midM = String(r.ID || '');
+    namaMurid[midM] = nm;
+    (aktifIds[kid] = aktifIds[kid] || []).push(midM);
     const adaFoto = String(r.FotoUrl || '').trim() !== '' || String(r.FotoFileId || '').trim() !== '';
     if (!adaFoto) k.fotoKurang++;
+    const mt = /^(\d{4})-(\d{2})-(\d{2})$/.exec(formatDateYMD_(r.TanggalLahir));
+    if (mt) {
+      const tahunNow = Number(String(hariIni).slice(0, 4));
+      let num = Math.floor(Date.UTC(tahunNow, Number(mt[2]) - 1, Number(mt[3])) / 86400000);
+      if (num < todayNum) num = Math.floor(Date.UTC(tahunNow + 1, Number(mt[2]) - 1, Number(mt[3])) / 86400000);
+      const selisih = num - todayNum;
+      if (selisih >= 0 && selisih <= 7) {
+        let hp = '', ortu = 'Bapak/Ibu';
+        [['Ibu', r.NoHPIbu, r.NamaIbu], ['Ayah', r.NoHPAyah, r.NamaAyah], ['Wali', r.NoHPWali, r.NamaWali]].some(x => {
+          const n = _dashNormHP_(x[1]);
+          if (!n) return false;
+          hp = n;
+          ortu = x[0] + (String(x[2] || '').trim() ? ' ' + String(x[2]).trim() : '');
+          return true;
+        });
+        ulangTahun.push({ nama: nm, kelas: k.nama, tgl: mt[3] + '/' + mt[2], selisih: selisih, hp: hp, ortu: ortu });
+      }
+    }
   });
+  ulangTahun.sort((a, b) => a.selisih - b.selisih);
 
   // ---- Penjadwalan: jadwal hari ini + hari kerja per kelas ----
   const jadwalAll = getPenjadwalanListMapped_(ss);
@@ -224,13 +271,14 @@ function getDashboardRingkasan(force) {
     h2.hariAktif = dow !== 7 && k.hariKerja.indexOf(dow) !== -1 && !h2.libur;
   });
 
-  // ---- Presensi: hari ini + rekap bulan ini + kalender bit 1 ----
+  // ---- Presensi: hari ini + rekap bulan ini + kalender bit 1 + tren 6 minggu ----
   const presensiAll = getPresensiListMapped_(ss);
   const periodeOk = (taR, smR) => {
     if (taR && taAktif && String(taR).trim() !== taAktif) return false;
     if (smR && String(smR).trim() !== smt) return false;
     return true;
   };
+  const trenBucket = {}, riwayat = {}, tglKelas = {}, hadirBulan = {}, totalBulan = {}, alpaMurid = {};
   presensiAll.forEach(p => {
     const kid = String(p.kelasId || '');
     const k = peta[kid];
@@ -241,6 +289,9 @@ function getDashboardRingkasan(force) {
     const tgl = formatDateYMD_(p.tanggal);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(tgl)) return;
     if (!periodeOk(p.tahunAjaran, p.semester)) return;
+    tglKelas[kid] = tglKelas[kid] || {}; tglKelas[kid][tgl] = true;
+    riwayat[kid] = riwayat[kid] || {}; riwayat[kid][mid] = riwayat[kid][mid] || {};
+    if (riwayat[kid][mid][tgl] === undefined || riwayat[kid][mid][tgl] === 'H') riwayat[kid][mid][tgl] = kode;
     if (tgl === hariIni) {
       k.hariIni.presensi.terisi = true;
       k.hariIni.presensi[kode]++;
@@ -249,6 +300,34 @@ function getDashboardRingkasan(force) {
       k.bulan[kode]++;
       k.bulan.total++;
       k.kalender[tgl] = (k.kalender[tgl] || 0) | 1;
+      totalBulan[kid] = totalBulan[kid] || {};
+      totalBulan[kid][mid] = (totalBulan[kid][mid] || 0) + 1;
+      if (kode === 'H') {
+        hadirBulan[kid] = hadirBulan[kid] || {};
+        hadirBulan[kid][mid] = (hadirBulan[kid][mid] || 0) + 1;
+      }
+      if (kode === 'A') {
+        alpaMurid[kid] = alpaMurid[kid] || {};
+        alpaMurid[kid][mid] = (alpaMurid[kid][mid] || 0) + 1;
+      }
+    }
+    const num = _dashDayNum_(tgl);
+    if (!isNaN(num)) {
+      const idx = 5 + Math.floor((num - mondayNum) / 7);
+      if (idx >= 0 && idx <= 5) {
+        const arr = trenBucket[kid] = trenBucket[kid] || [];
+        const b = arr[idx] = arr[idx] || { h: 0, t: 0 };
+        b.t++;
+        if (kode === 'H') b.h++;
+      }
+    }
+  });
+  Object.keys(peta).forEach(kid => {
+    const k = peta[kid];
+    for (let i = 0; i < 6; i++) {
+      const b = (trenBucket[kid] || [])[i];
+      const label = Utilities.formatDate(new Date((mondayNum + (i - 5) * 7) * 86400000), 'UTC', 'dd/MM');
+      k.tren.push({ label: label, pct: b && b.t ? Math.round(b.h / b.t * 100) : null });
     }
   });
 
@@ -276,11 +355,14 @@ function getDashboardRingkasan(force) {
     k.bulan.jurnalHari = Object.keys(k.kalender).filter(d => d.slice(0, 7) === bulanIni && (k.kalender[d] & 2)).length;
   });
 
-  // ---- Nilai intrakurikuler terisi (semester aktif) ----
+  // ---- Nilai intrakurikuler terisi (semester aktif) + di bawah KKTP ----
   const itemsSemua = getKurikulerItemsMapped_(ss, rombelAll);
   const itemsIntra = itemsSemua.filter(it => /intra/i.test(String(it.jenis || '')));
+  const itemNama = {};
+  itemsIntra.forEach(it => { itemNama[it.id] = it.namaKurikuler || it.kode || 'mapel'; });
   const nilaiRows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.NILAI_INTRA, NILAI_HEADERS_INTRA_));
   const terisiPerKelas = {};
+  const bawahKktp = {};
   nilaiRows.forEach(r => {
     const kid = String(r.KelasID || '');
     if (!peta[kid]) return;
@@ -291,6 +373,12 @@ function getDashboardRingkasan(force) {
     if (!mid || !kurId) return;
     terisiPerKelas[kid] = terisiPerKelas[kid] || {};
     terisiPerKelas[kid][mid + '|' + kurId] = true;
+    const kktpR = _dashIsiNilai_(r.KKTP) ? Number(String(r.KKTP).replace(',', '.')) : null;
+    const nilaiR = Number(String(r.NilaiMapel).replace(',', '.'));
+    if (kktpR !== null && nilaiR < kktpR) {
+      bawahKktp[kid] = bawahKktp[kid] || {};
+      (bawahKktp[kid][mid] = bawahKktp[kid][mid] || []).push(itemNama[kurId] || 'mapel');
+    }
   });
   const normL = s => String(s || '').trim().toLowerCase();
   Object.keys(peta).forEach(kid => {
@@ -315,6 +403,93 @@ function getDashboardRingkasan(force) {
       target: target,
       terisi: Math.min(terisi, target),
       pct: target ? Math.min(100, Math.round(terisi / target * 100)) : null
+    };
+  });
+
+  // ---- Murid yang perlu perhatian ----
+  Object.keys(peta).forEach(kid => {
+    const tglUrut = Object.keys(tglKelas[kid] || {}).sort().reverse().slice(0, 14);
+    const hasil = [];
+    (aktifIds[kid] || []).forEach(mid => {
+      const alasan = [];
+      let skor = 0;
+      const nAlpa = (alpaMurid[kid] || {})[mid] || 0;
+      if (nAlpa >= 3) { alasan.push('Alpa ' + nAlpa + 'x bulan ini'); skor += nAlpa * 2; }
+      let beruntun = 0;
+      for (let i = 0; i < tglUrut.length; i++) {
+        const st = ((riwayat[kid] || {})[mid] || {})[tglUrut[i]];
+        if (st && st !== 'H') beruntun++; else break;
+      }
+      if (beruntun >= 3) { alasan.push('Tidak hadir ' + beruntun + ' hari berturut-turut'); skor += beruntun * 3; }
+      const tot = (totalBulan[kid] || {})[mid] || 0;
+      const pctM = tot ? Math.round(((hadirBulan[kid] || {})[mid] || 0) / tot * 100) : null;
+      if (tot >= 4 && pctM !== null && pctM < 75) { alasan.push('Kehadiran ' + pctM + '% bulan ini'); skor += 5; }
+      const bawah = (bawahKktp[kid] || {})[mid] || [];
+      if (bawah.length) {
+        alasan.push(bawah.length + ' mapel di bawah KKTP: ' + bawah.slice(0, 2).join(', ') + (bawah.length > 2 ? ' dll.' : ''));
+        skor += bawah.length * 2;
+      }
+      if (alasan.length) hasil.push({ id: mid, nama: namaMurid[mid] || '(murid)', alasan: alasan, skor: skor });
+    });
+    peta[kid].perhatianMurid = hasil.sort((a, b) => b.skor - a.skor).slice(0, 8);
+  });
+
+  // ---- Kesiapan rapor (semester aktif) ----
+  const adaIsiObj = o => !!o && typeof o === 'object' && Object.keys(o).some(x => {
+    const v = o[x];
+    return v !== '' && v !== null && v !== undefined && !(typeof v === 'object' && !Object.keys(v).length);
+  });
+  const aktifSet = {};
+  Object.keys(aktifIds).forEach(kid => aktifIds[kid].forEach(mid => { aktifSet[kid + '|' + mid] = true; }));
+  const rp = {};
+  const tandaiRp = (kid, jenis, mid) => {
+    rp[kid] = rp[kid] || {};
+    rp[kid][jenis] = rp[kid][jenis] || {};
+    rp[kid][jenis][mid] = true;
+  };
+  const periodeSama = r => String(r.Semester || 'Ganjil') === smt &&
+    !(r.TahunAjaran && taAktif && String(r.TahunAjaran) !== taAktif);
+  try {
+    _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.NILAI_KOKU,
+      ['ID', 'KelasID', 'TahunAjaran', 'Semester', 'MuridID', 'CapaianJson', 'UpdatedAt', 'SekolahID'])).forEach(r => {
+      const kid = String(r.KelasID || ''), mid = String(r.MuridID || '');
+      if (!peta[kid] || !aktifSet[kid + '|' + mid] || !periodeSama(r)) return;
+      if (adaIsiObj(parseJsonSafe_(r.CapaianJson, {}))) tandaiRp(kid, 'koku', mid);
+    });
+  } catch (e) { /* opsional */ }
+  try {
+    _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.NILAI_EKSKUL,
+      ['ID', 'KelasID', 'TahunAjaran', 'Semester', 'MuridID', 'NilaiJson', 'UpdatedAt', 'SekolahID'])).forEach(r => {
+      const kid = String(r.KelasID || ''), mid = String(r.MuridID || '');
+      if (!peta[kid] || !aktifSet[kid + '|' + mid] || !periodeSama(r)) return;
+      if (adaIsiObj(parseJsonSafe_(r.NilaiJson, {}))) tandaiRp(kid, 'ekskul', mid);
+    });
+  } catch (e) { /* opsional */ }
+  try {
+    _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.RAPOR_MURID, RAPOR_HEADERS_)).forEach(r => {
+      const kid = String(r.KelasID || ''), mid = String(r.MuridID || '');
+      if (!peta[kid] || !aktifSet[kid + '|' + mid] || !periodeSama(r)) return;
+      if (String(r.CatatanWali || '').trim()) tandaiRp(kid, 'catatan', mid);
+      if (String(r.Keputusan || '').trim()) tandaiRp(kid, 'keputusan', mid);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(formatDateYMD_(r.TglSerah))) tandaiRp(kid, 'serah', mid);
+    });
+  } catch (e) { /* opsional */ }
+  Object.keys(peta).forEach(kid => {
+    const k = peta[kid];
+    const cnt = j => Object.keys((rp[kid] || {})[j] || {}).length;
+    const nk = normL(k.nama), ik = normL(kid);
+    const adaItemKoku = itemsSemua.some(it => {
+      if (!/koku/i.test(String(it.jenis || ''))) return false;
+      const rt = normL(it.rombelTerkait || '');
+      return !rt || (nk && rt.indexOf(nk) !== -1) || rt.indexOf(ik) !== -1;
+    });
+    k.rapor = {
+      kokuAda: adaItemKoku || cnt('koku') > 0,
+      koku: cnt('koku'),
+      ekskul: cnt('ekskul'),
+      catatan: cnt('catatan'),
+      keputusan: cnt('keputusan'),
+      serah: cnt('serah')
     };
   });
 
@@ -376,6 +551,7 @@ function getDashboardRingkasan(force) {
     totalMurid: Object.keys(peta).reduce((a, kid) => a + peta[kid].murid, 0),
     kelas: rombel.map(r => peta[r.id]).filter(Boolean),
     perhatian: perhatian.slice(0, 15),
+    ulangTahun: ulangTahun.slice(0, 6),
     libur: libur,
     liburInfo: liburInfo,
     agenda: agendaBulan,

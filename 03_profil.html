@@ -1,10 +1,39 @@
 <script>
 'use strict';
+let profilDirty_ = false;
+let profilMenyimpan_ = false;
+
+function profilAdaPerubahan_(){ return !!profilDirty_; }
+function profilPerbaruiBadge_(){
+  const b = el('profilDirtyBadge');
+  if (b) b.style.display = profilDirty_ ? '' : 'none';
+}
+function profilTandaiBersih_(){
+  profilDirty_ = false;
+  profilPerbaruiBadge_();
+}
+function profilPasangDirty_(){
+  const f = el('form-profil'); if (!f || f.dataset.dirtyBound) return;
+  f.dataset.dirtyBound = '1';
+  const tandai = function(){
+    if (profilMenyimpan_) return;
+    profilDirty_ = true;
+    profilPerbaruiBadge_();
+  };
+  f.addEventListener('input', tandai);
+  f.addEventListener('change', tandai);
+}
+
 function renderProfilPreview(target, url) {
   const box = el('prev-' + target);
   if (!box) return;
-  box.innerHTML = url ? '<img src="' + esc(url) + '" alt="">' :
+  const ada = !!url;
+  box.innerHTML = ada ? '<img src="' + esc(url) + '" alt="">' :
     (PROFIL_MEDIA.find(m => m.t === target)?.ph || '?');
+  const lbl = el('lbl-' + target);
+  if (lbl) lbl.textContent = ada ? 'Ganti File' : 'Pilih File';
+  const bh = el('hapus-' + target);
+  if (bh) bh.style.display = ada ? '' : 'none';
 }
 
 function renderProfilMedia(settings) {
@@ -20,34 +49,61 @@ function updateBannerPeriode(s) {
   setText('bannerPeriode', ta ? ('Tahun Ajaran ' + ta + ' — Semester ' + (sm || '-')) : 'Belum ada periode aktif — atur di menu Tahun Ajaran');
   const jenjang = String(s.Jenjang || '').trim();
   setText('bannerKurikulum', jenjang ? 'Kurikulum Merdeka • ' + jenjang : 'Kurikulum Merdeka');
-  setText('bannerKelas', 'Kelas Aktif: ' + (String(s.KelasAktif || '').trim() || '-'));
 }
 
 function loadProfil() {
+  profilPasangDirty_();
   rpc('getProfilSettings').then(s => {
     S.profil = s || {};
     const f = el('form-profil');
     if (f) Array.from(f.elements).forEach(n => { if (n.name && S.profil[n.name] !== undefined) n.value = S.profil[n.name]; });
     renderProfilMedia(S.profil);
+    profilTandaiBersih_();
   }).catch(e => toast('Gagal memuat profil: ' + e.message, 'error'));
 }
 
 function simpanProfil(b) {
   const f = el('form-profil'); if (!f) return;
+  const val = function (name) { return (f.elements[name] && f.elements[name].value ? String(f.elements[name].value) : '').trim(); };
+  const nama = val('NamaGuru');
+  if (!nama) {
+    toast('Nama Lengkap wajib diisi.', 'error');
+    if (f.elements.NamaGuru) f.elements.NamaGuru.focus();
+    return;
+  }
+  const hp = val('NoHPGuru');
+  if (hp && !/^[0-9+\-\s().]{8,20}$/.test(hp)) {
+    toast('Format No. HP/WA belum valid. Contoh: 081234567890', 'error');
+    if (f.elements.NoHPGuru) f.elements.NoHPGuru.focus();
+    return;
+  }
+  const email = val('EmailGuru');
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    toast('Format Email Guru belum valid. Contoh: nama@sekolah.sch.id', 'error');
+    if (f.elements.EmailGuru) f.elements.EmailGuru.focus();
+    return;
+  }
   const payload = {};
-  Array.from(f.elements).forEach(n => { if (n.name) payload[n.name] = n.value; });
+  Array.from(f.elements).forEach(n => { if (n.name) payload[n.name] = String(n.value === undefined || n.value === null ? '' : n.value).trim(); });
+  profilMenyimpan_ = true;
   if (b) { b.disabled = true; b.innerHTML = '<span class="spinner"></span> Menyimpan...'; }
   rpc('saveSettings', payload).then(s => {
     S.profil = s || {};
+    if (f) Array.from(f.elements).forEach(n => { if (n.name && S.profil[n.name] !== undefined) n.value = S.profil[n.name]; });
     renderProfilMedia(S.profil);
+    profilTandaiBersih_();
     toast('Profil Guru berhasil disimpan', 'success');
     loadDashboard(); // refresh KPI & badge
   }).catch(e => toast('Gagal menyimpan: ' + e.message, 'error'))
-    .finally(() => { if (b) { b.disabled = false; b.innerHTML = '<span data-icon="save"></span> Simpan Profil Guru'; hydrateIcons(b); } });
+    .finally(() => {
+      profilMenyimpan_ = false;
+      if (b) { b.disabled = false; b.innerHTML = '<span data-icon="save"></span> Simpan Profil Guru'; hydrateIcons(b); }
+    });
 }
 
 function pilihFileProfil(target, input) {
   const file = input.files && input.files[0]; if (!file) return;
+  if (file.type && file.type.indexOf('image/') !== 0) { toast('File harus berupa gambar (PNG/JPG/WEBP).', 'error'); input.value = ''; return; }
   if (file.size > 5 * 1024 * 1024) { toast('Ukuran gambar maksimal 5MB', 'error'); input.value = ''; return; }
   const r = new FileReader();
   r.onload = e => {
@@ -75,4 +131,11 @@ function hapusProfilFile(target) {
   });
 }
 
+profilPasangDirty_();
+window.addEventListener('beforeunload', function (e) {
+  if (typeof profilAdaPerubahan_ === 'function' && profilAdaPerubahan_()) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
 </script>

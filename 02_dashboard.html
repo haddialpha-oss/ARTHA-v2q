@@ -3,6 +3,15 @@
 function showPage(id,btn){
   let prevPage = '';
   try { prevPage = localStorage.getItem('ARTHA_PAGE') || ''; } catch (e) { /* localStorage tidak tersedia */ }
+  if (prevPage === 'profil' && typeof profilAdaPerubahan_ === 'function' && profilAdaPerubahan_()) {
+    confirmDialog('Perubahan belum disimpan', 'Ada perubahan pada Profil Guru yang belum disimpan. Tinggalkan halaman ini?', 'Tinggalkan').then(ok => {
+      if (ok) {
+        if (typeof profilTandaiBersih_ === 'function') profilTandaiBersih_();
+        showPage(id, btn);
+      }
+    });
+    return;
+  }
   try { localStorage.setItem('ARTHA_PAGE', id); } catch (e) { /* localStorage tidak tersedia */ }
   if (prevPage && prevPage !== id && typeof dashCatatKerja_ === 'function') {
     try { dashCatatKerja_(prevPage); } catch (e) { /* abaikan */ }

@@ -1,5 +1,9 @@
       </div>
       <div class="form-group" style="margin:0">
+        <label class="form-label">Tahun Ajaran</label>
+        <input class="form-input" id="orgTA" placeholder="2026/2027" onchange="orgState.tahunAjaran=this.value">
+      </div>
+      <div class="form-group" style="margin:0">
         <label class="form-label">Minggu Efektif Sem 1</label>
         <input type="number" class="form-input" id="orgMingguSem1" min="1" max="20" onchange="onUpdateOrgWeeks('mingguSem1',this.value)">
       </div>
@@ -394,7 +398,3 @@
             <div class="form-group" id="grpFase"><label class="form-label">Fase</label>
               <select class="form-input" name="fase" onchange="autoTingkatKurikuler(this)"><option value="">-- Pilih --</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select></div>
             <div class="form-group" id="grpTingkat"><label class="form-label">Tingkat</label>
-              <select class="form-input" name="tingkat" id="kurikulerTingkatSelect" onchange="autoKodeKurikuler()"><option value="">-- Pilih Fase Dulu --</option></select></div>
-          </div>
-          <div class="form-row">
-            <div class="form-group" id="grpKode"><label class="form-label">Kode Mapel</label>

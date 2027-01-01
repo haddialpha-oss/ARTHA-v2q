@@ -1,5 +1,9 @@
+        <div id="taSemesterToggle" style="display:flex;align-items:center;gap:6px;margin-left:auto"></div>
+      </div>
+      <div class="form-hint" style="padding:0 16px 10px">Setiap tahun ajaran otomatis memiliki semester Ganjil &amp; Genap. Pilih semester aktif di kanan atas; data akademik mengikuti semester aktif.</div>
+      <div id="taStatus"><div class="loading"><span class="spinner"></span>Memuat data...</div></div>
       <div class="table-wrap" id="taTableWrap" style="display:none">
-        <table><thead><tr><th>Tahun Ajaran</th><th>Semester</th><th>Tanggal Mulai</th><th>Tanggal Selesai</th><th>Status</th><th style="width:110px">Aksi</th></tr></thead><tbody id="taTbody"></tbody></table>
+        <table><thead><tr><th>Tahun Ajaran</th><th>Tanggal Mulai</th><th>Tanggal Selesai</th><th>Status</th><th style="width:210px">Aksi</th></tr></thead><tbody id="taTbody"></tbody></table>
       </div>
     </div>
   </div>
@@ -394,7 +398,3 @@
       <div class="form-group" style="margin:0">
         <label class="form-label">Rombel / Kelas</label>
         <select class="form-input" id="orgKelas" onchange="onChangeOrgRombel(this.value)"><option value="">-- Pilih --</option></select>
-      </div>
-      <div class="form-group" style="margin:0">
-        <label class="form-label">Tahun Ajaran</label>
-        <input class="form-input" id="orgTA" placeholder="2026/2027" onchange="orgState.tahunAjaran=this.value">

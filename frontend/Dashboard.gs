@@ -26,11 +26,13 @@ function getDashboardData() {
 
   const settings = getSettingsMap_(ss);
   hydrateSettingsMedia_(settings);
+  const tahunUnik = {};
+  taList.forEach(t => { const th = _normTAStr_(t.Tahun) || String(t.Tahun || '').trim(); if (th) tahunUnik[th] = 1; });
 
   return {
     success: true,
     counts: {
-      tahunAjaran: taList.length,
+      tahunAjaran: Object.keys(tahunUnik).length,
       rombel: rombelList.length,
       murid: muridList.filter(m => String(m.StatusMurid || 'Aktif') === 'Aktif').length,
       kurikuler: kurikulerList.length
@@ -562,7 +564,14 @@ function getDashboardRingkasan(force) {
     profilTerisi: profilTerisi,
     profilTotal: DASH_KELENGKAPAN_KEYS_.length,
     counts: {
-      tahunAjaran: (readSheetObjects_(ss, SHEET_NAMES.TAHUN_AJARAN) || []).length,
+      tahunAjaran: (function () {
+        const unik = {};
+        (readSheetObjects_(ss, SHEET_NAMES.TAHUN_AJARAN) || []).forEach(t => {
+          const th = _normTAStr_(t.Tahun) || String(t.Tahun || '').trim();
+          if (th) unik[th] = 1;
+        });
+        return Object.keys(unik).length;
+      })(),
       rombel: rombelAll.length,
       murid: totalMuridAll,
       kurikuler: itemsSemua.length

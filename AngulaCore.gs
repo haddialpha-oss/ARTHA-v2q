@@ -1,7 +1,8 @@
-﻿/**
+/**
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.9.50 01-01-2027: UX Tahun Ajaran tahunan — getTahunAjaranList mengelompokkan 1 entri per tahun (semester internal Ganjil/Genap otomatis + migrasi _pastikanPasanganTA_), saveTahunAjaran/setAktifTahunAjaran/deleteTahunAjaran per tahun, tambah setSemesterAktif, tahun baru otomatis 2 semester.
  * v5.9.49 01-01-2027: VERIFIKASI DEPLOY — Rombel Tahunan (entitas tahunan per TA, tanpa Semester), migrasi otomatis gabung per SekolahID+TA+Nama kelas + remap semua KelasID + kosongkan kolom Semester Rombel, saveRombel guard duplikat Nama+TA.
  * v5.9.23 31-12-2026: FIX Asesmen Kesiapan Fase — Rombel dropdown hitung murid dari rombelList & filter murid by kelasId agar tabel asesmen tampil.
  * v5.9.22 31-12-2026: FIX pengkodean TP di Indikator TP (Opsi C) — ganti kode manual dengan penomoran urut otomatis (elemen.tp) yang seragam.
@@ -11,7 +12,7 @@
  * v5.9.14 31-12-2026: Penilaian per SekolahID — baca Nilai Intra/Koku/Ekskul terfilter sekolah aktif, batchAssign & simpan nilai stempel SekolahID (edit preservasi pemilik), enrollment MapelMurid di getPenilaianData terfilter sekolah.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID — PerencanaanCP/TP/ATP/Prota/Promes/KKTPPerTP terfilter per sekolah aktif, stempel SekolahID saat simpan & preservasi saat edit, ambilTPDariAnalisis menulis SekolahID ke TPIntrakurikuler, migrasi v2 (flag MigrasiSekolahIDv2) untuk data lama, RaporMurid siap SekolahID.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.9.49 · 01-01-2027';
+const STAMP_ANGULACORE = 'ANGULACORE v5.9.50 · 01-01-2027';
 
 /* ================= MIGRASI ROMBEL TAHUNAN ================= */
 function migrasiRombelTahunan() {
@@ -155,97 +156,236 @@ function _normTAStr_(v) {
   if (m) { const b = Number(m[1]) + 1; return (Number(m[2]) === Number(String(b).slice(-2))) ? (m[1] + '/' + b) : ''; }
   return '';
 }
+const TA_HEADERS_ = ['ID', 'Tahun', 'Semester', 'TglMulai', 'TglSelesai', 'Status', 'Catatan', 'UpdatedAt'];
+
+function _taSemNorm_(v) {
+  return (String(v || '').toLowerCase().indexOf('genap') === 0) ? 'Genap' : 'Ganjil';
+}
+function _taTahunNorm_(v) {
+  return _normTAStr_(v) || String(v || '').trim();
+}
+/** Tanggal bawaan satu tahun ajaran (Ganjil: Jul-Des, Genap: Jan-Jun). */
+function _taDefaultDates_(tahun) {
+  const p = String(tahun || '').split('/');
+  const y1 = Number(p[0]) || new Date().getFullYear();
+  const y2 = Number(p[1]) || (y1 + 1);
+  return {
+    ganjilMulai: y1 + '-07-01',
+    ganjilSelesai: y1 + '-12-31',
+    genapMulai: y2 + '-01-01',
+    genapSelesai: y2 + '-06-30'
+  };
+}
+/** Baca baris mentah sheet TahunAjaran lengkap dengan nomor baris (_row). */
+function _taRowsRaw_(ss) {
+  const sh = _getOrCreateSheet_(ss, SHEET_NAMES.TAHUN_AJARAN, TA_HEADERS_);
+  const last = sh.getLastRow();
+  if (last < 2) return [];
+  const lastCol = Math.max(sh.getLastColumn(), TA_HEADERS_.length);
+  const hdr = sh.getRange(1, 1, 1, lastCol).getValues()[0]
+    .map(x => String(x == null ? '' : x).trim());
+  const vals = sh.getRange(2, 1, last - 1, lastCol).getValues();
+  const out = [];
+  vals.forEach((row, i) => {
+    if (!row.some(c => String(c || '').trim() !== '')) return;
+    const obj = { _row: i + 2 };
+    hdr.forEach((h, idx) => { if (h) obj[h] = row[idx]; });
+    out.push(obj);
+  });
+  return out;
+}
+function _taStatusCol_(sh) {
+  const hdr = sh.getRange(1, 1, 1, Math.max(sh.getLastColumn(), 1)).getValues()[0]
+    .map(x => String(x == null ? '' : x).trim());
+  const i = hdr.indexOf('Status');
+  return (i >= 0 ? i : 5) + 1;
+}
+/** Pastikan setiap Tahun Ajaran punya baris Ganjil & Genap (normalisasi data lama). */
+function _pastikanPasanganTA_(ss, rows) {
+  if (!rows || !rows.length) return false;
+  const sh = _getOrCreateSheet_(ss, SHEET_NAMES.TAHUN_AJARAN, TA_HEADERS_);
+  const grup = {};
+  rows.forEach(r => {
+    const tahun = _taTahunNorm_(r.Tahun);
+    if (!tahun) return;
+    const sem = _taSemNorm_(r.Semester);
+    if (!grup[tahun]) grup[tahun] = { Ganjil: null, Genap: null };
+    if (!grup[tahun][sem]) grup[tahun][sem] = r;
+  });
+  let berubah = false;
+  Object.keys(grup).forEach(tahun => {
+    const g = grup[tahun];
+    const def = _taDefaultDates_(tahun);
+    const catatan = String((g.Ganjil && g.Ganjil.Catatan) || (g.Genap && g.Genap.Catatan) || '').trim();
+    if (!g.Ganjil) {
+      sh.appendRow(['TA-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7), tahun, 'Ganjil',
+        def.ganjilMulai, def.ganjilSelesai, 'Nonaktif', catatan, new Date().toISOString()]);
+      berubah = true;
+    }
+    if (!g.Genap) {
+      sh.appendRow(['TA-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7), tahun, 'Genap',
+        def.genapMulai, def.genapSelesai, 'Nonaktif', catatan, new Date().toISOString()]);
+      berubah = true;
+    }
+  });
+  return berubah;
+}
+/** Susun daftar tahunan: satu entri per Tahun Ajaran (semester aktif ada di Settings). */
+function _susunTAList_(rows, settings) {
+  const grup = {};
+  rows.forEach(r => {
+    const tahun = _taTahunNorm_(r.Tahun);
+    if (!tahun) return;
+    const sem = _taSemNorm_(r.Semester);
+    if (!grup[tahun]) grup[tahun] = { Ganjil: null, Genap: null, rawAktif: false };
+    const g = grup[tahun];
+    if (String(r.Status || '') === 'Aktif') g.rawAktif = true;
+    if (!g[sem]) g[sem] = {
+      id: String(r.ID || '').trim(),
+      tglMulai: formatDateYMD_(r.TglMulai),
+      tglSelesai: formatDateYMD_(r.TglSelesai),
+      catatan: String(r.Catatan || '')
+    };
+  });
+  const taAktif = _taTahunNorm_(settings.TahunAjaranAktif);
+  const list = Object.keys(grup).map(tahun => {
+    const g = grup[tahun];
+    const def = _taDefaultDates_(tahun);
+    const utama = g.Ganjil || g.Genap || { id: '', tglMulai: '', tglSelesai: '', catatan: '' };
+    const tglMulai = (g.Ganjil && g.Ganjil.tglMulai) || (g.Genap && g.Genap.tglMulai) || def.ganjilMulai;
+    const tglSelesai = (g.Genap && g.Genap.tglSelesai) || (g.Ganjil && g.Ganjil.tglSelesai) || def.genapSelesai;
+    const aktif = (taAktif && _eqNorm_(tahun, taAktif)) || (!taAktif && g.rawAktif);
+    return {
+      id: utama.id,
+      tahun: tahun,
+      tglMulai: tglMulai,
+      tglSelesai: tglSelesai,
+      status: aktif ? 'Aktif' : 'Nonaktif',
+      catatan: utama.catatan || ((g.Ganjil && g.Ganjil.catatan) || (g.Genap && g.Genap.catatan) || ''),
+      punyaGanjil: !!g.Ganjil,
+      punyaGenap: !!g.Genap,
+      rawAktif: g.rawAktif
+    };
+  });
+  if (list.length && !list.some(x => x.status === 'Aktif') && list.some(x => x.rawAktif)) {
+    const p = list.find(x => x.rawAktif);
+    if (p) p.status = 'Aktif';
+  }
+  list.forEach(x => { delete x.rawAktif; });
+  list.sort((a, b) =>
+    ((a.status === 'Aktif') ? 0 : 1) - ((b.status === 'Aktif') ? 0 : 1) ||
+    String(b.tahun).localeCompare(String(a.tahun)));
+  return list;
+}
+
 function getTahunAjaranList() {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
-  const rows = readSheetObjects_(ss, SHEET_NAMES.TAHUN_AJARAN).map(r => ({
-    id: String(r.ID || ''),
-    tahun: _normTAStr_(r.Tahun) || String(r.Tahun || '').trim(),
-    semester: (String(r.Semester || 'Ganjil').toLowerCase() === 'genap') ? 'Genap' : 'Ganjil',
-    tglMulai: formatDateYMD_(r.TglMulai),
-    tglSelesai: formatDateYMD_(r.TglSelesai),
-    status: String(r.Status || 'Nonaktif'),
-    catatan: String(r.Catatan || '')
-  }));
-  rows.sort((a, b) =>
-    ((a.status === 'Aktif') ? 0 : 1) - ((b.status === 'Aktif') ? 0 : 1) ||
-    String(b.tahun).localeCompare(String(a.tahun)) ||
-    (a.semester === 'Ganjil' ? -1 : 1));
-  return rows;
+  return _withLock_(() => {
+    const settings = getSettingsMap_(ss);
+    const rows = _taRowsRaw_(ss);
+    const berubah = _pastikanPasanganTA_(ss, rows);
+    const finalRows = berubah ? _taRowsRaw_(ss) : rows;
+    return _susunTAList_(finalRows, settings);
+  });
 }
 
 function saveTahunAjaran(payload) {
   return _withLock_(() => {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
-    const headers = ['ID', 'Tahun', 'Semester', 'TglMulai', 'TglSelesai', 'Status', 'Catatan', 'UpdatedAt'];
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.TAHUN_AJARAN, headers);
-    const list = getTahunAjaranList();
-    const id = String(payload.id || '').trim() || ('TA-' + Date.now());
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.TAHUN_AJARAN, TA_HEADERS_);
+    const rows = _taRowsRaw_(ss);
+    const settings = getSettingsMap_(ss);
     const tahun = _normTAStr_(payload.tahun);
     if (!tahun) throw new Error('Format Tahun Ajaran tidak valid. Gunakan YYYY/YYYY, contoh 2026/2027.');
-    const semester = (String(payload.semester || 'Ganjil').toLowerCase() === 'genap') ? 'Genap' : 'Ganjil';
-    const existingIdx = list.findIndex(x => x.id === id);
-    if (list.some(x => x.id !== id && _eqNorm_(x.tahun, tahun) &&
-      ((x.semester === 'Genap') === (semester === 'Genap'))))
-      throw new Error('TA ' + tahun + ' semester ' + semester + ' sudah ada.');
-    const tglMulai = formatDateYMD_(payload.tglMulai);
-    const tglSelesai = formatDateYMD_(payload.tglSelesai);
-    if (tglMulai && tglSelesai && String(tglSelesai) < String(tglMulai))
-      throw new Error('Tanggal selesai tidak boleh lebih awal dari tanggal mulai.');
-    const statusVal = existingIdx >= 0 ? list[existingIdx].status : (list.length === 0 ? 'Aktif' : 'Nonaktif');
-    
-    const item = {
-      ID: id,
-      Tahun: tahun,
-      Semester: semester,
-      TglMulai: tglMulai,
-      TglSelesai: tglSelesai,
-      Status: statusVal,
-      Catatan: String(payload.catatan || '').trim(),
-      UpdatedAt: new Date().toISOString()
-    };
-    
-    if (existingIdx >= 0) {
-      sh.getRange(_findRowById_(sh, id), 1, 1, headers.length).setValues([headers.map(h => item[h])]);
-    } else {
-      sh.appendRow(headers.map(h => item[h]));
+    const idInput = String(payload.id || '').trim();
+    let tahunLama = '';
+    if (idInput) {
+      const ref = rows.find(r => String(r.ID || '').trim() === idInput);
+      if (ref) tahunLama = _taTahunNorm_(ref.Tahun);
     }
-    
+    const bentrokTahun = rows.some(r => _taTahunNorm_(r.Tahun) === tahun &&
+      (!tahunLama || _taTahunNorm_(r.Tahun) !== tahunLama));
+    if (bentrokTahun) throw new Error('Tahun ajaran ' + tahun + ' sudah ada.');
+    const targetRows = tahunLama
+      ? rows.filter(r => _taTahunNorm_(r.Tahun) === tahunLama)
+      : [];
+    const rowGanjil = targetRows.find(r => _taSemNorm_(r.Semester) === 'Ganjil') || null;
+    const rowGenap = targetRows.find(r => _taSemNorm_(r.Semester) === 'Genap') || null;
+    const def = _taDefaultDates_(tahun);
+    const tglMulaiAwal = formatDateYMD_(payload.tglMulai) || (rowGanjil && formatDateYMD_(rowGanjil.TglMulai)) || def.ganjilMulai;
+    const tglSelesaiAkhir = formatDateYMD_(payload.tglSelesai) || (rowGenap && formatDateYMD_(rowGenap.TglSelesai)) || def.genapSelesai;
+    if (tglMulaiAwal && tglSelesaiAkhir && String(tglSelesaiAkhir) < String(tglMulaiAwal))
+      throw new Error('Tanggal selesai tidak boleh lebih awal dari tanggal mulai.');
+    const ganjilSelesai = (tglMulaiAwal > def.ganjilSelesai) ? tglMulaiAwal : def.ganjilSelesai;
+    const genapMulai = (tglSelesaiAkhir && tglSelesaiAkhir < def.genapMulai) ? tglSelesaiAkhir : def.genapMulai;
+    const taAktifSkrg = _taTahunNorm_(settings.TahunAjaranAktif);
+    const sedangAktif = tahunLama
+      ? (_eqNorm_(tahunLama, taAktifSkrg) || targetRows.some(r => String(r.Status || '') === 'Aktif'))
+      : (rows.length === 0);
+    const statusVal = sedangAktif ? 'Aktif' : 'Nonaktif';
+    const catatan = String(payload.catatan || '').trim();
+    const nowIso = new Date().toISOString();
+    const idGanjil = (rowGanjil && String(rowGanjil.ID || '').trim()) ||
+      ((idInput && !rowGenap) ? idInput : '') ||
+      ('TA-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7));
+    const idGenap = (rowGenap && String(rowGenap.ID || '').trim()) ||
+      ('TA-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7));
+    const barisGanjil = [idGanjil, tahun, 'Ganjil', tglMulaiAwal, ganjilSelesai, statusVal, catatan, nowIso];
+    const barisGenap = [idGenap, tahun, 'Genap', genapMulai, tglSelesaiAkhir, statusVal, catatan, nowIso];
+    if (rowGanjil) sh.getRange(rowGanjil._row, 1, 1, TA_HEADERS_.length).setValues([barisGanjil]);
+    else sh.appendRow(barisGanjil);
+    if (rowGenap) sh.getRange(rowGenap._row, 1, 1, TA_HEADERS_.length).setValues([barisGenap]);
+    else sh.appendRow(barisGenap);
+    targetRows.filter(r => r !== rowGanjil && r !== rowGenap)
+      .sort((a, b) => b._row - a._row)
+      .forEach(r => sh.deleteRow(r._row));
     if (statusVal === 'Aktif') {
-      const settings = getSettingsMap_(ss);
-      settings.TahunAjaranAktif = item.Tahun;
-      settings.SemesterAktif = item.Semester;
+      settings.TahunAjaranAktif = tahun;
+      settings.SemesterAktif = _taSemNorm_(settings.SemesterAktif || 'Ganjil');
       saveSettingsMap_(ss, settings);
     }
-    
     return getTahunAjaranList();
   });
 }
 
-/** Jadikan satu TA+semester sebagai aktif; semua baris lain jadi Nonaktif. Sinkron ke Settings. */
+/** Jadikan satu Tahun Ajaran (Ganjil+Genap) aktif; TA lain Nonaktif. Semester aktif dipertahankan. */
 function setAktifTahunAjaran(id) {
   return _withLock_(() => {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
-    const headers = ['ID', 'Tahun', 'Semester', 'TglMulai', 'TglSelesai', 'Status', 'Catatan', 'UpdatedAt'];
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.TAHUN_AJARAN, headers);
-    const list = getTahunAjaranList();
-    let selected = null;
-    const rows = list.map(item => {
-      const isTarget = item.id === id;
-      if (isTarget) selected = item;
-      return [item.id, item.tahun, item.semester, item.tglMulai, item.tglSelesai,
-        isTarget ? 'Aktif' : 'Nonaktif', item.catatan, new Date().toISOString()];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.TAHUN_AJARAN, TA_HEADERS_);
+    const rows = _taRowsRaw_(ss);
+    const idStr = String(id || '').trim();
+    const ref = rows.find(r => String(r.ID || '').trim() === idStr) ||
+      rows.find(r => _taTahunNorm_(r.Tahun) === idStr && _taSemNorm_(r.Semester) === 'Ganjil') ||
+      rows.find(r => _taTahunNorm_(r.Tahun) === idStr);
+    if (!ref) throw new Error('Tahun ajaran tidak ditemukan.');
+    const tahun = _taTahunNorm_(ref.Tahun);
+    const iStatus = _taStatusCol_(sh);
+    rows.forEach(r => {
+      const target = (_taTahunNorm_(r.Tahun) === tahun) ? 'Aktif' : 'Nonaktif';
+      if (String(r.Status || '') !== target) sh.getRange(r._row, iStatus).setValue(target);
     });
-    if (rows.length > 0) sh.getRange(2, 1, rows.length, headers.length).setValues(rows);
-    if (selected) {
-      const settings = getSettingsMap_(ss);
-      settings.TahunAjaranAktif = selected.tahun;
-      settings.SemesterAktif = selected.semester;
-      saveSettingsMap_(ss, settings);
-    }
+    const settings = getSettingsMap_(ss);
+    settings.TahunAjaranAktif = tahun;
+    settings.SemesterAktif = _taSemNorm_(settings.SemesterAktif || 'Ganjil');
+    saveSettingsMap_(ss, settings);
     return getTahunAjaranList();
+  });
+}
+
+/** Pilih semester aktif (Ganjil/Genap) untuk Tahun Ajaran aktif. */
+function setSemesterAktif(semester) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const settings = getSettingsMap_(ss);
+    const sem = _taSemNorm_(semester);
+    settings.SemesterAktif = sem;
+    saveSettingsMap_(ss, settings);
+    return { semesterAktif: sem, tahunAjaranAktif: _taTahunNorm_(settings.TahunAjaranAktif) };
   });
 }
 
@@ -254,67 +394,58 @@ function gandakanSemesterTA(id) {
   const list = getTahunAjaranList();
   const x = list.find(t => String(t.id) === String(id));
   if (!x) throw new Error('Tahun ajaran tidak ditemukan.');
-  const tahun = _normTAStr_(x.tahun) || x.tahun;
-  const lain = x.semester === 'Ganjil' ? 'Genap' : 'Ganjil';
-  if (list.some(t => _eqNorm_(t.tahun, tahun) && t.semester === lain))
-    throw new Error('Semester ' + lain + ' untuk TA ' + tahun + ' sudah ada.');
-  const parts = String(tahun).split('/');
-  const y1 = Number(parts[0]) || new Date().getFullYear(), y2 = Number(parts[1]) || (y1 + 1);
-  const tgl = lain === 'Genap' ? [y2 + '-01-01', y2 + '-06-30'] : [y1 + '-07-01', y1 + '-12-31'];
-  return saveTahunAjaran({ tahun: tahun, semester: lain, tglMulai: tgl[0], tglSelesai: tgl[1],
-    catatan: 'Pasangan ' + x.semester + ' ' + tahun });
+  return saveTahunAjaran({ id: x.id, tahun: x.tahun, tglMulai: x.tglMulai, tglSelesai: x.tglSelesai, catatan: x.catatan });
 }
 function tambahTahunAjaranBerikutnya() {
   const list = getTahunAjaranList();
   let maks = 0;
   list.forEach(t => { const n = _normTAStr_(t.tahun); if (n) maks = Math.max(maks, Number(n.split('/')[0])); });
   const y = maks ? maks + 1 : new Date().getFullYear();
-  return saveTahunAjaran({ tahun: y + '/' + (y + 1), semester: 'Ganjil',
-    tglMulai: y + '-07-01', tglSelesai: y + '-12-31', catatan: 'Rollover otomatis' });
+  const tahunBaru = y + '/' + (y + 1);
+  const def = _taDefaultDates_(tahunBaru);
+  return saveTahunAjaran({ tahun: tahunBaru, tglMulai: def.ganjilMulai, tglSelesai: def.genapSelesai, catatan: 'Rollover otomatis' });
 }
 
 function deleteTahunAjaran(id) {
   return _withLock_(() => {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
-    const headers = ['ID', 'Tahun', 'Semester', 'TglMulai', 'TglSelesai', 'Status', 'Catatan', 'UpdatedAt'];
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.TAHUN_AJARAN, headers);
-    const list = getTahunAjaranList();
-    const target = list.find(x => x.id === id);
-    const row = _findRowById_(sh, id);
-    if (target) {
-      const terikat = readSheetObjects_(ss, SHEET_NAMES.ROMBEL)
-        .filter(r => _eqNorm_(r.TahunAjaran, target.tahun)).length;
-      if (terikat > 0) throw new Error('Tidak bisa hapus: masih ada ' + terikat + ' rombel terikat TA ' + target.tahun + '. Hapus atau pindahkan rombel tersebut dahulu.');
-    }
-    if (row > 1) sh.deleteRow(row);
-    
-    const remaining = list.filter(x => x.id !== id);
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.TAHUN_AJARAN, TA_HEADERS_);
+    const rows = _taRowsRaw_(ss);
+    const idStr = String(id || '').trim();
+    const ref = rows.find(r => String(r.ID || '').trim() === idStr) ||
+      rows.find(r => _taTahunNorm_(r.Tahun) === idStr);
+    if (!ref) return getTahunAjaranList();
+    const tahun = _taTahunNorm_(ref.Tahun);
+    const terikat = readSheetObjects_(ss, SHEET_NAMES.ROMBEL)
+      .filter(r => _eqNorm_(r.TahunAjaran, tahun)).length;
+    if (terikat > 0) throw new Error('Tidak bisa hapus: masih ada ' + terikat + ' rombel terikat TA ' + tahun + '. Hapus atau pindahkan rombel tersebut dahulu.');
     const settings = getSettingsMap_(ss);
-    const aktifTerhapus = !!(target && (target.status === 'Aktif' ||
-      (_eqNorm_(settings.TahunAjaranAktif, target.tahun) && _eqNorm_(settings.SemesterAktif, target.semester))));
-    
+    const aktifTerhapus = _eqNorm_(settings.TahunAjaranAktif, tahun) ||
+      rows.some(r => _taTahunNorm_(r.Tahun) === tahun && String(r.Status || '') === 'Aktif');
+    rows.filter(r => _taTahunNorm_(r.Tahun) === tahun)
+      .sort((a, b) => b._row - a._row)
+      .forEach(r => sh.deleteRow(r._row));
     if (aktifTerhapus) {
-      const pengganti = remaining.find(x => x.status === 'Aktif') || remaining[0] || null;
-      if (!pengganti) {
+      const sisa = _taRowsRaw_(ss);
+      const daftarTahun = [];
+      sisa.forEach(r => { const t = _taTahunNorm_(r.Tahun); if (t && daftarTahun.indexOf(t) < 0) daftarTahun.push(t); });
+      daftarTahun.sort((a, b) => String(b).localeCompare(String(a)));
+      if (!daftarTahun.length) {
         settings.TahunAjaranAktif = '';
         settings.SemesterAktif = '';
       } else {
-        if (pengganti.status !== 'Aktif') {
-          const rRow = _findRowById_(sh, pengganti.id);
-          if (rRow > 1) {
-            sh.getRange(rRow, 1, 1, headers.length).setValues([[
-              pengganti.id, pengganti.tahun, pengganti.semester, pengganti.tglMulai,
-              pengganti.tglSelesai, 'Aktif', pengganti.catatan, new Date().toISOString()
-            ]]);
-          }
-        }
-        settings.TahunAjaranAktif = pengganti.tahun;
-        settings.SemesterAktif = pengganti.semester;
+        const pengganti = daftarTahun[0];
+        const iStatus = _taStatusCol_(sh);
+        sisa.forEach(r => {
+          const target = (_taTahunNorm_(r.Tahun) === pengganti) ? 'Aktif' : 'Nonaktif';
+          if (String(r.Status || '') !== target) sh.getRange(r._row, iStatus).setValue(target);
+        });
+        settings.TahunAjaranAktif = pengganti;
+        settings.SemesterAktif = _taSemNorm_(settings.SemesterAktif || 'Ganjil');
       }
       saveSettingsMap_(ss, settings);
     }
-    
     return getTahunAjaranList();
   });
 }

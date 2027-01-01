@@ -1,3 +1,5 @@
+    });
+    const target = k.murid * itemKelas.length;
     k.nilai = {
       mapel: itemKelas.length,
       target: target,
@@ -162,7 +164,14 @@
     profilTerisi: profilTerisi,
     profilTotal: DASH_KELENGKAPAN_KEYS_.length,
     counts: {
-      tahunAjaran: (readSheetObjects_(ss, SHEET_NAMES.TAHUN_AJARAN) || []).length,
+      tahunAjaran: (function () {
+        const unik = {};
+        (readSheetObjects_(ss, SHEET_NAMES.TAHUN_AJARAN) || []).forEach(t => {
+          const th = _normTAStr_(t.Tahun) || String(t.Tahun || '').trim();
+          if (th) unik[th] = 1;
+        });
+        return Object.keys(unik).length;
+      })(),
       rombel: rombelAll.length,
       murid: totalMuridAll,
       kurikuler: itemsSemua.length

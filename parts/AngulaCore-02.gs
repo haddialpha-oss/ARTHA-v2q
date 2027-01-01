@@ -1,3 +1,134 @@
+  let maks = 0;
+  list.forEach(t => { const n = _normTAStr_(t.tahun); if (n) maks = Math.max(maks, Number(n.split('/')[0])); });
+  const y = maks ? maks + 1 : new Date().getFullYear();
+  const tahunBaru = y + '/' + (y + 1);
+  const def = _taDefaultDates_(tahunBaru);
+  return saveTahunAjaran({ tahun: tahunBaru, tglMulai: def.ganjilMulai, tglSelesai: def.genapSelesai, catatan: 'Rollover otomatis' });
+}
+
+function deleteTahunAjaran(id) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.TAHUN_AJARAN, TA_HEADERS_);
+    const rows = _taRowsRaw_(ss);
+    const idStr = String(id || '').trim();
+    const ref = rows.find(r => String(r.ID || '').trim() === idStr) ||
+      rows.find(r => _taTahunNorm_(r.Tahun) === idStr);
+    if (!ref) return getTahunAjaranList();
+    const tahun = _taTahunNorm_(ref.Tahun);
+    const terikat = readSheetObjects_(ss, SHEET_NAMES.ROMBEL)
+      .filter(r => _eqNorm_(r.TahunAjaran, tahun)).length;
+    if (terikat > 0) throw new Error('Tidak bisa hapus: masih ada ' + terikat + ' rombel terikat TA ' + tahun + '. Hapus atau pindahkan rombel tersebut dahulu.');
+    const settings = getSettingsMap_(ss);
+    const aktifTerhapus = _eqNorm_(settings.TahunAjaranAktif, tahun) ||
+      rows.some(r => _taTahunNorm_(r.Tahun) === tahun && String(r.Status || '') === 'Aktif');
+    rows.filter(r => _taTahunNorm_(r.Tahun) === tahun)
+      .sort((a, b) => b._row - a._row)
+      .forEach(r => sh.deleteRow(r._row));
+    if (aktifTerhapus) {
+      const sisa = _taRowsRaw_(ss);
+      const daftarTahun = [];
+      sisa.forEach(r => { const t = _taTahunNorm_(r.Tahun); if (t && daftarTahun.indexOf(t) < 0) daftarTahun.push(t); });
+      daftarTahun.sort((a, b) => String(b).localeCompare(String(a)));
+      if (!daftarTahun.length) {
+        settings.TahunAjaranAktif = '';
+        settings.SemesterAktif = '';
+      } else {
+        const pengganti = daftarTahun[0];
+        const iStatus = _taStatusCol_(sh);
+        sisa.forEach(r => {
+          const target = (_taTahunNorm_(r.Tahun) === pengganti) ? 'Aktif' : 'Nonaktif';
+          if (String(r.Status || '') !== target) sh.getRange(r._row, iStatus).setValue(target);
+        });
+        settings.TahunAjaranAktif = pengganti;
+        settings.SemesterAktif = _taSemNorm_(settings.SemesterAktif || 'Ganjil');
+      }
+      saveSettingsMap_(ss, settings);
+    }
+    return getTahunAjaranList();
+  });
+}
+
+// === ROMBEL ===
+function _jenisSekolahNorm_(v) {
+  const s = String(v || '').trim().toLowerCase();
+  if (/luar biasa|^slb$/.test(s)) return 'Sekolah Luar Biasa';
+  if (/^smk$/.test(s)) return 'SMK';
+  if (/madrasah/.test(s)) return 'Madrasah';
+  if (/reguler/.test(s) || s) return 'Sekolah Reguler';
+  return 'Sekolah Reguler';
+}
+function _jenisToJenjangRombel_(jenis) {
+  const j = _jenisSekolahNorm_(jenis);
+  if (j === 'Sekolah Luar Biasa') return 'SLB';
+  if (j === 'SMK') return 'SMK';
+  if (j === 'Madrasah') return 'Madrasah';
+  return 'Reguler';
+}
+function getRombelList() {
+  ensureSheetsInitialized_();
+  if (!__migrasiRombelTahunanSelesai__) {
+    _migrasiRombelTahunan_();
+    __migrasiRombelTahunanSelesai__ = true;
+  }
+  const ss = _getSpreadsheet_();
+  const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.ROMBEL));
+  const muridRows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.MURID));
+  const muridPerKelas = {};
+  muridRows.forEach(m => {
+    const k = String(m.KelasID || '');
+    if (!k) return;
+    if (String(m.StatusMurid || 'Aktif') !== 'Aktif') return;
+    muridPerKelas[k] = (muridPerKelas[k] || 0) + 1;
+  });
+  return rows.map(r => ({
+    id: String(r.ID || ''),
+    sekolahId: String(r.SekolahID || '').trim() || SEKOLAH_DEFAULT_,
+    namaKelas: String(r.NamaKelas || ''),
+    fase: String(r.Fase || ''),
+    tingkat: String(r.Tingkat || ''),
+    jenjang: String(r.Jenjang || ''),
+    jenisSekolah: _jenisSekolahNorm_(r.JenisSekolah),
+    tahunAjaran: _normTAStr_(r.TahunAjaran) || String(r.TahunAjaran || '').trim(),
+    waliKelas: String(r.WaliKelas || ''),
+    catatan: String(r.Catatan || ''),
+    jmlMurid: muridPerKelas[String(r.ID || '')] || 0
+  }));
+}
+
+function saveRombel(payload) {
+  return _withLock_(() => {
+    // baris lama tanpa SekolahID sudah dimigrasi otomatis di ensureSheetsInitialized_.
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const headers = [
+      'ID', 'SekolahID', 'NamaKelas', 'Fase', 'Tingkat', 'Jenjang', 'JenisSekolah',
+      'TahunAjaran', 'Semester', 'WaliKelas', 'Catatan', 'UpdatedAt'
+    ];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.ROMBEL, headers);
+    const list = getRombelList();
+    const id = String(payload.id || '').trim() || ('RMB-' + Date.now());
+    const existingIdx = list.findIndex(x => x.id === id);
+    const rawExisting = readSheetObjects_(ss, SHEET_NAMES.ROMBEL).find(x => String(x.ID || '') === id);
+    const sekolahId = String((rawExisting && rawExisting.SekolahID) || payload.sekolahId || _sekolahAktif_(ss)).trim();
+    const namaKelas = String(payload.namaKelas || '').trim();
+    if (!namaKelas) throw new Error('Nama kelas / rombel wajib diisi.');
+    
+    // TA wajib terdaftar di daftar Tahun Ajaran (fallback: TA aktif).
+    const taList = getTahunAjaranList();
+    let tahunAjaran = _normTAStr_(payload.tahunAjaran);
+    const taAktif = String(getSettingsMap_(ss).TahunAjaranAktif || '').trim();
+    if (!tahunAjaran) tahunAjaran = _normTAStr_(taAktif) || taAktif;
+    if (!tahunAjaran || !taList.some(t => _eqNorm_(t.tahun, tahunAjaran)))
+      throw new Error('Tahun ajaran "' + String(payload.tahunAjaran || '-') + '" belum terdaftar di menu Tahun Ajaran.');
+    const jenisSekolah = _jenisSekolahNorm_(payload.jenisSekolah);
+    const jenjang = String(payload.jenjang || '').trim() || _jenisToJenjangRombel_(jenisSekolah);
+    
+    const bentrok = list.find(x => x.id !== id && _eqNorm_(x.namaKelas, namaKelas) &&
+      _eqNorm_(x.tahunAjaran, tahunAjaran));
+    if (bentrok) {
+      throw new Error('Rombel "' + namaKelas + '" pada tahun ajaran ' + tahunAjaran + ' sudah ada.');
     }
     
     const rowObj = {
@@ -267,134 +398,3 @@ function getMuridData() {
     rombelList: rombelList
   };
 }
-
-function saveMurid(payload) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const headers = [
-      'ID', 'SekolahID', 'NamaPesertaDidik', 'NIPD', 'NISN', 'JenisKelamin', 'Agama',
-      'TempatLahir', 'TanggalLahir', 'JenisKebutuhanKhusus', 'PendidikanSebelumnya',
-      'AlamatPesertaDidik', 'KelasID', 'StatusMurid', 'TahunAjaran', 'Semester',
-      'NamaAyah', 'PekerjaanAyah', 'NoHPAyah', 'NamaIbu', 'PekerjaanIbu', 'NoHPIbu',
-      'AlamatOrangTua', 'NamaWali', 'PekerjaanWali', 'NoHPWali', 'AlamatWali',
-      'FotoUrl', 'FotoFileId', 'Catatan', 'UpdatedAt'
-    ];
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.MURID, headers);
-    const currentList = getMuridListMapped_(ss, true);
-    const id = String(payload.id || '').trim() || ('MRD-' + Date.now());
-    const existing = currentList.find(x => x.id === id);
-    const rawExisting = readSheetObjects_(ss, SHEET_NAMES.MURID).find(x => String(x.ID || '') === id);
-    const sekolahId = String((rawExisting && rawExisting.SekolahID) || payload.sekolahId || _sekolahAktif_(ss)).trim();
-    const namaMurid = String(payload.namaPesertaDidik || '').trim();
-    const nipd = String(payload.nipd || '').trim();
-    const nisn = String(payload.nisn || '').trim();
-    
-    if (!namaMurid) throw new Error('Nama peserta didik wajib diisi.');
-    
-    const lain = currentList.filter(x => x.id !== id);
-    if (nipd && lain.some(x => _eqNorm_(x.nipd, nipd))) {
-      throw new Error('NIPD ' + nipd + ' sudah dipakai murid lain.');
-    }
-    if (nisn && lain.some(x => _eqNorm_(x.nisn, nisn))) {
-      throw new Error('NISN ' + nisn + ' sudah dipakai murid lain.');
-    }
-    
-    let fotoUrl = existing ? existing.fotoUrl : '';
-    let fotoFileId = existing ? existing.fotoFileId : '';
-    
-    if (payload.hapusFoto) {
-      deleteDriveFileSafe_(fotoFileId);
-      fotoUrl = '';
-      fotoFileId = '';
-    } else if (payload.fotoData && payload.fotoData.dataBase64) {
-      const up = saveBase64Media_(
-        ss,
-        'murid_' + id,
-        payload.fotoData.fileName,
-        payload.fotoData.mimeType,
-        payload.fotoData.dataBase64,
-        fotoFileId
-      );
-      fotoUrl = up.url;
-      fotoFileId = up.fileId;
-    }
-    
-    const rowObj = {
-      ID: id,
-      SekolahID: sekolahId,
-      NamaPesertaDidik: namaMurid,
-      NIPD: nipd,
-      NISN: nisn,
-      JenisKelamin: String(payload.jenisKelamin || '').trim(),
-      Agama: String(payload.agama || '').trim(),
-      TempatLahir: String(payload.tempatLahir || '').trim(),
-      TanggalLahir: formatDateYMD_(payload.tanggalLahir),
-      JenisKebutuhanKhusus: String(payload.jenisKebutuhanKhusus || 'Tidak Ada').trim(),
-      PendidikanSebelumnya: String(payload.pendidikanSebelumnya || '').trim(),
-      AlamatPesertaDidik: String(payload.alamatPesertaDidik || '').trim(),
-      KelasID: String(payload.kelasId || '').trim(),
-      StatusMurid: String(payload.statusMurid || 'Aktif').trim(),
-      TahunAjaran: String(payload.tahunAjaran || '').trim(),
-      Semester: String(payload.semester || 'Ganjil').trim(),
-      NamaAyah: String(payload.namaAyah || '').trim(),
-      PekerjaanAyah: String(payload.pekerjaanAyah || '').trim(),
-      NoHPAyah: String(payload.noHPAyah || '').trim(),
-      NamaIbu: String(payload.namaIbu || '').trim(),
-      PekerjaanIbu: String(payload.pekerjaanIbu || '').trim(),
-      NoHPIbu: String(payload.noHPIbu || '').trim(),
-      AlamatOrangTua: String(payload.alamatOrangTua || '').trim(),
-      NamaWali: String(payload.namaWali || '').trim(),
-      PekerjaanWali: String(payload.pekerjaanWali || '').trim(),
-      NoHPWali: String(payload.noHPWali || '').trim(),
-      AlamatWali: String(payload.alamatWali || '').trim(),
-      FotoUrl: '',
-      FotoFileId: fotoFileId,
-      Catatan: String(payload.catatan || '').trim(),
-      UpdatedAt: new Date().toISOString()
-    };
-    
-    const existingIdx = currentList.findIndex(x => x.id === id);
-    const rowNoMurid = _findRowById_(sh, id);
-    if (existingIdx >= 0 || rowNoMurid > 1) {
-      _writeRowObjByHeader_(sh, rowNoMurid > 1 ? rowNoMurid : 0, rowObj, headers);
-    } else {
-      _writeRowObjByHeader_(sh, 0, rowObj, headers);
-      const rombels = getRombelList();
-      const rm = rombels.find(r => r.id === rowObj.KelasID);
-      const shRiw = _getOrCreateSheet_(ss, SHEET_NAMES.RIWAYAT_MURID, [
-        'ID', 'MuridID', 'JenisPeristiwa', 'KelasID', 'NamaKelas',
-        'TahunAjaran', 'Semester', 'TanggalMulai', 'Status', 'Catatan', 'CreatedAt'
-      ]);
-      shRiw.appendRow([
-        'RWY-' + Date.now(), id, 'Masuk / Terdaftar', rowObj.KelasID,
-        rm ? rm.namaKelas : '', rowObj.TahunAjaran, rowObj.Semester,
-        formatDateYMD_(new Date()), rowObj.StatusMurid, 'Pendaftaran awal murid', new Date().toISOString()
-      ]);
-    }
-    
-    return {
-      success: true,
-      muridList: getMuridListMapped_(ss),
-      riwayatList: getRiwayatMuridMapped_(ss)
-    };
-  });
-}
-
-function mutasiMurid(payload) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const headers = [
-      'ID', 'SekolahID', 'NamaPesertaDidik', 'NIPD', 'NISN', 'JenisKelamin', 'Agama',
-      'TempatLahir', 'TanggalLahir', 'JenisKebutuhanKhusus', 'PendidikanSebelumnya',
-      'AlamatPesertaDidik', 'KelasID', 'StatusMurid', 'TahunAjaran', 'Semester',
-      'NamaAyah', 'PekerjaanAyah', 'NoHPAyah', 'NamaIbu', 'PekerjaanIbu', 'NoHPIbu',
-      'AlamatOrangTua', 'NamaWali', 'PekerjaanWali', 'NoHPWali', 'AlamatWali',
-      'FotoUrl', 'FotoFileId', 'Catatan', 'UpdatedAt'
-    ];
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.MURID, headers);
-    const currentList = getMuridListMapped_(ss, true);
-    const idx = currentList.findIndex(x => x.id === payload.muridId);
-    if (idx < 0) throw new Error('Data murid tidak ditemukan.');
-    

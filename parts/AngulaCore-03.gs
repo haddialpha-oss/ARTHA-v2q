@@ -1,3 +1,4 @@
+  };
 }
 
 function saveMurid(payload) {
@@ -397,4 +398,3 @@ function ensureSheetsInitialized_() {
     'ID', 'KelasID', 'TahunAjaran', 'Semester', 'MuridID',
     'CatatanWali', 'Keputusan', 'KelasTujuan', 'KeputusanCatatan',
     'TglSerah', 'Penerima', 'Hubungan', 'KetSerah', 'UpdatedAt', 'DeskripsiKoku', 'SekolahID'
-  ]);

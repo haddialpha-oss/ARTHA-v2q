@@ -151,7 +151,7 @@ function loadPenilaian() {
       kktpSkala: KKTP_SKALA_DEFAULT_R3_, kktpOverrides: [] };
     if (!nilaiData.kktpSkala) nilaiData.kktpSkala = KKTP_SKALA_DEFAULT_R3_;
     if (!Array.isArray(nilaiData.kktpOverrides)) nilaiData.kktpOverrides = [];
-    if (!nilaiState.semester) nilaiState.semester = String((nilaiData.settings && nilaiData.settings.SemesterAktif) || 'Ganjil');
+    sinkronPeriodeAktif_(nilaiState, String((nilaiData.settings && nilaiData.settings.SemesterAktif) || 'Ganjil'));
     if (res && res.kelasId) nilaiState.kelasId = res.kelasId;
     else nilaiState.kelasId = pilihKelasPrioritas_(nilaiState.kelasId, list, 'nilai', kelasAktif);
     nilaiBuatDraft();

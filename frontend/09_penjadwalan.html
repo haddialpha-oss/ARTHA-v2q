@@ -671,12 +671,12 @@ function loadPenjadwalan(){
   if (c) c.innerHTML = '<div class="loading"><span class="spinner"></span>Memuat data penjadwalan...</div>';
   rpc('getPenjadwalanData').then(res => {
     jadwalData = res || { rombelList: [], kurikulerItems: [], orgList: [], jadwalList: [], settings: {} };
+    sinkronPeriodeAktif_(jadwalState, String((jadwalData.settings || {}).SemesterAktif || 'Ganjil'));
     if (!Array.isArray(jadwalData.mapelKelompok) || !jadwalData.mapelKelompok.length) {
       rpc('getMapelMuridData', jadwalState.kelasId || '',
           String(jadwalData.settings.TahunAjaranAktif || ''), jadwalState.semester || 'Ganjil')
         .then(m => { if (m && m.mapelKelompok) { jadwalData.mapelKelompok = m.mapelKelompok; renderPenjadwalanWorkspace(); } }).catch(() => {});
     }
-    if (!jadwalState.semester) jadwalState.semester = String(jadwalData.settings.SemesterAktif || 'Ganjil');
     if (!jadwalState.tahunAjaran) jadwalState.tahunAjaran = String(jadwalData.settings.TahunAjaranAktif || '');
     const list = jadwalData.rombelList || [];
     jadwalState.kelasId = pilihKelasPrioritas_(jadwalState.kelasId, list, 'jadwal', String(jadwalData.settings.KelasAktif || '').trim());

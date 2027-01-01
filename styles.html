@@ -1164,3 +1164,97 @@ textarea.form-input{resize:vertical}
   border-color:var(--brand-frame);
   box-shadow:0 4px 20px rgba(100,100,200,.15);
 }
+
+/* ===== v5.9.52: Data Kurikuler — segmented control + kartu utama (scoped #page-kurikuler) ===== */
+.kur-seg-nav{overflow-x:auto;padding-bottom:4px;margin-bottom:14px}
+.kur-seg{display:inline-flex;align-items:center;gap:4px;padding:6px;background:#f1edf9;border:1px solid var(--border-light);border-radius:14px;min-width:max-content}
+#page-kurikuler .kur-seg-tab{
+  border:0;background:transparent;color:var(--text-muted);
+  padding:8px 14px;border-radius:10px;font:600 12.5px inherit;
+  box-shadow:none;gap:7px;transition:all .18s;
+}
+#page-kurikuler .kur-seg-tab:hover{background:rgba(255,255,255,.6);color:var(--brand-dark)}
+#page-kurikuler .kur-seg-tab.active{
+  background:#fff;color:var(--brand-dark);
+  box-shadow:0 1px 4px rgba(35,27,56,.12),0 0 0 1px rgba(140,116,200,.18) inset;
+}
+#page-kurikuler .kur-seg-tab .tab-count{background:#e7e1f4;color:var(--text-muted);padding:2px 8px;border-radius:20px;font-size:10.5px;font-weight:800}
+#page-kurikuler .kur-seg-tab.active .tab-count{background:var(--brand-soft);color:var(--brand-dark)}
+.kur-seg-sep{width:1px;height:20px;background:var(--border-light);margin:0 4px;flex:none}
+.kur-card{background:var(--card-white);border:1px solid var(--border-light);border-radius:18px;box-shadow:0 2px 8px rgba(0,0,0,.02);overflow:hidden;margin-bottom:18px}
+.kur-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--border-light)}
+.kur-filter-pills{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1;min-width:0}
+.kur-pill-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.kur-pill-group:empty{display:none}
+.kur-pill-group + .kur-pill-group{padding-left:10px;border-left:1px dashed var(--border-light)}
+#page-kurikuler .pill-btn{padding:6px 12px;font-size:11.5px;border:1px solid var(--border-light);background:#faf9fd;color:var(--text-muted);box-shadow:none}
+#page-kurikuler .pill-btn:hover{background:#f1edf9;color:var(--brand-dark)}
+#page-kurikuler .pill-btn.active{background:var(--brand-soft);color:var(--brand-dark);border-color:#d7ccef;box-shadow:0 1px 2px rgba(107,82,168,.08)}
+#page-kurikuler .pill-btn .pill-count{background:rgba(35,27,56,.07);padding:1px 7px;border-radius:20px;font-size:10px;font-weight:800}
+#page-kurikuler .pill-btn.active .pill-count{background:#fff;color:var(--brand-dark)}
+.kur-toolbar-right{display:flex;align-items:center;gap:8px;margin-left:auto;min-width:220px;justify-content:flex-end}
+.kur-search{width:260px;background:#faf9fd;border-radius:12px;padding:8px 12px;transition:border-color .18s,box-shadow .18s,background .18s}
+.kur-search:focus-within{border-color:var(--brand-frame);background:#fff;box-shadow:0 0 0 3px var(--brand-soft)}
+.kur-search input{font-size:12.5px}
+.kur-icon-btn{width:38px;height:38px;padding:0;justify-content:center;border-radius:12px;color:var(--text-muted)}
+.kur-icon-btn:hover{color:var(--brand-dark)}
+#page-kurikuler .kur-table-wrap{border:none;border-radius:0;max-height:calc(100vh - 390px)}
+#page-kurikuler .kur-table-wrap::-webkit-scrollbar,.kur-seg-nav::-webkit-scrollbar{height:6px;width:6px}
+#page-kurikuler .kur-table-wrap::-webkit-scrollbar-track,.kur-seg-nav::-webkit-scrollbar-track{background:#f1edf9;border-radius:999px}
+#page-kurikuler .kur-table-wrap::-webkit-scrollbar-thumb,.kur-seg-nav::-webkit-scrollbar-thumb{background:#cbbfe6;border-radius:999px}
+#page-kurikuler .kur-table-wrap::-webkit-scrollbar-thumb:hover,.kur-seg-nav::-webkit-scrollbar-thumb:hover{background:var(--brand-light)}
+#page-kurikuler .kur-table{width:100%;border-collapse:collapse;min-width:1180px}
+#page-kurikuler .kur-table.kur-table-compact{min-width:680px}
+#page-kurikuler .kur-table thead th{
+  background:#faf9fd;color:var(--text-muted);font-size:10.5px;font-weight:700;
+  letter-spacing:.04em;text-transform:uppercase;padding:12px 12px;
+  border-bottom:1px solid var(--border-light);position:sticky;top:0;z-index:2;white-space:nowrap;
+}
+#page-kurikuler .kur-table tbody td{padding:10px 12px;border-bottom:1px solid #f3f0f9;font-size:12.5px;vertical-align:middle}
+#page-kurikuler .kur-table tbody tr:hover td{background:#faf8ff}
+#page-kurikuler .kur-table tbody tr:last-child td{border-bottom:none}
+.kur-center{text-align:center}
+.kur-right{text-align:right;font-variant-numeric:tabular-nums}
+.kur-no{text-align:center;color:var(--text-muted);font-variant-numeric:tabular-nums}
+.kur-nama{font-weight:700;color:var(--text-heading)}
+.kur-kode{display:inline-block;background:var(--brand-soft);color:var(--brand-dark);padding:3px 8px;border-radius:6px;font-size:10.5px;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap}
+.kur-total{font-weight:800;color:var(--success)}
+.kur-rombel{max-width:150px;color:var(--text-muted);font-size:11.5px;line-height:1.45}
+.kur-row-actions{display:inline-flex;gap:6px;align-items:center;justify-content:center}
+.kur-act-btn{
+  width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid transparent;background:transparent;color:var(--text-muted);
+  border-radius:9px;cursor:pointer;transition:all .15s;padding:0;
+}
+.kur-act-btn:hover{background:var(--brand-soft);color:var(--brand-dark);border-color:#e2d9f5}
+.kur-act-btn.kur-act-del:hover{background:var(--danger-bg);color:var(--danger);border-color:#f6d5d5}
+.kur-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 18px;background:#faf9fd;border-top:1px solid var(--border-light)}
+.kur-footer-info{font-size:12px;font-weight:600;color:var(--text-muted)}
+.kur-pager{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.kur-page-btn{
+  min-width:30px;height:30px;padding:0 10px;border:1px solid var(--border-light);background:#fff;
+  border-radius:9px;font:600 11.5px inherit;color:var(--text-main);cursor:pointer;transition:all .15s;
+}
+.kur-page-btn:hover:not(:disabled):not(.active){background:var(--brand-soft);border-color:#e2d9f5;color:var(--brand-dark)}
+.kur-page-btn.active{background:var(--brand-frame);border-color:var(--brand-frame);color:#fff;box-shadow:0 2px 6px rgba(140,116,200,.25)}
+.kur-page-btn:disabled{opacity:.45;cursor:not-allowed}
+.kur-page-dots{font-size:11.5px;color:var(--text-muted);padding:0 2px}
+.kur-empty{text-align:center;padding:48px 20px;color:var(--text-muted)}
+.kur-empty svg{opacity:.45}
+.kur-empty h3{font-size:14px;font-weight:800;color:var(--text-main);margin:10px 0 4px}
+.kur-empty p{font-size:12.5px;margin:0}
+.kur-empty-actions{margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+@media (max-width:768px){
+  .kur-toolbar{padding:12px 14px}
+  .kur-filter-pills{flex-direction:column;align-items:flex-start;width:100%}
+  .kur-pill-group + .kur-pill-group{padding-left:0;border-left:0}
+  .kur-toolbar-right{width:100%;min-width:0;justify-content:flex-start}
+  .kur-search{flex:1;width:auto}
+  .kur-footer{padding:10px 14px}
+  .kur-rombel{max-width:110px}
+}
+@media print{
+  #page-kurikuler .kur-seg-nav,#page-kurikuler .kur-toolbar,#page-kurikuler .kur-footer,#page-kurikuler .kur-pager{display:none!important}
+  #page-kurikuler .kur-card{border:0;box-shadow:none}
+  #page-kurikuler .kur-table-wrap{max-height:none!important;overflow:visible!important}
+}

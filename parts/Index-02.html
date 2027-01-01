@@ -179,7 +179,7 @@
     </div>
   </div>
 
-  <!-- ===== KURIKULER (pola ANGULA: 3 tab + filter fase + tabel 12 kolom) ===== -->
+  <!-- ===== KURIKULER (segmented control + kartu utama + filter pills + tabel + footer) ===== -->
   <div id="page-kurikuler" class="page">
     <div class="header">
       <div>
@@ -196,63 +196,60 @@
       </div>
     </div>
 
-    <!-- Tab Jenis Kurikuler -->
-    <div class="tabs" id="kurikulerTabs">
-      <button class="tab-btn active" data-jenis="Intrakurikuler" onclick="setKurikulerJenis('Intrakurikuler', this)">
-        <span data-icon="book"></span> Intrakurikuler <span class="tab-count" id="countIntra">0</span>
-      </button>
-      <button class="tab-btn" data-jenis="Kokurikuler" onclick="setKurikulerJenis('Kokurikuler', this)">
-        <span data-icon="layers"></span> Kokurikuler <span class="tab-count" id="countKoku">0</span>
-      </button>
-      <button class="tab-btn" data-jenis="Ekstrakurikuler" onclick="setKurikulerJenis('Ekstrakurikuler', this)">
-        <span data-icon="award"></span> Ekstrakurikuler <span class="tab-count" id="countEkskul">0</span>
-      </button>
-      <button class="tab-btn" onclick="kparTab(this)">
-        <span data-icon="users"></span> Kelompok Paralel (Mapel per Murid)
-      </button>
-    </div>
-    <div id="kparWrap" style="display:none"></div>
+    <!-- Navigasi jenis kurikuler (segmented control) -->
+    <nav class="kur-seg-nav" aria-label="Navigasi Data Kurikuler">
+      <div class="kur-seg" id="kurikulerTabs" role="tablist">
+        <button type="button" class="tab-btn kur-seg-tab active" role="tab" aria-selected="true" data-jenis="Intrakurikuler" onclick="setKurikulerJenis('Intrakurikuler', this)">
+          <span data-icon="book"></span><span class="kur-seg-lbl">Intrakurikuler</span><span class="tab-count" id="countIntra">0</span>
+        </button>
+        <button type="button" class="tab-btn kur-seg-tab" role="tab" aria-selected="false" data-jenis="Kokurikuler" onclick="setKurikulerJenis('Kokurikuler', this)">
+          <span data-icon="layers"></span><span class="kur-seg-lbl">Kokurikuler</span><span class="tab-count" id="countKoku">0</span>
+        </button>
+        <button type="button" class="tab-btn kur-seg-tab" role="tab" aria-selected="false" data-jenis="Ekstrakurikuler" onclick="setKurikulerJenis('Ekstrakurikuler', this)">
+          <span data-icon="award"></span><span class="kur-seg-lbl">Ekstrakurikuler</span><span class="tab-count" id="countEkskul">0</span>
+        </button>
+        <span class="kur-seg-sep" aria-hidden="true"></span>
+        <button type="button" class="tab-btn kur-seg-tab" role="tab" aria-selected="false" data-tab="paralel" title="Pemetaan Mapel per Murid" onclick="kparTab(this)">
+          <span data-icon="users"></span><span class="kur-seg-lbl">Kelompok Paralel</span>
+        </button>
+      </div>
+    </nav>
 
-    <!-- Filter Fase + Search -->
-    <div class="toolbar">
-      <div id="faseFilterContainer" style="display:flex;gap:6px;flex-wrap:wrap">
-        <!-- Diisi JS -->
-      </div>
-      <div id="tingkatFilterContainer" style="display:flex;gap:6px;flex-wrap:wrap"></div>
-      <div style="margin-left:auto"></div>
-      <div class="search-box">
-        <span data-icon="search"></span>
-        <input id="kurikulerSearch" placeholder="Cari intrakurikuler..." oninput="renderKurikuler()">
-      </div>
-    </div>
+    <!-- Kartu utama: filter + pencarian + tabel + footer -->
+    <section class="kur-card">
+      <div id="kurDataPanel">
+        <div class="kur-toolbar">
+          <div class="kur-filter-pills">
+            <div id="faseFilterContainer" class="kur-pill-group"></div>
+            <div id="tingkatFilterContainer" class="kur-pill-group"></div>
+          </div>
+          <div class="kur-toolbar-right">
+            <div class="search-box kur-search">
+              <span data-icon="search"></span>
+              <input id="kurikulerSearch" placeholder="Cari intrakurikuler..." oninput="kurikulerCari()">
+            </div>
+            <button type="button" class="btn btn-white kur-icon-btn" title="Ekspor data hasil filter ke CSV" aria-label="Ekspor CSV" onclick="exportKurikulerCsv()">
+              <span data-icon="download"></span>
+            </button>
+          </div>
+        </div>
 
-    <!-- Tabel Kurikuler -->
-    <div class="card" style="padding:0;overflow:hidden">
-      <div id="kurikulerStatus">
-        <div class="loading"><span class="spinner"></span>Memuat data...</div>
+        <div id="kurikulerStatus">
+          <div class="loading"><span class="spinner"></span>Memuat data...</div>
+        </div>
+        <div class="table-wrap kur-table-wrap" id="kurikulerTableWrap" style="display:none">
+          <table class="kur-table" id="kurikulerTable">
+            <thead id="kurikulerThead"></thead>
+            <tbody id="kurikulerTbody"></tbody>
+          </table>
+        </div>
+        <div class="kur-footer" id="kurikulerFooter" style="display:none">
+          <span class="kur-footer-info" id="kurikulerFooterInfo">Menampilkan 0 dari 0 data</span>
+          <div class="kur-pager" id="kurikulerPager"></div>
+        </div>
       </div>
-      <div class="table-wrap" id="kurikulerTableWrap" style="display:none;border:none;border-radius:0">
-        <table>
-          <thead>
-            <tr>
-              <th style="width:40px">NO</th>
-              <th style="width:70px">FASE</th>
-              <th style="width:70px">TINGKAT</th>
-              <th>NAMA MATA PELAJARAN</th>
-              <th style="width:110px">KODE MAPEL</th>
-              <th>NAMA GURU MAPEL</th>
-              <th style="width:110px;text-align:right">ALOKASI INTRA/THN</th>
-              <th style="width:110px;text-align:right">ALOKASI KOKU/THN</th>
-              <th style="width:80px;text-align:right">TOTAL JP</th>
-              <th style="width:80px;text-align:right">KKTP / KKM</th>
-              <th style="width:90px">ROMBEL</th>
-              <th style="width:100px">AKSI</th>
-            </tr>
-          </thead>
-          <tbody id="kurikulerTbody"></tbody>
-        </table>
-      </div>
-    </div>
+      <div id="kparWrap" style="display:none"></div>
+    </section>
   </div>
 
 <!-- ===== JURNAL KELAS (M4.2 — pola ANGULA) ===== -->
@@ -398,3 +395,6 @@
       <div class="form-group" style="margin:0">
         <label class="form-label">Rombel / Kelas</label>
         <select class="form-input" id="orgKelas" onchange="onChangeOrgRombel(this.value)"><option value="">-- Pilih --</option></select>
+      </div>
+      <div class="form-group" style="margin:0">
+        <label class="form-label">Tahun Ajaran</label>

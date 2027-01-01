@@ -1,15 +1,21 @@
 <script>
 'use strict';
-/* ============================================================
-   KURIKULER & MASTER MAPEL — blok kanonik v3.8.6 (MANDIRI).
-   Semua nama di blok ini hanya boleh ada SATU KALI di file.
-   ============================================================ */
+
 let kurikulerData = { items: [], masterMapel: [], rombelList: [] };
-let kurikulerState = { jenis: 'Intrakurikuler', fase: '', tingkat: '', search: '' };
+let kurikulerState = { jenis: 'Intrakurikuler', fase: '', tingkat: '', search: '', page: 1, perPage: 10 };
 
 function loadKurikuler() {
   setHTML('kurikulerStatus', '<div class="loading"><span class="spinner"></span>Memuat data...</div>');
   setDisplay('kurikulerStatus', true); setDisplay('kurikulerTableWrap', false);
+  setDisplay('kurikulerFooter', false);
+  kparHide();
+  const inp = el('kurikulerSearch');
+  if (inp) inp.placeholder = 'Cari ' + String(kurikulerState.jenis || 'intrakurikuler').toLowerCase() + '...';
+  document.querySelectorAll('#kurikulerTabs .tab-btn').forEach(b => {
+    const on = String(b.getAttribute('data-jenis') || '') === kurikulerState.jenis;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
   rpc('getKurikulerData').then(res => {
     kurikulerData = res || { items: [], masterMapel: [], rombelList: [] };
     updateKurikulerCounts();
@@ -35,78 +41,240 @@ function itemsJenisAktif() {
 
 function renderFaseFilter() {
   const c = el('faseFilterContainer'); if (!c) return;
+  const tampil = kurikulerState.jenis.toLowerCase() !== 'ekstrakurikuler';
+  c.style.display = tampil ? '' : 'none';
+  if (!tampil) { c.innerHTML = ''; return; }
   const items = itemsJenisAktif();
   const fases = ['A', 'B', 'C', 'D', 'E', 'F'];
-  const cnt = {}; let total = 0;
-  items.forEach(x => { const f = String(x.fase || '').trim(); if (f) { cnt[f] = (cnt[f] || 0) + 1; total++; } });
-  c.innerHTML = '<button class="pill-btn' + (kurikulerState.fase === '' ? ' active' : '') + '" onclick="setKurikulerFase(\'\',this)">Semua Fase <span class="pill-count">' + items.length + '</span></button>' +
-    fases.filter(f => cnt[f]).map(f => '<button class="pill-btn' + (kurikulerState.fase === f ? ' active' : '') + '" onclick="setKurikulerFase(\'' + f + '\',this)">Fase ' + f + ' <span class="pill-count">' + cnt[f] + '</span></button>').join('');
+  const cnt = {};
+  items.forEach(x => { const f = String(x.fase || '').trim().toUpperCase(); if (f) cnt[f] = (cnt[f] || 0) + 1; });
+  c.innerHTML = '<button type="button" class="pill-btn' + (kurikulerState.fase === '' ? ' active' : '') + '" onclick="setKurikulerFase(\'\',this)">Semua Fase <span class="pill-count">' + items.length + '</span></button>' +
+    fases.filter(f => cnt[f]).map(f => '<button type="button" class="pill-btn' + (kurikulerState.fase === f ? ' active' : '') + '" onclick="setKurikulerFase(\'' + f + '\',this)">Fase ' + f + ' <span class="pill-count">' + cnt[f] + '</span></button>').join('');
 }
 
 function renderTingkatPills() {
   const c = el('tingkatFilterContainer'); if (!c) return;
-  const pool = itemsJenisAktif().filter(x => !kurikulerState.fase || String(x.fase || '').trim() === kurikulerState.fase);
+  const tampil = kurikulerState.jenis.toLowerCase() !== 'ekstrakurikuler';
+  c.style.display = tampil ? '' : 'none';
+  if (!tampil) { c.innerHTML = ''; return; }
+  const pool = itemsJenisAktif().filter(x => !kurikulerState.fase || String(x.fase || '').trim().toUpperCase() === kurikulerState.fase.toUpperCase());
   const urut = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
   const cnt = {};
   pool.forEach(x => { const t = String(x.tingkat || '').trim().toUpperCase(); if (t) cnt[t] = (cnt[t] || 0) + 1; });
   const daftar = urut.filter(t => cnt[t]).concat(Object.keys(cnt).filter(t => urut.indexOf(t) === -1));
-  c.innerHTML = '<button class="pill-btn' + (kurikulerState.tingkat === '' ? ' active' : '') + '" onclick="setKurikulerTingkat(\'\',this)">Semua Tingkat <span class="pill-count">' + pool.length + '</span></button>' +
-    daftar.map(t => '<button class="pill-btn' + (kurikulerState.tingkat === t ? ' active' : '') + '" onclick="setKurikulerTingkat(\'' + t + '\',this)">' + t + ' <span class="pill-count">' + cnt[t] + '</span></button>').join('');
+  c.innerHTML = '<button type="button" class="pill-btn' + (kurikulerState.tingkat === '' ? ' active' : '') + '" onclick="setKurikulerTingkat(\'\',this)">Semua Tingkat <span class="pill-count">' + pool.length + '</span></button>' +
+    daftar.map(t => '<button type="button" class="pill-btn' + (kurikulerState.tingkat === t ? ' active' : '') + '" onclick="setKurikulerTingkat(\'' + t + '\',this)">' + t + ' <span class="pill-count">' + cnt[t] + '</span></button>').join('');
 }
 
 function setKurikulerJenis(jenis, btn) {
   kparHide();
-  kurikulerState.jenis = jenis; kurikulerState.fase = ''; kurikulerState.tingkat = ''; kurikulerState.search = '';
-  const s = el('kurikulerSearch'); if (s) s.value = '';
-  document.querySelectorAll('#kurikulerTabs .tab-btn').forEach(b => b.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-  const inp = el('kurikulerSearch'); if (inp) inp.placeholder = 'Cari ' + jenis.toLowerCase() + '...';
+  const pnl = el('kurDataPanel'); if (pnl) pnl.style.display = '';
+  kurikulerState.jenis = jenis;
+  kurikulerState.fase = ''; kurikulerState.tingkat = ''; kurikulerState.search = ''; kurikulerState.page = 1;
+  const s = el('kurikulerSearch'); if (s) { s.value = ''; s.placeholder = 'Cari ' + jenis.toLowerCase() + '...'; }
+  document.querySelectorAll('#kurikulerTabs .tab-btn').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
+  let target = btn;
+  if (!target) target = document.querySelector('#kurikulerTabs .tab-btn[data-jenis="' + jenis + '"]');
+  if (target) { target.classList.add('active'); target.setAttribute('aria-selected', 'true'); }
   updateKurikulerCounts();
 }
-function setKurikulerFase(f, btn) { kurikulerState.fase = f; kurikulerState.tingkat = ''; renderFaseFilter(); renderTingkatPills(); renderKurikuler(); }
-function setKurikulerTingkat(t, btn) { kurikulerState.tingkat = t; renderTingkatPills(); renderKurikuler(); }
 
-function renderKurikuler() {
-  const q = String((el('kurikulerSearch') || {}).value || '').toLowerCase();
-  const rows = itemsJenisAktif().filter(x => {
-    if (kurikulerState.fase && String(x.fase || '').trim() !== kurikulerState.fase) return false;
+function setKurikulerFase(f) { kurikulerState.fase = f; kurikulerState.tingkat = ''; kurikulerState.page = 1; renderFaseFilter(); renderTingkatPills(); renderKurikuler(); }
+function setKurikulerTingkat(t) { kurikulerState.tingkat = t; kurikulerState.page = 1; renderTingkatPills(); renderKurikuler(); }
+function kurikulerCari() { kurikulerState.page = 1; renderKurikuler(); }
+
+function resetFilterKurikuler() {
+  kurikulerState.fase = ''; kurikulerState.tingkat = ''; kurikulerState.search = ''; kurikulerState.page = 1;
+  const s = el('kurikulerSearch'); if (s) s.value = '';
+  renderFaseFilter(); renderTingkatPills(); renderKurikuler();
+}
+
+function kurikulerFilteredRows() {
+  const q = String((el('kurikulerSearch') || {}).value || '').trim().toLowerCase();
+  kurikulerState.search = q;
+  return itemsJenisAktif().filter(x => {
+    if (kurikulerState.fase && String(x.fase || '').trim().toUpperCase() !== kurikulerState.fase.toUpperCase()) return false;
     if (kurikulerState.tingkat && String(x.tingkat || '').trim().toUpperCase() !== kurikulerState.tingkat.toUpperCase()) return false;
-    if (q && !(String(x.namaKurikuler).toLowerCase().includes(q) || String(x.kode || '').toLowerCase().includes(q))) return false;
+    if (q) {
+      const hay = [x.namaKurikuler, x.kode, x.guruMapel, x.rombelTerkait, x.fase, x.tingkat, x.kktp, x.catatan].map(v => String(v || '')).join(' ').toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
     return true;
   });
-  if (!rows.length) {
-    setHTML('kurikulerStatus', '<div class="empty-state"><span data-icon="layers" data-size="44"></span><h3>Belum Ada Data</h3><p>Klik "Tambah Data" untuk menambahkan ' + kurikulerState.jenis + '.</p></div>');
-    setDisplay('kurikulerStatus', true); setDisplay('kurikulerTableWrap', false);
-    hydrateIcons(document.getElementById('kurikulerStatus')); return;
+}
+
+function kurikulerTheadHtml_() {
+  const eks = kurikulerState.jenis.toLowerCase() === 'ekstrakurikuler';
+  if (eks) {
+    return '<tr>' +
+      '<th class="kur-center" style="width:46px">No</th>' +
+      '<th>Nama Kegiatan / Ekstrakurikuler</th>' +
+      '<th>Pembina / Guru</th>' +
+      '<th style="width:160px">Rombel</th>' +
+      '<th class="kur-center" style="width:90px">Aksi</th></tr>';
   }
-  setHTML('kurikulerTbody', rows.map((x, i) =>
-    '<tr><td style="text-align:center;color:var(--text-muted)">' + (i + 1) + '</td>' +
-    '<td><strong>' + esc(x.fase || '-') + '</strong></td><td>' + esc(x.tingkat || '-') + '</td>' +
-    '<td><strong>' + esc(x.namaKurikuler) + '</strong></td>' +
-    '<td>' + (x.kode ? '<span style="background:var(--brand-soft);color:var(--brand-dark);padding:3px 8px;border-radius:6px;font-size:11px;font-weight:700;font-family:ui-monospace,monospace">' + esc(x.kode) + '</span>' : '-') + '</td>' +
-    '<td>' + esc(x.guruMapel || '-') + '</td>' +
-    '<td style="text-align:right">' + x.alokasiIntra + '</td><td style="text-align:right">' + x.alokasiKoku + '</td>' +
-    '<td style="text-align:right"><strong style="color:var(--success)">' + x.totalJP + '</strong></td>' +
-    '<td style="text-align:right">' + esc(x.kktp || '-') + '</td><td>' + esc(x.rombelTerkait || '-') + '</td>' +
-    '<td><div class="table-actions">' +
-      '<button class="btn btn-sm btn-white btn-icon" title="Edit" onclick="openModalKurikuler(\'' + esc(x.id) + '\')">' + icon('edit', 12) + '</button>' +
-      '<button class="btn btn-sm btn-danger btn-icon" title="Hapus" onclick="hapusKurikuler(\'' + esc(x.id) + '\')">' + icon('trash', 12) + '</button>' +
-    '</div></td></tr>').join(''));
+  return '<tr>' +
+    '<th class="kur-center" style="width:46px">No</th>' +
+    '<th class="kur-center" style="width:62px">Fase</th>' +
+    '<th class="kur-center" style="width:76px">Tingkat</th>' +
+    '<th>Nama Mata Pelajaran</th>' +
+    '<th class="kur-center" style="width:112px">Kode Mapel</th>' +
+    '<th>Nama Guru Mapel</th>' +
+    '<th class="kur-right" style="width:104px">Alokasi Intra/Thn</th>' +
+    '<th class="kur-right" style="width:104px">Alokasi Koku/Thn</th>' +
+    '<th class="kur-right" style="width:84px">Total JP</th>' +
+    '<th class="kur-right" style="width:84px">KKTP / KKM</th>' +
+    '<th class="kur-center" style="width:110px">Rombel</th>' +
+    '<th class="kur-center" style="width:90px">Aksi</th></tr>';
+}
+
+function renderKurikuler() {
+  const rows = kurikulerFilteredRows();
+  const semua = itemsJenisAktif();
+  const tbl = el('kurikulerTable');
+  if (!semua.length) {
+    if (tbl) tbl.classList.remove('kur-table-compact');
+    setHTML('kurikulerStatus', '<div class="kur-empty"><span data-icon="layers" data-size="44"></span><h3>Belum Ada Data</h3><p>Klik "Tambah Data" untuk menambahkan ' + esc(kurikulerState.jenis) + '.</p><div class="kur-empty-actions"><button type="button" class="btn btn-primary btn-sm" onclick="openModalKurikuler()"><span data-icon="plus"></span> Tambah Data</button></div></div>');
+    setDisplay('kurikulerStatus', true); setDisplay('kurikulerTableWrap', false);
+    setDisplay('kurikulerFooter', false);
+    hydrateIcons(el('kurikulerStatus')); return;
+  }
+  if (!rows.length) {
+    if (tbl) tbl.classList.remove('kur-table-compact');
+    setHTML('kurikulerStatus', '<div class="kur-empty"><span data-icon="search" data-size="44"></span><h3>Data tidak ditemukan</h3><p>Tidak ada data yang cocok dengan filter atau pencarian saat ini.</p><div class="kur-empty-actions"><button type="button" class="btn btn-white btn-sm" onclick="resetFilterKurikuler()"><span data-icon="refresh"></span> Reset Filter</button></div></div>');
+    setDisplay('kurikulerStatus', true); setDisplay('kurikulerTableWrap', false);
+    setDisplay('kurikulerFooter', false);
+    hydrateIcons(el('kurikulerStatus')); return;
+  }
+  const perPage = Math.max(1, Number(kurikulerState.perPage) || 10);
+  const total = rows.length;
+  const totalPages = Math.max(1, Math.ceil(total / perPage));
+  if (kurikulerState.page > totalPages) kurikulerState.page = totalPages;
+  if (kurikulerState.page < 1) kurikulerState.page = 1;
+  const start = (kurikulerState.page - 1) * perPage;
+  const pageRows = rows.slice(start, start + perPage);
+  const eks = kurikulerState.jenis.toLowerCase() === 'ekstrakurikuler';
+  setHTML('kurikulerThead', kurikulerTheadHtml_());
+  if (tbl) tbl.classList.toggle('kur-table-compact', eks);
+  const aksiHtml = x => '<div class="kur-row-actions">' +
+    '<button type="button" class="kur-act-btn" title="Edit" aria-label="Edit" onclick="openModalKurikuler(\'' + esc(x.id) + '\')">' + icon('edit', 13) + '</button>' +
+    '<button type="button" class="kur-act-btn kur-act-del" title="Hapus" aria-label="Hapus" onclick="hapusKurikuler(\'' + esc(x.id) + '\')">' + icon('trash', 13) + '</button></div>';
+  let bodyHtml = '';
+  if (eks) {
+    bodyHtml = pageRows.map((x, i) =>
+      '<tr><td class="kur-no">' + (start + i + 1) + '</td>' +
+      '<td><span class="kur-nama">' + esc(x.namaKurikuler) + '</span></td>' +
+      '<td>' + esc(x.guruMapel || '-') + '</td>' +
+      '<td><div class="kur-rombel">' + esc(x.rombelTerkait || '-') + '</div></td>' +
+      '<td class="kur-center">' + aksiHtml(x) + '</td></tr>').join('');
+  } else {
+    bodyHtml = pageRows.map((x, i) =>
+      '<tr><td class="kur-no">' + (start + i + 1) + '</td>' +
+      '<td class="kur-center"><strong>' + esc(x.fase || '-') + '</strong></td>' +
+      '<td class="kur-center">' + esc(x.tingkat || '-') + '</td>' +
+      '<td><span class="kur-nama">' + esc(x.namaKurikuler) + '</span></td>' +
+      '<td class="kur-center">' + (x.kode ? '<span class="kur-kode">' + esc(x.kode) + '</span>' : '-') + '</td>' +
+      '<td>' + esc(x.guruMapel || '-') + '</td>' +
+      '<td class="kur-right">' + (Number(x.alokasiIntra) || 0) + '</td>' +
+      '<td class="kur-right">' + (Number(x.alokasiKoku) || 0) + '</td>' +
+      '<td class="kur-right"><span class="kur-total">' + (Number(x.totalJP) || 0) + '</span></td>' +
+      '<td class="kur-right">' + esc(x.kktp || '-') + '</td>' +
+      '<td class="kur-center"><div class="kur-rombel" style="margin:0 auto">' + esc(x.rombelTerkait || '-') + '</div></td>' +
+      '<td class="kur-center">' + aksiHtml(x) + '</td></tr>').join('');
+  }
+  setHTML('kurikulerTbody', bodyHtml);
   setDisplay('kurikulerStatus', false); setDisplay('kurikulerTableWrap', true);
+  setDisplay('kurikulerFooter', true);
+  setText('kurikulerFooterInfo', 'Menampilkan ' + (start + 1) + '–' + Math.min(start + perPage, total) + ' dari ' + total + ' data');
+  renderKurikulerPager_(kurikulerState.page, totalPages);
+}
+
+function renderKurikulerPager_(page, totalPages) {
+  const c = el('kurikulerPager'); if (!c) return;
+  let html = '<button type="button" class="kur-page-btn" onclick="kurikulerGoPage(' + (page - 1) + ')"' + (page <= 1 ? ' disabled' : '') + '>Sebelumnya</button>';
+  const nums = [];
+  for (let p = 1; p <= totalPages; p++) {
+    if (p === 1 || p === totalPages || Math.abs(p - page) <= 1) nums.push(p);
+    else if (nums[nums.length - 1] !== '...') nums.push('...');
+  }
+  nums.forEach(n => {
+    if (n === '...') { html += '<span class="kur-page-dots">…</span>'; return; }
+    html += '<button type="button" class="kur-page-btn' + (n === page ? ' active' : '') + '" onclick="kurikulerGoPage(' + n + ')" aria-current="' + (n === page ? 'page' : 'false') + '">' + n + '</button>';
+  });
+  html += '<button type="button" class="kur-page-btn" onclick="kurikulerGoPage(' + (page + 1) + ')"' + (page >= totalPages ? ' disabled' : '') + '>Selanjutnya</button>';
+  c.innerHTML = html;
+}
+
+function kurikulerGoPage(n) {
+  const rows = kurikulerFilteredRows();
+  const perPage = Math.max(1, Number(kurikulerState.perPage) || 10);
+  const totalPages = Math.max(1, Math.ceil(rows.length / perPage));
+  const target = Math.min(Math.max(1, Number(n) || 1), totalPages);
+  if (target === kurikulerState.page) return;
+  kurikulerState.page = target;
+  renderKurikuler();
+}
+
+function exportKurikulerCsv() {
+  const rows = kurikulerFilteredRows();
+  if (!rows.length) { toast('Tidak ada data untuk diekspor.', 'warn'); return; }
+  const csvCell = v => {
+    const s = String(v == null ? '' : v);
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  const eks = kurikulerState.jenis.toLowerCase() === 'ekstrakurikuler';
+  const header = eks
+    ? ['No', 'Jenis', 'Nama Kegiatan', 'Pembina / Guru', 'Rombel Terkait', 'Catatan']
+    : ['No', 'Jenis', 'Fase', 'Tingkat', 'Nama Kurikuler', 'Kode', 'Guru Mapel', 'Alokasi Intra', 'Alokasi Koku', 'Total JP', 'KKTP / KKM', 'Rombel Terkait', 'Kelompok', 'Catatan'];
+  const lines = [header.map(csvCell).join(',')];
+  rows.forEach((x, i) => {
+    const row = eks
+      ? [i + 1, kurikulerState.jenis, x.namaKurikuler, x.guruMapel, x.rombelTerkait, x.catatan]
+      : [i + 1, kurikulerState.jenis, x.fase, x.tingkat, x.namaKurikuler, x.kode, x.guruMapel, x.alokasiIntra, x.alokasiKoku, x.totalJP, x.kktp, x.rombelTerkait, x.kelompok, x.catatan];
+    lines.push(row.map(csvCell).join(','));
+  });
+  const d = new Date();
+  const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+  const fname = 'Data-Kurikuler-' + kurikulerState.jenis + '-' + stamp + '.csv';
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = fname; a.style.display = 'none';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 500);
+  toast(rows.length + ' baris diekspor ke ' + fname, 'success');
 }
 
 /* ---- modal tambah/edit (adaptif per jenis) ---- */
-function fillKurikulerSelect() {
+function fillKurikulerSelect(extraName) {
   const sel = el('kurikulerNamaSelect'); if (!sel) return;
   const list = (kurikulerData && kurikulerData.masterMapel) || [];
-  sel.innerHTML = '<option value="">-- Pilih dari Database (' + list.length + ') --</option>' +
+  let html = '<option value="">-- Pilih dari Database (' + list.length + ') --</option>' +
     list.map(m => '<option value="' + esc(m.namaMapel) + '">' + esc(m.namaMapel) +
       (m.kategori && m.kategori !== 'Standar' ? ' [' + esc(m.kategori) + ']' : '') + '</option>').join('');
+  const extra = String(extraName || '').trim();
+  if (extra && !list.some(m => String(m.namaMapel || '').trim().toLowerCase() === extra.toLowerCase())) {
+    html += '<option value="' + esc(extra) + '">' + esc(extra) + ' (nama lama — tidak ada di database)</option>';
+  }
+  sel.innerHTML = html;
+  if (extra) sel.value = extra;
+}
+
+function fillRombelDatalist_() {
+  const dl = el('kurikulerRombelDatalist'); if (!dl) return;
+  const list = kurikulerData.rombelList || [];
+  const seen = {}; const names = [];
+  list.forEach(r => {
+    const n = String(r.namaKelas || '').trim();
+    const k = n.toLowerCase();
+    if (n && !seen[k]) { seen[k] = true; names.push(n); }
+  });
+  dl.innerHTML = names.map(n => '<option value="' + esc(n) + '"></option>').join('');
 }
 
 function isiUlangDariApp() {
   confirmDialog('Isi Ulang Database Mapel',
-    'Semua baris Sumber=Sistem akan diganti dengan daftar fresh 91 mapel ARTHA. Mapel Custom Anda tetap aman. Lanjutkan?',
+    'Semua baris Sumber=Sistem akan diganti dengan daftar fresh 93 mapel ARTHA. Mapel Custom Anda tetap aman. Lanjutkan?',
     'Isi Ulang').then(ok => {
     if (!ok) return;
     toast('Menulis ulang database...');
@@ -114,34 +282,45 @@ function isiUlangDariApp() {
       if (res && res.success) {
         toast(res.jumlah + ' mapel tersimpan. Menyegarkan tampilan...', 'success');
         rpc('getKurikulerData').then(r2 => {
-          kurikulerData = r2;
+          kurikulerData = r2 || kurikulerData;
           renderMasterMapel();
           fillKurikulerSelect();
-        });
+          updateKurikulerCounts();
+        }).catch(e => toast('Gagal memuat ulang: ' + e.message, 'error'));
       }
     }).catch(e => toast('Gagal: ' + e.message, 'error'));
   });
 }
+
 function kurikulerJenisChange() {
   const f = el('form-kurikuler'); if (!f) return;
-  const j = String(f.jenis.value || '');
+  const j = String(f.jenis.value || 'Intrakurikuler');
   const intra = j === 'Intrakurikuler';
+  const koku = j === 'Kokurikuler';
   setDisplay('grpNamaSelect', intra);
   setDisplay('grpNamaManual', !intra);
   setDisplay('grpKode', intra);
-  setDisplay('grpFase', intra || j === 'Kokurikuler');
-  setDisplay('grpTingkat', intra || j === 'Kokurikuler');
+  setDisplay('grpFase', intra || koku);
+  setDisplay('grpTingkat', intra || koku);
   setDisplay('grpIntra', intra);
-  setDisplay('grpKoku', intra || j === 'Kokurikuler');
+  setDisplay('grpKoku', intra || koku);
   setDisplay('grpKktp', intra);
+  // Kosongkan field yang tidak berlaku agar tidak ikut tersimpan.
+  if (!intra) { f.kode.value = ''; f.kktp.value = ''; f.alokasiIntra.value = 0; }
+  if (!intra && !koku) {
+    f.fase.value = ''; f.tingkat.value = ''; f.alokasiKoku.value = 0;
+    isiTingkatSelect_(f.tingkat, '', '');
+  }
   const lbl = el('lblNamaManual'); if (lbl) lbl.textContent = j === 'Ekstrakurikuler' ? 'Nama Kegiatan / Ekstrakurikuler *' : 'Nama Kurikuler *';
   if (j !== 'Intrakurikuler') isiTingkatSelect_(f.tingkat, f.fase.value, f.tingkat.value);
 }
+
 function autoTingkatKurikuler(sel) {
   const f = el('form-kurikuler'); if (!f) return;
   isiTingkatSelect_(f.tingkat, sel.value, '');
   autoKodeKurikuler();
 }
+
 function autoKodeKurikuler() {
   const f = el('form-kurikuler'); if (!f) return;
   const nama = String(f.namaKurikuler.value || (f.namaKurikulerManual || {}).value || '').trim();
@@ -150,9 +329,11 @@ function autoKodeKurikuler() {
   const kode = mapelSingkat_(nama) + (t ? '-' + t : '');
   if (kode && (!f.kode.value || f.kode.dataset.auto === '1')) { f.kode.value = kode; f.kode.dataset.auto = '1'; }
 }
+
 function openModalKurikuler(id) {
   const f = el('form-kurikuler'); if (!f) return;
   f.reset();
+  delete f.kode.dataset.auto;
   setText('modal-kurikuler-title', id ? 'Edit Data Kurikuler' : 'Tambah Data Kurikuler');
   rpc('getSekolahList').then(res => {
     if (f.sekolahId && !f.sekolahId.value) f.sekolahId.value = res.sekolahAktif || 'SCH-001';
@@ -163,238 +344,57 @@ function openModalKurikuler(id) {
     const sn = el('kurikulerSekolahNama'); if (sn) sn.value = (f.sekolahId && f.sekolahId.value) || 'Sekolah Aktif';
     if (f.sekolahId && !f.sekolahId.value) f.sekolahId.value = 'SCH-001';
   });
-  fillKurikulerSelect();
-  if (id) {
-    const x = (kurikulerData.items || []).find(t => t.id === id);
-    if (x) {
-      f.id.value = x.id; if (f.sekolahId) f.sekolahId.value = x.sekolahId || ''; f.jenis.value = x.jenis || 'Intrakurikuler';
-      f.fase.value = x.fase || ''; f.tingkat.value = x.tingkat || '';
-      f.kode.value = x.kode || ''; f.guruMapel.value = x.guruMapel || '';
-      f.alokasiIntra.value = x.alokasiIntra || 0; f.alokasiKoku.value = x.alokasiKoku || 0;
-      f.kktp.value = x.kktp || ''; f.rombelTerkait.value = x.rombelTerkait || '';
-      f.catatan.value = x.catatan || '';
-      if (x.jenis !== 'Intrakurikuler' && f.namaKurikulerManual) f.namaKurikulerManual.value = x.namaKurikuler;
-      else if (f.namaKurikuler) f.namaKurikuler.value = x.namaKurikuler;
-    }
+  const x = id ? (kurikulerData.items || []).find(t => t.id === id) : null;
+  const isIntraX = !!(x && /^intra/i.test(String(x.jenis || '')));
+  fillKurikulerSelect(isIntraX ? x.namaKurikuler : '');
+  fillRombelDatalist_();
+  if (x) {
+    f.id.value = x.id; if (f.sekolahId) f.sekolahId.value = x.sekolahId || ''; f.jenis.value = x.jenis || 'Intrakurikuler';
+    f.fase.value = x.fase || ''; f.tingkat.value = x.tingkat || '';
+    f.kode.value = x.kode || ''; f.guruMapel.value = x.guruMapel || '';
+    f.alokasiIntra.value = x.alokasiIntra || 0; f.alokasiKoku.value = x.alokasiKoku || 0;
+    f.kktp.value = x.kktp || ''; f.rombelTerkait.value = x.rombelTerkait || '';
+    f.catatan.value = x.catatan || '';
+    if (!isIntraX && f.namaKurikulerManual) f.namaKurikulerManual.value = x.namaKurikuler;
+    else if (f.namaKurikuler) f.namaKurikuler.value = x.namaKurikuler;
   } else {
     f.jenis.value = kurikulerState.jenis;
   }
-  isiTingkatSelect_(f.tingkat, f.fase.value, id ? (f.tingkat.value || '') : '');
+  isiTingkatSelect_(f.tingkat, f.fase.value, x ? (x.tingkat || '') : '');
   kurikulerJenisChange();
+  if (isIntraX && f.namaKurikuler) f.namaKurikuler.value = x.namaKurikuler || '';
   openModal('modal-kurikuler');
 }
+
 function simpanKurikuler() {
   const f = el('form-kurikuler'); if (!f) return;
   const jenis = String(f.jenis.value || 'Intrakurikuler');
-  const nama = (jenis === 'Intrakurikuler')
+  const isIntra = jenis === 'Intrakurikuler';
+  const isKoku = jenis === 'Kokurikuler';
+  const isEkskul = jenis === 'Ekstrakurikuler';
+  const nama = isIntra
     ? String(f.namaKurikuler.value || '').trim()
     : String((f.namaKurikulerManual || {}).value || '').trim();
-  if (!nama) { toast(jenis === 'Intrakurikuler' ? 'Pilih mata pelajaran dari database' : 'Nama wajib diisi', 'error'); return; }
-  const p = {};
-  Array.from(f.elements).forEach(n => { if (n.name && n.name !== 'namaKurikulerManual') p[n.name] = n.value; });
-  p.jenis = jenis; p.namaKurikuler = nama;
+  if (!nama) { toast(isIntra ? 'Pilih mata pelajaran dari database' : 'Nama wajib diisi', 'error'); return; }
+  const p = {
+    id: String(f.id.value || '').trim(),
+    sekolahId: String((f.sekolahId || {}).value || '').trim(),
+    jenis: jenis,
+    namaKurikuler: nama,
+    fase: (isIntra || isKoku) ? String(f.fase.value || '').trim() : '',
+    tingkat: (isIntra || isKoku) ? String(f.tingkat.value || '').trim() : '',
+    kode: isIntra ? String(f.kode.value || '').trim() : '',
+    guruMapel: String(f.guruMapel.value || '').trim(),
+    alokasiIntra: isIntra ? (Number(f.alokasiIntra.value) || 0) : 0,
+    alokasiKoku: isEkskul ? 0 : (Number(f.alokasiKoku.value) || 0),
+    kktp: isIntra ? String(f.kktp.value || '').trim() : '',
+    rombelTerkait: String(f.rombelTerkait.value || '').trim(),
+    catatan: String(f.catatan.value || '').trim()
+  };
   rpc('saveKurikuler', p).then(res => {
     closeModal('modal-kurikuler');
     toast('Data kurikuler disimpan', 'success');
-    // KUNCI FIX: selalu reset state + pindah ke tab yang benar
     if (res && Array.isArray(res.items)) kurikulerData.items = res.items;
     if (res && Array.isArray(res.masterMapel)) kurikulerData.masterMapel = res.masterMapel;
-    // Reset SEMUA filter agar item baru pasti terlihat
     kurikulerState.fase = '';
     kurikulerState.tingkat = '';
-    kurikulerState.search = '';
-    const s = el('kurikulerSearch'); if (s) s.value = '';
-    // Pindah ke tab jenis yang baru disimpan
-    if (jenis !== kurikulerState.jenis) {
-      const btn = document.querySelector('#kurikulerTabs .tab-btn[data-jenis="' + jenis + '"]');
-      setKurikulerJenis(jenis, btn);
-    } else {
-      updateKurikulerCounts();
-    }
-    setText('badgeKurikuler', (kurikulerData.items || []).length);
-    loadDashboard();
-  }).catch(e => toast('Gagal simpan: ' + e.message, 'error'));
-}
-
-function hapusKurikuler(id) {
-  confirmDialog('Hapus data kurikuler', 'Yakin ingin menghapus data ini?').then(ok => {
-    if (!ok) return;
-    rpc('deleteKurikuler', id).then(() => {
-      toast('Data kurikuler dihapus', 'success');
-      loadKurikuler();
-      loadDashboard();
-    }).catch(e => toast('Error: ' + e.message, 'error'));
-  });
-}
-
-function openModalMasterMapel() {
-  openModal('modal-master-mapel');
-  setHTML('masterMapelStatus', '<div class="loading"><span class="spinner"></span>Memuat database...</div>');
-  setDisplay('masterMapelStatus', true);
-  setDisplay('masterMapelTableWrap', false);
-  rpc('getKurikulerData').then(res => {
-    if (res) kurikulerData = res;
-    renderMasterMapel();
-    fillKurikulerSelect();
-  }).catch(e => {
-    setHTML('masterMapelStatus', '<div class="empty-state"><p style="color:var(--danger)">' + esc(e.message) + '</p></div>');
-  });
-}
-
-function openModalTambahMapel() {
-  const f = el('form-tambah-mapel');
-  if (f) f.reset();
-  openModal('modal-tambah-mapel');
-}
-
-function simpanMasterMapel() {
-  const f = el('form-tambah-mapel');
-  if (!f) return;
-  if (!f.namaMapel.value.trim()) { toast('Nama mata pelajaran wajib diisi', 'error'); return; }
-  const p = { namaMapel: f.namaMapel.value, kategori: f.kategori.value };
-  rpc('addMasterMapel', p).then(() => {
-    closeModal('modal-tambah-mapel');
-    toast('Mata pelajaran ditambahkan', 'success');
-    loadKurikuler();
-  }).catch(e => toast('Error: ' + e.message, 'error'));
-}
-
-function hapusMasterMapel(id) {
-  confirmDialog('Hapus mata pelajaran', 'Yakin ingin menghapus mata pelajaran ini dari database?').then(ok => {
-    if (!ok) return;
-    rpc('deleteMasterMapel', id).then(() => {
-      toast('Mata pelajaran dihapus', 'success');
-      loadKurikuler();
-    }).catch(e => toast('Error: ' + e.message, 'error'));
-  });
-}
-
-function renderMasterMapel() {
-  const rows = (kurikulerData && kurikulerData.masterMapel) || [];
-  const q = String((el('masterMapelSearch') || {}).value || '').toLowerCase();
-  const list = rows.filter(x => !q || String(x.namaMapel).toLowerCase().includes(q));
-  setDisplay('masterMapelStatus', false);
-  setDisplay('masterMapelTableWrap', true);
-  setHTML('masterMapelTbody', list.length ? list.map((x, i) =>
-    '<tr><td style="text-align:center;color:var(--text-muted)">' + (i + 1) + '</td>' +
-    '<td><strong>' + esc(x.namaMapel) + '</strong></td><td>' + esc(x.kategori) + '</td>' +
-    '<td><span class="badge ' + (x.sumber === 'Custom' ? 'badge-warm' : 'badge-aktif') + '">' + esc(x.sumber) + '</span></td>' +
-    '<td>' + (x.sumber === 'Custom' ? '<button class="btn btn-sm btn-danger btn-icon" onclick="hapusMasterMapel(\'' + esc(x.id) + '\')">' + icon('trash', 12) + '</button>' : '') + '</td></tr>'
-  ).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px">Database kosong — klik <b>Isi Ulang Database (91 Mapel)</b> di toolbar.</td></tr>');
-}
-
-/* ============================================================
-   KELENGKAPAN KURIKULER (M3.5.1) — pola ANGULA
-   Rombel terisi otomatis; mapel intrakurikuler tampil per rombel
-   (filter fase/tingkat/rombelTerkait); TP/DPL/Ekskul inline-edit.
-   ============================================================ */
-let kelengkapanData = null;
-let kkState = { kelasId: '', semester: '', tab: 'tp' };
-let kkTpDraft = {};      // mapelId -> [{id, kodeTP, deskripsiTP}]
-let kkDplDraft = {};     // dimensiId -> { subs: Set(subId) }
-let kkEkskulDraft = {};  // namaEkskul -> ['kompetensi 1', ...]
-const DPL_SEED_ = [
-  'Beriman, Bertakwa kepada Tuhan YME, dan Berakhlak Mulia',
-  'Berkebinekaan Global', 'Bergotong Royong', 'Mandiri',
-  'Bernalar Kritis', 'Kreatif',
-  'Sehat, Bugar, dan Tangguh', 'Peduli Lingkungan & Sosial'
-];
-/* ============================================================
-   DATABASE DPL — sumber: ANGULA (Angula_Index.txt).
-   8 dimensi × 5 jenjang (PAUD/SD/SMP/SMA/SMK) × 3 level (B/C/M).
-   ============================================================ */
-const DPL_DB_ = [
-{id:'1',nama:'Keimanan dan Ketakwaan terhadap Tuhan Yang Maha Esa',subs:[
-{id:'1.1',kode:'DPL-1.1',nama:'Hubungan dengan Tuhan Yang Maha Esa',d:[
-'Mengenal Tuhan beserta ciptaan-Nya.',
-'Mencontoh dan membiasakan perilaku sesuai perintah Tuhan secara sederhana, seperti berdoa, mengucapkan salam, atau bersyukur, dengan bimbingan orang dewasa.',
-'Membiasakan diri melakukan perilaku sesuai perintah Tuhan dalam keseharian secara konsisten, seperti berdoa, mengucapkan salam, atau bersyukur serta menjadi contoh sederhana bagi teman sebaya.',
-'Mengenal ajaran Tuhan YME melalui cerita, doa, dan praktik ibadah sesuai agamanya serta mulai memahami nilai kebaikan dalam kehidupan nyata.',
-'Membiasakan diri melaksanakan ajaran Tuhan YME dalam kehidupan nyata secara konsisten dengan bimbingan orang tua dan guru serta mampu mensyukurinya.',
-'Melaksanakan ibadah secara mandiri sesuai ajaran Tuhan YME secara konsisten dalam kehidupan nyata serta menjadi contoh dalam beribadah dan sikap religius di sekolah dan keluarga.',
-'Mengenal ajaran dan praktik ibadah sesuai agamanya serta mulai memahami nilai kebaikan dalam kehidupan nyata yang terintegrasi dengan nilai-nilai kemanusiaan yang lebih luas.',
-'Melaksanakan ibadah secara mandiri sesuai ajaran agama secara konsisten dalam kehidupan nyata serta menunjukkan pemahaman mendalam terhadap nilai-nilai kebaikan dan kemanusiaan universal.',
-'Melaksanakan ibadah secara mandiri dan konsisten sesuai ajaran agama, menjadi teladan dalam praktik ibadah dan sikap religius, serta berperan aktif dalam menerapkan dan menyebarluaskan nilai-nilai kebaikan dan kemanusiaan universal.',
-'Melaksanakan ibadah secara mandiri dan konsisten sesuai ajaran agama, menjadi teladan dalam praktik ibadah dan sikap religius, serta berperan aktif dalam menerapkan dan menyebarluaskan nilai-nilai kebaikan dan kemanusiaan universal.',
-'Secara konsisten menunjukkan pemahaman dan keyakinan spiritual yang mendalam, menggunakan nilai-nilai agama sebagai landasan dalam pengambilan keputusan dan tindakan yang berdampak positif bagi diri sendiri dan masyarakat luas.',
-'Secara konsisten menunjukkan pemahaman dan keyakinan spiritual yang mendalam, menggunakan nilai-nilai agama sebagai landasan dalam pengambilan keputusan dan tindakan yang berdampak positif bagi diri sendiri dan masyarakat luas.',
-'Melaksanakan ibadah secara mandiri dan konsisten sesuai ajaran agama, menjadi teladan dalam praktik ibadah dan sikap religius, serta berperan aktif dalam menerapkan dan menyebarluaskan nilai-nilai kebaikan dan kemanusiaan universal.',
-'Secara konsisten menunjukkan pemahaman dan keyakinan spiritual yang mendalam, menggunakan nilai-nilai agama sebagai landasan dalam pengambilan keputusan dan etika kerja yang profesional.',
-'Menunjukkan integritas spiritual yang kokoh, mengintegrasikan nilai-nilai keagamaan dalam praktik profesional, serta menjadi pemimpin yang mempromosikan etika berbasis keagamaan di lingkungan kerja/industri.']},
-{id:'1.2',kode:'DPL-1.2',nama:'Hubungan dengan sesama Manusia',d:[
-'Mengenal konsep perilaku baik dan buruk, seperti berbagi atau berbohong, dan mampu meniru perilaku yang diajarkan oleh orang dewasa dalam situasi tertentu dengan pengawasan dan bimbingan yang ketat.',
-'Memahami konsep dasar akhlak mulia dalam kehidupan sehari-hari melalui sikap kasih sayang, kejujuran, keadilan, dan tanggung jawab dalam berinteraksi dengan teman sebaya atau keluarga.',
-'Menunjukkan perilaku akhlak mulia dalam kehidupan sehari-hari melalui sikap kasih sayang, kejujuran, keadilan, dan tanggung jawab dalam berinteraksi dengan sesama dengan bimbingan orang dewasa.',
-'Mengenal dan mencoba bersikap jujur, peduli, dan tanggung jawab dengan bimbingan.',
-'Membiasakan bersikap jujur, adil, peduli, dan bertanggung jawab dalam interaksi dalam kehidupan nyata.',
-'Mampu mengajak teman sebaya untuk peduli terhadap lingkungan serta menunjukkan inisiatif dalam menjaga kebersihan lingkungan dan kelestarian alam sekitar.',
-'Mampu menunjukkan sikap jujur, adil, peduli, dan tanggung jawab dalam interaksi sosial dengan bimbingan.',
-'Membiasakan sikap jujur, adil, peduli, dan bertanggung jawab dalam interaksi sosial dan mampu mengidentifikasi serta mengatasi perbedaan dalam interaksi tersebut.',
-'Secara konsisten menunjukkan sikap jujur, adil, peduli, dan bertanggung jawab, serta menjadi inisiator dalam membangun interaksi sosial yang inklusif dan harmonis di berbagai lingkungan.',
-'Secara konsisten menunjukkan sikap jujur, adil, peduli, dan bertanggung jawab, serta menjadi inisiator dalam membangun interaksi sosial yang inklusif dan harmonis di berbagai lingkungan.',
-'Menjadi teladan dan mengambil peran kepemimpinan dalam mempromosikan dan mewujudkan sikap jujur, adil, peduli, dan tanggung jawab di lingkungan yang lebih luas (sekolah dan masyarakat).',
-'Menunjukkan komitmen kuat dan menjadi advokat untuk nilai-nilai kemanusiaan universal, keadilan sosial, dan kesetaraan dalam berbagai konteks sosial dan global.',
-'Secara konsisten menunjukkan sikap jujur, adil, peduli, dan bertanggung jawab, serta menjadi inisiator dalam membangun interaksi sosial yang inklusif dan harmonis di lingkungan kerja/industri.',
-'Menjadi teladan dan mengambil peran kepemimpinan dalam mempromosikan dan mewujudkan sikap jujur, adil, peduli, dan tanggung jawab dalam tim kerja atau komunitas profesional.',
-'Menunjukkan komitmen kuat dan menjadi advokat untuk nilai-nilai kemanusiaan universal dan etika profesional, serta mampu menyelesaikan konflik berdasarkan prinsip keadilan dan kemanusiaan.']},
-{id:'1.3',kode:'DPL-1.3',nama:'Hubungan dengan Lingkungan Alam',d:[
-'Menunjukkan kesadaran pentingnya menjaga lingkungan alam.',
-'Menjaga lingkungan alam dalam kehidupan sehari-hari.',
-'Menjaga lingkungan alam dalam kehidupan sehari-hari dan mengajak teman sebaya.',
-'Menunjukkan pemahaman tentang pentingnya menjaga kebersihan lingkungan dan kelestarian alam dengan bimbingan.',
-'Membiasakan menjaga kebersihan lingkungan dan kelestarian alam secara konsisten dan mandiri.',
-'Menjadi contoh bagi teman dalam kepedulian lingkungan serta mampu menunjukkan inisiatif dalam menjaga kebersihan lingkungan dan kelestarian alam.',
-'Menunjukkan kesadaran dan mencoba berperilaku untuk menjaga kebersihan lingkungan dan kelestarian alam dengan bimbingan.',
-'Membiasakan diri menjaga kebersihan lingkungan dan kelestarian alam secara mandiri dan konsisten, serta mulai menunjukkan kepedulian terhadap isu-isu lingkungan lokal.',
-'Menjadi pelopor dan menunjukkan inisiatif dalam menjaga kebersihan lingkungan dan kelestarian alam, serta terlibat aktif dalam upaya-upaya konservasi dan penyelesaian masalah lingkungan di tingkat lokal.',
-'Menjadi pelopor dan menunjukkan inisiatif dalam menjaga kebersihan lingkungan dan kelestarian alam, serta terlibat aktif dalam upaya-upaya konservasi dan penyelesaian masalah lingkungan di tingkat lokal.',
-'Menunjukkan kesadaran ekologis yang tinggi dan terlibat dalam advokasi serta implementasi solusi berkelanjutan untuk masalah lingkungan di tingkat lokal dan mulai global.',
-'Menjadi pemimpin perubahan dan inovator dalam merancang, mempromosikan, dan mengimplementasikan kebijakan atau program untuk pelestarian lingkungan dan keberlanjutan hidup di tingkat nasional/global.',
-'Menjadi pelopor dan menunjukkan inisiatif dalam menjaga kebersihan lingkungan dan kelestarian alam di lingkungan industri/sekolah, serta terlibat aktif dalam upaya-upaya konservasi.',
-'Menunjukkan kesadaran ekologis yang tinggi dan terlibat dalam advokasi serta implementasi solusi green skills dan praktik kerja berkelanjutan (sustainable practices) di industri.',
-'Menjadi pemimpin perubahan dan inovator dalam merancang dan mengimplementasikan solusi teknologi dan proses kerja yang ramah lingkungan dan berkontribusi pada ekonomi hijau.']}]},
-{id:'2',nama:'Kewargaan',subs:[
-{id:'2.1',kode:'DPL-2.1',nama:'Kewargaan Lokal',d:[
-'Mengenal aturan yang berlaku di satuan pendidikan dan keluarga.',
-'Mematuhi aturan yang berlaku di satuan pendidikan dan keluarga dengan bimbingan.',
-'Mematuhi aturan yang berlaku di satuan pendidikan dan keluarga secara mandiri.',
-'Menunjukkan kesadaran atas aturan, norma, dan nilai sosial budaya yang berlaku di keluarga, satuan pendidikan, dan masyarakat.',
-'Berperilaku sesuai aturan, norma, dan nilai sosial budaya yang berlaku di keluarga, satuan pendidikan, dan masyarakat dengan bimbingan.',
-'Berperilaku sesuai aturan, norma, dan nilai sosial budaya yang berlaku di keluarga, satuan pendidikan, dan masyarakat secara mandiri.',
-'Menunjukkan kesadaran atas aturan, norma, dan nilai sosial budaya yang berlaku di keluarga, satuan pendidikan, dan masyarakat.',
-'Berperilaku sesuai aturan, norma, dan nilai sosial budaya yang berlaku di keluarga, satuan pendidikan, dan masyarakat secara mandiri.',
-'Menunjukkan inisiatif untuk mendukung dan memastikan aturan, norma, dan nilai sosial budaya yang berlaku di masyarakat terlaksana dengan baik.',
-'Menunjukkan inisiatif untuk mendukung dan memastikan aturan, norma, dan nilai sosial budaya yang berlaku di masyarakat terlaksana dengan baik.',
-'Berperan aktif dan menunjukkan inisiatif dalam melaksanakan aturan, norma, dan nilai sosial budaya yang berlaku di masyarakat.',
-'Menjadi inisiator dan pemimpin dalam merumuskan dan mengevaluasi aturan, norma, dan nilai sosial budaya untuk kepentingan bersama di masyarakat.',
-'Menunjukkan inisiatif untuk mendukung dan memastikan aturan, norma, dan nilai sosial budaya yang berlaku di masyarakat/lingkungan kerja terlaksana dengan baik.',
-'Berperan aktif dan menunjukkan inisiatif dalam melaksanakan aturan, norma, dan etika profesional yang berlaku di lingkungan kerja dan masyarakat.',
-'Menjadi inisiator dan pemimpin dalam merumuskan dan mengevaluasi aturan, norma, dan etika profesional di lingkungan kerja dan komunitas untuk meningkatkan kualitas hidup bersama.']},
-{id:'2.2',kode:'DPL-2.2',nama:'Kewargaan Nasional',d:[
-'Mengenal diri, keluarga, teman, dan aturan yang berlaku di masyarakat dalam kehidupan sehari-hari.',
-'Menunjukkan pemahaman tentang diri, keluarga, teman, dan mematuhi aturan yang berlaku di masyarakat dalam kehidupan sehari-hari secara bimbingan.',
-'Menunjukkan pemahaman tentang diri, keluarga, teman, dan mematuhi aturan yang berlaku di masyarakat dalam kehidupan sehari-hari dengan mandiri.',
-'Menunjukkan kesadaran atas aturan, norma, dan nilai sosial budaya yang berlaku di lingkup nasional.',
-'Berperilaku sesuai aturan, norma, dan nilai sosial budaya yang berlaku di lingkup nasional dengan bimbingan.',
-'Berperilaku sesuai aturan, norma, dan nilai sosial budaya yang berlaku di lingkup nasional secara mandiri.',
-'Menunjukkan kesadaran atas aturan, norma, dan nilai sosial budaya yang berlaku di lingkup nasional.',
-'Berperilaku sesuai aturan, norma, dan nilai sosial budaya yang berlaku di lingkup nasional secara mandiri.',
-'Berperan aktif dan menunjukkan inisiatif dalam melaksanakan aturan, norma, dan nilai sosial budaya yang berlaku di lingkup nasional.',
-'Berperan aktif dan menunjukkan inisiatif dalam melaksanakan aturan, norma, dan nilai sosial budaya yang berlaku di lingkup nasional.',
-'Berperan aktif dan menunjukkan inisiatif dalam melaksanakan aturan, norma, dan nilai sosial budaya yang berlaku di lingkup nasional dan mulai berkolaborasi dengan pihak di luar organisasi.',
-'Menjadi agen perubahan yang aktif menggerakkan pelaksanaan aturan, norma, dan nilai sosial budaya di lingkup nasional dan mampu memengaruhi kebijakan publik.',
-'Berperan aktif dan menunjukkan inisiatif dalam melaksanakan aturan, norma, dan nilai sosial budaya yang berlaku di lingkup nasional.',
-'Berperan aktif dan menunjukkan inisiatif dalam melaksanakan aturan, norma, dan nilai sosial budaya yang berlaku di lingkup nasional, serta berkolaborasi dengan pihak industri di luar organisasi.',
-'Menjadi agen perubahan yang aktif menggerakkan pelaksanaan aturan, norma, dan etika profesional di lingkup nasional dan mampu memberikan rekomendasi kebijakan yang relevan dengan bidang keahliannya.']},
-{id:'2.3',kode:'DPL-2.3',nama:'Kewargaan Global',d:[
-'Mengenali keberadaan negara lain.',
-'Mengenali keberadaan negara lain di dunia dan simbol-simbolnya dengan bimbingan.',
-'Mengenali keberadaan negara lain di dunia dan simbol-simbolnya secara mandiri.',
-'Mengenali keberadaan negara lain di dunia dan simbol-simbolnya.',
-'Mengenal aturan, norma, dan nilai sosial budaya yang berlaku di lingkup global untuk menguatkan wawasan kebangsaan.',
-'Berperilaku sesuai aturan, norma, dan nilai sosial budaya yang berlaku di lingkup global dan menghargai keberagamannya dengan tetap menjaga identitas diri dan budaya nasional.',
-'Mengenali keberadaan negara lain di dunia dan simbol-simbolnya.',
-'Mengenal aturan, norma, dan nilai sosial budaya yang berlaku di lingkup global untuk menguatkan wawasan kebangsaan.',
-'Berperilaku sesuai aturan, norma, dan nilai sosial budaya yang berlaku di lingkup global dan menghargai keberagamannya dengan tetap menjaga identitas diri dan budaya nasional.',
-'Mengenal aturan, norma, dan nilai sosial budaya yang berlaku di lingkup global untuk menguatkan wawasan kebangsaan.',
-'Berperilaku sesuai aturan, norma, dan nilai sosial budaya yang berlaku di lingkup global dan menghargai keberagamannya dengan tetap menjaga identitas diri dan budaya nasional.',

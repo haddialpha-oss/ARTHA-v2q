@@ -10,7 +10,7 @@ Regenerate dari root:
 Daftar bagian:
 
 - `02_dashboard.html` (1197 baris) -> 3 bagian
-- `06_kurikuler.html` (878 baris) -> 3 bagian
+- `06_kurikuler.html` (1099 baris) -> 3 bagian
 - `08_pengorganisasian.html` (473 baris) -> 2 bagian
 - `09_penjadwalan.html` (744 baris) -> 2 bagian
 - `10_presensi.html` (423 baris) -> 2 bagian
@@ -23,8 +23,8 @@ Daftar bagian:
 - `21_kalender.html` (824 baris) -> 3 bagian
 - `22_pembimbingan.html` (436 baris) -> 2 bagian
 - `23_dokumen.html` (416 baris) -> 2 bagian
-- `AngulaCore.gs` (5455 baris) -> 14 bagian
+- `AngulaCore.gs` (5725 baris) -> 15 bagian
 - `ArundaModules.gs` (1138 baris) -> 3 bagian
 - `Dashboard.gs` (608 baris) -> 2 bagian
-- `Index.html` (1370 baris) -> 4 bagian
-- `styles.html` (1166 baris) -> 3 bagian
+- `Index.html` (1368 baris) -> 4 bagian
+- `styles.html` (1260 baris) -> 4 bagian

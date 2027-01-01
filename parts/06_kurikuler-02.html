@@ -1,3 +1,220 @@
+    kurikulerState.search = '';
+    kurikulerState.page = 1;
+    const s = el('kurikulerSearch'); if (s) s.value = '';
+    if (jenis !== kurikulerState.jenis) {
+      const btn = document.querySelector('#kurikulerTabs .tab-btn[data-jenis="' + jenis + '"]');
+      setKurikulerJenis(jenis, btn);
+    } else {
+      updateKurikulerCounts();
+    }
+    setText('badgeKurikuler', (kurikulerData.items || []).length);
+    loadDashboard();
+  }).catch(e => toast('Gagal simpan: ' + e.message, 'error'));
+}
+
+function hapusKurikuler(id) {
+  const item = (kurikulerData.items || []).find(x => x.id === id);
+  const nama = item ? item.namaKurikuler : 'data ini';
+  const jalankan = force => {
+    rpc('deleteKurikuler', id, !!force).then(res => {
+      if (res && res.blocked) { toast(res.pesan || 'Mapel masih dipakai data terkait.', 'warn'); return; }
+      toast(force ? 'Mapel dan data terkait dihapus' : 'Data kurikuler dihapus', 'success');
+      loadKurikuler();
+      loadDashboard();
+    }).catch(e => toast('Gagal hapus: ' + e.message, 'error'));
+  };
+  rpc('cekRelasiKurikuler', id).then(rel => {
+    const total = Number((rel && rel.total) || 0);
+    if (total > 0) {
+      const detail = ((rel && rel.rincian) || []).map(r => r.label + ' (' + r.jumlah + ')').join(', ');
+      confirmDialog('Mapel masih dipakai',
+        '"' + nama + '" masih dipakai di: ' + detail + '. Jika dihapus, semua data terkait tersebut juga akan dihapus dan tidak bisa dikembalikan. Lanjutkan?',
+        'Hapus + Data Terkait').then(ok => { if (ok) jalankan(true); });
+    } else {
+      confirmDialog('Hapus data kurikuler', 'Yakin ingin menghapus "' + nama + '"?').then(ok => { if (ok) jalankan(false); });
+    }
+  }).catch(e => toast('Gagal cek relasi: ' + e.message, 'error'));
+}
+
+function openModalMasterMapel() {
+  openModal('modal-master-mapel');
+  setHTML('masterMapelStatus', '<div class="loading"><span class="spinner"></span>Memuat database...</div>');
+  setDisplay('masterMapelStatus', true);
+  setDisplay('masterMapelTableWrap', false);
+  rpc('getKurikulerData').then(res => {
+    if (res) kurikulerData = res;
+    renderMasterMapel();
+    fillKurikulerSelect();
+  }).catch(e => {
+    setHTML('masterMapelStatus', '<div class="empty-state"><p style="color:var(--danger)">' + esc(e.message) + '</p></div>');
+  });
+}
+
+function openModalTambahMapel() {
+  const f = el('form-tambah-mapel');
+  if (f) f.reset();
+  openModal('modal-tambah-mapel');
+}
+
+function refreshMasterMapelUI_(res) {
+  if (res && Array.isArray(res.masterMapel)) kurikulerData.masterMapel = res.masterMapel;
+  renderMasterMapel();
+  fillKurikulerSelect();
+}
+
+function simpanMasterMapel() {
+  const f = el('form-tambah-mapel');
+  if (!f) return;
+  const namaMapel = String(f.namaMapel.value || '').replace(/\s+/g, ' ').trim();
+  if (!namaMapel) { toast('Nama mata pelajaran wajib diisi', 'error'); return; }
+  const p = { namaMapel: namaMapel, kategori: f.kategori.value };
+  rpc('addMasterMapel', p).then(res => {
+    closeModal('modal-tambah-mapel');
+    if (res && res.duplicate) toast('Mata pelajaran sudah ada di database', 'warn');
+    else toast('Mata pelajaran ditambahkan', 'success');
+    refreshMasterMapelUI_(res);
+  }).catch(e => toast('Error: ' + e.message, 'error'));
+}
+
+function hapusMasterMapel(id) {
+  confirmDialog('Hapus mata pelajaran', 'Yakin ingin menghapus mata pelajaran ini dari database?').then(ok => {
+    if (!ok) return;
+    rpc('deleteMasterMapel', id).then(res => {
+      toast('Mata pelajaran dihapus', 'success');
+      refreshMasterMapelUI_(res);
+    }).catch(e => toast('Error: ' + e.message, 'error'));
+  });
+}
+
+function renderMasterMapel() {
+  const rows = (kurikulerData && kurikulerData.masterMapel) || [];
+  const q = String((el('masterMapelSearch') || {}).value || '').trim().toLowerCase();
+  const list = rows.filter(x => !q || String(x.namaMapel || '').toLowerCase().indexOf(q) !== -1 || String(x.kategori || '').toLowerCase().indexOf(q) !== -1);
+  setDisplay('masterMapelStatus', false);
+  setDisplay('masterMapelTableWrap', true);
+  setHTML('masterMapelTbody', list.length ? list.map((x, i) =>
+    '<tr><td style="text-align:center;color:var(--text-muted)">' + (i + 1) + '</td>' +
+    '<td><strong>' + esc(x.namaMapel) + '</strong></td><td>' + esc(x.kategori) + '</td>' +
+    '<td><span class="badge ' + (x.sumber === 'Custom' ? 'badge-warm' : 'badge-aktif') + '">' + esc(x.sumber) + '</span></td>' +
+    '<td>' + (x.sumber === 'Custom' ? '<button class="btn btn-sm btn-danger btn-icon" onclick="hapusMasterMapel(\'' + esc(x.id) + '\')">' + icon('trash', 12) + '</button>' : '') + '</td></tr>'
+  ).join('') : '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px">Database kosong — klik <b>Isi Ulang Database (93 Mapel)</b> di toolbar.</td></tr>');
+}
+
+/* ============================================================
+   KELENGKAPAN KURIKULER (M3.5.1) — pola ANGULA
+   Rombel terisi otomatis; mapel intrakurikuler tampil per rombel
+   (filter fase/tingkat/rombelTerkait); TP/DPL/Ekskul inline-edit.
+   ============================================================ */
+let kelengkapanData = null;
+let kkState = { kelasId: '', semester: '', tab: 'tp' };
+let kkTpDraft = {};      // mapelId -> [{id, kodeTP, deskripsiTP}]
+let kkDplDraft = {};     // dimensiId -> { subs: Set(subId) }
+let kkEkskulDraft = {};  // namaEkskul -> ['kompetensi 1', ...]
+const DPL_SEED_ = [
+  'Beriman, Bertakwa kepada Tuhan YME, dan Berakhlak Mulia',
+  'Berkebinekaan Global', 'Bergotong Royong', 'Mandiri',
+  'Bernalar Kritis', 'Kreatif',
+  'Sehat, Bugar, dan Tangguh', 'Peduli Lingkungan & Sosial'
+];
+/* ============================================================
+   DATABASE DPL — sumber: ANGULA (Angula_Index.txt).
+   8 dimensi × 5 jenjang (PAUD/SD/SMP/SMA/SMK) × 3 level (B/C/M).
+   ============================================================ */
+const DPL_DB_ = [
+{id:'1',nama:'Keimanan dan Ketakwaan terhadap Tuhan Yang Maha Esa',subs:[
+{id:'1.1',kode:'DPL-1.1',nama:'Hubungan dengan Tuhan Yang Maha Esa',d:[
+'Mengenal Tuhan beserta ciptaan-Nya.',
+'Mencontoh dan membiasakan perilaku sesuai perintah Tuhan secara sederhana, seperti berdoa, mengucapkan salam, atau bersyukur, dengan bimbingan orang dewasa.',
+'Membiasakan diri melakukan perilaku sesuai perintah Tuhan dalam keseharian secara konsisten, seperti berdoa, mengucapkan salam, atau bersyukur serta menjadi contoh sederhana bagi teman sebaya.',
+'Mengenal ajaran Tuhan YME melalui cerita, doa, dan praktik ibadah sesuai agamanya serta mulai memahami nilai kebaikan dalam kehidupan nyata.',
+'Membiasakan diri melaksanakan ajaran Tuhan YME dalam kehidupan nyata secara konsisten dengan bimbingan orang tua dan guru serta mampu mensyukurinya.',
+'Melaksanakan ibadah secara mandiri sesuai ajaran Tuhan YME secara konsisten dalam kehidupan nyata serta menjadi contoh dalam beribadah dan sikap religius di sekolah dan keluarga.',
+'Mengenal ajaran dan praktik ibadah sesuai agamanya serta mulai memahami nilai kebaikan dalam kehidupan nyata yang terintegrasi dengan nilai-nilai kemanusiaan yang lebih luas.',
+'Melaksanakan ibadah secara mandiri sesuai ajaran agama secara konsisten dalam kehidupan nyata serta menunjukkan pemahaman mendalam terhadap nilai-nilai kebaikan dan kemanusiaan universal.',
+'Melaksanakan ibadah secara mandiri dan konsisten sesuai ajaran agama, menjadi teladan dalam praktik ibadah dan sikap religius, serta berperan aktif dalam menerapkan dan menyebarluaskan nilai-nilai kebaikan dan kemanusiaan universal.',
+'Melaksanakan ibadah secara mandiri dan konsisten sesuai ajaran agama, menjadi teladan dalam praktik ibadah dan sikap religius, serta berperan aktif dalam menerapkan dan menyebarluaskan nilai-nilai kebaikan dan kemanusiaan universal.',
+'Secara konsisten menunjukkan pemahaman dan keyakinan spiritual yang mendalam, menggunakan nilai-nilai agama sebagai landasan dalam pengambilan keputusan dan tindakan yang berdampak positif bagi diri sendiri dan masyarakat luas.',
+'Secara konsisten menunjukkan pemahaman dan keyakinan spiritual yang mendalam, menggunakan nilai-nilai agama sebagai landasan dalam pengambilan keputusan dan tindakan yang berdampak positif bagi diri sendiri dan masyarakat luas.',
+'Melaksanakan ibadah secara mandiri dan konsisten sesuai ajaran agama, menjadi teladan dalam praktik ibadah dan sikap religius, serta berperan aktif dalam menerapkan dan menyebarluaskan nilai-nilai kebaikan dan kemanusiaan universal.',
+'Secara konsisten menunjukkan pemahaman dan keyakinan spiritual yang mendalam, menggunakan nilai-nilai agama sebagai landasan dalam pengambilan keputusan dan etika kerja yang profesional.',
+'Menunjukkan integritas spiritual yang kokoh, mengintegrasikan nilai-nilai keagamaan dalam praktik profesional, serta menjadi pemimpin yang mempromosikan etika berbasis keagamaan di lingkungan kerja/industri.']},
+{id:'1.2',kode:'DPL-1.2',nama:'Hubungan dengan sesama Manusia',d:[
+'Mengenal konsep perilaku baik dan buruk, seperti berbagi atau berbohong, dan mampu meniru perilaku yang diajarkan oleh orang dewasa dalam situasi tertentu dengan pengawasan dan bimbingan yang ketat.',
+'Memahami konsep dasar akhlak mulia dalam kehidupan sehari-hari melalui sikap kasih sayang, kejujuran, keadilan, dan tanggung jawab dalam berinteraksi dengan teman sebaya atau keluarga.',
+'Menunjukkan perilaku akhlak mulia dalam kehidupan sehari-hari melalui sikap kasih sayang, kejujuran, keadilan, dan tanggung jawab dalam berinteraksi dengan sesama dengan bimbingan orang dewasa.',
+'Mengenal dan mencoba bersikap jujur, peduli, dan tanggung jawab dengan bimbingan.',
+'Membiasakan bersikap jujur, adil, peduli, dan bertanggung jawab dalam interaksi dalam kehidupan nyata.',
+'Mampu mengajak teman sebaya untuk peduli terhadap lingkungan serta menunjukkan inisiatif dalam menjaga kebersihan lingkungan dan kelestarian alam sekitar.',
+'Mampu menunjukkan sikap jujur, adil, peduli, dan tanggung jawab dalam interaksi sosial dengan bimbingan.',
+'Membiasakan sikap jujur, adil, peduli, dan bertanggung jawab dalam interaksi sosial dan mampu mengidentifikasi serta mengatasi perbedaan dalam interaksi tersebut.',
+'Secara konsisten menunjukkan sikap jujur, adil, peduli, dan bertanggung jawab, serta menjadi inisiator dalam membangun interaksi sosial yang inklusif dan harmonis di berbagai lingkungan.',
+'Secara konsisten menunjukkan sikap jujur, adil, peduli, dan bertanggung jawab, serta menjadi inisiator dalam membangun interaksi sosial yang inklusif dan harmonis di berbagai lingkungan.',
+'Menjadi teladan dan mengambil peran kepemimpinan dalam mempromosikan dan mewujudkan sikap jujur, adil, peduli, dan tanggung jawab di lingkungan yang lebih luas (sekolah dan masyarakat).',
+'Menunjukkan komitmen kuat dan menjadi advokat untuk nilai-nilai kemanusiaan universal, keadilan sosial, dan kesetaraan dalam berbagai konteks sosial dan global.',
+'Secara konsisten menunjukkan sikap jujur, adil, peduli, dan bertanggung jawab, serta menjadi inisiator dalam membangun interaksi sosial yang inklusif dan harmonis di lingkungan kerja/industri.',
+'Menjadi teladan dan mengambil peran kepemimpinan dalam mempromosikan dan mewujudkan sikap jujur, adil, peduli, dan tanggung jawab dalam tim kerja atau komunitas profesional.',
+'Menunjukkan komitmen kuat dan menjadi advokat untuk nilai-nilai kemanusiaan universal dan etika profesional, serta mampu menyelesaikan konflik berdasarkan prinsip keadilan dan kemanusiaan.']},
+{id:'1.3',kode:'DPL-1.3',nama:'Hubungan dengan Lingkungan Alam',d:[
+'Menunjukkan kesadaran pentingnya menjaga lingkungan alam.',
+'Menjaga lingkungan alam dalam kehidupan sehari-hari.',
+'Menjaga lingkungan alam dalam kehidupan sehari-hari dan mengajak teman sebaya.',
+'Menunjukkan pemahaman tentang pentingnya menjaga kebersihan lingkungan dan kelestarian alam dengan bimbingan.',
+'Membiasakan menjaga kebersihan lingkungan dan kelestarian alam secara konsisten dan mandiri.',
+'Menjadi contoh bagi teman dalam kepedulian lingkungan serta mampu menunjukkan inisiatif dalam menjaga kebersihan lingkungan dan kelestarian alam.',
+'Menunjukkan kesadaran dan mencoba berperilaku untuk menjaga kebersihan lingkungan dan kelestarian alam dengan bimbingan.',
+'Membiasakan diri menjaga kebersihan lingkungan dan kelestarian alam secara mandiri dan konsisten, serta mulai menunjukkan kepedulian terhadap isu-isu lingkungan lokal.',
+'Menjadi pelopor dan menunjukkan inisiatif dalam menjaga kebersihan lingkungan dan kelestarian alam, serta terlibat aktif dalam upaya-upaya konservasi dan penyelesaian masalah lingkungan di tingkat lokal.',
+'Menjadi pelopor dan menunjukkan inisiatif dalam menjaga kebersihan lingkungan dan kelestarian alam, serta terlibat aktif dalam upaya-upaya konservasi dan penyelesaian masalah lingkungan di tingkat lokal.',
+'Menunjukkan kesadaran ekologis yang tinggi dan terlibat dalam advokasi serta implementasi solusi berkelanjutan untuk masalah lingkungan di tingkat lokal dan mulai global.',
+'Menjadi pemimpin perubahan dan inovator dalam merancang, mempromosikan, dan mengimplementasikan kebijakan atau program untuk pelestarian lingkungan dan keberlanjutan hidup di tingkat nasional/global.',
+'Menjadi pelopor dan menunjukkan inisiatif dalam menjaga kebersihan lingkungan dan kelestarian alam di lingkungan industri/sekolah, serta terlibat aktif dalam upaya-upaya konservasi.',
+'Menunjukkan kesadaran ekologis yang tinggi dan terlibat dalam advokasi serta implementasi solusi green skills dan praktik kerja berkelanjutan (sustainable practices) di industri.',
+'Menjadi pemimpin perubahan dan inovator dalam merancang dan mengimplementasikan solusi teknologi dan proses kerja yang ramah lingkungan dan berkontribusi pada ekonomi hijau.']}]},
+{id:'2',nama:'Kewargaan',subs:[
+{id:'2.1',kode:'DPL-2.1',nama:'Kewargaan Lokal',d:[
+'Mengenal aturan yang berlaku di satuan pendidikan dan keluarga.',
+'Mematuhi aturan yang berlaku di satuan pendidikan dan keluarga dengan bimbingan.',
+'Mematuhi aturan yang berlaku di satuan pendidikan dan keluarga secara mandiri.',
+'Menunjukkan kesadaran atas aturan, norma, dan nilai sosial budaya yang berlaku di keluarga, satuan pendidikan, dan masyarakat.',
+'Berperilaku sesuai aturan, norma, dan nilai sosial budaya yang berlaku di keluarga, satuan pendidikan, dan masyarakat dengan bimbingan.',
+'Berperilaku sesuai aturan, norma, dan nilai sosial budaya yang berlaku di keluarga, satuan pendidikan, dan masyarakat secara mandiri.',
+'Menunjukkan kesadaran atas aturan, norma, dan nilai sosial budaya yang berlaku di keluarga, satuan pendidikan, dan masyarakat.',
+'Berperilaku sesuai aturan, norma, dan nilai sosial budaya yang berlaku di keluarga, satuan pendidikan, dan masyarakat secara mandiri.',
+'Menunjukkan inisiatif untuk mendukung dan memastikan aturan, norma, dan nilai sosial budaya yang berlaku di masyarakat terlaksana dengan baik.',
+'Menunjukkan inisiatif untuk mendukung dan memastikan aturan, norma, dan nilai sosial budaya yang berlaku di masyarakat terlaksana dengan baik.',
+'Berperan aktif dan menunjukkan inisiatif dalam melaksanakan aturan, norma, dan nilai sosial budaya yang berlaku di masyarakat.',
+'Menjadi inisiator dan pemimpin dalam merumuskan dan mengevaluasi aturan, norma, dan nilai sosial budaya untuk kepentingan bersama di masyarakat.',
+'Menunjukkan inisiatif untuk mendukung dan memastikan aturan, norma, dan nilai sosial budaya yang berlaku di masyarakat/lingkungan kerja terlaksana dengan baik.',
+'Berperan aktif dan menunjukkan inisiatif dalam melaksanakan aturan, norma, dan etika profesional yang berlaku di lingkungan kerja dan masyarakat.',
+'Menjadi inisiator dan pemimpin dalam merumuskan dan mengevaluasi aturan, norma, dan etika profesional di lingkungan kerja dan komunitas untuk meningkatkan kualitas hidup bersama.']},
+{id:'2.2',kode:'DPL-2.2',nama:'Kewargaan Nasional',d:[
+'Mengenal diri, keluarga, teman, dan aturan yang berlaku di masyarakat dalam kehidupan sehari-hari.',
+'Menunjukkan pemahaman tentang diri, keluarga, teman, dan mematuhi aturan yang berlaku di masyarakat dalam kehidupan sehari-hari secara bimbingan.',
+'Menunjukkan pemahaman tentang diri, keluarga, teman, dan mematuhi aturan yang berlaku di masyarakat dalam kehidupan sehari-hari dengan mandiri.',
+'Menunjukkan kesadaran atas aturan, norma, dan nilai sosial budaya yang berlaku di lingkup nasional.',
+'Berperilaku sesuai aturan, norma, dan nilai sosial budaya yang berlaku di lingkup nasional dengan bimbingan.',
+'Berperilaku sesuai aturan, norma, dan nilai sosial budaya yang berlaku di lingkup nasional secara mandiri.',
+'Menunjukkan kesadaran atas aturan, norma, dan nilai sosial budaya yang berlaku di lingkup nasional.',
+'Berperilaku sesuai aturan, norma, dan nilai sosial budaya yang berlaku di lingkup nasional secara mandiri.',
+'Berperan aktif dan menunjukkan inisiatif dalam melaksanakan aturan, norma, dan nilai sosial budaya yang berlaku di lingkup nasional.',
+'Berperan aktif dan menunjukkan inisiatif dalam melaksanakan aturan, norma, dan nilai sosial budaya yang berlaku di lingkup nasional.',
+'Berperan aktif dan menunjukkan inisiatif dalam melaksanakan aturan, norma, dan nilai sosial budaya yang berlaku di lingkup nasional dan mulai berkolaborasi dengan pihak di luar organisasi.',
+'Menjadi agen perubahan yang aktif menggerakkan pelaksanaan aturan, norma, dan nilai sosial budaya di lingkup nasional dan mampu memengaruhi kebijakan publik.',
+'Berperan aktif dan menunjukkan inisiatif dalam melaksanakan aturan, norma, dan nilai sosial budaya yang berlaku di lingkup nasional.',
+'Berperan aktif dan menunjukkan inisiatif dalam melaksanakan aturan, norma, dan nilai sosial budaya yang berlaku di lingkup nasional, serta berkolaborasi dengan pihak industri di luar organisasi.',
+'Menjadi agen perubahan yang aktif menggerakkan pelaksanaan aturan, norma, dan etika profesional di lingkup nasional dan mampu memberikan rekomendasi kebijakan yang relevan dengan bidang keahliannya.']},
+{id:'2.3',kode:'DPL-2.3',nama:'Kewargaan Global',d:[
+'Mengenali keberadaan negara lain.',
+'Mengenali keberadaan negara lain di dunia dan simbol-simbolnya dengan bimbingan.',
+'Mengenali keberadaan negara lain di dunia dan simbol-simbolnya secara mandiri.',
+'Mengenali keberadaan negara lain di dunia dan simbol-simbolnya.',
+'Mengenal aturan, norma, dan nilai sosial budaya yang berlaku di lingkup global untuk menguatkan wawasan kebangsaan.',
+'Berperilaku sesuai aturan, norma, dan nilai sosial budaya yang berlaku di lingkup global dan menghargai keberagamannya dengan tetap menjaga identitas diri dan budaya nasional.',
+'Mengenali keberadaan negara lain di dunia dan simbol-simbolnya.',
+'Mengenal aturan, norma, dan nilai sosial budaya yang berlaku di lingkup global untuk menguatkan wawasan kebangsaan.',
+'Berperilaku sesuai aturan, norma, dan nilai sosial budaya yang berlaku di lingkup global dan menghargai keberagamannya dengan tetap menjaga identitas diri dan budaya nasional.',
+'Mengenal aturan, norma, dan nilai sosial budaya yang berlaku di lingkup global untuk menguatkan wawasan kebangsaan.',
+'Berperilaku sesuai aturan, norma, dan nilai sosial budaya yang berlaku di lingkup global dan menghargai keberagamannya dengan tetap menjaga identitas diri dan budaya nasional.',
 'Menunjukkan komitmen yang kuat terhadap isu-isu global dan mampu berkolaborasi dengan pihak global untuk mencari solusi atas permasalahan dunia, sambil mempromosikan budaya nasional.',
 'Mengenal aturan, norma, dan nilai sosial budaya yang berlaku di lingkup global untuk menguatkan wawasan kebangsaan dan profesionalisme.',
 'Berperilaku sesuai standar kerja global, norma, dan etika profesional di lingkup global, serta menghargai keberagamannya dengan tetap menjaga identitas diri dan budaya nasional.',
@@ -181,220 +398,3 @@
 'Memimpin tim atau proyek secara mandiri, mendelegasikan tugas, dan bertanggung jawab penuh atas keberhasilan kolektif.',
 'Menjalankan peran kepemimpinan dalam konteks proyek kejuruan secara otonom.',
 'Memimpin dan menginspirasi rekan kerja dalam proyek dengan mengambil inisiatif dan membuat keputusan yang tepat.',
-'Memimpin tim atau proyek secara mandiri, mendelegasikan tugas, dan bertanggung jawab penuh atas keberhasilan kolektif dan kualitas teknis pekerjaan.']},
-{id:'6.3',kode:'DPL-6.3',nama:'Pengembangan Diri',d:[
-'Mengikuti arahan atau mencontoh hal baru dari guru untuk memperbaiki secara minimal.',
-'Mencoba hal baru dari guru untuk memperbaiki saat bermain atau teman sebaya saat bermain.',
-'Mahir memperbaiki secara mandiri.',
-'Mengenal minat dan sebagai potensi diri dengan bimbingan penuh.',
-'Mengenal minat dan sebagai potensi diri dan mengeksplorasi berbagai kegiatan pengembangan diri dengan bimbingan minimal.',
-'Mengenal minat dan sebagai potensi diri dan mengeksplorasi berbagai kegiatan pengembangan diri secara mandiri.',
-'Mengenal minat dan potensi diri dan mengeksplorasi berbagai kegiatan pengembangan diri secara mandiri.',
-'Merencanakan dan melaksanakan kegiatan pengembangan diri secara mandiri.',
-'Merencanakan, melaksanakan, dan mengevaluasi kegiatan pengembangan diri secara mandiri dan berkelanjutan untuk meningkatkan kompetensinya.',
-'Merencanakan dan melaksanakan kegiatan pengembangan diri secara mandiri.',
-'Merencanakan, melaksanakan, dan mengevaluasi kegiatan pengembangan diri secara mandiri dan berkelanjutan untuk meningkatkan kompetensinya.',
-'Menjadi pembelajar seumur hidup yang proaktif, mencari tantangan baru, dan secara strategis mengembangkan kompetensi diri untuk menghadapi perubahan global.',
-'Merencanakan dan melaksanakan kegiatan pengembangan diri secara mandiri, khususnya dalam aspek keterampilan teknis (hard skills).',
-'Merencanakan, melaksanakan, dan mengevaluasi kegiatan pengembangan diri secara mandiri dan berkelanjutan untuk meningkatkan kompetensi teknis dan profesional.',
-'Menjadi pembelajar seumur hidup yang proaktif, mencari tantangan baru, dan secara strategis mengembangkan kompetensi diri untuk menghadapi disrupsi teknologi dan perubahan industri.']}]},
-{id:'7',nama:'Kesehatan',subs:[
-{id:'7.1',kode:'DPL-7.1',nama:'Hidup bersih dan sehat',d:[
-'Mengenal hidup bersih dan sehat dengan mencuci tangan pakai sabun dengan air mengalir.',
-'Membiasakan diri hidup sehat dengan mencuci tangan pakai sabun dengan air mengalir, menggosok gigi, mandi teratur, dan mengonsumsi makanan sehat bergiizi seimbang.',
-'Mengingatkan orang lain untuk membiasakan diri hidup bersih dengan mencuci tangan pakai sabun, menggosok gigi, mandi teratur, dengan air mengalir.',
-'Berperilaku hidup bersih dan sehat dengan memperhatikan kebersihan diri dan menjaga kebersihan diri perlu bimbingan.',
-'Berperilaku hidup bersih dan sehat dengan memperhatikan dan menjaga kebersihan diri dengan bimbingan minimal.',
-'Mengajak orang bersama-sama berperilaku hidup bersih dan sehat dengan memperhatikan dan menjaga kebersihan diri secara otonom dan teratur.',
-'Mengajak orang bersama-sama berperilaku hidup bersih dan sehat dengan memperhatikan dan menjaga kebersihan diri secara otonom dan teratur.',
-'Mengajak orang bersama-sama untuk mempraktikkan hidup bersih dan sehat.',
-'Menjadi teladan dan mengambil inisiatif untuk mengkampanyekan praktik hidup bersih dan sehat di lingkungan sekolah dan masyarakat.',
-'Menjadi teladan dan mengambil inisiatif untuk mengkampanyekan praktik hidup bersih dan sehat di lingkungan sekolah dan masyarakat.',
-'Menjadi advokat dan pemimpin yang menggerakkan kampanye hidup bersih dan sehat dengan dampak yang lebih luas.',
-'Menjadi perumus kebijakan atau program yang mempromosikan gaya hidup bersih dan sehat yang berkelanjutan di komunitas.',
-'Menjadi teladan dan mengambil inisiatif untuk mengkampanyekan praktik hidup bersih dan sehat, termasuk kepatuhan terhadap standar K3 di lingkungan sekolah dan tempat praktik.',
-'Menjadi advokat dan pemimpin yang menggerakkan kampanye hidup bersih, sehat, dan K3 dengan dampak yang lebih luas di industri.',
-'Menjadi perumus kebijakan atau program yang mempromosikan gaya hidup bersih, sehat, dan standar K3 yang berkelanjutan di komunitas profesional dan industri.']},
-{id:'7.2',kode:'DPL-7.2',nama:'Kebugaran, kesehatan fisik dan kesehatan mental',d:[
-'Berkenan mencoba melakukan kebugaran dengan bimbingan.',
-'Mengenali dan membiasakan diri berolahraga, tidur teratur, menerapkan pola makan sehat dan bergizi seimbang, dan mengendalikan emosi dengan bimbingan.',
-'Mengajak teman sebaya agar menjaga kebugaran, kesehatan fisik, dan kesehatan mental dengan berolahraga secara teratur, tidur teratur, menerapkan pola makan sehat dan bergizi seimbang, dan mengendalikan emosi dengan bimbingan.',
-'Mengenali berperilaku sehat fisik dan mental, menjaga kebugaran dengan berolahraga secara teratur, tidur teratur, menerapkan pola makan sehat dan bergizi seimbang, dan mengendalikan emosi dengan bimbingan penuh.',
-'Berperilaku sehat secara teratur, berolahraga secara teratur, menerapkan pola makan sehat dan bergizi seimbang, serta mengendalikan emosi dengan bimbingan minimal.',
-'Menjaga kebugaran secara fisik dan mental, menjaga kebugaran dengan berolahraga secara teratur, menerapkan pola makan sehat dan bergizi seimbang, mengendalikan emosi dengan bimbingan minimal.',
-'Menjaga kebugaran secara fisik dan mental, menjaga kebugaran dengan berolahraga secara teratur, menerapkan pola makan sehat dan bergizi seimbang, mengendalikan emosi dengan bimbingan minimal.',
-'Menjaga kebugaran secara fisik dan mental, menjaga kebugaran dengan berolahraga secara teratur, menerapkan pola makan sehat dan bergizi seimbang, serta mampu mengendalikan emosi secara mandiri.',
-'Menjadi teladan dan aktif mengajak teman sebaya untuk menjaga kebugaran secara fisik dan mental, serta mengendalikan emosi dalam berbagai situasi.',
-'Menjaga kebugaran secara fisik dan mental, menjaga kebugaran dengan berolahraga secara teratur, menerapkan pola makan sehat dan bergizi seimbang, serta mampu mengendalikan emosi secara mandiri.',
-'Menjadi teladan dan aktif mengajak teman sebaya untuk menjaga kebugaran secara fisik dan mental, serta mengendalikan emosi dalam berbagai situasi.',
-'Menjadi wellness leader yang mampu mengidentifikasi kebutuhan kesehatan fisik dan mental komunitas serta merancang program intervensi yang efektif.',
-'Menjaga kebugaran secara fisik dan mental, menjaga kebugaran dengan berolahraga secara teratur, menerapkan pola makan sehat dan bergizi seimbang, serta mampu mengendalikan emosi secara mandiri di bawah tekanan kerja.',
-'Menjadi teladan dan aktif mengajak rekan kerja untuk menjaga kebugaran fisik dan mental, serta mengendalikan emosi dalam situasi kerja yang menantang.',
-'Menjadi wellness leader yang mampu mengidentifikasi kebutuhan kesehatan fisik dan mental tim kerja serta merancang program intervensi yang efektif untuk pencegahan stres kerja.']},
-{id:'7.3',kode:'DPL-7.3',nama:'Kesehatan lingkungan',d:[
-'Mengenal pentingnya peningkatan kebersihan lingkungan rumah dan sekolah dengan bimbingan penuh.',
-'Ikut meningkatkan kebersihan lingkungan rumah dan sekolah dengan bimbingan.',
-'Mengajak teman sebaya untuk meningkatkan kesehatan lingkungan rumah dan sekolah.',
-'Berperan aktif meningkatkan kesehatan lingkungan rumah dan sekolah dengan bimbingan penuh.',
-'Berperan aktif meningkatkan kesehatan lingkungan rumah dan sekolah dengan bimbingan minimal.',
-'Mengajak teman sebaya untuk meningkatkan kesehatan lingkungan rumah dan sekolah.',
-'Mengajak teman sebaya untuk meningkatkan kesehatan lingkungan rumah dan sekolah.',
-'Menunjukkan inisiatif untuk meningkatkan kesehatan lingkungan rumah dan sekolah.',
-'Menjadi pelopor dan mengorganisir kegiatan untuk meningkatkan kesehatan lingkungan rumah dan sekolah.',
-'Menjadi pelopor dan mengorganisir kegiatan untuk meningkatkan kesehatan lingkungan rumah dan sekolah.',
-'Menjadi inisiator dan pemimpin proyek untuk peningkatan kesehatan lingkungan di komunitas.',
-'Menjadi advokat dan pemimpin yang memengaruhi kebijakan atau program untuk meningkatkan kesehatan lingkungan di tingkat yang lebih luas (misalnya, kota atau kabupaten).',
-'Menjadi pelopor dan mengorganisir kegiatan untuk meningkatkan kesehatan lingkungan rumah dan sekolah.',
-'Menjadi inisiator dan pemimpin proyek untuk peningkatan kesehatan lingkungan di komunitas dan tempat praktik.',
-'Menjadi advokat dan pemimpin yang memengaruhi kebijakan atau program untuk meningkatkan kesehatan lingkungan di tingkat yang lebih luas (misalnya, kota atau kabupaten).']}]},
-{id:'8',nama:'Komunikasi',subs:[
-{id:'8.1',kode:'DPL-8.1',nama:'Menyimak',d:[
-'Mendengarkan secara aktif sejumlah teks lisan yang singkat yang dipilih untuk mendapatkan informasi eksplisit dan implisit.',
-'Mendengarkan secara aktif sejumlah teks lisan yang singkat yang dipilih untuk mendapatkan informasi eksplisit dan memberikan tanggapan sederhana.',
-'Mendengarkan secara aktif sejumlah teks lisan yang singkat yang dipilih untuk mendapatkan informasi eksplisit dan memberikan tanggapan sederhana dan kritis.',
-'Mendengarkan secara aktif sejumlah teks lisan sederhana.',
-'Mendengarkan secara aktif sejumlah teks lisan sederhana.',
-'Mendengarkan secara aktif sejumlah teks lisan sederhana.',
-'Mendengarkan secara aktif sejumlah teks lisan yang dipilih untuk mendapatkan informasi eksplisit dan implisit dan memberikan tanggapan sederhana dan kritis.',
-'Mendengarkan secara aktif sejumlah teks lisan yang dipilih untuk mendapatkan informasi eksplisit dan implisit dan memberikan tanggapan secara kritis dan mendalam.',
-'Mendengarkan secara aktif sejumlah teks lisan yang kompleks untuk mendapatkan informasi eksplisit dan implisit serta mampu menganalisis dan memberikan tanggapan secara kritis dan mendalam.',
-'Mendengarkan secara aktif sejumlah teks lisan yang kompleks untuk mendapatkan informasi eksplisit dan implisit serta mampu menganalisis dan memberikan tanggapan secara kritis dan mendalam.',
-'Menganalisis dan mengevaluasi informasi dari berbagai sumber lisan yang kompleks dan beragam, serta mampu mengidentifikasi bias dan asumsi.',
-'Menginterpretasikan informasi lisan yang ambigu dan kompleks dari berbagai konteks, dan menggunakannya untuk merumuskan pandangan baru atau solusi.',
-'Mendengarkan secara aktif sejumlah teks lisan yang kompleks (misalnya, instruksi teknis, briefing proyek) untuk mendapatkan informasi eksplisit dan implisit serta mampu menganalisis dan memberikan tanggapan secara kritis dan mendalam.',
-'Menganalisis dan mengevaluasi informasi dari berbagai sumber lisan yang kompleks dan beragam, serta mampu mengidentifikasi bias dan asumsi, khususnya yang berkaitan dengan informasi teknis.',
-'Menginterpretasikan informasi lisan yang ambigu dan kompleks (misalnya, permintaan klien, spesifikasi teknis) dari berbagai konteks, dan menggunakannya untuk merumuskan pandangan baru atau solusi.']},
-{id:'8.2',kode:'DPL-8.2',nama:'Berbicara',d:[
-'Menyampaikan, menggali, dan menanggapi secara lisan berbagai jenis informasi melalui teks lisan sederhana namun belum lancar.',
-'Menyampaikan, menggali, dan menanggapi secara lisan berbagai jenis informasi melalui teks lisan singkat dan sederhana secara cukup tepat, lancar, dan efektif.',
-'Menyampaikan, menggali, dan menanggapi secara lisan berbagai jenis informasi melalui teks lisan singkat dan sederhana secara lancar, dan efektif.',
-'Menyampaikan, menggali, menanggapi secara lisan berbagai jenis informasi melalui teks lisan yang dipilih untuk mendapatkan informasi eksplisit dan implisit.',
-'Menyampaikan, menggali, menanggapi secara lisan berbagai jenis informasi melalui teks lisan sederhana secara cukup tepat, lancar, dan efektif.',
-'Menyampaikan, menggali, menanggapi secara lisan berbagai jenis informasi melalui teks lisan yang dipilih untuk mendapatkan informasi eksplisit dan implisit dan memberikan tanggapan sederhana dan kritis.',
-'Menyampaikan, menggali, menanggapi secara lisan berbagai jenis informasi melalui teks lisan yang dipilih untuk mendapatkan informasi eksplisit dan implisit dan memberikan tanggapan sederhana dan kritis.',
-'Menyampaikan, menggali, menanggapi secara lisan berbagai jenis informasi melalui teks lisan yang dipilih secara kritis dan mendalam.',
-'Menyampaikan, menggali, menanggapi secara lisan berbagai jenis informasi yang kompleks secara kritis, lancar, dan persuasif.',
-'Menyampaikan, menggali, menanggapi secara lisan berbagai jenis informasi yang kompleks secara kritis, lancar, dan persuasif.',
-'Bernegosiasi dan menyampaikan presentasi yang efektif dan persuasif di hadapan audiens yang beragam.',
-'Menjadi pembicara publik yang inspiratif dan transformatif, mampu menggerakkan opini dan tindakan audiens yang besar.',
-'Menyampaikan, menggali, menanggapi secara lisan berbagai jenis informasi teknis dan profesional yang kompleks secara kritis, lancar, dan persuasif.',
-'Bernegosiasi dan menyampaikan presentasi teknis yang efektif dan persuasif di hadapan audiens yang beragam (klien, atasan, investor).',
-'Menjadi pembicara publik yang inspiratif dan transformatif, mampu menggerakkan opini dan tindakan audiens yang besar dalam isu-isu profesional dan kejuruan.']},
-{id:'8.3',kode:'DPL-8.3',nama:'Membaca',d:[
-null,null,null,
-'Membaca secara aktif sejumlah teks yang dipilih untuk mendapatkan informasi eksplisit dan implisit.',
-'Membaca secara aktif sejumlah teks yang dipilih untuk mendapatkan informasi eksplisit dan implisit dan memberikan tanggapan sederhana.',
-'Membaca secara aktif sejumlah teks yang dipilih untuk mendapatkan informasi eksplisit dan implisit dan memberikan tanggapan sederhana dan kritis.',
-'Membaca secara aktif sejumlah teks yang dipilih untuk mendapatkan informasi eksplisit dan implisit dan memberikan tanggapan sederhana dan kritis.',
-'Membaca secara aktif sejumlah teks yang dipilih untuk mendapatkan informasi eksplisit dan implisit dan memberikan tanggapan secara kritis dan mendalam.',
-'Membaca secara aktif sejumlah teks yang kompleks untuk mendapatkan informasi eksplisit dan implisit serta mampu menganalisis dan memberikan tanggapan secara kritis dan mendalam.',
-'Membaca secara aktif sejumlah teks yang kompleks untuk mendapatkan informasi eksplisit dan implisit serta mampu menganalisis dan memberikan tanggapan secara kritis dan mendalam.',
-'Menganalisis dan mengevaluasi informasi dari berbagai sumber tertulis yang kompleks dan beragam, serta mampu mengidentifikasi bias dan asumsi.',
-'Menginterpretasikan informasi tertulis yang ambigu dan kompleks dari berbagai konteks, dan menggunakannya untuk merumuskan pandangan baru atau solusi.',
-'Membaca secara aktif sejumlah teks yang kompleks (misalnya, manual, spesifikasi, kontrak) untuk mendapatkan informasi eksplisit dan implisit serta mampu menganalisis dan memberikan tanggapan secara kritis dan mendalam.',
-'Menganalisis dan mengevaluasi informasi dari berbagai sumber tertulis yang kompleks dan beragam, serta mampu mengidentifikasi bias dan asumsi dalam dokumen teknis/bisnis.',
-'Menginterpretasikan informasi tertulis yang ambigu dan kompleks dari berbagai konteks, dan menggunakannya untuk merumuskan pandangan baru atau solusi.']},
-{id:'8.4',kode:'DPL-8.4',nama:'Menulis',d:[
-null,null,null,
-'Menyampaikan, menggali, menanggapi secara lisan berbagai jenis informasi melalui teks tertulis sederhana namun belum tepat dan lancar.',
-'Menyampaikan, menggali, menanggapi secara lisan berbagai jenis informasi melalui teks tertulis sederhana secara cukup tepat, lancar, dan efektif.',
-'Menyampaikan, menggali, menanggapi secara lisan berbagai jenis informasi melalui teks tertulis sederhana secara lancar, dan efektif.',
-'Menyampaikan, menggali, menanggapi secara lisan berbagai jenis informasi melalui teks tertulis yang dipilih untuk mendapatkan informasi eksplisit dan implisit dan memberikan tanggapan sederhana dan kritis.',
-'Menyampaikan, menggali, menanggapi secara lisan berbagai jenis informasi melalui teks tertulis yang dipilih secara kritis dan mendalam.',
-'Menyampaikan, menggali, menanggapi secara lisan berbagai jenis informasi yang kompleks melalui teks tertulis secara kritis, lancar, dan efektif.',
-'Menyampaikan, menggali, menanggapi secara lisan berbagai jenis informasi yang kompleks melalui teks tertulis secara kritis, lancar, dan efektif.',
-'Merumuskan dan menyajikan laporan, proposal, atau karya tulis ilmiah yang kompleks secara jelas, logis, dan persuasif.',
-'Menghasilkan karya tulis (misalnya, esai, laporan riset, atau naskah kebijakan) yang inovatif dan memiliki otoritas untuk memengaruhi pemikiran dan kebijakan publik.',
-'Menyampaikan, menggali, menanggapi secara lisan berbagai jenis informasi teknis dan profesional yang kompleks melalui teks tertulis secara kritis, lancar, dan efektif.',
-'Merumuskan dan menyajikan laporan teknis, proposal proyek, atau dokumentasi standar operasional yang kompleks secara jelas, logis, dan persuasif.',
-'Menghasilkan karya tulis (misalnya, esai, laporan riset, atau naskah kebijakan) yang inovatif dan memiliki otoritas untuk memengaruhi pemikiran dan kebijakan di sektor industri.']}]
-}
-];
-
-/* Peta jenjang rombel (termasuk varian SLB) ke 5 kolom grup database DPL. */
-const DPL_JENJANG_ = ['PAUD','SD','SMP','SMA','SMK'];
-
-/* ================= TAB: KELOMPOK PARALEL (mandiri, v5.4.47) ================= */
-let kpar = null;
-const KPAR_KEL_OPS_ = [
-  { v:'', t:'(reguler — semua murid)' },
-  { v:'AGAMA', t:'AGAMA — Pendidikan Agama' },
-  { v:'SENI_BUDAYA', t:'SENI_BUDAYA — Seni' },
-  { v:'KETERAMPILAN', t:'KETERAMPILAN / Kebutuhan Khusus' },
-  { v:'PEMINATAN', t:'PEMINATAN — MIPA / IPS / Bahasa' },
-  { v:'MULOK', t:'MULOK — Muatan Lokal' }
-];
-function kparHide() { const w = el('kparWrap'); if (w) w.style.display = 'none'; }
-function kparShow() { const w = el('kparWrap'); if (!w) return; w.style.display = ''; if (!kpar) kparLoad(); else kparRender(); }
-let kparHidden = [];
-function kparTab(btn) {
-  const bar = btn.parentElement;
-  Array.prototype.forEach.call(bar.querySelectorAll('.tab-btn'), b => b.classList.remove('active'));
-  btn.classList.add('active');
-  const host = bar.parentElement;
-  kparHidden = [];
-  Array.prototype.forEach.call(host.children, ch => {
-    if (ch === bar || ch.id === 'kparWrap') return;
-    if (ch.style && ch.style.display !== 'none') {
-      kparHidden.push({ el: ch, prev: ch.style.display });
-      ch.style.display = 'none';
-    }
-  });
-  kparShow();
-}
-function kparRestoreOthers() {
-  kparHidden.forEach(h => { h.el.style.display = h.prev || ''; });
-  kparHidden = [];
-  const w = el('kparWrap'); if (w) w.style.display = 'none';
-}
-if (!window.__kparGuard) {
-  window.__kparGuard = true;
-  document.addEventListener('click', function(ev) {
-    const b = ev.target && ev.target.closest ? ev.target.closest('.tab-btn') : null;
-    if (!b) return;
-    if (String(b.textContent || '').indexOf('Kelompok Paralel') !== -1) return;
-    if (b.closest('#kparWrap')) return;
-    kparRestoreOthers();
-  }, true);
-}
-function kparLoad() {
-  const w = el('kparWrap'); if (!w) return;
-  w.innerHTML = '<div class="loading"><span class="spinner"></span>Memuat konteks paralel...</div>';
-  rpc('getParalelContext', (kpar && kpar.kelasId) || '').then(ctx => {
-    const def = ctx.rombelList[0] || {};
-    kpar = { kelasId: ctx.kelasId || def.id,
-      ta: ctx.ta, semester: (kpar && kpar.semester) || ctx.semester,
-      rombelList: ctx.rombelList, mapelList: ctx.mapelList,
-      deklarasi: ctx.mapelList.map(m => ({ id: m.id, nama: m.namaKurikuler, kode: m.kode || '', kelompok: String(m.kelompok || '').trim(), changed: false })) };
-    kparFetch();
-  }).catch(e => { w.innerHTML = '<div class="empty-state"><p style="color:var(--danger)">' + esc(e.message) + '</p></div>'; });
-}
-function kparFetch() {
-  rpc('getMapelMuridData', kpar.kelasId, kpar.ta, kpar.semester).then(res => {
-    const kelBy = {}; ((res && res.mapelKelompok) || []).forEach(m => { kelBy[String(m.id)] = String(m.kelompok || '').trim(); });
-    kpar.deklarasi.forEach(d => { if (kelBy[d.id] !== undefined && !d.changed) d.kelompok = kelBy[d.id]; });
-    kpar.mapelKelompok = (res && res.mapelKelompok) || [];
-    kpar.muridList = (res && res.muridList) || [];
-    kpar.enrollment = ((res && res.enrollment) || []).map(e => ({ muridId: e.muridId, kurikulerId: e.kurikulerId, kelompok: e.kelompok, sumber: e.sumber || 'MANUAL' }));
-    kparRender();
-  }).catch(e => { el('kparWrap').innerHTML = '<div class="empty-state"><p style="color:var(--danger)">' + esc(e.message) + '</p></div>'; });
-}
-function kparRender() {
-  const w = el('kparWrap'); if (!w || !kpar) return;
-  const murid = (kpar.muridList || []).slice().sort((a, b) => String(a.namaPesertaDidik).localeCompare(String(b.namaPesertaDidik), 'id'));
-  const enrKey = {}; (kpar.enrollment || []).forEach(e => { enrKey[e.muridId + '|' + e.kurikulerId] = e.sumber || 'MANUAL'; });
-  const rowsDek = kpar.deklarasi.map((m, i) =>
-    '<tr><td style="text-align:center;color:var(--text-muted)">' + (i + 1) + '</td>' +
-    '<td><strong>' + esc(m.nama) + '</strong>' + (m.kode ? ' <span class="badge badge-aktif" style="font-size:10px">' + esc(m.kode) + '</span>' : '') +
-    (m.changed ? ' <span style="color:var(--warn);font-size:10.5px">● diubah</span>' : '') + '</td>' +
-    '<td><select class="form-input" style="padding:5px 8px;font-size:12px;min-width:170px" onchange="kparSetKel(' + i + ',this.value)">' +
-    KPAR_KEL_OPS_.map(o => '<option value="' + o.v + '"' + (o.v === m.kelompok ? ' selected' : '') + '>' + o.t + '</option>').join('') + '</select></td></tr>').join('');
-  const mk = kpar.mapelKelompok || [];
-  let matrixHtml = '';
-  if (!mk.length) matrixHtml = '<div class="empty-state" style="padding:26px"><p>Belum ada mapel berkelompok. Tandai kolom <b>Kelompok</b> di Bagian 1 lalu klik <b>Simpan Deklarasi</b>.</p></div>';
-  else if (!murid.length) matrixHtml = '<div class="empty-state" style="padding:26px"><p>Belum ada murid aktif di rombel ini.</p></div>';
-  else {
-    const cols = mk.map(m => '<th style="min-width:118px;text-align:center;font-size:10.5px">' + esc(m.namaKurikuler) + '<br><span class="badge badge-warm" style="font-size:9px">' + esc(m.kelompok || '') + '</span></th>').join('');
-    const body = murid.map((m, mi) =>
-      '<tr><td style="text-align:center;color:var(--text-muted)">' + (mi + 1) + '</td>' +
-      '<td><strong>' + esc(m.namaPesertaDidik) + '</strong>' + (m.agama ? '<div style="font-size:10.5px;color:var(--text-muted)">Agama: ' + esc(m.agama) + '</div>' : '') +

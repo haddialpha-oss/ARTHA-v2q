@@ -1,8 +1,5 @@
-              <select class="form-input" name="tingkat" id="kurikulerTingkatSelect" onchange="autoKodeKurikuler()"><option value="">-- Pilih Fase Dulu --</option></select></div>
-          </div>
-          <div class="form-row">
             <div class="form-group" id="grpKode"><label class="form-label">Kode Mapel</label>
-              <input class="form-input" name="kode" placeholder="Contoh: MTK-XII"></div>
+              <input class="form-input" name="kode" placeholder="Contoh: MTK-XII" oninput="this.dataset.auto=''"></div>
             <div class="form-group"><label class="form-label">Nama Guru Mapel</label>
               <input class="form-input" name="guruMapel"></div>
           </div>
@@ -16,7 +13,8 @@
             <div class="form-group" id="grpKktp"><label class="form-label">KKTP / KKM</label>
               <input class="form-input" name="kktp" placeholder="Contoh: 75"></div>
             <div class="form-group"><label class="form-label">Rombel Terkait</label>
-              <input class="form-input" name="rombelTerkait" placeholder="Kosongkan = otomatis dari Fase/Tingkat"></div>
+              <input class="form-input" name="rombelTerkait" list="kurikulerRombelDatalist" autocomplete="off" placeholder="Kosongkan = otomatis dari Fase/Tingkat">
+              <datalist id="kurikulerRombelDatalist"></datalist></div>
           </div>
           <div class="form-group"><label class="form-label">Catatan</label>
             <textarea class="form-input" name="catatan" rows="2"></textarea></div>
@@ -41,7 +39,7 @@
       <div class="modal-body">
         <div class="toolbar">
           <button class="btn btn-slate btn-sm" onclick="isiUlangDariApp()">
-            <span data-icon="refresh"></span> Isi Ulang Database (91 Mapel)
+            <span data-icon="refresh"></span> Isi Ulang Database (93 Mapel)
           </button>
           <button class="btn btn-primary btn-sm" onclick="openModalTambahMapel()">
             <span data-icon="plus"></span> Tambah Mapel Baru

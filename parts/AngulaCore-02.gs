@@ -1,3 +1,4 @@
+function tambahTahunAjaranBerikutnya() {
   const list = getTahunAjaranList();
   let maks = 0;
   list.forEach(t => { const n = _normTAStr_(t.tahun); if (n) maks = Math.max(maks, Number(n.split('/')[0])); });
@@ -397,4 +398,3 @@ function getMuridData() {
     muridList: getMuridListMapped_(ss, false, rombelList),
     riwayatList: getRiwayatMuridMapped_(ss),
     rombelList: rombelList
-  };

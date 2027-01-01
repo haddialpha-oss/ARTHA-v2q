@@ -2,6 +2,7 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.9.52 02-01-2027: PRIORITAS 1 DATA KURIKULER — saveKurikuler normalisasi field per jenis (Intra/Koku/Ekskul) + validasi nama + guard duplikat (sekolah+jenis+nama+fase+tingkat); deleteKurikuler ber-guard: cekRelasiKurikuler memindai TP/Perencanaan/KKTPPerTP/MapelMurid/NilaiIntra/Pengorganisasian/Penjadwalan/NilaiEkstrakurikuler/KompetensiEkskul, hapus berelasi hanya dengan force=true; addMasterMapel mengembalikan flag duplicate; getKurikulerItemsMapped_ dedupe Rombel Terkait (nama kelas, prioritas TA aktif).
  * v5.9.51 01-01-2027: PERBAIKAN RILIS — sinkron penanda versi 5.9.51; pemulihan partial 04_ta_rombel & helper rpc/validasi, sinkron mirror backend/frontend & regen parts (backend tidak berubah perilaku).
  * v5.9.50 01-01-2027: UX Tahun Ajaran tahunan — getTahunAjaranList mengelompokkan 1 entri per tahun (semester internal Ganjil/Genap otomatis + migrasi _pastikanPasanganTA_), saveTahunAjaran/setAktifTahunAjaran/deleteTahunAjaran per tahun, tambah setSemesterAktif, tahun baru otomatis 2 semester.
  * v5.9.49 01-01-2027: VERIFIKASI DEPLOY — Rombel Tahunan (entitas tahunan per TA, tanpa Semester), migrasi otomatis gabung per SekolahID+TA+Nama kelas + remap semua KelasID + kosongkan kolom Semester Rombel, saveRombel guard duplikat Nama+TA.
@@ -13,7 +14,7 @@
  * v5.9.14 31-12-2026: Penilaian per SekolahID — baca Nilai Intra/Koku/Ekskul terfilter sekolah aktif, batchAssign & simpan nilai stempel SekolahID (edit preservasi pemilik), enrollment MapelMurid di getPenilaianData terfilter sekolah.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID — PerencanaanCP/TP/ATP/Prota/Promes/KKTPPerTP terfilter per sekolah aktif, stempel SekolahID saat simpan & preservasi saat edit, ambilTPDariAnalisis menulis SekolahID ke TPIntrakurikuler, migrasi v2 (flag MigrasiSekolahIDv2) untuk data lama, RaporMurid siap SekolahID.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.9.51 · 01-01-2027';
+const STAMP_ANGULACORE = 'ANGULACORE v5.9.52 · 02-01-2027';
 
 /* ================= MIGRASI ROMBEL TAHUNAN ================= */
 function migrasiRombelTahunan() {
@@ -397,4 +398,3 @@ function gandakanSemesterTA(id) {
   if (!x) throw new Error('Tahun ajaran tidak ditemukan.');
   return saveTahunAjaran({ id: x.id, tahun: x.tahun, tglMulai: x.tglMulai, tglSelesai: x.tglSelesai, catatan: x.catatan });
 }
-function tambahTahunAjaranBerikutnya() {

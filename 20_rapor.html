@@ -75,7 +75,7 @@ function loadRapor() {
     if (req !== raporState.req) return;
     raporData = res || {};
     raporState.kelasId = res.kelasId || '';
-    if (!raporState.semester) raporState.semester = String((res.settings && res.settings.SemesterAktif) || 'Ganjil');
+    sinkronPeriodeAktif_(raporState, String((res.settings && res.settings.SemesterAktif) || 'Ganjil'));
     if (!raporState.tanggal) raporState.tanggal = new Date().toISOString().slice(0, 10);
     if (!raporState.menu) raporState.menu = 'rapor-cover';
     rpBuatDraft_();

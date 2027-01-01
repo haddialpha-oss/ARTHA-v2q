@@ -43,7 +43,7 @@ function loadKelengkapan() {
   setHTML('kkTpCards', '<div class="loading"><span class="spinner"></span>Memuat data...</div>');
   rpc('getKelengkapanKurikulerData').then(res => {
     kelengkapanData = res || { rombelList: [], kurikulerItems: [], tpList: [], dplList: [], ekskulKompList: [], orgList: [], settings: {} };
-    if (!kkState.semester) kkState.semester = String(kelengkapanData.settings.SemesterAktif || 'Ganjil');
+    sinkronPeriodeAktif_(kkState, String((kelengkapanData.settings || {}).SemesterAktif || 'Ganjil'));
     const smtSel = el('kelengkapanSmt'); if (smtSel) smtSel.value = kkState.semester;
     fillKKKelas();
     buildKKDrafts();

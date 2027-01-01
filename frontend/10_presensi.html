@@ -25,7 +25,7 @@ function loadPresensi() {
   rpc('getPresensiData').then(res => {
     if (req !== _reqPres) return;
     presData = res || { rombelList:[], muridList:[], presensiList:[], settings:{} };
-    if (!presState.semester) presState.semester = String(presData.settings.SemesterAktif || 'Ganjil');
+    sinkronPeriodeAktif_(presState, String((presData.settings || {}).SemesterAktif || 'Ganjil'));
     if (!presState.tanggal) presState.tanggal = presToday_();
     const smtSel = el('presSmt'); if (smtSel) smtSel.value = presState.semester;
     fillPresKelas();

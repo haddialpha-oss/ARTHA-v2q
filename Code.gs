@@ -2,6 +2,7 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.9.32 01-01-2027: FIX Penilaian — tambah `const ns = nilaiState;` pada `nilaiDeskripsiOtomatis_` dan `nilaiSetKKTP` di 13_penilaian.html (error `ns is not defined`).
  * v5.9.31 01-01-2027: FIX RAPOR v5.9.31 — getRaporData, getRaporFoto, saveRaporMurid, saveRaporCatatanTemplate, KKTP interval 4-level; menu Rapor → data-page="rapor"; tab raporGantiTab('rapor-cover'), etc.; cetak via window.print() beforeprint A4 portrait/landscape; modal-backdrop.active konvensi; toast(); confirmDialog(); hydrateIcons().
  * v5.9.29 31-12-2026: PPI & RPM SLB — TP selalu berkode kanonik + info tingkat/semester (ATP), Rombel otomatis difilter sesuai tingkat TP & tahun ajaran aktif (disembunyikan + pesan jika kosong), filter Tingkat/Semester mengikuti TP terpilih.
  * v5.9.28 31-12-2026: FIX dropdown Rombel Asesmen SLB + urutkan tab Perangkat SLB (Indikator TP, Kesiapan Fase, RPM SLB, PPI) + Prompt PPI & RPM SLB sesuai ARUNDA + Download Bundle HTML offline RPM SLB + profil PPI lengkap.
@@ -16,7 +17,7 @@
  * v5.9.15 31-12-2026: Sprint C Suite SLB — backend Asesmen Identifikasi Disabilitas, Asesmen Perkembangan, Asesmen Gaya Belajar, Rekap Asesmen (Kesiapan), Indikator TP, PPI, RPM SLB.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID (CP/TP/ATP/Prota/Promes/KKTP).
  */
-const STAMP_CODE = 'CODE v5.9.31 · 01-01-2027';
+const STAMP_CODE = 'CODE v5.9.32 · 01-01-2027';
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
 // Nama folder lama yang terlanjur ter-mojibake (v3.0–v5.8.9); dipakai sebagai fallback agar data pengguna lama tidak terpecah.

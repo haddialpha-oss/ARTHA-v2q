@@ -722,6 +722,7 @@ function nilaiFrasaTP_(teks) {
 }
 /** v5.9.31: pakai 4 level KKTP dari kktpDeskripsiOto_ (shared). */
 function nilaiDeskripsiOtomatis_(nama, d, tps, kktp) {
+  const ns = nilaiState;
   return kktpDeskripsiOto_(nama, d, tps, ns.mapelId || '', nilaiData, nilaiTA_(), true);
 }
 
@@ -762,6 +763,7 @@ function nilaiLompatIsiTP() {
 }
 function nilaiSetMode(m) { nilaiState.mode = m; nilaiBuatDraft(); renderPenilaian(); }
 function nilaiSetKKTP(v) {
+  const ns = nilaiState;
   const all = nilaiMapelTersedia().semua || [];
   const mapel = all.find(m => m.id === ns.mapelId);
   if (mapel) mapel.kktp = nilaiNum_(v);

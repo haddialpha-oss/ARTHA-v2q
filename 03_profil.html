@@ -1,14 +1,5 @@
 <script>
 'use strict';
-function showProfilTab(tab) {
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-  const btn = el('tabBtn' + (tab === 'sekolah' ? 'Sekolah' : 'Guru'));
-  const pnl = el('profilTab' + (tab === 'sekolah' ? 'Sekolah' : 'Guru'));
-  if (btn) btn.classList.add('active');
-  if (pnl) pnl.classList.add('active');
-}
-
 function renderProfilPreview(target, url) {
   const box = el('prev-' + target);
   if (!box) return;
@@ -26,7 +17,7 @@ function updateBannerPeriode(s) {
   if (!s) return;
   const ta = String(s.TahunAjaranAktif || '').trim();
   const sm = String(s.SemesterAktif || '').trim();
-  setText('bannerPeriode', 'Tahun Ajaran ' + (ta || '-') + ' — Semester ' + (sm || '-'));
+  setText('bannerPeriode', ta ? ('Tahun Ajaran ' + ta + ' — Semester ' + (sm || '-')) : 'Belum ada periode aktif — atur di menu Tahun Ajaran');
   const jenjang = String(s.Jenjang || '').trim();
   setText('bannerKurikulum', jenjang ? 'Kurikulum Merdeka • ' + jenjang : 'Kurikulum Merdeka');
   setText('bannerKelas', 'Kelas Aktif: ' + (String(s.KelasAktif || '').trim() || '-'));
@@ -41,20 +32,18 @@ function loadProfil() {
   }).catch(e => toast('Gagal memuat profil: ' + e.message, 'error'));
 }
 
-function simpanProfil(tab) {
+function simpanProfil(b) {
   const f = el('form-profil'); if (!f) return;
   const payload = {};
   Array.from(f.elements).forEach(n => { if (n.name) payload[n.name] = n.value; });
-  const btn = tab === 'sekolah' ? 'Simpan Profil Sekolah' : 'Simpan Profil Guru';
-  const b = event && event.target;
   if (b) { b.disabled = true; b.innerHTML = '<span class="spinner"></span> Menyimpan...'; }
   rpc('saveSettings', payload).then(s => {
     S.profil = s || {};
     renderProfilMedia(S.profil);
-    toast(btn + ' berhasil disimpan', 'success');
+    toast('Profil Guru berhasil disimpan', 'success');
     loadDashboard(); // refresh KPI & badge
   }).catch(e => toast('Gagal menyimpan: ' + e.message, 'error'))
-    .finally(() => { if (b) { b.disabled = false; b.innerHTML = '<span data-icon="save"></span> ' + btn; hydrateIcons(b); } });
+    .finally(() => { if (b) { b.disabled = false; b.innerHTML = '<span data-icon="save"></span> Simpan Profil Guru'; hydrateIcons(b); } });
 }
 
 function pilihFileProfil(target, input) {

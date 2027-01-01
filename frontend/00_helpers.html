@@ -1,25 +1,6 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.9.40 · 01-01-2027'; // LOG: Backup & Restore (Tahap C) — backup database ke Drive (.../ARTHA/Backup), daftar/unduh/pulihkan/hapus backup, pulihkan dari file .json, backup pengaman otomatis sebelum restore, kartu Backup di Dashboard + halaman Pengaturan.
-/* ===== v5.6.4: polish Profil Guru — banner hide + VIEW GAMBAR TTD 2:1 (bukan dashed) ===== */
-function profilGuruPolish_() {
-  const pg = document.getElementById('page-profil'); if (!pg) return;
-  const banner = [...pg.querySelectorAll('div')].find(d =>
-    /STATUS PERIODE AKTIF/i.test(d.textContent || '') && (d.textContent || '').length < 400);
-  if (banner) { let n = banner; while (n.parentElement && n.parentElement !== pg) n = n.parentElement; n.style.display = 'none'; }
-  [...pg.querySelectorAll('div')].filter(x => /dashed/.test(getComputedStyle(x).borderStyle || ''))
-    .forEach(d => { d.style.aspectRatio = ''; d.style.width = ''; d.style.height = ''; d.style.minHeight = ''; });
-  const imgs = [...pg.querySelectorAll('img')];
-  const sig = imgs[imgs.length - 1];
-  if (sig && sig.parentElement) {
-    const w = sig.parentElement;
-    w.style.aspectRatio = '2 / 1';
-    w.style.width = '100%';
-    w.style.height = 'auto';
-    w.style.minHeight = '0';
-    sig.style.width = '100%'; sig.style.height = '100%'; sig.style.objectFit = 'contain';
-  }
-}
+window.ARTHA_UI_VERSION = '5.9.42 · 01-01-2027'; // LOG: Profil Guru — periode aktif hanya dari menu Tahun Ajaran (isian dihapus), banner periode tampil + tombol Kelola TA, hapus strip tab tunggal & patch JS profilGuruPolish_
 function el(id){ return document.getElementById(id); }
 function setText(id,v){ const n=el(id); if(n) n.textContent=(v===undefined||v===null)?'':String(v); }
 function setHTML(id,v){ const n=el(id); if(n) n.innerHTML=v; }

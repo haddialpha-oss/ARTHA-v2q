@@ -24,8 +24,8 @@
     <div class="brand-icon" id="brandLogo">A</div>
     <div class="brand-text" style="min-width:0;flex:1">
       <div style="font-size:9px;letter-spacing:.09em;opacity:.7;font-weight:700">SEKOLAH AKTIF</div>
-      <div class="sb-name" style="font-weight:800;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">SLBN 1 LUBUK BASUNG</div>
-      <div class="sb-npsn" style="font-size:10px;opacity:.85">NPSN: 10300459</div>
+      <div class="sb-name" style="font-weight:800;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="sb-name-aktif">Memuat sekolah...</div>
+      <div class="sb-npsn" style="font-size:10px;opacity:.85" id="sb-npsn-aktif">Memuat NPSN...</div>
     </div>
     <span class="sb-chev" style="margin-left:auto;opacity:.8;flex:none"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
   </div>
@@ -81,6 +81,10 @@
 
     <div class="menu-group">
       <div class="menu-label">Perencanaan</div>
+      <button class="menu-item" data-page="kalender" onclick="showPage('kalender',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>
+        <span class="mi-text">Kalender Pendidikan</span>
+      </button>
       <button class="menu-item" data-page="perencanaan" onclick="showPage('perencanaan',this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 12h6"/><path d="M9 16h6"/></svg>
         <span class="mi-text">Perencanaan Pembelajaran</span>
@@ -135,29 +139,49 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
         <span class="mi-text">Penilaian</span>
       </button>
-      <button class="menu-item" data-page="segera" data-title="Rapor" onclick="showPage('segera',this)">
+      <button class="menu-item" data-page="rapor" onclick="showPage('rapor',this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-        <span class="mi-text">Rapor</span><span class="badge">Segera</span>
+        <span class="mi-text">Rapor</span>
       </button>
     </div>
 
     <div class="menu-group">
       <div class="menu-label">Pembimbingan</div>
-      <button class="menu-item" data-page="segera" data-title="Prestasi Murid" onclick="showPage('segera',this)">
+      <button class="menu-item" data-page="prestasi" onclick="showPage('prestasi',this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M8.21 13.89 7 23l5-3 5 3-1.21-9.12"/></svg>
-        <span class="mi-text">Prestasi Murid</span><span class="badge">Segera</span>
+        <span class="mi-text">Prestasi Murid</span>
       </button>
-      <button class="menu-item" data-page="segera" data-title="Bimbingan Murid" onclick="showPage('segera',this)">
+      <button class="menu-item" data-page="bimbingan" onclick="showPage('bimbingan',this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-        <span class="mi-text">Bimbingan Murid</span><span class="badge">Segera</span>
+        <span class="mi-text">Bimbingan Murid</span>
       </button>
-      <button class="menu-item" data-page="segera" data-title="Panggilan Orangtua" onclick="showPage('segera',this)">
+      <button class="menu-item" data-page="panggilan" onclick="showPage('panggilan',this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-        <span class="mi-text">Panggilan Orangtua</span><span class="badge">Segera</span>
+        <span class="mi-text">Panggilan Orangtua</span>
       </button>
-      <button class="menu-item" data-page="segera" data-title="Home Visit" onclick="showPage('segera',this)">
+      <button class="menu-item" data-page="homevisit" onclick="showPage('homevisit',this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-        <span class="mi-text">Home Visit</span><span class="badge">Segera</span>
+        <span class="mi-text">Home Visit</span>
+      </button>
+      <button class="menu-item" data-page="mutasi" onclick="showPage('mutasi',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        <span class="mi-text">Mutasi Murid</span>
+      </button>
+    </div>
+
+    <div class="menu-group">
+      <div class="menu-label">Dokumen &amp; Generator</div>
+      <button class="menu-item" data-page="dokumen" onclick="showPage('dokumen',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8M8 17h5"/></svg>
+        <span class="mi-text">Dokumen Kelas</span>
+      </button>
+      <button class="menu-item" data-page="lkpd" onclick="showPage('lkpd',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        <span class="mi-text">LKPD (Prompt Only)</span>
+      </button>
+      <button class="menu-item" data-page="soal" onclick="showPage('soal',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span class="mi-text">Soal (Prompt Only)</span>
       </button>
     </div>
 
@@ -166,6 +190,10 @@
       <button class="menu-item" data-page="pengaturan" onclick="showPage('pengaturan',this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06-.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         <span class="mi-text">Pengaturan</span>
+      </button>
+      <button class="menu-item" data-page="bantuan" onclick="showPage('bantuan',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span class="mi-text">Bantuan &amp; Tentang</span>
       </button>
     </div>
   </nav>
@@ -207,28 +235,19 @@
     </div>
 
     <div id="dashContent" style="display:none">
-      <div class="header">
-        <div><h1>Dashboard</h1><p>Ringkasan data akademik Anda</p></div>
-        <div class="header-actions"><button class="btn btn-white" onclick="loadDashboard()"><span data-icon="refresh"></span> Refresh</button></div>
-      </div>
-      <div class="kpi-grid">
-        <div class="kpi-card"><div class="kpi-label">Tahun Ajaran Aktif</div><div class="kpi-value" id="kpi-ta">-</div><div class="kpi-desc" id="kpi-ta-desc">Memuat...</div></div>
-        <div class="kpi-card"><div class="kpi-label">Rombongan Belajar</div><div class="kpi-value" id="kpi-rombel">0</div><div class="kpi-desc">Kelas aktif</div></div>
-        <div class="kpi-card"><div class="kpi-label">Murid Aktif</div><div class="kpi-value" id="kpi-murid">0</div><div class="kpi-desc">Siswa terdaftar</div></div>
-        <div class="kpi-card"><div class="kpi-label">Kurikuler</div><div class="kpi-value" id="kpi-kurikuler">0</div><div class="kpi-desc">Mata pelajaran</div></div>
-      </div>
-      <div class="card">
-        <h2><span data-icon="layers"></span> Selamat Datang di ARTHA v.2</h2>
-        <p style="font-size:13px;color:var(--text-muted);line-height:1.6;margin-bottom:16px">Memuliakan Guru, Mencerdaskan Generasi. Kelola administrasi pembelajaran Anda dengan mudah dan terorganisir.</p>
-        <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <button class="btn btn-primary" onclick="gotoPage('profil')"><span data-icon="edit"></span> Lengkapi Profil</button>
-          <button class="btn btn-white" onclick="gotoPage('tahun-ajaran')"><span data-icon="calendar"></span> Kelola Tahun Ajaran</button>
-          <button class="btn btn-white" onclick="gotoPage('murid')"><span data-icon="user"></span> Kelola Murid</button>
+      <div class="header dsh-header">
+        <div>
+          <h1 id="dshGreet">Dashboard</h1>
+          <p id="dshSub">Ringkasan data akademik Anda</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-white" id="dshRefreshBtn" onclick="loadDashboard(true)"><span data-icon="refresh"></span> Segarkan</button>
         </div>
       </div>
-      <div class="card">
-        <h2><span data-icon="info"></span> Status Build Backend</h2>
-        <div class="build-grid" id="buildGridDash"><div class="loading"><span class="spinner"></span>Memuat...</div></div>
+      <div id="dshBody">
+        <div class="dsh-skel" style="height:76px;margin-bottom:16px"></div>
+        <div class="dsh-skel" style="height:220px;margin-bottom:16px"></div>
+        <div class="dsh-skel" style="height:140px"></div>
       </div>
     </div>
   </div>
@@ -254,20 +273,13 @@
           <span class="chip-light" id="bannerKelas">Kelas Aktif: -</span>
         </div>
       </div>
-    </div>
-
-    <!-- Tab -->
-    <div class="tabs">
-      <button class="tab-btn active" id="tabBtnGuru" onclick="showProfilTab('guru')">
-        <span data-icon="user"></span> Profil Guru
-      </button>
+      <div class="banner-actions">
+        <button type="button" class="btn btn-ghost-light" onclick="gotoPage('tahun-ajaran')"><span data-icon="calendar"></span> Kelola Tahun Ajaran</button>
+      </div>
     </div>
 
     <form id="form-profil" onsubmit="return false">
-
-<!-- ===== TAB PROFIL GURU ===== -->
-      <div class="tab-panel" id="profilTabGuru">
-        <div class="workspace-grid">
+      <div class="workspace-grid">
           <!-- Panel Kiri: Upload Foto & TTD -->
           <div class="panel-left">
             <div class="card">
@@ -345,21 +357,6 @@
                 </div>
               </div>
 
-              <div class="form-section-title"><span data-icon="calendar"></span> Periode Akademik Aktif</div>
-              <div class="form-row">
-                <div class="form-group">
-                  <label class="form-label">Tahun Ajaran Aktif</label>
-                  <input class="form-input" name="TahunAjaranAktif" placeholder="Contoh: 2026/2027">
-                </div>
-                <div class="form-group">
-                  <label class="form-label">Semester Aktif</label>
-                  <select class="form-input" name="SemesterAktif">
-                    <option value="Ganjil">Ganjil</option>
-                    <option value="Genap">Genap</option>
-                  </select>
-                </div>
-              </div>
-
               <div class="form-section-title"><span data-icon="pen"></span> Penandatanganan Dokumen</div>
               <div class="form-row">
                 <div class="form-group">
@@ -373,14 +370,13 @@
               </div>
 
               <div style="display:flex;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--border-light)">
-                <button type="button" class="btn btn-primary" onclick="simpanProfil('guru')">
+                <button type="button" class="btn btn-primary" onclick="simpanProfil(this)">
                   <span data-icon="save"></span> Simpan Profil Guru
                 </button>
               </div>
             </div>
           </div>
         </div>
-      </div>
 
     </form>
   </div>
@@ -398,3 +394,7 @@
         <table><thead><tr><th>Tahun Ajaran</th><th>Semester</th><th>Tanggal Mulai</th><th>Tanggal Selesai</th><th>Status</th><th style="width:110px">Aksi</th></tr></thead><tbody id="taTbody"></tbody></table>
       </div>
     </div>
+  </div>
+
+  <!-- ===== ROMBEL ===== -->
+  <div id="page-rombel" class="page">

@@ -1150,7 +1150,7 @@ function saveSettings(payload) {
       'AlamatSekolah', 'Desa', 'Kecamatan', 'Kabupaten', 'Provinsi',
       'KodePos', 'EmailSekolah', 'NamaKepsek', 'NIPKepsek',
       'NamaGuru', 'NIP', 'NUPTK', 'JenisKelaminGuru', 'Penugasan',
-      'EmailGuru', 'NoHPGuru', 'Sosmed', 'TahunAjaranAktif', 'SemesterAktif',
+      'EmailGuru', 'NoHPGuru', 'Sosmed',
       'KelasAktif', 'TempatTTD', 'TanggalTTD'
     ];
     allowedKeys.forEach(k => {

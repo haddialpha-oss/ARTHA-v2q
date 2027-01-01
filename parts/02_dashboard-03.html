@@ -1,0 +1,388 @@
+    const ada = typeof t.pct === 'number' && !isNaN(t.pct);
+    const tinggi = ada ? Math.max(3, Math.round(t.pct * 0.9)) : 3;
+    const cls = !ada ? 'none' : (t.pct < 75 ? 'low' : '');
+    return '<div class="dsh-bcol"><span class="dsh-bval">' + (ada ? t.pct + '%' : '') + '</span>' +
+      '<div class="dsh-bar ' + cls + '" style="height:' + tinggi + '%"></div>' +
+      '<span class="dsh-blbl">' + esc(t.label) + '</span></div>';
+  }).join('');
+  const tot = agg.total || 0;
+  const seg = (n, w) => (tot ? '<div style="width:' + (n / tot * 100) + '%;background:' + w + '"></div>' : '');
+  const kompHtml = tot
+    ? '<div class="dsh-stack">' + seg(agg.H, '#7c5fbe') + seg(agg.S, '#e0a030') + seg(agg.I, '#5b8fd6') + seg(agg.A, '#e05252') + '</div>' +
+      '<div class="dsh-leg"><span><i style="background:#7c5fbe"></i>Hadir ' + agg.H + '</span><span><i style="background:#e0a030"></i>Sakit ' + agg.S + '</span><span><i style="background:#5b8fd6"></i>Izin ' + agg.I + '</span><span><i style="background:#e05252"></i>Alpa ' + agg.A + '</span></div>'
+    : '<div class="dsh-empty">Belum ada data presensi bulan ini.</div>';
+  const adaData = tren.some(t => typeof t.pct === 'number' && !isNaN(t.pct));
+  return '<div class="card"><div class="dsh-title"><span>Kehadiran 6 Minggu Terakhir</span><span class="dsh-sub">rata-rata % hadir</span></div>' +
+    (adaData ? '<div class="dsh-bars">' + barHtml + '</div>' : '<div class="dsh-empty">Grafik muncul setelah presensi diisi.</div>') +
+    '<div style="margin-top:16px;border-top:1px solid var(--border-light);padding-top:14px">' +
+    '<div class="dsh-title" style="font-size:13px;margin-bottom:0"><span>Komposisi Kehadiran Bulan Ini</span></div>' + kompHtml + '</div></div>';
+}
+function dashNilaiHtml_(tampil, detail){
+  const kls = tampil.filter(k => (k.murid || 0) > 0 || (k.nilai && ((k.nilai.mapel || 0) > 0 || (k.nilai.terisi || 0) > 0)));
+  if (!kls.length) return '';
+  return '<div class="card"><div class="dsh-title"><span>Progres Nilai Intrakurikuler</span><span class="dsh-sub">semester ' + esc((dashHome && dashHome.semester) || '') + '</span></div>' +
+    kls.map(k => {
+      const n = k.nilai || {};
+      const ada = typeof n.pct === 'number' && !isNaN(n.pct);
+      const teks = ada ? (n.pct + '% (' + n.terisi + '/' + n.target + ')') : ((n.mapel || 0) === 0 ? 'Belum ada mapel' : 'Belum ada nilai');
+      return '<div style="margin-bottom:12px;cursor:pointer" onclick="dashBuka_(\'penilaian\',\'' + esc(k.id) + '\',\'\',\'\',\'intra\')">' +
+        '<div class="dsh-rp-l"><span>' + esc(k.nama) + '</span><span style="color:var(--text-muted)">' + esc(teks) + '</span></div>' +
+        '<div class="dsh-prog"><div style="width:' + (ada ? n.pct : 0) + '%"></div></div></div>';
+    }).join('') + '</div>';
+}
+/* ---------- Backup data ---------- */
+function dashBackupHtml_(){
+  const b = (dashHome && dashHome.backup) || null;
+  if (!b) return '';
+  if (b.gagal) {
+    return '<div class="card"><div class="dsh-title"><span>Backup Data</span><span class="dsh-pill warn">Cek folder</span></div>' +
+      '<div class="dsh-meta">Ringkasan backup belum bisa dibaca. Buka menu Pengaturan untuk memeriksa folder Drive.</div>' +
+      '<button class="dsh-mini" type="button" style="margin:10px 0 0" onclick="dashBuka_(\'pengaturan\')">Buka Pengaturan</button></div>';
+  }
+  const waktu = b.terakhir ? dashWaktuLalu_(b.terakhir) : '';
+  const info = b.terakhir
+    ? 'Terakhir: <b>' + esc(waktu) + '</b> &bull; ' + (b.jumlah || 0) + ' backup tersimpan'
+    : 'Belum ada backup. Buat backup agar data aman.';
+  return '<div class="card"><div class="dsh-title"><span>Backup Data</span>' +
+    '<span class="dsh-sub">' + (b.terakhir ? 'aman' : 'belum pernah') + '</span></div>' +
+    '<div class="dsh-meta" style="line-height:1.6">' + info + '</div>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">' +
+      '<button class="dsh-mini" type="button" id="dshBackupNow" style="margin-left:0" onclick="backupSekarang(\'dashboard\')">' + icon('download', 12) + ' Backup Sekarang</button>' +
+      '<button class="dsh-mini" type="button" style="margin-left:0" onclick="dashBuka_(\'pengaturan\')">Kelola Backup</button>' +
+    '</div></div>';
+}
+
+function dashNamaMurid_(mid){
+  const id = String(mid || '');
+  if (!id || !dashHome) return '';
+  let nama = '';
+  (dashHome.kelas || []).some(k => {
+    const m = (k.perhatianMurid || []).find(x => x.id === id);
+    if (m) { nama = m.nama || ''; return true; }
+    return false;
+  });
+  return nama;
+}
+
+function dashRender(){
+  const host = el('dshBody');
+  const r = dashHome;
+  if (!host || !r) return;
+  const c = r.counts || {};
+  const semua = r.kelas || [];
+  const tampil = dashTampilKelas_();
+  const agg = dashAgg_(tampil);
+  const sett = r.settings || {};
+  const pctProfil = Number(r.profilPct || 0);
+
+  // ---- Langkah awal (otomatis tercentang) ----
+  const langkah = [
+    { t: 'Lengkapi profil sekolah & guru', ok: pctProfil >= 60, menu: 'profil' },
+    { t: 'Atur tahun ajaran aktif', ok: !!r.taAktif || (c.tahunAjaran || 0) > 0, menu: 'tahun-ajaran' },
+    { t: 'Buat rombel (kelas)', ok: (c.rombel || 0) > 0, menu: 'rombel' },
+    { t: 'Masukkan data murid', ok: (r.totalMurid || 0) > 0, menu: 'murid' },
+    { t: 'Susun jadwal pelajaran', ok: semua.some(k => k.hariIni && k.hariIni.jadwalAda), menu: 'penjadwalan' }
+  ];
+  const langkahSelesai = langkah.filter(x => x.ok).length;
+  const langkahHtml = langkahSelesai < langkah.length
+    ? '<div class="card"><div class="dsh-title"><span>Langkah Awal</span><span class="dsh-sub">' + langkahSelesai + '/' + langkah.length + '</span></div>' +
+      '<div class="dsh-prog" style="margin-bottom:8px"><div style="width:' + Math.round(langkahSelesai / langkah.length * 100) + '%"></div></div>' +
+      langkah.map(x => '<button type="button" class="dsh-step' + (x.ok ? ' done' : '') + '" onclick="dashBuka_(\'' + esc(x.menu) + '\')">' +
+        '<span class="c">' + (x.ok ? icon('check', 11) : '') + '</span><span class="t">' + esc(x.t) + '</span></button>').join('') +
+      '</div>'
+    : '';
+  const profilHtml = pctProfil < 100
+    ? '<div class="card"><div class="dsh-title"><span>Kelengkapan Profil</span><span class="dsh-sub">' + pctProfil + '%</span></div>' +
+      '<div class="dsh-prog"><div style="width:' + pctProfil + '%"></div></div>' +
+      '<div class="dsh-meta" style="margin-top:8px">' + (r.profilTerisi || 0) + ' dari ' + (r.profilTotal || KELENGKAPAN_KEYS.length) +
+      ' isian. Identitas, logo, foto, dan tanda tangan dipakai pada dokumen cetak.</div>' +
+      '<button class="dsh-link" type="button" style="margin-top:6px" onclick="gotoPage(\'profil\')">Lengkapi sekarang →</button></div>'
+    : '';
+
+  // ---- Belum ada kelas ----
+  if (!semua.length) {
+    const welcome = '<div class="card" style="text-align:center;padding:36px 24px">' +
+      '<div class="dsh-welcome-ic">' + icon('school', 32) + '</div>' +
+      '<div class="dsh-title" style="justify-content:center;font-size:18px;margin-bottom:6px">Selamat datang di ARTHA v.2</div>' +
+      '<div class="dsh-meta" style="max-width:560px;margin:0 auto 18px;font-size:13px;line-height:1.6">Mulai dengan melengkapi profil, mengatur tahun ajaran, membuat rombel, lalu menambahkan murid. Ringkasan harian Anda akan muncul otomatis di sini.</div>' +
+      '<div class="dsh-quick" style="max-width:680px;margin:0 auto">' +
+        '<button type="button" class="dsh-qbtn" onclick="dashBuka_(\'profil\')"><span class="dsh-qic">' + icon('user', 16) + '</span><span>Lengkapi Profil</span></button>' +
+        '<button type="button" class="dsh-qbtn" onclick="dashBuka_(\'tahun-ajaran\')"><span class="dsh-qic">' + icon('calendar', 16) + '</span><span>Atur Tahun Ajaran</span></button>' +
+        '<button type="button" class="dsh-qbtn" onclick="dashBuka_(\'rombel\')"><span class="dsh-qic">' + icon('layers', 16) + '</span><span>Buat Rombel</span></button>' +
+        '<button type="button" class="dsh-qbtn" onclick="dashBuka_(\'murid\')"><span class="dsh-qic">' + icon('users', 16) + '</span><span>Tambah Murid</span></button>' +
+      '</div></div>';
+    host.innerHTML = '<div class="dsh-grid"><div class="dsh-main">' + welcome + '</div><div class="dsh-side">' + langkahHtml + profilHtml + '</div></div>';
+    return;
+  }
+
+  const kId = dashKelasUtama_();
+  const chips = '<div class="dsh-chips">' +
+    '<button type="button" class="dsh-chip' + (!dashKelasFilter ? ' active' : '') + '" onclick="dashPilihKelas_(\'\')">Semua Kelas</button>' +
+    semua.map(k => '<button type="button" class="dsh-chip' + (dashKelasFilter === k.id ? ' active' : '') + '" onclick="dashPilihKelas_(\'' + esc(k.id) + '\')">' + esc(k.nama) + '</button>').join('') +
+    '</div>';
+
+  const labelCakupan = dashKelasFilter ? 'kelas terpilih' : (agg.kelas + ' kelas');
+  const kpiKehadiran = agg.pct === null ? '—' : (agg.pct + '%');
+  const kpiNilai = agg.nilaiPct === null ? '—' : (agg.nilaiPct + '%');
+  const kehadiranDesc = agg.total ? ('H ' + agg.H + ' • S ' + agg.S + ' • I ' + agg.I + ' • A ' + agg.A) : 'Belum ada presensi bulan ini';
+  const nilaiDesc = agg.nTarget
+    ? (agg.nTerisi + '/' + agg.nTarget + ' terisi' + (agg.mapel ? ' • ' + agg.mapel + ' mapel' : ''))
+    : (agg.mapel ? agg.mapel + ' mapel' : 'belum ada data');
+  const kpiHtml = '<div class="dsh-kpis">' +
+    '<button type="button" class="dsh-kpi" onclick="dashBuka_(\'murid\',\'' + esc(kId) + '\')">' +
+      '<span class="dsh-kpi-ic">' + icon('users', 16) + '</span><b>' + agg.murid + '</b>' +
+      '<span class="dsh-kpi-lbl">Murid aktif</span><em>' + esc(labelCakupan) + '</em></button>' +
+    '<button type="button" class="dsh-kpi" onclick="dashBuka_(\'presensi\',\'' + esc(kId) + '\')">' +
+      '<span class="dsh-kpi-ic">' + icon('check', 16) + '</span><b>' + esc(kpiKehadiran) + '</b>' +
+      '<span class="dsh-kpi-lbl">Kehadiran bulan ini</span><em>' + esc(kehadiranDesc) + '</em></button>' +
+    '<button type="button" class="dsh-kpi" onclick="dashBuka_(\'jurnal\',\'' + esc(kId) + '\')">' +
+      '<span class="dsh-kpi-ic">' + icon('book', 16) + '</span><b>' + agg.jurnalHari + '</b>' +
+      '<span class="dsh-kpi-lbl">Hari jurnal terisi</span><em>hari terisi bulan ini</em></button>' +
+    '<button type="button" class="dsh-kpi" onclick="dashBuka_(\'penilaian\',\'' + esc(kId) + '\')">' +
+      '<span class="dsh-kpi-ic">' + icon('award', 16) + '</span><b>' + esc(kpiNilai) + '</b>' +
+      '<span class="dsh-kpi-lbl">Nilai intrakurikuler</span><em>' + esc(nilaiDesc) + '</em></button>' +
+    '</div>';
+
+  const quickItems = [
+    { menu: 'presensi', ic: 'check', label: 'Isi Presensi' },
+    { menu: 'jurnal', ic: 'file', label: 'Tulis Jurnal' },
+    { menu: 'penilaian', ic: 'edit', label: 'Input Nilai' },
+    { menu: 'penjadwalan', ic: 'calendar', label: 'Jadwal Pelajaran' },
+    { menu: 'kalender', ic: 'clock', label: 'Kalender Pendidikan' }
+  ];
+  const quickHtml = '<div class="dsh-quick">' + quickItems.map(q =>
+    '<button type="button" class="dsh-qbtn" onclick="dashBuka_(\'' + q.menu + '\',\'' + esc(kId) + '\')">' +
+    '<span class="dsh-qic">' + icon(q.ic, 16) + '</span><span>' + esc(q.label) + '</span></button>'
+  ).join('') + '</div>';
+
+  const detail = tampil.length === 1;
+  const liburHari = (r.libur || []).indexOf(r.hariIni) !== -1;
+  const liburTeks = liburHari ? ' • Libur' : '';
+  const hariIniCard = '<div class="card"><div class="dsh-title"><span>Hari Ini</span>' +
+    '<span class="dsh-sub">' + esc(r.namaHari || '') + ', ' + esc(dashHariIndo_(r.hariIni)) + esc(liburTeks) + '</span></div>' +
+    '<div class="dsh-head"><div>Kelas</div><div>Jadwal hari ini</div><div>Presensi</div><div>Jurnal</div></div>' +
+    tampil.map(k => dashBarisHariIni_(k, detail)).join('') + '</div>';
+
+  const semuaPerhatian = (r.perhatian || []).slice();
+  if (pctProfil < 100) {
+    semuaPerhatian.push({ kelasId: '', kelas: '', level: pctProfil < 60 ? 'kuning' : 'info', teks: 'Profil sekolah & guru baru ' + pctProfil + '% lengkap', menu: 'profil' });
+  }
+  const rank = { merah: 0, kuning: 1, info: 2 };
+  semuaPerhatian.sort((a, b) => (rank[a.level] === undefined ? 3 : rank[a.level]) - (rank[b.level] === undefined ? 3 : rank[b.level]));
+  const perhatian = dashKelasFilter ? semuaPerhatian.filter(x => !x.kelasId || x.kelasId === dashKelasFilter) : semuaPerhatian;
+  const batas = dashPerhatianSemua ? perhatian.length : 5;
+  const perhatianHtml = perhatian.length
+    ? '<div class="card"><div class="dsh-title"><span>Perlu Perhatian</span><span class="dsh-sub">' + perhatian.length + ' catatan</span></div>' +
+      perhatian.slice(0, batas).map(x =>
+        '<button type="button" class="dsh-att" onclick="dashBuka_(\'' + esc(x.menu || '') + '\',\'' + esc(x.kelasId || '') + '\')">' +
+        '<span class="dsh-dot ' + esc(x.level || 'info') + '"></span>' +
+        '<span class="dsh-att-t"><b>' + esc(x.teks || '') + '</b>' +
+        (x.kelas ? '<span class="dsh-meta">' + esc(x.kelas) + '</span>' : '') + '</span>' +
+        '<span class="dsh-att-go">→</span></button>'
+      ).join('') +
+      (perhatian.length > 5
+        ? '<div style="text-align:center;margin-top:6px"><button class="dsh-link" type="button" onclick="dashPerhatianToggle_()">' +
+          (dashPerhatianSemua ? 'Tampilkan lebih sedikit' : 'Tampilkan semua (' + perhatian.length + ')') + '</button></div>'
+        : '') +
+      '</div>'
+    : '';
+
+  const kalHtml = dashKalenderHtml_(tampil);
+  const grafikHtml = dashGrafikHtml_(tampil, agg);
+  const nilaiHtml = dashNilaiHtml_(tampil, detail);
+
+  // ---- Panel kanan dinamis (Sekarang & Berikutnya, lanjut kerja, rapor, ulang tahun) ----
+  dashNowIds = tampil.map(k => k.id);
+  const now = dashNowIsi_();
+  const dNow = new Date();
+  const jamStr = String(dNow.getHours()).padStart(2, '0') + ':' + String(dNow.getMinutes()).padStart(2, '0');
+  const nowCard = '<div class="card"><div class="dsh-title"><span>Sekarang &amp; Berikutnya</span>' +
+    '<span class="dsh-clock" id="dshClock">' + jamStr + '</span></div>' +
+    '<div id="dshNowBody">' + now.html + '</div></div>';
+  const baru = langkahSelesai < langkah.length && (r.totalMurid || 0) === 0;
+  const infoSmt = dashSemesterInfo_();
+  const fokusRapor = !!infoSmt && (infoSmt.fase === 'rapor' || infoSmt.fase === 'selesai');
+  const kartuRaporSemester = fokusRapor ? dashRaporHtml_(tampil, infoSmt, kId) : dashSemesterHtml_(infoSmt, true);
+  const kartu = [];
+  if (baru) kartu.push(langkahHtml);
+  if (now.aktif) kartu.push(nowCard);
+  kartu.push(dashLanjutHtml_());
+  if (fokusRapor) kartu.push(kartuRaporSemester);
+  kartu.push(dashMuridHtml_(tampil, detail));
+  kartu.push(kalHtml);
+  if (!fokusRapor) kartu.push(kartuRaporSemester);
+  if (!baru) kartu.push(langkahHtml);
+  if (!now.aktif) kartu.push(nowCard);
+  kartu.push(profilHtml);
+  kartu.push(dashBackupHtml_());
+  kartu.push(dashUltahHtml_());
+  const kartuIsi = kartu.filter(Boolean);
+  if (kartuIsi.length < 4) kartuIsi.push(dashTipsHtml_());
+  const sisiHtml = '<div class="dsh-side">' + kartuIsi.join('') + '</div>';
+
+  host.innerHTML = '<div class="dsh-grid">' +
+    '<div class="dsh-main">' + chips + kpiHtml + quickHtml + hariIniCard + perhatianHtml + grafikHtml + nilaiHtml + '</div>' +
+    sisiHtml +
+    '</div>';
+
+  if (window.__dshTimer) clearInterval(window.__dshTimer);
+  window.__dshTimer = setInterval(dashTickNow_, 30000);
+}
+
+/** Buka menu dengan kelas, murid, tanggal, atau sub-tab yang sudah terpilih di menu tujuan. */
+function dashBuka_(menu, kelasId, muridId, tanggal, submenu){
+  const m = String(menu || '');
+  if (!m) return;
+  const id = String(kelasId || '');
+  let mid = String(muridId || '');
+  let tglArg = String(tanggal || '');
+  // dukung pemanggilan lama dashBuka_(menu, kelasId, 'YYYY-MM-DD')
+  if (/^\d{4}-\d{2}-\d{2}$/.test(mid) && !tglArg) { tglArg = mid; mid = ''; }
+  const tgl = /^\d{4}-\d{2}-\d{2}$/.test(tglArg) ? tglArg : '';
+  const sub = String(submenu || '');
+  const smt = (dashHome && dashHome.semester) || '';
+  const ta = (dashHome && dashHome.taAktif) || '';
+  const pmbMenu = ['prestasi', 'bimbingan', 'panggilan', 'homevisit'];
+  const perluKelas = ['presensi', 'jurnal', 'penjadwalan', 'penilaian', 'rapor', 'kaih', 'dokumen', 'murid'].concat(pmbMenu);
+  if (id && perluKelas.indexOf(m) !== -1) {
+    if (m === 'presensi' || m === 'jurnal' || m === 'penjadwalan' || m === 'penilaian') {
+      try { if (typeof presState !== 'undefined') presState.kelasId = id; } catch (e) { /* abaikan */ }
+      try { if (typeof jurnalState !== 'undefined') jurnalState.kelasId = id; } catch (e) { /* abaikan */ }
+      try {
+        if (typeof jadwalState !== 'undefined') {
+          jadwalState.kelasId = id;
+          if (ta) jadwalState.tahunAjaran = ta;
+          if (smt) jadwalState.semester = smt;
+        }
+      } catch (e) { /* abaikan */ }
+      try {
+        if (typeof nilaiState !== 'undefined') {
+          nilaiState.kelasId = id;
+          nilaiState.mapelId = '';
+        }
+      } catch (e) { /* abaikan */ }
+      try {
+        simpanKelasLokal_('presensi', id);
+        simpanKelasLokal_('jurnal', id);
+        simpanKelasLokal_('jadwal', id);
+        simpanKelasLokal_('nilai', id);
+      } catch (e) { /* abaikan */ }
+    }
+    if (m === 'rapor') {
+      try {
+        if (typeof raporState !== 'undefined') {
+          raporState.kelasId = id;
+          if (smt) raporState.semester = smt;
+          if (sub && typeof RAPOR_MENUS !== 'undefined' && RAPOR_MENUS[sub]) raporState.menu = sub;
+          raporState.dirty = false;
+        }
+      } catch (e) { /* abaikan */ }
+    }
+    if (m === 'kaih') {
+      try {
+        if (typeof kaihState !== 'undefined') {
+          kaihState.kelasId = id;
+          if (smt) kaihState.semester = smt;
+          if (tgl) kaihState.tanggal = tgl;
+          try { localStorage.setItem('kaihState', JSON.stringify({ kelasId: kaihState.kelasId, semester: kaihState.semester, tanggal: kaihState.tanggal })); } catch (e2) { /* abaikan */ }
+        }
+      } catch (e) { /* abaikan */ }
+    }
+    if (m === 'dokumen') {
+      try {
+        if (typeof dokState !== 'undefined') {
+          dokState.kelasId = id;
+          if (sub && typeof DOK_TABS !== 'undefined' && DOK_TABS.some(x => x[0] === sub)) dokState.tab = sub;
+        }
+      } catch (e) { /* abaikan */ }
+    }
+    if (m === 'murid') {
+      try { simpanKelasLokal_('muridFilter', id); } catch (e) { /* abaikan */ }
+    }
+  }
+  if (pmbMenu.indexOf(m) !== -1) {
+    try {
+      if (typeof pmbState !== 'undefined') {
+        pmbState.jenis = m;
+        if (id) pmbState.kelasId = id;
+        pmbState.semester = '';
+        pmbState.kategori = '';
+        pmbState.status = '';
+        pmbState.search = mid ? dashNamaMurid_(mid) : '';
+        pmbState.editId = '';
+      }
+    } catch (e) { /* abaikan */ }
+  }
+  if (m === 'presensi') {
+    try {
+      if (typeof presState !== 'undefined') {
+        if (smt) presState.semester = smt;
+        presState.tab = 'harian';
+        if (tgl) { presState.tanggal = tgl; presState.sesiId = ''; }
+        presState.dirty = false;
+      }
+    } catch (e) { /* abaikan */ }
+  }
+  if (m === 'jurnal') {
+    try {
+      if (typeof jurnalState !== 'undefined') {
+        if (tgl) jurnalState.tanggal = tgl;
+        jurnalState.dirty = false;
+      }
+    } catch (e) { /* abaikan */ }
+  }
+  if (m === 'penilaian') {
+    try {
+      if (typeof nilaiState !== 'undefined') {
+        if (smt) nilaiState.semester = smt;
+        if (sub && ['intra', 'koku', 'ekskul', 'rekap'].indexOf(sub) !== -1) { nilaiState.tab = sub; nilaiState.mapelId = ''; }
+        nilaiState.dirty = false;
+      }
+    } catch (e) { /* abaikan */ }
+  }
+  showPage(m);
+}
+
+function loadBuildInfo(){
+  rpc('getBuildInfo').then(b=>{
+    const html=Object.keys(b).filter(k=>k!=='app'&&k!=='dicekPada')
+      .map(k=>'<div class="build-item"><b>'+esc(k)+'</b><code>'+esc(b[k])+'</code></div>').join('');
+    const meta='<div class="build-item"><b>Aplikasi</b><code>'+esc(b.app||'ARTHA')+'</code></div>'+
+               '<div class="build-item"><b>Dicek pada</b><code>'+esc(b.dicekPada||'-')+'</code></div>';
+    setHTML('buildGridSet',meta+html);
+  }).catch(()=>{
+    setHTML('buildGridSet','<div class="build-item"><code>getBuildInfo belum terpasang</code></div>');
+  });
+}
+function loadWorkspaceInfo(){
+  rpc('getSetupStatus').then(st=>{
+    setHTML('workspaceInfo',
+      '<div class="detail-row"><span class="k">Status</span><span class="v">'+(st.isSetup?'<span class="badge badge-ok">Aktif</span>':'<span class="badge badge-warm">Belum aktif</span>')+'</span></div>'+
+      '<div class="detail-row"><span class="k">Akun Google</span><span class="v">'+esc(st.email||'-')+'</span></div>'+
+      '<div class="detail-row"><span class="k">Penyimpanan</span><span class="v">Google Drive pribadi Anda</span></div>');
+  }).catch(e=>setHTML('workspaceInfo','<p style="color:var(--danger);font-size:13px">'+esc(e.message)+'</p>'));
+}
+
+/* ============================================================
+   PROFIL SEKOLAH & GURU — pola ANGULA (2 tab, simpan terpisah)
+   ============================================================ */
+const PROFIL_MEDIA = [
+  { t: 'logo',        label: 'Logo Sekolah',              ph: 'L', round: false },
+  { t: 'logoDinas',   label: 'Logo Dinas Pendidikan',     ph: 'D', round: false },
+  { t: 'logoTutWuri', label: 'Logo Tut Wuri Handayani',   ph: 'T', round: false },
+  { t: 'fotoGuru',    label: 'Foto Profil Guru',          ph: 'G', round: true  },
+  { t: 'ttdGuru',     label: 'Tanda Tangan Digital',      ph: 'T', round: false }
+];
+const MEDIA_URL_KEY = {
+  logo: 'LogoUrl', logoDinas: 'LogoDinasUrl', logoTutWuri: 'LogoTutWuriUrl',
+  fotoGuru: 'FotoGuruUrl', ttdGuru: 'TtdGuruUrl'
+};
+const KELENGKAPAN_KEYS = [
+  'NamaSekolah','NPSN','Jenjang','AlamatSekolah','Kabupaten','Provinsi',
+  'NamaKepsek','NamaGuru','NIP','Penugasan',
+  'LogoFileId','FotoGuruFileId','TtdGuruFileId',
+  'TahunAjaranAktif','SemesterAktif'
+];
+
+setTimeout(refreshSekolahBrand, 500);
+</script>

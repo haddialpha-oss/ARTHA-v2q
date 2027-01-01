@@ -1,0 +1,45 @@
+<script>
+'use strict';
+/* ============================================================
+   BANTUAN & TENTANG (v5.9.36)
+   ============================================================ */
+function loadBantuan() {
+  const host = el('bantuanHost');
+  if (!host) return;
+  const ver = window.ARTHA_UI_VERSION || 'v.2';
+  host.innerHTML =
+    '<div class="header"><div><h1>Bantuan &amp; Tentang</h1><p>Informasi aplikasi, panduan singkat penggunaan, dan pintasan pencadangan data.</p></div></div>' +
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px">' +
+      '<div class="card">' +
+        '<h2>Tentang ARTHA v.2</h2>' +
+        '<p style="font-size:13px;line-height:1.65;color:var(--text-muted)">' +
+          '<strong>ARTHA v.2 (All-Round Teacher\'s Assistant)</strong> adalah aplikasi web administrasi guru berbasis Google Apps Script &amp; Google Sheets yang menggabungkan modul <strong>ANGULA</strong> (administrasi kelas, penilaian, rapor, pembimbingan, dokumen) dan <strong>ARUNDA</strong> (perencanaan pembelajaran, generator prompt, serta suite asesmen &amp; perangkat SLB).' +
+        '</p>' +
+        '<div style="margin-top:12px;padding:12px 14px;border-radius:10px;background:#f8fafc;border:1px solid var(--border-light);font-size:12.5px">' +
+          '<div><b>Versi UI:</b> ' + esc(ver) + '</div>' +
+          '<div style="margin-top:4px"><b>Penyimpanan:</b> 100% Google Drive pribadi guru (multi-sekolah)</div>' +
+          '<div style="margin-top:4px"><b>Semboyan:</b> Memuliakan Guru, Mencerdaskan Generasi</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="card">' +
+        '<h2>Panduan Alur Kerja Cepat</h2>' +
+        '<ol style="font-size:13px;line-height:1.8;padding-left:18px;color:var(--text-main)">' +
+          '<li>Lengkapi <b>Profil Guru</b> &amp; <b>Profil Sekolah</b> (termasuk logo &amp; tanda tangan).</li>' +
+          '<li>Atur <b>Tahun Ajaran</b>, <b>Data Rombel</b>, <b>Data &amp; Foto Murid</b>, dan <b>Data Kurikuler</b>.</li>' +
+          '<li>Susun <b>Kalender Pendidikan</b>, <b>Perencanaan Pembelajaran</b>, <b>Pengorganisasian</b>, dan <b>Penjadwalan</b>.</li>' +
+          '<li>Catat kegiatan harian di <b>Presensi</b>, <b>7KAIH</b>, dan <b>Jurnal Kelas</b>.</li>' +
+          '<li>Input nilai di <b>Penilaian</b> lalu cetak laporan di <b>Rapor</b>.</li>' +
+          '<li>Gunakan <b>Pembimbingan</b> &amp; <b>Dokumen</b> untuk dokumentasi lengkap kelas.</li>' +
+        '</ol>' +
+      '</div>' +
+      '<div class="card">' +
+        '<h2>Backup &amp; Restore Data</h2>' +
+        '<p style="font-size:13px;line-height:1.65;color:var(--text-muted)">Lakukan pencadangan data secara berkala sebelum akhir semester atau pergantian tahun ajaran.</p>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' +
+          '<button class="btn btn-primary" onclick="showPage(\'pengaturan\')">Buka Pengaturan / Backup</button>' +
+          '<button class="btn btn-white" onclick="showPage(\'dashboard\')">Kembali ke Dashboard</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+}
+</script>

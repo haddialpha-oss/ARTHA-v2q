@@ -1,0 +1,416 @@
+<script>
+'use strict';
+/* ============================================================
+   DOKUMEN KELAS (v5.9.36) — 6 tab/menu terpadu:
+   cover | stat-murid | stat-rombel | struktur | denah | inventaris
+   ============================================================ */
+const dokState = {
+  tab: 'cover',
+  kelasId: '',
+  data: null,
+  req: 0,
+  dirty: false,
+  saving: false,
+  draftStruktur: null,
+  draftDenah: null,
+  draftInv: null,
+  draftCover: null
+};
+
+const DOK_TABS = [
+  ['cover',       'Cover & Daftar Isi', 'file-text'],
+  ['stat-murid',  'Statistik Murid',    'users'],
+  ['stat-rombel', 'Statistik Rombel',   'layers'],
+  ['struktur',    'Struktur Kelas',     'grid'],
+  ['denah',       'Denah Kelas',        'map'],
+  ['inventaris',  'Inventaris Kelas',   'box']
+];
+
+function loadDokumen(tab) {
+  if (tab && DOK_TABS.some(t => t[0] === tab)) dokState.tab = tab;
+  setHTML('dokHost', '<div class="loading"><span class="spinner"></span>Memuat Dokumen Kelas...</div>');
+  const req = ++dokState.req;
+  rpc('getDokumenKelasData', dokState.kelasId || '').then(res => {
+    if (req !== dokState.req) return;
+    dokState.data = res || {};
+    dokState.kelasId = String((res && res.kelasId) || '');
+    dokInitDrafts_();
+    renderDokumen();
+  }).catch(e => {
+    setHTML('dokHost', '<div class="empty-state"><p style="color:var(--danger)">' + esc(e.message) + '</p></div>');
+  });
+}
+
+function dokGantiKelas(kelasId) {
+  dokState.kelasId = kelasId;
+  loadDokumen(dokState.tab);
+}
+function dokGantiTab(tab) {
+  dokState.tab = tab;
+  renderDokumen();
+}
+
+function dokInitDrafts_() {
+  const saved = (dokState.data && dokState.data.saved) || {};
+  dokState.draftCover = Object.assign({
+    judul: 'BUKU ADMINISTRASI KELAS',
+    subjudul: 'Perangkat & Dokumentasi Pembelajaran',
+    daftarIsi: [
+      'Cover & Daftar Isi',
+      'Identitas Sekolah & Profil Guru',
+      'Kalender Pendidikan & Minggu Efektif',
+      'Data Rombel & Murid',
+      'Statistik Murid & Rombel',
+      'Pengorganisasian & Jadwal Pelajaran',
+      'Struktur Kelas, Denah & Inventaris',
+      'Perencanaan Pembelajaran (CP / TP / ATP / Prota / Promes)',
+      'Presensi, 7KAIH & Jurnal Kelas',
+      'Penilaian, Rapor & Pembimbingan'
+    ].join('\n')
+  }, saved.cover || {});
+
+  dokState.draftStruktur = Object.assign({
+    ketua: '', wakil: '', sekretaris1: '', sekretaris2: '',
+    bendahara1: '', bendahara2: '',
+    kebersihan: '', keamanan: '', olahraga: '', keagamaan: '', perpustakaan: ''
+  }, saved.struktur || {});
+
+  dokState.draftDenah = Object.assign({
+    rows: 4, cols: 4, seats: {}
+  }, saved.denah || {});
+  if (!dokState.draftDenah.seats) dokState.draftDenah.seats = {};
+
+  dokState.draftInv = Array.isArray(saved.inventaris && saved.inventaris.items)
+    ? saved.inventaris.items.slice()
+    : [
+        { nama: 'Meja Murid', jumlah: 10, kondisi: 'Baik', ket: '' },
+        { nama: 'Kursi Murid', jumlah: 10, kondisi: 'Baik', ket: '' },
+        { nama: 'Papan Tulis', jumlah: 1, kondisi: 'Baik', ket: '' }
+      ];
+  dokState.dirty = false;
+}
+
+function dokSaveCurrent_(jenis, dataObj) {
+  if (!dokState.kelasId) { toast('Pilih kelas dulu.', 'error'); return; }
+  dokState.saving = true;
+  toast('Menyimpan dokumen...', 'info');
+  rpc('saveDokumenKelasData', { kelasId: dokState.kelasId, jenis: jenis, data: dataObj }).then(() => {
+    dokState.saving = false;
+    dokState.dirty = false;
+    if (!dokState.data.saved) dokState.data.saved = {};
+    dokState.data.saved[jenis] = dataObj;
+    toast('Dokumen berhasil disimpan.', 'success');
+    renderDokumen();
+  }).catch(e => {
+    dokState.saving = false;
+    toast('Gagal menyimpan: ' + e.message, 'error');
+  });
+}
+
+function renderDokumen() {
+  const host = el('dokHost');
+  if (!host || !dokState.data) return;
+  const d = dokState.data;
+  const s = d.settings || {};
+  const sk = d.sekolahInfo || {};
+  const namaSekolah = sk.NamaSekolah || s.NamaSekolah || 'Sekolah';
+  const rombelList = d.rombelList || [];
+  const rm = rombelList.find(r => r.id === dokState.kelasId) || null;
+  const muridKelas = (d.muridList || []).filter(m => String(m.kelasId) === String(dokState.kelasId) && (m.statusMurid || 'Aktif') === 'Aktif')
+    .sort((a, b) => (a.namaPesertaDidik || '').localeCompare(b.namaPesertaDidik || '', 'id'));
+
+  const kelasOpts = rombelList.map(r => '<option value="' + esc(r.id) + '"' + (r.id === dokState.kelasId ? ' selected' : '') + '>' + esc(r.namaKelas) + ' (' + esc(r.tahunAjaran || '-') + ')</option>').join('');
+  const tabsHtml = '<div class="tabs no-print">' + DOK_TABS.map(t =>
+    '<button type="button" class="tab-btn' + (dokState.tab === t[0] ? ' active' : '') + '" onclick="dokGantiTab(\'' + t[0] + '\')"><span data-icon="' + t[2] + '"></span> ' + t[1] + '</button>'
+  ).join('') + '</div>';
+
+  const head =
+    '<div class="header no-print">' +
+      '<div><h1>Dokumen Administrasi</h1><p>Cover, statistik, struktur kelas, denah tempat duduk, dan inventaris kelas siap cetak.</p></div>' +
+      '<div class="header-actions">' +
+        (rombelList.length ? '<select class="form-input" style="width:auto;min-width:190px" onchange="dokGantiKelas(this.value)">' + kelasOpts + '</select>' : '') +
+        '<button class="btn btn-white" onclick="window.print()"><span data-icon="printer"></span> Cetak</button>' +
+      '</div>' +
+    '</div>';
+
+  let body = '';
+  if (dokState.tab === 'cover') body = dokRenderCover_(namaSekolah, s, sk, rm, d);
+  else if (dokState.tab === 'stat-murid') body = dokRenderStatMurid_(namaSekolah, s, sk, rm, d);
+  else if (dokState.tab === 'stat-rombel') body = dokRenderStatRombel_(namaSekolah, s, sk, d);
+  else if (dokState.tab === 'struktur') body = dokRenderStruktur_(namaSekolah, s, sk, rm, muridKelas);
+  else if (dokState.tab === 'denah') body = dokRenderDenah_(namaSekolah, s, sk, rm, muridKelas);
+  else body = dokRenderInventaris_(namaSekolah, s, sk, rm);
+
+  host.innerHTML = head + tabsHtml + body;
+  if (typeof hydrateIcons === 'function') hydrateIcons(host);
+}
+
+function dokKop_(title, namaSekolah, rm, d) {
+  return '<div class="kal-print-kop">' +
+    '<div class="kal-pk-inst">' + esc(namaSekolah) + '</div>' +
+    '<div class="kal-pk-title">' + esc(title) + '</div>' +
+    '<div class="kal-pk-sub">Tahun Ajaran ' + esc(d ? d.tahunAjaranAktif : (dokState.data && dokState.data.tahunAjaranAktif) || '-') + (rm ? ' • Kelas ' + esc(rm.namaKelas) : '') + '</div>' +
+  '</div>';
+}
+function dokSign_(s, sk) {
+  return '<div class="kal-print-sign">' +
+    '<div class="kal-sig-box"><div>Mengetahui,</div><div>Kepala Sekolah</div><div class="kal-sig-space"></div>' +
+      '<div class="kal-sig-name">' + esc(sk.NamaKepalaSekolah || s.NamaKepsek || '____________________') + '</div>' +
+      '<div class="kal-sig-nip">NIP. ' + esc(sk.NIPKepalaSekolah || s.NIPKepsek || '-') + '</div></div>' +
+    '<div class="kal-sig-box"><div>' + esc(s.TempatTTD || sk.Kota || s.Kabupaten || '-') + ', ' + esc(s.TanggalTTD || '....................') + '</div><div>Guru / Wali Kelas</div><div class="kal-sig-space"></div>' +
+      '<div class="kal-sig-name">' + esc(s.NamaGuru || '____________________') + '</div>' +
+      '<div class="kal-sig-nip">NIP. ' + esc(s.NIP || '-') + '</div></div>' +
+  '</div>';
+}
+
+/* ---------- 1. COVER & DAFTAR ISI ---------- */
+function dokRenderCover_(namaSekolah, s, sk, rm, d) {
+  const c = dokState.draftCover;
+  const items = String(c.daftarIsi || '').split('\n').map(x => x.trim()).filter(Boolean);
+  return '<div class="card no-print" style="margin-bottom:16px;padding:16px 20px">' +
+      '<div class="form-row">' +
+        '<div class="form-group"><label class="form-label">Judul Cover</label><input class="form-input" value="' + esc(c.judul) + '" oninput="dokState.draftCover.judul=this.value"></div>' +
+        '<div class="form-group"><label class="form-label">Subjudul</label><input class="form-input" value="' + esc(c.subjudul) + '" oninput="dokState.draftCover.subjudul=this.value"></div>' +
+      '</div>' +
+      '<div class="form-group"><label class="form-label">Daftar Isi (1 baris per poin)</label><textarea class="form-input" rows="4" oninput="dokState.draftCover.daftarIsi=this.value">' + esc(c.daftarIsi) + '</textarea></div>' +
+      '<div style="display:flex;justify-content:flex-end;gap:8px">' +
+        '<button class="btn btn-white" onclick="renderDokumen()">Perbarui Preview</button>' +
+        '<button class="btn btn-slate" onclick="dokSaveCurrent_(\'cover\',dokState.draftCover)"><span data-icon="save"></span> Simpan</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="rapor-stack">' +
+      '<section class="rapor-page rp-fixed rp-cover">' +
+        '<div><div class="rc-kicker">DOKUMEN ADMINISTRASI GURU</div><div class="rc-title">' + esc(c.judul) + '</div>' +
+        '<div class="rc-sekolah">' + esc(c.subjudul) + '</div></div>' +
+        '<div style="margin:24px auto">' +
+          (s.LogoUrl ? '<img class="rc-logo" src="' + esc(s.LogoUrl) + '" alt="Logo">' : '<div class="rc-logo-ph">Logo Sekolah<br>(Profil Sekolah)</div>') +
+        '</div>' +
+        '<div class="rc-idwrap">' +
+          '<div style="font-size:15px;font-weight:800;color:#4c1d95;margin-bottom:6px">' + esc(namaSekolah.toUpperCase()) + '</div>' +
+          '<div style="font-size:14px;font-weight:700;color:#334155">Kelas: ' + esc(rm ? rm.namaKelas : '-') + ' • Tahun Ajaran ' + esc(d.tahunAjaranAktif || '-') + '</div>' +
+          '<div style="font-size:13px;color:#475569;margin-top:8px">Wali Kelas / Guru: <b>' + esc(s.NamaGuru || '-') + '</b><br>NIP. ' + esc(s.NIP || '-') + '</div>' +
+        '</div>' +
+        '<div class="rc-foot"><b>' + esc((sk.Kota || s.Kabupaten || 'INDONESIA').toUpperCase()) + '</b><b>TAHUN AJARAN ' + esc(d.tahunAjaranAktif || '-') + '</b></div>' +
+      '</section>' +
+      '<section class="rapor-page rp-fixed">' +
+        '<div class="rp-head"><div class="rp-head-t"><b>DAFTAR ISI</b></div></div>' +
+        '<table class="rp-tbl"><thead><tr><th style="width:50px">No</th><th>Bagian / Dokumen Administrasi</th><th style="width:90px">Halaman</th></tr></thead><tbody>' +
+        items.map((x, i) => '<tr><td class="rp-c"><b>' + (i + 1) + '</b></td><td>' + esc(x) + '</td><td class="rp-c">........</td></tr>').join('') +
+        '</tbody></table>' +
+      '</section>' +
+    '</div>';
+}
+
+/* ---------- 2. STATISTIK MURID ---------- */
+function dokBarGroup_(title, mapObj, total) {
+  const keys = Object.keys(mapObj).sort((a, b) => mapObj[b] - mapObj[a]);
+  if (!keys.length) return '<div class="card"><h3>' + esc(title) + '</h3><p style="color:var(--text-muted);font-size:12.5px">Belum ada data.</p></div>';
+  return '<div class="card"><h3 style="font-size:14px;font-weight:800;margin-bottom:12px">' + esc(title) + '</h3>' +
+    keys.map(k => {
+      const n = mapObj[k];
+      const pct = total ? Math.round((n / total) * 100) : 0;
+      return '<div style="margin-bottom:10px">' +
+        '<div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px"><span><b>' + esc(k) + '</b></span><span>' + n + ' (' + pct + '%)</span></div>' +
+        '<div style="height:10px;background:#f1f5f9;border-radius:6px;overflow:hidden"><div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,#7c3aed,#a78bfa);border-radius:6px"></div></div>' +
+      '</div>';
+    }).join('') + '</div>';
+}
+
+function dokRenderStatMurid_(namaSekolah, s, sk, rm, d) {
+  const all = d.muridList || [];
+  const aktif = all.filter(m => (m.statusMurid || 'Aktif') === 'Aktif');
+  const gender = {}, agama = {}, status = {};
+  aktif.forEach(m => {
+    const jk = /p|perempuan/i.test(String(m.jenisKelamin || '')) ? 'Perempuan' : (/l|laki/i.test(String(m.jenisKelamin || '')) ? 'Laki-laki' : 'Belum diisi');
+    gender[jk] = (gender[jk] || 0) + 1;
+    const ag = String(m.agama || '').trim() || 'Belum diisi';
+    agama[ag] = (agama[ag] || 0) + 1;
+  });
+  all.forEach(m => {
+    const st = String(m.statusMurid || 'Aktif').trim() || 'Aktif';
+    status[st] = (status[st] || 0) + 1;
+  });
+  return '<div class="card">' +
+    dokKop_('STATISTIK MURID', namaSekolah, null, d) +
+    '<div class="kpi-grid" style="margin-bottom:16px">' +
+      '<div class="kpi-card"><div class="kpi-label">Total Terdaftar</div><div class="kpi-value">' + all.length + '</div><div class="kpi-desc">Semua status</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label">Murid Aktif</div><div class="kpi-value" style="color:var(--success)">' + aktif.length + '</div><div class="kpi-desc">Saat ini aktif</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label">Laki-laki</div><div class="kpi-value">' + (gender['Laki-laki'] || 0) + '</div><div class="kpi-desc">Murid aktif</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label">Perempuan</div><div class="kpi-value">' + (gender['Perempuan'] || 0) + '</div><div class="kpi-desc">Murid aktif</div></div>' +
+    '</div>' +
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px">' +
+      dokBarGroup_('Jenis Kelamin (Aktif)', gender, aktif.length) +
+      dokBarGroup_('Agama (Aktif)', agama, aktif.length) +
+      dokBarGroup_('Status Murid (Semua)', status, all.length) +
+    '</div>' +
+    dokSign_(s, sk) +
+  '</div>';
+}
+
+/* ---------- 3. STATISTIK ROMBEL ---------- */
+function dokRenderStatRombel_(namaSekolah, s, sk, d) {
+  const rombelList = d.rombelList || [];
+  const muridAktif = (d.muridList || []).filter(m => (m.statusMurid || 'Aktif') === 'Aktif');
+  let totL = 0, totP = 0, totAll = 0;
+  const rows = rombelList.map((r, i) => {
+    const ms = muridAktif.filter(m => m.kelasId === r.id);
+    const l = ms.filter(m => /l|laki/i.test(String(m.jenisKelamin || ''))).length;
+    const p = ms.filter(m => /p|perempuan/i.test(String(m.jenisKelamin || ''))).length;
+    totL += l; totP += p; totAll += ms.length;
+    return '<tr><td style="text-align:center">' + (i + 1) + '</td><td><strong>' + esc(r.namaKelas) + '</strong></td>' +
+      '<td style="text-align:center">' + esc(r.fase || '-') + '</td>' +
+      '<td style="text-align:center">' + esc(r.tingkat || '-') + '</td>' +
+      '<td>' + esc(r.waliKelas || '-') + '</td>' +
+      '<td style="text-align:center">' + l + '</td>' +
+      '<td style="text-align:center">' + p + '</td>' +
+      '<td style="text-align:center;font-weight:800">' + ms.length + '</td></tr>';
+  }).join('');
+  return '<div class="card">' +
+    dokKop_('STATISTIK ROMBONGAN BELAJAR', namaSekolah, null, d) +
+    '<div class="kpi-grid" style="margin-bottom:16px">' +
+      '<div class="kpi-card"><div class="kpi-label">Jumlah Rombel</div><div class="kpi-value">' + rombelList.length + '</div><div class="kpi-desc">Rombongan belajar</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label">Total Murid Aktif</div><div class="kpi-value">' + totAll + '</div><div class="kpi-desc">L ' + totL + ' • P ' + totP + '</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label">Rata-rata / Rombel</div><div class="kpi-value">' + (rombelList.length ? Math.round((totAll / rombelList.length) * 10) / 10 : 0) + '</div><div class="kpi-desc">Murid per kelas</div></div>' +
+    '</div>' +
+    '<div class="table-wrap" style="max-height:none"><table><thead><tr>' +
+      '<th style="width:40px">No</th><th>Nama Kelas</th><th style="width:70px;text-align:center">Fase</th><th style="width:80px;text-align:center">Tingkat</th><th>Wali Kelas</th>' +
+      '<th style="width:70px;text-align:center">L</th><th style="width:70px;text-align:center">P</th><th style="width:80px;text-align:center">Jumlah</th>' +
+    '</tr></thead><tbody>' +
+    (rows || '<tr><td colspan="8" style="text-align:center;padding:20px;color:var(--text-muted)">Belum ada rombel.</td></tr>') +
+    (rombelList.length ? '<tr style="font-weight:800;background:#f8fafc"><td colspan="5">TOTAL</td><td style="text-align:center">' + totL + '</td><td style="text-align:center">' + totP + '</td><td style="text-align:center">' + totAll + '</td></tr>' : '') +
+    '</tbody></table></div>' +
+    dokSign_(s, sk) +
+  '</div>';
+}
+
+/* ---------- 4. STRUKTUR KELAS ---------- */
+function dokRenderStruktur_(namaSekolah, s, sk, rm, muridKelas) {
+  const st = dokState.draftStruktur;
+  const opt = (val) => '<option value="">-- Pilih --</option>' + muridKelas.map(m =>
+    '<option value="' + esc(m.namaPesertaDidik) + '"' + (m.namaPesertaDidik === val ? ' selected' : '') + '>' + esc(m.namaPesertaDidik) + '</option>').join('');
+  const field = (key, label) => '<div class="form-group"><label class="form-label">' + label + '</label><select class="form-input" onchange="dokState.draftStruktur.' + key + '=this.value">' + opt(st[key]) + '</select></div>';
+  const box = (role, name) => '<div style="border:1.5px solid #cbd5e1;border-radius:10px;padding:10px 14px;background:#fff;text-align:center;min-width:165px">' +
+    '<div style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:#6d28d9;letter-spacing:.04em">' + role + '</div>' +
+    '<div style="font-size:13px;font-weight:700;margin-top:4px;color:#0f172a">' + esc(name || '....................') + '</div></div>';
+
+  return '<div class="card no-print" style="margin-bottom:14px">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">Edit Pengurus Kelas</h2>' +
+      '<button class="btn btn-slate btn-sm" onclick="dokSaveCurrent_(\'struktur\',dokState.draftStruktur)"><span data-icon="save"></span> Simpan Struktur</button></div>' +
+      '<div class="rp-filter-grid">' +
+        field('ketua', 'Ketua Kelas') + field('wakil', 'Wakil Ketua') +
+        field('sekretaris1', 'Sekretaris 1') + field('sekretaris2', 'Sekretaris 2') +
+        field('bendahara1', 'Bendahara 1') + field('bendahara2', 'Bendahara 2') +
+        field('kebersihan', 'Seksi Kebersihan') + field('keamanan', 'Seksi Keamanan') +
+        field('olahraga', 'Seksi Olahraga') + field('keagamaan', 'Seksi Keagamaan') +
+        field('perpustakaan', 'Seksi Perpustakaan') +
+      '</div>' +
+    '</div>' +
+    '<div class="card">' +
+      dokKop_('STRUKTUR ORGANISASI KELAS', namaSekolah, rm, dokState.data) +
+      '<div style="display:flex;flex-direction:column;align-items:center;gap:14px;padding:14px 0">' +
+        box('Wali Kelas / Guru Kelas', s.NamaGuru || (rm && rm.waliKelas) || '-') +
+        '<div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center">' + box('Ketua Kelas', st.ketua) + box('Wakil Ketua', st.wakil) + '</div>' +
+        '<div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center">' + box('Sekretaris 1', st.sekretaris1) + box('Sekretaris 2', st.sekretaris2) + box('Bendahara 1', st.bendahara1) + box('Bendahara 2', st.bendahara2) + '</div>' +
+        '<div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center">' + box('Kebersihan', st.kebersihan) + box('Keamanan', st.keamanan) + box('Olahraga', st.olahraga) + box('Keagamaan', st.keagamaan) + box('Perpustakaan', st.perpustakaan) + '</div>' +
+      '</div>' +
+      dokSign_(s, sk) +
+    '</div>';
+}
+
+/* ---------- 5. DENAH KELAS ---------- */
+function dokDenahResize_(k, v) {
+  dokState.draftDenah[k] = Math.max(1, Math.min(8, parseInt(v, 10) || 4));
+  renderDokumen();
+}
+function dokDenahSet_(key, val) {
+  dokState.draftDenah.seats[key] = val;
+}
+function dokDenahAuto_() {
+  const d = dokState.data;
+  const murid = (d.muridList || []).filter(m => String(m.kelasId) === String(dokState.kelasId) && (m.statusMurid || 'Aktif') === 'Aktif')
+    .sort((a, b) => (a.namaPesertaDidik || '').localeCompare(b.namaPesertaDidik || '', 'id'));
+  const dn = dokState.draftDenah;
+  dn.seats = {};
+  let idx = 0;
+  for (let r = 0; r < dn.rows; r++) {
+    for (let c = 0; c < dn.cols; c++) {
+      if (idx < murid.length) dn.seats[r + '_' + c] = murid[idx++].namaPesertaDidik;
+    }
+  }
+  toast('Denah diisi otomatis sesuai urutan abjad.', 'info');
+  renderDokumen();
+}
+function dokRenderDenah_(namaSekolah, s, sk, rm, muridKelas) {
+  const dn = dokState.draftDenah;
+  let grid = '';
+  for (let r = 0; r < dn.rows; r++) {
+    let colsHtml = '';
+    for (let c = 0; c < dn.cols; c++) {
+      const k = r + '_' + c;
+      const val = dn.seats[k] || '';
+      const opts = '<option value="">— Kosong —</option>' + muridKelas.map(m =>
+        '<option value="' + esc(m.namaPesertaDidik) + '"' + (m.namaPesertaDidik === val ? ' selected' : '') + '>' + esc(m.namaPesertaDidik) + '</option>').join('');
+      colsHtml += '<div style="border:1.5px solid #cbd5e1;border-radius:10px;padding:10px;background:#faf8ff;text-align:center">' +
+        '<div style="font-size:10px;font-weight:700;color:#64748b;margin-bottom:4px">Meja ' + (r + 1) + '-' + (c + 1) + '</div>' +
+        '<select class="form-input no-print" style="font-size:11.5px;padding:4px 6px" onchange="dokDenahSet_(\'' + k + '\',this.value)">' + opts + '</select>' +
+        '<div class="rp-print-only" style="font-size:11.5px;font-weight:700">' + esc(val || '—') + '</div>' +
+      '</div>';
+    }
+    grid += '<div style="display:grid;grid-template-columns:repeat(' + dn.cols + ',minmax(0,1fr));gap:10px;margin-bottom:10px">' + colsHtml + '</div>';
+  }
+  return '<div class="card no-print" style="margin-bottom:14px;padding:14px 18px">' +
+      '<div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">' +
+        '<div class="form-group" style="margin:0;width:110px"><label class="form-label">Baris</label><input type="number" min="1" max="8" class="form-input" value="' + dn.rows + '" onchange="dokDenahResize_(\'rows\',this.value)"></div>' +
+        '<div class="form-group" style="margin:0;width:110px"><label class="form-label">Kolom</label><input type="number" min="1" max="8" class="form-input" value="' + dn.cols + '" onchange="dokDenahResize_(\'cols\',this.value)"></div>' +
+        '<button class="btn btn-white" onclick="dokDenahAuto_()">Isi Otomatis</button>' +
+        '<button class="btn btn-slate" style="margin-left:auto" onclick="dokSaveCurrent_(\'denah\',dokState.draftDenah)"><span data-icon="save"></span> Simpan Denah</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="card">' +
+      dokKop_('DENAH TEMPAT DUDUK KELAS', namaSekolah, rm, dokState.data) +
+      '<div style="text-align:center;margin:10px 0 18px"><span style="display:inline-block;padding:8px 36px;border:2px solid #4c1d95;border-radius:10px;font-weight:800;font-size:12.5px;background:#f3e8ff;color:#4c1d95">PAPAN TULIS &amp; MEJA GURU</span></div>' +
+      grid +
+      dokSign_(s, sk) +
+    '</div>';
+}
+
+/* ---------- 6. INVENTARIS KELAS ---------- */
+function dokInvAdd_() {
+  dokState.draftInv.push({ nama: '', jumlah: 1, kondisi: 'Baik', ket: '' });
+  renderDokumen();
+}
+function dokInvDel_(i) {
+  dokState.draftInv.splice(i, 1);
+  renderDokumen();
+}
+function dokRenderInventaris_(namaSekolah, s, sk, rm) {
+  const rows = dokState.draftInv.map((it, i) =>
+    '<tr>' +
+      '<td style="text-align:center">' + (i + 1) + '</td>' +
+      '<td><input class="form-input no-print" style="padding:5px 8px" value="' + esc(it.nama) + '" oninput="dokState.draftInv[' + i + '].nama=this.value"><span class="rp-print-only">' + esc(it.nama || '-') + '</span></td>' +
+      '<td style="width:90px"><input type="number" min="0" class="form-input no-print" style="padding:5px 8px;text-align:center" value="' + esc(it.jumlah) + '" oninput="dokState.draftInv[' + i + '].jumlah=Number(this.value)||0"><span class="rp-print-only" style="text-align:center">' + esc(it.jumlah) + '</span></td>' +
+      '<td style="width:150px"><select class="form-input no-print" style="padding:5px 8px" onchange="dokState.draftInv[' + i + '].kondisi=this.value">' +
+        ['Baik', 'Rusak Ringan', 'Rusak Berat'].map(x => '<option' + (it.kondisi === x ? ' selected' : '') + '>' + x + '</option>').join('') +
+      '</select><span class="rp-print-only">' + esc(it.kondisi) + '</span></td>' +
+      '<td><input class="form-input no-print" style="padding:5px 8px" value="' + esc(it.ket || '') + '" oninput="dokState.draftInv[' + i + '].ket=this.value"><span class="rp-print-only">' + esc(it.ket || '-') + '</span></td>' +
+      '<td class="no-print" style="text-align:center"><button class="btn btn-sm btn-danger" onclick="dokInvDel_(' + i + ')">Hapus</button></td>' +
+    '</tr>'
+  ).join('');
+  return '<div class="card">' +
+    dokKop_('DAFTAR INVENTARIS KELAS', namaSekolah, rm, dokState.data) +
+    '<div class="no-print" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">' +
+      '<h2 style="margin:0">Barang &amp; Perlengkapan Kelas</h2>' +
+      '<div style="display:flex;gap:8px">' +
+        '<button class="btn btn-white btn-sm" onclick="dokInvAdd_()"><span data-icon="plus"></span> Tambah Barang</button>' +
+        '<button class="btn btn-slate btn-sm" onclick="dokSaveCurrent_(\'inventaris\',{items:dokState.draftInv})"><span data-icon="save"></span> Simpan Inventaris</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="table-wrap" style="max-height:none"><table><thead><tr>' +
+      '<th style="width:40px">No</th><th>Nama Barang</th><th style="width:90px;text-align:center">Jumlah</th><th style="width:150px">Kondisi</th><th>Keterangan</th><th class="no-print" style="width:80px">Aksi</th>' +
+    '</tr></thead><tbody>' +
+    (rows || '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text-muted)">Belum ada barang. Klik <b>Tambah Barang</b>.</td></tr>') +
+    '</tbody></table></div>' +
+    dokSign_(s, sk) +
+  '</div>';
+}
+</script>

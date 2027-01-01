@@ -1,3 +1,15 @@
+    String(t.kelasId) === kelasIdN &&
+    String(t.tahunAjaran) === ta &&
+    String(t.semester) === sem
+  ).map(t => {
+    const it = itemMap[t.kurikulerId] || {};
+    const kode = kodeCanon[_normTP_(t.kurikulerId) + '|' + _normTP_(t.deskripsiTP)] || t.kodeTP || '';
+    return {
+      id: t.id,
+      kelasId: t.kelasId,
+      tahunAjaran: t.tahunAjaran,
+      semester: t.semester,
+      kurikulerId: t.kurikulerId,
       kodeTP: kode,
       deskripsiTP: t.deskripsiTP,
       urutan: t.urutan,
@@ -371,3 +383,18 @@ function getRPMDataSLB(mapel, fase, tpVal, tingkat, semester, rombel) {
   return base;
 }
 
+/* ================= TAHAP 1 (v5.9.31): KKTP INTERVAL + RAPOR ================= */
+const KKTP_SKALA_DEFAULT_SRV_ = [[1, 70], [71, 74], [75, 85], [86, 100]];
+
+/** Skala interval KKTP global (Settings.KKTPSkala) — 4 pasang [min,max]. */
+function getKKTPSkalaGlobal_(ss) {
+  try {
+    const st = getSettingsMap_(ss);
+    const p = JSON.parse(st.KKTPSkala || 'null');
+    if (Array.isArray(p) && p.length === 4) {
+      const ok = p.every((x, i) => Array.isArray(x) && x.length === 2 &&
+        Number(x[0]) >= 1 && Number(x[1]) <= 100 && Number(x[0]) <= Number(x[1]) &&
+        (i === 0 || Number(x[0]) > Number(p[i - 1][1])));
+      if (ok) return p.map(x => [Number(x[0]), Number(x[1])]);
+    }
+  } catch (e) { /* skala tidak valid: pakai default */ }

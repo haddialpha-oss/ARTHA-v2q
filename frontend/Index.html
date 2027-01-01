@@ -273,20 +273,13 @@
           <span class="chip-light" id="bannerKelas">Kelas Aktif: -</span>
         </div>
       </div>
-    </div>
-
-    <!-- Tab -->
-    <div class="tabs">
-      <button class="tab-btn active" id="tabBtnGuru" onclick="showProfilTab('guru')">
-        <span data-icon="user"></span> Profil Guru
-      </button>
+      <div class="banner-actions">
+        <button type="button" class="btn btn-ghost-light" onclick="gotoPage('tahun-ajaran')"><span data-icon="calendar"></span> Kelola Tahun Ajaran</button>
+      </div>
     </div>
 
     <form id="form-profil" onsubmit="return false">
-
-<!-- ===== TAB PROFIL GURU ===== -->
-      <div class="tab-panel" id="profilTabGuru">
-        <div class="workspace-grid">
+      <div class="workspace-grid">
           <!-- Panel Kiri: Upload Foto & TTD -->
           <div class="panel-left">
             <div class="card">
@@ -364,21 +357,6 @@
                 </div>
               </div>
 
-              <div class="form-section-title"><span data-icon="calendar"></span> Periode Akademik Aktif</div>
-              <div class="form-row">
-                <div class="form-group">
-                  <label class="form-label">Tahun Ajaran Aktif</label>
-                  <input class="form-input" name="TahunAjaranAktif" placeholder="Contoh: 2026/2027">
-                </div>
-                <div class="form-group">
-                  <label class="form-label">Semester Aktif</label>
-                  <select class="form-input" name="SemesterAktif">
-                    <option value="Ganjil">Ganjil</option>
-                    <option value="Genap">Genap</option>
-                  </select>
-                </div>
-              </div>
-
               <div class="form-section-title"><span data-icon="pen"></span> Penandatanganan Dokumen</div>
               <div class="form-row">
                 <div class="form-group">
@@ -392,14 +370,13 @@
               </div>
 
               <div style="display:flex;justify-content:flex-end;margin-top:20px;padding-top:16px;border-top:1px solid var(--border-light)">
-                <button type="button" class="btn btn-primary" onclick="simpanProfil('guru')">
+                <button type="button" class="btn btn-primary" onclick="simpanProfil(this)">
                   <span data-icon="save"></span> Simpan Profil Guru
                 </button>
               </div>
             </div>
           </div>
         </div>
-      </div>
 
     </form>
   </div>

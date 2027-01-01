@@ -1,0 +1,24 @@
+        '</tr></thead><tbody>' +
+        summary.alasanMinggu.map(a => {
+          const kc = KAL_KAT[a.kategori] || KAL_KAT.tidak_efektif;
+          return '<tr>' +
+            '<td><span class="badge" style="background:' + kc.bg + ';color:' + kc.text + '">' + esc(kc.label) + '</span></td>' +
+            '<td>' + esc(a.label) + '</td>' +
+            '<td style="text-align:center">' + a.semGanjil + '</td>' +
+            '<td style="text-align:center">' + a.semGenap + '</td>' +
+            '<td style="text-align:center;font-weight:800">' + a.total + ' mgg</td>' +
+          '</tr>';
+        }).join('') +
+        '</tbody></table></div>'
+      : '<div style="font-size:12.5px;color:var(--text-muted);padding:10px 0">Belum ada minggu tidak efektif tercatat.</div>');
+
+  return '<div class="card">' +
+    kalKopHtml_('RINCIAN PERHITUNGAN MINGGU EFEKTIF', namaSekolah, s, sk) +
+    ctrl + kpi +
+    renderSemTable('Semester Ganjil (Juli – Desember)', summary.months.slice(0, 6), summary.ganjil) +
+    renderSemTable('Semester Genap (Januari – Juni)', summary.months.slice(6, 12), summary.genap) +
+    alasanHtml +
+    kalSignHtml_(s, sk) +
+  '</div>';
+}
+</script>

@@ -260,20 +260,7 @@ textarea.form-input{resize:vertical}
 .workspace-grid{display:grid;grid-template-columns:300px 1fr;gap:22px}
 @media (max-width:1024px){.workspace-grid{grid-template-columns:1fr}}
 .panel-left .card{position:sticky;top:16px}
-.banner{background:linear-gradient(135deg,var(--brand-dark) 0%,var(--slate-btn) 100%);border-radius:18px;padding:18px 24px;color:#fff;display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:18px;box-shadow:0 8px 22px rgba(74,69,105,.18)}
-.banner-icon{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.banner-body{flex:1;min-width:200px}
-.banner-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.75);margin-bottom:5px}
-.banner-value{font-size:17px;font-weight:800;letter-spacing:-.01em;color:#FDE68A}
-.banner-meta{font-size:11.5px;color:rgba(255,255,255,.8);margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.chip-light{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.26);color:#fff;padding:3px 10px;border-radius:20px;font-size:10.5px;font-weight:700}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-.tab-btn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:11px;border:1px solid var(--border-light);background:#fff;color:var(--text-muted);font:600 13px inherit;cursor:pointer;transition:all .2s}
-.tab-btn:hover{background:#f1edf9;color:var(--brand-dark)}
-.tab-btn.active{background:var(--brand-frame);color:#fff;border-color:var(--brand-frame);box-shadow:0 3px 10px rgba(140,116,200,.25)}
-.tab-panel{display:none}
-.tab-panel.active{display:block;animation:pageIn .22s ease}
-
+.banner-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap}
 /* Pill filter untuk fase kurikuler */
 .pill-btn {
   display: inline-flex; align-items: center; gap: 6px;
@@ -398,3 +385,16 @@ textarea.form-input{resize:vertical}
 }
 /* Header 7KAIH (pola ANGULA) */
 .kaih-no{display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--brand-frame);color:#fff;font-size:11px;font-weight:800;align-items:center;justify-content:center}
+.kaih-nama{font-size:10.5px;font-weight:700;color:var(--text-heading);line-height:1.25;margin:3px 0 4px}
+.kaih-semua{border:1px solid var(--border-light);background:#fff;color:var(--brand-dark);font:600 10px inherit;padding:2px 8px;border-radius:20px;cursor:pointer;transition:all .15s}
+.kaih-semua:hover{background:var(--brand-soft);border-color:var(--brand-frame)}
+.jad-slot{min-height:54px;border:1px dashed var(--border-light);border-radius:10px;padding:6px;text-align:center;position:relative;transition:all .15s;background:#fbfaff}
+.jad-slot:hover{border-color:var(--brand-frame);background:var(--brand-soft)}
+.jad-slot.terisi{border-style:solid;background:#fff}
+.jad-slot-nama{font-size:11.5px;font-weight:700;color:var(--text-heading);line-height:1.3}
+.jad-slot-kode{font-size:10px;color:var(--brand-dark);font-family:ui-monospace,monospace}
+.jad-slot-kosong{color:#c4bdd6;font-size:16px;font-weight:700}
+.jad-slot-lock{position:absolute;top:3px;right:6px;font-size:10px}
+
+/* ====== PRINT: Pengorganisasian — pola ANGULA (HANYA saat cetak) ====== */
+@media print{

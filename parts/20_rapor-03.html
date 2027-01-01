@@ -1,0 +1,145 @@
+        const inp = document.getElementById('rppn_' + id);
+        if (inp) inp.value = nama;
+      }
+    }
+    const st = document.getElementById('rpst_' + id);
+    if (st) { st.textContent = d.tglSerah ? 'Sudah' : 'Belum'; st.className = 'rp-status ' + (d.tglSerah ? 'ok' : 'wait'); }
+    const sum = document.getElementById('rpSerahSum');
+    if (sum) sum.innerHTML = rpRingkasSerah_(rpMurid_());
+  }
+}
+
+/* ---------- simpan ---------- */
+function simpanRapor() {
+  const ns = raporState;
+  const jenis = RAPOR_JENIS[ns.menu];
+  if (ns.saving || !jenis || !raporData || !rpRombel_()) return;
+  const fields = RAPOR_FIELDS[jenis];
+  const rows = Object.keys(ns.draft).map(function (id) {
+    const o = { muridId: id };
+    fields.forEach(function (f) { o[f] = ns.draft[id][f] || ''; });
+    return o;
+  });
+  if (!rows.length) { toast('Belum ada data untuk disimpan', 'info'); return; }
+  const kirim = { jenis: jenis, kelasId: ns.kelasId, tahunAjaran: rpTA_(), semester: rpSem_(), rows: rows };
+  const snapshot = JSON.stringify(ns.draft);
+  ns.saving = true;
+  const btn = document.getElementById('rpSimpanBtn');
+  if (btn) btn.disabled = true;
+  toast('Menyimpan data rapor...', 'info');
+  const selesai = function () { ns.saving = false; const b = document.getElementById('rpSimpanBtn'); if (b) b.disabled = false; };
+  rpc('saveRaporMurid', kirim).then(function (res) {
+    selesai();
+    if (res && res.raporList) raporData.raporList = res.raporList;
+    if (JSON.stringify(ns.draft) === snapshot) ns.dirty = false;
+    rpRefreshDirty_();
+    toast('Data rapor berhasil disimpan!', 'success');
+  }).catch(function (err) { selesai(); toast('Gagal menyimpan: ' + ((err && err.message) || err), 'error'); });
+}
+
+/* ---------- render utama 5 tab ---------- */
+function renderRapor() {
+  const ns = raporState;
+  const cfg = RAPOR_MENUS[ns.menu];
+  if (!cfg) return;
+  const rm = rpRombel_();
+  const host = el('raporHost');
+  if (!host) return;
+  const murid = rpMurid_();
+
+  const tabs = [
+    ['rapor-cover', 'Cover', 'file-text'],
+    ['rapor-identitas', 'Identitas', 'user'],
+    ['rapor-nilai', 'Nilai', 'clipboard'],
+    ['rekap-kenaikan', 'Rekap Kenaikan', 'trending-up'],
+    ['serah-terima', 'Serah Terima', 'check-square']
+  ].map(function (t) {
+    return '<button type="button" class="tab-btn' + (ns.menu === t[0] ? ' active' : '') + '" onclick="raporGantiTab(\'' + t[0] + '\')" data-icon="' + t[2] + '">' + t[1] + '</button>';
+  }).join('');
+
+  const head = '<div class="header no-print">'
+    + '<div><h1>' + esc(cfg.title) + '</h1><p>' + esc(cfg.sub) + '</p></div>'
+    + '<div class="header-actions">'
+    + (cfg.simpan ? '<span class="badge badge-warm rp-dirty" id="rpDirtyBadge" style="display:none;padding:8px 12px;font-size:12px">\u25cf Belum disimpan</span>'
+      + '<button class="btn btn-slate" id="rpSimpanBtn" type="button" onclick="simpanRapor()"><span data-icon="save"></span> Simpan</button>' : '')
+    + '<button class="btn btn-white" type="button" onclick="window.print()"><span data-icon="printer"></span> Cetak / PDF</button>'
+    + '</div></div>';
+
+  const tabsHtml = '<div class="tabs no-print">' + tabs + '</div>';
+
+  if (!rm) {
+    host.innerHTML = head + tabsHtml + '<div class="empty-state"><p>Belum ada rombel. Tambahkan rombel dan murid terlebih dahulu.</p><button class="btn btn-primary" onclick="showPage(\'rombel\')" data-icon="folder">Buka Data Rombel</button></div>';
+    hydrateIcons(host);
+    return;
+  }
+  if (!murid.length) {
+    host.innerHTML = head + tabsHtml + '<div class="empty-state"><p>Belum ada murid aktif pada rombel ini.</p><button class="btn btn-primary" onclick="showPage(\'murid\')" data-icon="users">Buka Data Murid</button></div>';
+    hydrateIcons(host);
+    return;
+  }
+
+  const rombelOpts = ((raporData && raporData.rombelList) || []).map(function (r) {
+    return '<option value="' + esc(r.id) + '"' + (r.id === rm.id ? ' selected' : '') + '>' + esc(r.namaKelas) + ' \u2022 ' + esc(r.tahunAjaran || '-') + '</option>';
+  }).join('');
+  const grup = function (label, ctl) { return '<div class="form-group"><label class="form-label">' + label + '</label>' + ctl + '</div>'; };
+  let filters = grup('Rombel / Kelas', '<select class="form-input" onchange="onRaporFilter(\'kelas\', this)">' + rombelOpts + '</select>');
+  if (cfg.sem) {
+    filters += grup('Semester', '<select class="form-input" onchange="onRaporFilter(\'semester\', this)">' + ['Ganjil', 'Genap'].map(function (x) {
+      return '<option value="' + x + '"' + (x === ns.semester ? ' selected' : '') + '>Semester ' + x + '</option>';
+    }).join('') + '</select>');
+  }
+  if (ns.menu === 'rekap-kenaikan') {
+    filters += grup('Semester', '<input class="form-input" value="Genap (akhir tahun ajaran)" disabled>');
+  }
+  if (['rapor-cover', 'rapor-identitas', 'rapor-nilai'].indexOf(ns.menu) !== -1) {
+    const t = rpTargets_();
+    const eff = ns.target === '@all' ? '@all' : (t[0] && t[0].id);
+    filters += grup('Tampilkan / cetak', '<select class="form-input" onchange="onRaporFilter(\'target\', this)">'
+      + '<option value="@all"' + (eff === '@all' ? ' selected' : '') + '>Semua murid (' + murid.length + ') \u2014 cetak massal</option>'
+      + murid.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === eff ? ' selected' : '') + '>' + esc(x.namaPesertaDidik) + '</option>'; }).join('') + '</select>');
+  }
+  if (['rapor-identitas', 'rapor-nilai', 'rekap-kenaikan', 'serah-terima'].indexOf(ns.menu) !== -1) {
+    filters += grup(ns.menu === 'rapor-identitas' ? 'Tanggal penandatanganan' : 'Tanggal pada tanda tangan', '<input type="date" class="form-input" value="' + esc(ns.tanggal) + '" onchange="onRaporFilter(\'tanggal\', this)">');
+  }
+  if (ns.menu === 'rapor-cover') {
+    filters += grup('Logo di cover', '<select class="form-input" onchange="onRaporFilter(\'logo\', this)">'
+      + '<option value="tutwuri"' + (ns.logoCover === 'tutwuri' ? ' selected' : '') + '>Logo Tut Wuri Handayani</option>'
+      + '<option value="sekolah"' + (ns.logoCover === 'sekolah' ? ' selected' : '') + '>Logo Sekolah</option>'
+      + '<option value="dinas"' + (ns.logoCover === 'dinas' ? ' selected' : '') + '>Logo Dinas Pendidikan Daerah</option></select>');
+  }
+  if (ns.menu === 'rapor-identitas') {
+    filters += grup('Halaman Identitas Sekolah', '<label style="display:flex;align-items:center;gap:8px;height:38px;font-size:13px;">'
+      + '<input type="checkbox"' + (ns.sertakanSekolah ? ' checked' : '') + ' onchange="onRaporFilter(\'sekolah\', this)"> Sertakan di awal cetakan</label>');
+  }
+  if (ns.menu === 'rekap-kenaikan') {
+    filters += grup('Batas mapel di bawah KKTP (masih naik)', '<input type="number" min="0" max="30" class="form-input" value="' + ns.maksKurang + '" onchange="onRaporFilter(\'maks\', this)">');
+  }
+
+  let body;
+  if (ns.menu === 'rapor-cover') body = renderRaporCover_();
+  else if (ns.menu === 'rapor-identitas') body = renderRaporIdentitas_();
+  else if (ns.menu === 'rapor-nilai') body = renderRaporNilai_();
+  else if (ns.menu === 'rekap-kenaikan') body = renderRaporKenaikan_(murid);
+  else body = renderRaporSerah_(murid);
+
+  host.innerHTML = head + tabsHtml + '<div class="card no-print" style="margin-bottom:16px;padding:16px 20px;">'
+    + '<div class="rp-filter-grid">' + filters + '</div>'
+    + '</div>' + body;
+  rpRefreshDirty_();
+  hydrateIcons(host);
+}
+
+function raporGantiTab(menuId) {
+  if (!RAPOR_MENUS[menuId]) return;
+  if (raporState.dirty) {
+    confirmDialog('Perubahan belum disimpan', 'Pindah tab akan membuang perubahan yang belum disimpan?', 'Buang & pindah')
+      .then(function (ok) { if (!ok) return; raporState.menu = menuId; raporState.dirty = false; rpBuatDraft_(); renderRapor(); rpMuatFoto_(); });
+    return;
+  }
+  raporState.menu = menuId;
+  raporState.dirty = false;
+  rpBuatDraft_();
+  renderRapor();
+  rpMuatFoto_();
+}
+</script>

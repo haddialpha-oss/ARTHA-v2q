@@ -13,15 +13,10 @@ function showPage(id,btn){
   document.querySelectorAll('.menu-item').forEach(b=>b.classList.remove('active'));
   const t=btn||document.querySelector('.menu-item[data-page="'+id+'"]'); if(t) t.classList.add('active');
   toggleSidebar(false);
+  refreshSekolahBrand();
   if(id==='dashboard') loadDashboard(true);
   if(id==='profil') loadProfil();
   if(id==='sekolah') loadSekolahPage();
-  if(id==='profil') setTimeout(function(){
-    const pg=el('page-profil'); if(!pg) return;
-    const btns=pg.querySelectorAll('.tab-btn');
-    if(btns.length){ const bar=btns[0].parentElement; if(bar) bar.style.display='none'; btns[0].click(); }
-  },60);
-  if(id==='profil') setTimeout(profilGuruPolish_, 80);
   if(id==='tahun-ajaran') loadTA();
   if(id==='rombel') loadRombel();
   if(id==='murid') loadMurid();

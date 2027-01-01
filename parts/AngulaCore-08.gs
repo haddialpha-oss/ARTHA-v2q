@@ -35,8 +35,16 @@ function getPenilaianData(kelasId) {
   const ss = _getSpreadsheet_();
   const kelasIdN = String(kelasId || '').trim();
   const kk = getKelengkapanKurikulerData();
-  const byKelas = arr => (arr || []).filter(x => String(x.kelasId || '') === kelasIdN);
+  const rombelList = kk.rombelList || [];
   const settings = kk.settings || {};
+  // v5.9.31: bila kelasId kosong/tidak valid, pilih rombel aktif/default (selaras pilihKelasPrioritas_).
+  let kid = kelasIdN;
+  if (!rombelList.some(r => r.id === kid)) {
+    const ka = String(settings.KelasAktif || '').trim();
+    const t = ka ? rombelList.find(r => r.namaKelas === ka) : null;
+    kid = t ? t.id : (rombelList.length ? rombelList[0].id : '');
+  }
+  const byKelas = arr => (arr || []).filter(x => String(x.kelasId || '') === kid);
   const ta = String(settings.TahunAjaranAktif || '').trim();
   const sem = String(settings.SemesterAktif || 'Ganjil').trim();
   const aktif = _sekolahAktif_(ss);
@@ -50,7 +58,7 @@ function getPenilaianData(kelasId) {
         const o = {}; eHeaders.forEach((h, i) => { o[h] = r[i]; });
         const sid = String(o.SekolahID || '').trim();
         if (sid && sid !== aktif) return;
-        if (String(o.KelasID || '') !== kelasIdN) return;
+        if (String(o.KelasID || '') !== kid) return;
         if (String(o.TahunAjaran || '') !== ta) return;
         if (String(o.Semester || '') !== sem) return;
         const mid = String(o.MuridID || '');
@@ -60,20 +68,24 @@ function getPenilaianData(kelasId) {
       });
     }
   } catch (e) { Logger.log('⚠ getPenilaianData enrollment: ' + e.message); }
+  const kkInfo = getKKTPIntervalInfo_(ss);
   return {
     success: true,
+    kelasId: kid,
     settings: kk.settings || {},
-    rombelList: kk.rombelList || [],
+    rombelList: rombelList,
     kurikulerItems: kk.kurikulerItems || [],
     tpList: byKelas(kk.tpList),
     dplList: byKelas(kk.dplList),
     ekskulKompList: byKelas(kk.ekskulKompList),
-    muridList: getMuridListMapped_(ss, true, kk.rombelList),
-    nilaiIntra: readNilaiIntraV2Rows_(ss, kelasIdN),
-    nilaiKoku: readNilaiKokuRows_(ss, kelasIdN),
-    nilaiEkskul: readNilaiEkskulRows_(ss, kelasIdN),
-    mapelTersedia: getMapelTersediaUntukRombel(kelasIdN),
-    enrollment: enrMap
+    muridList: getMuridListMapped_(ss, true, rombelList),
+    nilaiIntra: readNilaiIntraV2Rows_(ss, kid),
+    nilaiKoku: readNilaiKokuRows_(ss, kid),
+    nilaiEkskul: readNilaiEkskulRows_(ss, kid),
+    mapelTersedia: getMapelTersediaUntukRombel(kid),
+    enrollment: enrMap,
+    kktpSkala: kkInfo.skala,
+    kktpOverrides: kkInfo.overrides
   };
 }
 function getPenilaianDataV2(kelasId) { return getPenilaianData(kelasId); }
@@ -386,15 +398,3 @@ function saveNilaiEkskul(payload) {
       if (sh.getMaxRows() < start + tambahan.length - 1) sh.insertRowsAfter(sh.getMaxRows(), tambahan.length);
       sh.getRange(start, 1, tambahan.length, headers.length).setValues(tambahan);
     }
-    return { success: true, count: rows.length };
-  });
-}
-/* ================= R4 PERENCANAAN (CP & TP manual — opsi B, fase-based) ================= */
-function getPerencanaanData(fase) {
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  const settings = getSettingsMap_(ss);
-  const ta = String(settings.TahunAjaranAktif || '').trim();
-  let f = String(fase || '').trim().toUpperCase();
-  if (!f) {
-    const rombels = getRombelList();

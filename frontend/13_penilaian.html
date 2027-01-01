@@ -13,17 +13,147 @@ let nilaiState = {
 const NILAI_CAPAIAN = ['BERKEMBANG', 'CAKAP', 'MAHIR'];
 const NILAI_EKSKUL  = ['A', 'B', 'C'];
 
+/* ================= v5.9.31: SHARED DPL + KKTP 4 LEVEL (dipakai Penilaian & Rapor) ================= */
+const KKTP_SKALA_DEFAULT_R3_ = [[1, 70], [71, 74], [75, 85], [86, 100]];
+const KKTP_LABEL_FALLBACK_R3_ = [
+  'Belum mencapai, remedial di seluruh bagian',
+  'Belum mencapai ketuntasan, remedial di bagian yang diperlukan',
+  'Sudah mencapai ketuntasan, tidak perlu remedial',
+  'Sudah mencapai ketuntasan, perlu pengayaan'];
+function r3Norm_(s) { return String(s == null ? '' : s).toLowerCase().trim().replace(/\s+/g, ' '); }
+function r3Num_(v) {
+  if (v === '' || v === null || v === undefined) return null;
+  const n = Number(String(v).replace(',', '.'));
+  return isNaN(n) ? null : n;
+}
+/** Daftar subdimensi DPL + deskripsi 3 level capaian (BERKEMBANG/CAKAP/MAHIR) + key capaian. */
+function dplSubList_(dplItems, rm) {
+  const jenjang = (typeof dplJenjangKey_ === 'function') ? dplJenjangKey_(rm || {}) : 'SD';
+  const out = [];
+  (Array.isArray(dplItems) ? dplItems : []).forEach(it => {
+    if (!it) return;
+    // Format ARTHA: { d: idDimensi, nama, subs: [idSub] }
+    if (Array.isArray(it.subs)) {
+      const idD = String(it.d == null ? '' : it.d);
+      const def = (typeof DPL_DB_ !== 'undefined' && Array.isArray(DPL_DB_)) ? DPL_DB_.find(x => String(x.id) === idD) : null;
+      const namaD = (def && def.nama) || it.nama || ('Dimensi ' + idD);
+      it.subs.forEach(sid => {
+        const sidS = String(sid);
+        const sdef = def && Array.isArray(def.subs) ? def.subs.find(x => String(x.id) === sidS) : null;
+        const namaS = sdef ? sdef.nama : ('Subdimensi ' + sidS);
+        const kodeS = sdef ? String(sdef.kode || sidS) : sidS;
+        let cap = {};
+        if (sdef && typeof dplDesk_ === 'function') {
+          const dsk = dplDesk_(sdef, jenjang);
+          if (dsk) cap = { BERKEMBANG: dsk.B || '', CAKAP: dsk.C || '', MAHIR: dsk.M || '' };
+        }
+        out.push({ key: idD + '|' + sidS, dimensi: namaD, kode: kodeS, nama: namaS, capaian: cap });
+      });
+      return;
+    }
+    // Kompatibilitas format referensi: { kode, nama, subdimensi: [{ kode, nama, capaian }] }
+    if (Array.isArray(it.subdimensi)) {
+      it.subdimensi.forEach(s => {
+        if (!s) return;
+        out.push({
+          key: String(it.kode || '') + '|' + String(s.kode || ''),
+          dimensi: String(it.nama || ''), kode: String(s.kode || ''), nama: String(s.nama || ''),
+          capaian: s.capaian || {}
+        });
+      });
+    }
+  });
+  return out;
+}
+function kktpLabelLv_(lv) {
+  if (typeof KKTP_LABEL_ !== 'undefined' && Array.isArray(KKTP_LABEL_) && KKTP_LABEL_[lv]) return KKTP_LABEL_[lv];
+  return KKTP_LABEL_FALLBACK_R3_[lv] || '';
+}
+function kktpWarnaLv_(lv) {
+  if (typeof KKTP_WARNA_ !== 'undefined' && Array.isArray(KKTP_WARNA_) && KKTP_WARNA_[lv]) return KKTP_WARNA_[lv];
+  return ['#fde68a', '#fed7aa', '#bbf7d0', '#86efac'][lv] || '#ffffff';
+}
+function kktpCariOverride_(src, tp, mapelId, ta) {
+  const list = (src && Array.isArray(src.kktpOverrides)) ? src.kktpOverrides : [];
+  const kid = String(mapelId || (tp && tp.kurikulerId) || '').trim();
+  const taN = r3Norm_(ta);
+  const kodeTp = r3Norm_(tp && tp.kodeTP);
+  const tpId = String((tp && tp.id) || '');
+  return list.find(o => {
+    if (!o) return false;
+    if (String(o.kurikulerId || '').trim() !== kid) return false;
+    if (o.tahunAjaran && taN && r3Norm_(o.tahunAjaran) !== taN) return false;
+    if (kodeTp && o.kodeTP && r3Norm_(o.kodeTP) === kodeTp) return true;
+    return !!(tpId && o.tpId && String(o.tpId) === tpId);
+  }) || null;
+}
+function kktpSkala3_(src, tp, mapelId, ta) {
+  const def = (src && Array.isArray(src.kktpSkala) && src.kktpSkala.length === 4) ? src.kktpSkala : KKTP_SKALA_DEFAULT_R3_;
+  let sk = [Number(def[0][1]), Number(def[1][1]), Number(def[2][1])];
+  const ov = kktpCariOverride_(src, tp, mapelId, ta);
+  if (ov && Array.isArray(ov.skala) && ov.skala.length === 3) {
+    const cust = ov.skala.map(Number);
+    if (cust.every(x => !isNaN(x)) && cust[0] < cust[1] && cust[1] < cust[2]) sk = cust;
+  }
+  if (!(sk[0] < sk[1] && sk[1] < sk[2])) sk = [70, 74, 85];
+  return sk;
+}
+function kktpLevelNilai_(nilai, sk) {
+  const n = r3Num_(nilai);
+  if (n === null) return -1;
+  if (n <= sk[0]) return 0;
+  if (n <= sk[1]) return 1;
+  if (n <= sk[2]) return 2;
+  return 3;
+}
+function kktpTuntasMapel_(src, mapel) {
+  const n = r3Num_(mapel && mapel.kktp);
+  if (n !== null) return n;
+  const def = (src && Array.isArray(src.kktpSkala) && src.kktpSkala.length === 4) ? src.kktpSkala : KKTP_SKALA_DEFAULT_R3_;
+  return Number(def[1][1]) + 1;
+}
+/** Deskripsi otomatis berbasis 4 level KKTP: TP tertinggi & terendah memakai label level. */
+function kktpDeskripsiOto_(nama, rec, tps, mapelId, src, ta, pakaiAnanda) {
+  const tpMap = (rec && rec.tp) || {};
+  const isi = (tps || []).map(t => {
+    const n = r3Num_(tpMap[t.id]);
+    if (n === null) return null;
+    let teks = String(t.deskripsiTP || '').trim().replace(/[.;,\s]+$/, '');
+    if (/^[A-Z][a-z]/.test(teks)) teks = teks.charAt(0).toLowerCase() + teks.slice(1);
+    if (!teks) return null;
+    const sk = kktpSkala3_(src, t, mapelId, ta);
+    return { n: n, teks: teks, lv: kktpLevelNilai_(n, sk) };
+  }).filter(Boolean);
+  if (!isi.length) return '';
+  let max = isi[0], min = isi[0];
+  isi.forEach(x => { if (x.n > max.n) max = x; if (x.n < min.n) min = x; });
+  const subj = pakaiAnanda ? ('Ananda ' + nama) : nama;
+  const awal = subj + ' menunjukkan capaian "' + kktpLabelLv_(max.lv) + '" dalam ' + max.teks + '.';
+  if (max.lv === min.lv) return awal;
+  return awal + ' Untuk ' + min.teks + ', capaiannya "' + kktpLabelLv_(min.lv) + '".';
+}
+
 /* ---------- load ---------- */
 function loadPenilaian() {
   setHTML('nilaiHost', '<div class="loading"><span class="spinner"></span>Memuat data penilaian...</div>');
   rpc('getPenilaianData', nilaiState.kelasId).then(res => {
-    nilaiData = res || { rombelList:[], muridList:[], kurikulerItems:[],
+    const list = (res && res.rombelList) || [];
+    const kelasAktif = String(((res && res.settings) || {}).KelasAktif || '').trim();
+    const picked = pilihKelasPrioritas_(nilaiState.kelasId, list, 'nilai', kelasAktif);
+    if (picked && res && res.kelasId && picked !== res.kelasId) {
+      nilaiState.kelasId = picked;
+      loadPenilaian();
+      return;
+    }
+    nilaiData = res || { kelasId: '', rombelList:[], muridList:[], kurikulerItems:[],
       nilaiIntra:[], nilaiKoku:[], nilaiEkskul: [],
-      tpList:[], dplList:[], ekskulKompList:[], settings:{}, mapelTersedia:{reguler:[],khusus:[],semua:[]} };
+      tpList:[], dplList:[], ekskulKompList:[], settings:{}, mapelTersedia:{reguler:[],khusus:[],semua:[]},
+      kktpSkala: KKTP_SKALA_DEFAULT_R3_, kktpOverrides: [] };
+    if (!nilaiData.kktpSkala) nilaiData.kktpSkala = KKTP_SKALA_DEFAULT_R3_;
+    if (!Array.isArray(nilaiData.kktpOverrides)) nilaiData.kktpOverrides = [];
     if (!nilaiState.semester) nilaiState.semester = String((nilaiData.settings && nilaiData.settings.SemesterAktif) || 'Ganjil');
-    const list = nilaiData.rombelList || [];
-    nilaiState.kelasId = pilihKelasPrioritas_(nilaiState.kelasId, list, 'nilai',
-      String((nilaiData.settings && nilaiData.settings.KelasAktif) || '').trim());
+    if (res && res.kelasId) nilaiState.kelasId = res.kelasId;
+    else nilaiState.kelasId = pilihKelasPrioritas_(nilaiState.kelasId, list, 'nilai', kelasAktif);
     nilaiBuatDraft();
     renderPenilaian();
   }).catch(e => setHTML('nilaiHost',
@@ -116,8 +246,8 @@ function nilaiMapelFallback_() {
   reguler.forEach(m => { ids[m.id] = true; });
   const adaNilai = {};
   ((nilaiData && nilaiData.nilaiIntra) || []).forEach(r => {
-    if (String(r.KelasID || '') !== String(rm.id || '')) return;
-    const kid = String(r.KurikulerID || '');
+    if (String(r.kelasId || r.KelasID || '') !== String(rm.id || '')) return;
+    const kid = String(r.kurikulerId || r.KurikulerID || '');
     if (kid) adaNilai[kid] = true;
   });
   const khusus = items.filter(it =>
@@ -337,15 +467,9 @@ function renderNilaiIntra(murid, s) {
 /* ---------- Tab Koku ---------- */
 function renderNilaiKoku(murid) {
   const ns = nilaiState;
-  const subs = (nilaiData.dplList || []).find(x => nilaiPeriode_(x));
-  const subDimensi = [];
-  if (subs && Array.isArray(subs.dplItems)) {
-    subs.dplItems.forEach(d => {
-      (d.subdimensi || []).forEach(s => {
-        subDimensi.push({ key: d.kode + '|' + s.kode, dimensi: d.nama, kode: s.kode, nama: s.nama });
-      });
-    });
-  }
+  const rm = (nilaiData.rombelList || []).find(r => r.id === ns.kelasId) || {};
+  const dpl = (nilaiData.dplList || []).find(x => nilaiPeriode_(x));
+  const subDimensi = dplSubList_(dpl ? dpl.dplItems : [], rm);
   if (!subDimensi.length) {
     return '<div class="empty-state"><h3>Belum Ada Subdimensi DPL</h3>' +
       '<p>Pilih DPL & subdimensi di menu <b>Kelengkapan Kurikuler → Kokurikuler</b> terlebih dahulu.</p></div>';
@@ -475,11 +599,9 @@ function rekapIntra_(murid) {
   return html;
 }
 function rekapKoku_(murid) {
-  const subs = [];
-  const found = (nilaiData.dplList || []).find(x => nilaiPeriode_(x));
-  if (found && Array.isArray(found.dplItems)) {
-    found.dplItems.forEach(d => (d.subdimensi||[]).forEach(s => subs.push({ key: d.kode+'|'+s.kode, nama: s.nama })));
-  }
+  const rm = (nilaiData.rombelList || []).find(r => r.id === nilaiState.kelasId) || {};
+  const dpl = (nilaiData.dplList || []).find(x => nilaiPeriode_(x));
+  const subs = dplSubList_(dpl ? dpl.dplItems : [], rm);
   if (!subs.length) return '<div class="empty-state">Belum ada capaian DPL.</div>';
   let html = '<div class="card" style="padding:16px 20px"><div class="table-wrap" style="max-height:none"><table>' +
     '<thead><tr><th style="width:40px">No</th><th>Nama Murid</th>';
@@ -557,15 +679,17 @@ function rekapMurid_(murid, s) {
   html += '<h3 style="font-size:14px;font-weight:800;margin:14px 0 8px">B. Kokurikuler</h3>' +
     '<div class="table-wrap" style="max-height:none"><table><thead><tr>' +
     '<th>Dimensi / Subdimensi</th><th style="width:110px;text-align:center">Capaian</th></tr></thead><tbody>';
-  const found = (nilaiData.dplList || []).find(x => nilaiPeriode_(x));
-  if (found && Array.isArray(found.dplItems)) {
-    found.dplItems.forEach(d => (d.subdimensi||[]).forEach(s => {
-      const key = d.kode + '|' + s.kode;
-      const v = (kokuRec && kokuRec.capaian && kokuRec.capaian[key]) || '-';
-      html += '<tr><td><strong>' + esc(d.nama) + '</strong><br><span style="font-size:11px;color:var(--text-muted)">' +
+  const rm = (nilaiData.rombelList || []).find(r => r.id === nilaiState.kelasId) || {};
+  const dpl = (nilaiData.dplList || []).find(x => nilaiPeriode_(x));
+  const subs = dplSubList_(dpl ? dpl.dplItems : [], rm);
+  if (subs.length) {
+    subs.forEach(s => {
+      const v = (kokuRec && kokuRec.capaian && kokuRec.capaian[s.key]) || '-';
+      const cls = v === 'MAHIR' ? 'badge-ok' : (v === 'CAKAP' ? 'badge-aktif' : (v === 'BERKEMBANG' ? 'badge-warm' : ''));
+      html += '<tr><td><strong>' + esc(s.dimensi) + '</strong><br><span style="font-size:11px;color:var(--text-muted)">' +
         esc(s.nama) + ' (' + esc(s.kode) + ')</span></td>' +
-        '<td style="text-align:center"><span class="badge badge-aktif">' + esc(v) + '</span></td></tr>';
-    }));
+        '<td style="text-align:center">' + (cls ? '<span class="badge ' + cls + '">' + v + '</span>' : v) + '</td></tr>';
+    });
   } else html += '<tr><td colspan="2" style="text-align:center;color:var(--text-muted)">Belum ada capaian.</td></tr>';
   html += '</tbody></table></div>';
 
@@ -596,21 +720,10 @@ function nilaiFrasaTP_(teks) {
   if (/^[A-Z][a-z]/.test(s)) s = s.charAt(0).toLowerCase() + s.slice(1);
   return s;
 }
+/** v5.9.31: pakai 4 level KKTP dari kktpDeskripsiOto_ (shared). */
 function nilaiDeskripsiOtomatis_(nama, d, tps, kktp) {
-  const isi = tps.map(t => ({ n: nilaiNum_((d.tp||{})[t.id]), teks: nilaiFrasaTP_(t.deskripsiTP) }))
-    .filter(x => x.n !== null && x.teks);
-  if (!isi.length) return '';
-  let max = isi[0], min = isi[0];
-  isi.forEach(x => { if (x.n > max.n) max = x; if (x.n < min.n) min = x; });
-  const batas = nilaiNum_(kktp);
-  const awal = (batas !== null && max.n < batas)
-    ? 'Ananda ' + nama + ' mulai berkembang dalam ' + max.teks + '.'
-    : 'Ananda ' + nama + ' menunjukkan penguasaan yang baik dalam ' + max.teks + '.';
-  if (max.n === min.n) return awal;
-  const akhir = (batas !== null && min.n < batas)
-    ? ' Perlu bimbingan dalam ' + min.teks + '.'
-    : ' Perlu penguatan dalam ' + min.teks + '.';
-  return awal + akhir;
+  const ns = nilaiState;
+  return kktpDeskripsiOto_(nama, d, tps, ns.mapelId || '', nilaiData, nilaiTA_(), true);
 }
 
 /* ---------- event handlers ---------- */
@@ -649,7 +762,14 @@ function nilaiLompatIsiTP() {
   }, 300);
 }
 function nilaiSetMode(m) { nilaiState.mode = m; nilaiBuatDraft(); renderPenilaian(); }
-function nilaiSetKKTP(v) { nilaiState.kktp = v; nilaiState.dirty = true; }
+function nilaiSetKKTP(v) {
+  const ns = nilaiState;
+  const all = nilaiMapelTersedia().semua || [];
+  const mapel = all.find(m => m.id === ns.mapelId);
+  if (mapel) mapel.kktp = nilaiNum_(v);
+  nilaiState.dirty = true;
+  renderPenilaian();
+}
 
 function nilaiSetTP(muridId, tpId, v) {
   const d = nilaiState.draftIntra[muridId]; if (!d) return;

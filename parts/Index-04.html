@@ -1,3 +1,32 @@
+            <div class="form-group" id="grpKktp"><label class="form-label">KKTP / KKM</label>
+              <input class="form-input" name="kktp" placeholder="Contoh: 75"></div>
+            <div class="form-group"><label class="form-label">Rombel Terkait</label>
+              <input class="form-input" name="rombelTerkait" placeholder="Kosongkan = otomatis dari Fase/Tingkat"></div>
+          </div>
+          <div class="form-group"><label class="form-label">Catatan</label>
+            <textarea class="form-input" name="catatan" rows="2"></textarea></div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-white" onclick="closeModal('modal-kurikuler')">Batal</button>
+        <button class="btn btn-primary" onclick="simpanKurikuler()">
+          <span data-icon="save"></span> Simpan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Master Mapel -->
+  <div id="modal-master-mapel" class="modal-backdrop">
+    <div class="modal-content">
+      <div class="modal-header">
+        <span>Database Mata Pelajaran</span>
+        <button class="modal-close" onclick="closeModal('modal-master-mapel')" data-icon="x"></button>
+      </div>
+      <div class="modal-body">
+        <div class="toolbar">
+          <button class="btn btn-slate btn-sm" onclick="isiUlangDariApp()">
+            <span data-icon="refresh"></span> Isi Ulang Database (91 Mapel)
           </button>
           <button class="btn btn-primary btn-sm" onclick="openModalTambahMapel()">
             <span data-icon="plus"></span> Tambah Mapel Baru
@@ -106,6 +135,13 @@
 <?!= include('11_kaih'); ?>
 <?!= include('12_jurnal'); ?>
 <?!= include('13_penilaian'); ?>
+<?!= include('20_rapor'); ?>
+<?!= include('21_kalender'); ?>
+<?!= include('22_pembimbingan'); ?>
+<?!= include('23_dokumen'); ?>
+<?!= include('24_generator'); ?>
+<?!= include('25_bantuan'); ?>
+<?!= include('26_backup'); ?>
 <?!= include('14_perencanaan'); ?>
 <?!= include('15_perencanaan2'); ?>
 <?!= include('90_boot'); ?>

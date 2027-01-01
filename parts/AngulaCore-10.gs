@@ -1,3 +1,15 @@
+    });
+    Object.keys(lama).filter(tp => !dipakai[tp]).map(tp => lama[tp]).sort((a, b) => b - a)
+      .forEach(rr => { if (rr > 1 && rr <= sh.getLastRow()) sh.deleteRow(rr); });
+    return { success: true, count: Object.keys(dipakai).length };
+  });
+}
+/** Simpan skala interval KKTP (4 pasangan min-max, 1..100, urut, tanpa tumpang tindih). */
+function saveKKTPSkala(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const p = Array.isArray(payload && payload.skala) ? payload.skala : [];
     if (p.length !== 4) throw new Error('Skala harus 4 interval.');
     let prev = 0;
     p.forEach(x => {
@@ -386,15 +398,3 @@ function getTPIntraData(kelasId, tahunAjaran, semester) {
   } catch (e) { Logger.log('⚠ getTPIntraData kode Prota: ' + e.message); }
 
   return getTPListMapped_(ss).filter(t =>
-    String(t.kelasId) === kelasIdN &&
-    String(t.tahunAjaran) === ta &&
-    String(t.semester) === sem
-  ).map(t => {
-    const it = itemMap[t.kurikulerId] || {};
-    const kode = kodeCanon[_normTP_(t.kurikulerId) + '|' + _normTP_(t.deskripsiTP)] || t.kodeTP || '';
-    return {
-      id: t.id,
-      kelasId: t.kelasId,
-      tahunAjaran: t.tahunAjaran,
-      semester: t.semester,
-      kurikulerId: t.kurikulerId,

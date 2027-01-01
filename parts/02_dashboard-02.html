@@ -1,0 +1,400 @@
+  presensi: 'Presensi', jurnal: 'Jurnal Kelas', penjadwalan: 'Penjadwalan',
+  penilaian: 'Penilaian', rapor: 'Rapor', kaih: '7KAIH',
+  prestasi: 'Prestasi Murid', bimbingan: 'Bimbingan Murid',
+  panggilan: 'Panggilan Orangtua', homevisit: 'Home Visit', dokumen: 'Dokumen Kelas'
+};
+function dashLabelMenu_(id){
+  const mi = document.querySelector('.menu-item[data-page="' + String(id || '') + '"] .mi-text');
+  if (mi && String(mi.textContent || '').trim()) return String(mi.textContent).trim();
+  return DASH_MENU_FALLBACK_[id] || '';
+}
+function dashKerjaKelas_(menuId){
+  try {
+    if (menuId === 'presensi') return (typeof presState !== 'undefined') ? presState.kelasId : null;
+    if (menuId === 'jurnal') return (typeof jurnalState !== 'undefined') ? jurnalState.kelasId : null;
+    if (menuId === 'penjadwalan') return (typeof jadwalState !== 'undefined') ? jadwalState.kelasId : null;
+    if (menuId === 'penilaian') return (typeof nilaiState !== 'undefined') ? nilaiState.kelasId : null;
+    if (menuId === 'rapor') return (typeof raporState !== 'undefined') ? raporState.kelasId : null;
+    if (menuId === 'kaih') return (typeof kaihState !== 'undefined') ? kaihState.kelasId : null;
+    if (['prestasi','bimbingan','panggilan','homevisit'].indexOf(menuId) !== -1) return (typeof pmbState !== 'undefined') ? pmbState.kelasId : null;
+    if (menuId === 'dokumen') return (typeof dokState !== 'undefined') ? dokState.kelasId : null;
+  } catch (e) { return null; }
+  return null;
+}
+function dashSekolahId_(){
+  try {
+    if (typeof S !== 'undefined' && S.profil && S.profil.SekolahAktif) return String(S.profil.SekolahAktif);
+    if (dashHome && dashHome.settings && dashHome.settings.SekolahAktif) return String(dashHome.settings.SekolahAktif);
+  } catch (e) { /* abaikan */ }
+  return '';
+}
+function dashCatatKerja_(menuId){
+  try {
+    if (DASH_KERJA_MENU_.indexOf(String(menuId)) === -1) return;
+    const kid = dashKerjaKelas_(menuId);
+    if (kid === null || kid === undefined) return;
+    localStorage.setItem('ARTHA_DASH_LANJUT', JSON.stringify({
+      sekolahId: dashSekolahId_(), menu: String(menuId), kelasId: String(kid || ''), ts: Date.now()
+    }));
+  } catch (e) { /* abaikan */ }
+}
+function dashLanjutData_(){
+  try {
+    const x = JSON.parse(localStorage.getItem('ARTHA_DASH_LANJUT') || 'null');
+    if (!x || !x.menu || !dashLabelMenu_(x.menu)) return null;
+    const sek = dashSekolahId_();
+    if (x.sekolahId && sek && String(x.sekolahId) !== sek) return null;
+    return x;
+  } catch (e) { return null; }
+}
+function dashWaktuLalu_(ts){
+  const m = Math.floor((Date.now() - Number(ts || 0)) / 60000);
+  if (m < 1) return 'baru saja';
+  if (m < 60) return m + ' menit lalu';
+  if (m < 1440) return Math.floor(m / 60) + ' jam lalu';
+  if (m < 10080) return Math.floor(m / 1440) + ' hari lalu';
+  return 'lebih dari seminggu lalu';
+}
+function dashLanjut_(){
+  const x = dashLanjutData_();
+  if (!x) return;
+  const ada = ((dashHome && dashHome.kelas) || []).some(k => k.id === x.kelasId);
+  dashBuka_(x.menu, ada ? x.kelasId : '');
+}
+function dashLanjutHtml_(){
+  const x = dashLanjutData_();
+  if (!x) return '';
+  const k = ((dashHome && dashHome.kelas) || []).find(z => z.id === x.kelasId);
+  return '<button class="dsh-cont" type="button" onclick="dashLanjut_()">' +
+    '<span class="ic">' + icon('activity', 17) + '</span>' +
+    '<span style="flex:1;min-width:0"><span style="font-size:11px;opacity:.8">Lanjutkan pekerjaan</span>' +
+    '<b>' + esc(dashLabelMenu_(x.menu)) + '</b>' +
+    '<span>' + (k ? esc(k.nama) + ' • ' : '') + esc(dashWaktuLalu_(x.ts)) + '</span></span>' +
+    '<span style="font-weight:800">→</span></button>';
+}
+
+/* ---------- Sekarang & Berikutnya (jam live) ---------- */
+function dashMenit_(hhmm){
+  const p = String(hhmm || '').split(':');
+  return Number(p[0] || 0) * 60 + Number(p[1] || 0);
+}
+function dashFmtDurasi_(menit){
+  if (menit < 60) return menit + ' menit';
+  const j = Math.floor(menit / 60), m = menit % 60;
+  return j + ' jam' + (m ? ' ' + m + ' menit' : '');
+}
+function dashBlokKelas_(k){
+  const h = (k && k.hariIni) || {};
+  if (!h.jadwalAda || !h.hariAktif || !(h.jadwal || []).length) return { blok: [], istirahat: [] };
+  let slots;
+  try {
+    const base = { days:['Senin','Selasa','Rabu','Kamis','Jumat'], startTime:'07:15', jpDuration:35, jpPerDay:9, breaks:[] };
+    slots = buildTimeSlots(Object.assign(base, h.config || {}));
+  } catch (e) { return { blok: [], istirahat: [] }; }
+  const jpMap = {};
+  slots.filter(s => s.type === 'JP').forEach(s => { jpMap[s.jpNumber] = s; });
+  const blok = [];
+  h.jadwal.forEach(j => {
+    const sl = jpMap[j.jp];
+    if (!sl) return;
+    const last = blok[blok.length - 1];
+    if (last && last.nama === (j.nama || '-') && last.tipe === j.tipe && last.jpAkhir === j.jp - 1) {
+      last.selesai = dashMenit_(sl.end); last.akhir = sl.end; last.jpAkhir = j.jp;
+    } else {
+      blok.push({ nama: j.nama || '-', tipe: j.tipe, mulai: dashMenit_(sl.start), selesai: dashMenit_(sl.end), awal: sl.start, akhir: sl.end, jpAkhir: j.jp });
+    }
+  });
+  const istirahat = slots.filter(s => s.type === 'BREAK').map(s => ({ mulai: dashMenit_(s.start), selesai: dashMenit_(s.end), akhir: s.end }));
+  return { blok: blok, istirahat: istirahat };
+}
+function dashInfoSekarang_(k, nowMin){
+  const h = (k && k.hariIni) || {};
+  if (!h.jadwalAda) return { s: 'belum' };
+  if (!h.hariAktif) return { s: 'libur' };
+  const b = dashBlokKelas_(k);
+  const blok = b.blok, istirahat = b.istirahat;
+  if (!blok.length) return { s: 'kosong' };
+  const cur = blok.find(x => nowMin >= x.mulai && nowMin < x.selesai);
+  if (cur) {
+    return { s: 'jalan', blok: cur, berikut: blok.find(x => x.mulai >= cur.selesai) || null,
+      sisa: cur.selesai - nowMin, persen: Math.round((nowMin - cur.mulai) / (cur.selesai - cur.mulai) * 100) };
+  }
+  const next = blok.find(x => x.mulai > nowMin);
+  const br = istirahat.find(x => nowMin >= x.mulai && nowMin < x.selesai);
+  if (br) return { s: 'istirahat', hingga: br.akhir, berikut: next || null };
+  if (next) return { s: nowMin < blok[0].mulai ? 'menunggu' : 'jeda', berikut: next, dalam: next.mulai - nowMin };
+  return { s: 'selesai' };
+}
+function dashNowRow_(k, info, tampilNama){
+  const nama = tampilNama ? '<div class="dsh-kelas" style="font-size:12.5px">' + esc(k.nama) + '</div>' : '';
+  let isi;
+  switch (info.s) {
+    case 'jalan':
+      isi = '<span class="dsh-pill ok">Sedang berlangsung</span>' +
+        '<div class="dsh-now-t">' + esc(info.blok.nama) + '</div>' +
+        '<div class="dsh-meta">' + esc(info.blok.awal) + '–' + esc(info.blok.akhir) + ' • sisa ' + esc(dashFmtDurasi_(info.sisa)) + '</div>' +
+        '<div class="dsh-prog" style="margin:8px 0 6px"><div style="width:' + info.persen + '%"></div></div>' +
+        '<div class="dsh-meta">' + (info.berikut ? 'Berikutnya: <b>' + esc(info.berikut.nama) + '</b> pukul ' + esc(info.berikut.awal) : 'Ini pelajaran terakhir hari ini') + '</div>';
+      break;
+    case 'istirahat':
+      isi = '<span class="dsh-pill warn">Istirahat</span>' +
+        '<div class="dsh-now-t">Hingga pukul ' + esc(info.hingga) + '</div>' +
+        '<div class="dsh-meta">' + (info.berikut ? 'Berikutnya: <b>' + esc(info.berikut.nama) + '</b>' : '') + '</div>';
+      break;
+    case 'menunggu':
+      isi = '<span class="dsh-pill mute">Belum mulai</span>' +
+        '<div class="dsh-now-t">' + esc(info.berikut.nama) + '</div>' +
+        '<div class="dsh-meta">Pelajaran pertama pukul ' + esc(info.berikut.awal) + ' • dalam ' + esc(dashFmtDurasi_(info.dalam)) + '</div>';
+      break;
+    case 'jeda':
+      isi = '<span class="dsh-pill mute">Jeda</span>' +
+        '<div class="dsh-now-t">' + esc(info.berikut.nama) + '</div>' +
+        '<div class="dsh-meta">Pukul ' + esc(info.berikut.awal) + ' • dalam ' + esc(dashFmtDurasi_(info.dalam)) + '</div>';
+      break;
+    case 'selesai':
+      isi = '<span class="dsh-pill ok">' + icon('check', 11) + ' Selesai</span><div class="dsh-meta" style="margin-top:6px">Pembelajaran hari ini sudah selesai. Jangan lupa mengisi jurnal.</div>';
+      break;
+    case 'libur':
+      isi = '<span class="dsh-pill mute">Libur</span><div class="dsh-meta" style="margin-top:6px">Tidak ada pembelajaran hari ini.</div>';
+      break;
+    case 'belum':
+      isi = '<span class="dsh-pill warn">Jadwal belum disusun</span><button class="dsh-mini" type="button" onclick="dashBuka_(\'penjadwalan\',\'' + esc(k.id) + '\')">Susun</button>';
+      break;
+    default:
+      isi = '<span class="dsh-pill mute">Tidak ada JP terjadwal hari ini</span>';
+  }
+  return '<div class="dsh-now-row">' + nama + isi + '</div>';
+}
+function dashNowIsi_(){
+  const r = dashHome;
+  if (!r) return { html: '', aktif: false };
+  const ids = dashNowIds || [];
+  const list = (r.kelas || []).filter(k => ids.indexOf(k.id) !== -1);
+  const d = new Date();
+  const nowMin = d.getHours() * 60 + d.getMinutes();
+  const infos = list.map(k => ({ k: k, info: dashInfoSekarang_(k, nowMin) }));
+  const aktif = infos.some(x => ['jalan', 'istirahat', 'menunggu', 'jeda'].indexOf(x.info.s) !== -1);
+  return { html: infos.map(x => dashNowRow_(x.k, x.info, infos.length > 1)).join(''), aktif: aktif };
+}
+function dashTodayClient_(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function dashTickNow_(){
+  const pg = el('page-dashboard');
+  const body = el('dshNowBody');
+  if (!body || !pg || !pg.classList.contains('active')) {
+    if (window.__dshTimer) { clearInterval(window.__dshTimer); window.__dshTimer = null; }
+    return;
+  }
+  body.innerHTML = dashNowIsi_().html;
+  const clk = el('dshClock');
+  if (clk) { const d = new Date(); clk.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  const hariKlien = dashTodayClient_();
+  if (dashHome && dashHome.hariIni !== hariKlien && dashStaleDay !== hariKlien) {
+    dashStaleDay = hariKlien;
+    loadDashboard(true);
+  }
+}
+
+/* ---------- Murid perlu perhatian ---------- */
+function dashMuridToggle_(){
+  dashMuridSemua = !dashMuridSemua;
+  dashRender();
+}
+function dashMuridHtml_(tampil, detail){
+  const adaPresensi = tampil.some(k => ((k.bulan || {}).total || 0) > 0);
+  const mp = [];
+  tampil.forEach(k => (k.perhatianMurid || []).forEach(m => {
+    mp.push({ id: m.id, nama: m.nama, alasan: m.alasan || [], skor: m.skor || 0, kelasId: k.id, kelas: k.nama });
+  }));
+  mp.sort((a, b) => b.skor - a.skor);
+  if (!mp.length && !adaPresensi) return '';
+  const batas = dashMuridSemua ? 30 : 5;
+  const isi = mp.length
+    ? mp.slice(0, batas).map(m =>
+      '<div class="dsh-mp">' +
+        '<div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline">' +
+          '<b style="font-size:13px">' + esc(m.nama) + '</b>' +
+          (!detail ? '<span class="dsh-tag" style="margin:0">' + esc(m.kelas) + '</span>' : '') +
+        '</div>' +
+        (m.alasan || []).map(a => '<div class="dsh-why">• ' + esc(a) + '</div>').join('') +
+        '<div style="margin-top:7px">' +
+          '<button class="dsh-mini" style="margin-left:0" type="button" onclick="dashBuka_(\'panggilan\',\'' + esc(m.kelasId) + '\',\'' + esc(m.id) + '\')">Panggilan Orangtua</button>' +
+          '<button class="dsh-mini" type="button" onclick="dashBuka_(\'bimbingan\',\'' + esc(m.kelasId) + '\',\'' + esc(m.id) + '\')">Bimbingan</button>' +
+        '</div>' +
+      '</div>').join('')
+    : '<div class="dsh-empty">Tidak ada murid yang perlu perhatian.</div>';
+  const lebih = mp.length > 5
+    ? '<div style="text-align:center;margin-top:8px"><button class="dsh-link" type="button" onclick="dashMuridToggle_()">' +
+      (dashMuridSemua ? 'Tampilkan lebih sedikit' : 'Tampilkan semua (' + mp.length + ')') + '</button></div>'
+    : '';
+  return '<div class="card"><div class="dsh-title"><span>Murid Perlu Perhatian</span>' +
+    '<span class="dsh-sub">' + (mp.length ? mp.length + ' murid' : '') + '</span></div>' + isi + lebih + '</div>';
+}
+
+/* ---------- Perjalanan semester & Menuju Rapor ---------- */
+function dashYmdNum_(s){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
+  return m ? Math.floor(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 86400000) : NaN;
+}
+function dashSemesterInfo_(){
+  const r = dashHome;
+  const p = r && r.periode;
+  if (!p || !p.tglMulai || !p.tglSelesai) return null;
+  const a = dashYmdNum_(p.tglMulai), b = dashYmdNum_(p.tglSelesai), t = dashYmdNum_(r.hariIni);
+  if (isNaN(a) || isNaN(b) || isNaN(t) || b < a) return null;
+  const total = b - a + 1;
+  const persen = Math.round(Math.min(total, Math.max(0, t - a + 1)) / total * 100);
+  const sisaHari = b - t;
+  let fase;
+  if (t < a) fase = 'belum';
+  else if (t > b) fase = 'selesai';
+  else if (persen >= 75 || sisaHari <= 42) fase = 'rapor';
+  else fase = 'berjalan';
+  return { fase: fase, persen: persen, sisaHari: sisaHari, mulaiDalam: a - t,
+    minggu: Math.max(1, Math.floor((t - a) / 7) + 1), mingguTotal: Math.ceil(total / 7) };
+}
+function dashSemesterHtml_(info, adaKelas){
+  const r = dashHome;
+  if (!info) {
+    if (!adaKelas) return '';
+    return '<div class="card"><div class="dsh-title" style="margin-bottom:6px"><span>Perjalanan Semester</span></div>' +
+      '<div class="dsh-meta" style="font-size:12.5px;margin:0 0 8px">Isi tanggal mulai dan selesai semester agar kemajuan semester dan kesiapan rapor bisa dipantau.</div>' +
+      '<button class="dsh-link" type="button" onclick="dashBuka_(\'tahun-ajaran\')">Atur tahun ajaran →</button></div>';
+  }
+  let judul, ket;
+  if (info.fase === 'belum') {
+    judul = 'Semester belum dimulai';
+    ket = 'Mulai dalam ' + info.mulaiDalam + ' hari.';
+  } else if (info.fase === 'selesai') {
+    judul = 'Semester telah berakhir';
+    ket = 'Berakhir ' + dashHariIndo_(r.periode.tglSelesai) + '.';
+  } else {
+    judul = 'Minggu ke-' + info.minggu + ' dari ' + info.mingguTotal;
+    ket = 'Sisa ' + info.sisaHari + ' hari hingga ' + dashHariIndo_(r.periode.tglSelesai) + '.';
+  }
+  return '<div class="card"><div class="dsh-title"><span>Semester ' + esc(r.semester || '') + '</span>' +
+    '<span class="dsh-sub">' + esc(r.taAktif || '') + '</span></div>' +
+    '<div style="font-size:15px;font-weight:800;margin-bottom:8px">' + esc(judul) + '</div>' +
+    '<div class="dsh-prog"><div style="width:' + (info.fase === 'belum' ? 0 : info.persen) + '%"></div></div>' +
+    '<div class="dsh-meta" style="margin-top:8px">' + esc(ket) + '</div></div>';
+}
+function dashRaporBaris_(tampil, info){
+  const r = dashHome;
+  const kls = tampil.filter(k => (k.murid || 0) > 0);
+  const baris = [];
+  const tambah = (label, menu, submenu, daftar) => {
+    const total = daftar.reduce((a, x) => a + x.total, 0);
+    if (!total) return;
+    const n = daftar.reduce((a, x) => a + x.n, 0);
+    const terendah = daftar.filter(x => x.total > 0 && x.n < x.total)
+      .sort((a, b) => (a.n / a.total) - (b.n / b.total))[0];
+    baris.push({ label: label, menu: menu, submenu: submenu, n: n, total: total,
+      pct: Math.min(100, Math.round(n / total * 100)), kelasId: terendah ? terendah.id : '' });
+  };
+  tambah('Nilai intrakurikuler', 'penilaian', 'intra',
+    kls.map(k => ({ id: k.id, n: (k.nilai && k.nilai.terisi) || 0, total: (k.nilai && k.nilai.target) || 0 })));
+  if (kls.some(k => k.rapor && k.rapor.kokuAda)) {
+    tambah('Nilai kokurikuler', 'penilaian', 'koku',
+      kls.filter(k => k.rapor && k.rapor.kokuAda).map(k => ({ id: k.id, n: k.rapor.koku || 0, total: k.murid || 0 })));
+  }
+  if (kls.some(k => k.rapor && k.rapor.ekskul > 0)) {
+    tambah('Nilai ekstrakurikuler', 'penilaian', 'ekskul',
+      kls.map(k => ({ id: k.id, n: (k.rapor && k.rapor.ekskul) || 0, total: k.murid || 0 })));
+  }
+  tambah('Catatan wali kelas', 'rapor', 'rapor-nilai',
+    kls.map(k => ({ id: k.id, n: (k.rapor && k.rapor.catatan) || 0, total: k.murid || 0 })));
+  if (r.semester === 'Genap') {
+    tambah('Keputusan kenaikan kelas', 'rapor', 'rekap-kenaikan',
+      kls.map(k => ({ id: k.id, n: (k.rapor && k.rapor.keputusan) || 0, total: k.murid || 0 })));
+  }
+  if (info && info.sisaHari <= 7) {
+    tambah('Serah terima rapor', 'rapor', 'serah-terima',
+      kls.map(k => ({ id: k.id, n: (k.rapor && k.rapor.serah) || 0, total: k.murid || 0 })));
+  }
+  return baris;
+}
+function dashRaporHtml_(tampil, info, kelasAktif){
+  const baris = dashRaporBaris_(tampil, info);
+  if (!baris.length) return dashSemesterHtml_(info, true);
+  const skor = Math.round(baris.reduce((a, b) => a + b.pct, 0) / baris.length);
+  const selesai = info.fase === 'selesai';
+  const judul = selesai ? 'Semester telah berakhir' : 'Sisa ' + info.sisaHari + ' hari';
+  let pill = '';
+  if (skor >= 100) pill = '<span class="dsh-pill ok">Siap dibagikan</span>';
+  else if (selesai || info.sisaHari <= 14) pill = '<span class="dsh-pill warn">Segera lengkapi</span>';
+  return '<div class="card"><div class="dsh-title"><span>Menuju Rapor</span>' +
+    '<span class="dsh-sub">Semester ' + esc((dashHome && dashHome.semester) || '') + '</span></div>' +
+    '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px">' +
+      '<div><span class="dsh-rp-big">' + skor + '%</span><div class="dsh-meta">kesiapan rapor</div></div>' +
+      '<div style="text-align:right"><div style="font-size:13px;font-weight:800;margin-bottom:5px">' + esc(judul) + '</div>' + pill + '</div>' +
+    '</div>' +
+    '<div class="dsh-prog" style="margin-bottom:12px"><div style="width:' + skor + '%"></div></div>' +
+    baris.map(b => '<div class="dsh-rp" onclick="dashBuka_(\'' + esc(b.menu) + '\',\'' + esc(b.kelasId || kelasAktif) + '\',\'\',\'\',\'' + esc(b.submenu) + '\')">' +
+      '<div class="dsh-rp-l"><span>' + esc(b.label) + '</span><span style="color:' + (b.pct >= 100 ? '#047857' : 'var(--text-muted)') + '">' + (b.pct >= 100 ? '✓ ' : '') + b.n + '/' + b.total + '</span></div>' +
+      '<div class="dsh-prog"><div style="width:' + b.pct + '%"></div></div></div>').join('') +
+    '</div>';
+}
+
+/* ---------- Ulang tahun + ucapan WhatsApp ---------- */
+function dashPesanUltah_(u){
+  const s = (dashHome && dashHome.settings) || {};
+  const guru = s.NamaGuru || 'guru ananda';
+  const sekolah = s.NamaSekolah ? ' (' + s.NamaSekolah + ')' : '';
+  const kapan = u.selisih === 0 ? 'Hari ini' : 'Pada tanggal ' + u.tgl;
+  return 'Assalamualaikum, ' + u.ortu + '. Saya ' + guru + sekolah + ', guru ananda ' + u.nama + '. ' + kapan +
+    ' ananda berulang tahun. Selamat ulang tahun! Semoga selalu sehat, bahagia, dan semangat belajar. Terima kasih atas dukungan Bapak/Ibu.';
+}
+function dashUltahHtml_(){
+  const r = dashHome;
+  if (!r || !r.ulangTahun || !r.ulangTahun.length) return '';
+  return '<div class="card"><div class="dsh-title"><span>Ulang Tahun Pekan Ini</span><span class="dsh-sub">' + r.ulangTahun.length + ' murid</span></div>' +
+    r.ulangTahun.map(u => {
+      const tautanWa = 'https://wa.me/' + encodeURIComponent(u.hp) + '?text=' + encodeURIComponent(dashPesanUltah_(u));
+      const aksi = u.hp
+        ? '<a class="dsh-mini" style="margin-left:0;text-decoration:none;display:inline-block" href="' + esc(tautanWa) + '" target="_blank" rel="noopener">Kirim ucapan via WhatsApp</a>'
+        : '<span class="dsh-meta">Nomor HP orangtua belum diisi</span>';
+      return '<div class="dsh-mp">' +
+        '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">' +
+          '<span><b style="font-size:13px">' + esc(u.nama) + '</b><div class="dsh-meta">' + esc(u.kelas) + '</div></span>' +
+          '<span class="dsh-pill ' + (u.selisih === 0 ? 'ok' : 'mute') + '">' + (u.selisih === 0 ? 'Hari ini' : esc(u.tgl)) + '</span>' +
+        '</div>' +
+        '<div style="margin-top:7px">' + aksi + '</div></div>';
+    }).join('') + '</div>';
+}
+
+/* ---------- Tips harian ---------- */
+const DASH_TIPS_ = [
+  'Ketuk tanggal merah pada kalender untuk langsung mengisi presensi atau jurnal yang terlewat.',
+  'Libur nasional atau libur sekolah diambil otomatis dari menu Kalender Pendidikan.',
+  'Pilih "Semua Kelas" di bagian atas dashboard untuk melihat presensi dan jurnal seluruh kelas sekaligus.',
+  'Tombol "Lanjutkan pekerjaan" membawa Anda kembali ke menu dan kelas yang terakhir dikerjakan.',
+  'Murid yang sering alpa atau nilainya di bawah KKTP muncul di kartu Murid Perlu Perhatian, lengkap dengan pintasan Panggilan Orangtua dan Bimbingan.',
+  'Foto murid yang lengkap membuat dokumen rapor identitas lebih rapi saat dicetak.',
+  'Isi nomor HP orang tua di Data Murid agar ucapan ulang tahun bisa dikirim lewat WhatsApp dari dashboard.',
+  'Mengisi presensi dan jurnal di hari yang sama menjaga kalender tetap hijau dan data rapor akurat.',
+  'Lengkapi tanggal mulai dan selesai semester di Tahun Ajaran agar kemajuan semester dan kesiapan rapor muncul.',
+  'Tombol Segarkan di kanan atas memuat ulang dashboard setelah Anda mengubah data dari perangkat lain.',
+  'Buat backup data secara berkala dari kartu Backup di dashboard atau menu Pengaturan, terutama sebelum pergantian semester.'
+];
+function dashTipsHtml_(){
+  const d = new Date();
+  const hariKe = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 86400000);
+  return '<div class="dsh-tip"><b>Tahukah Anda?</b>' + esc(DASH_TIPS_[hariKe % DASH_TIPS_.length]) + '</div>';
+}
+
+function dashTren_(list){
+  if (!list.length) return [];
+  const first = list.find(k => Array.isArray(k.tren) && k.tren.length) || list[0];
+  const base = (first && first.tren) || [];
+  if (!base.length) return [];
+  return base.map((t, i) => {
+    const v = list.map(k => (k.tren && k.tren[i]) ? k.tren[i].pct : null).filter(p => typeof p === 'number' && !isNaN(p));
+    return { label: t.label, pct: v.length ? Math.round(v.reduce((x, y) => x + y, 0) / v.length) : null };
+  });
+}
+
+function dashGrafikHtml_(tampil, agg){
+  const tren = dashTren_(tampil);
+  const barHtml = tren.map(t => {

@@ -1,0 +1,436 @@
+<script>
+'use strict';
+/* ============================================================
+   PEMBIMBINGAN (v5.9.34) — 4 menu terpadu:
+   1. prestasi   — Prestasi Murid
+   2. bimbingan  — Bimbingan Murid
+   3. panggilan  — Panggilan Orangtua
+   4. homevisit  — Home Visit
+   ============================================================ */
+const PMB_CONFIG = {
+  prestasi: {
+    title: 'Prestasi Murid',
+    sub: 'Catat pencapaian akademik maupun non-akademik murid sebagai portofolio & pelaporan.',
+    printTitle: 'LAPORAN PRESTASI MURID',
+    addLabel: 'Tambah Prestasi',
+    judulLabel: 'Nama Prestasi / Kejuaraan',
+    judulPlaceholder: 'Contoh: Juara 1 Lomba Mewarnai FLS2N',
+    katList: ['Akademik', 'Non-Akademik', 'Olahraga', 'Seni & Budaya', 'Keagamaan', 'Keterampilan / Vokasi', 'Lainnya'],
+    tingkatLabel: 'Tingkat',
+    tingkatList: ['Kelas', 'Sekolah', 'Kecamatan', 'Kabupaten / Kota', 'Provinsi', 'Nasional', 'Internasional'],
+    statusLabel: 'Peringkat / Capaian',
+    statusList: ['Juara 1', 'Juara 2', 'Juara 3', 'Juara Harapan', 'Finalis', 'Peserta / Apresiasi'],
+    pihakLabel: 'Penyelenggara',
+    pihakPlaceholder: 'Contoh: Dinas Pendidikan Kab. Agam',
+    lokasiLabel: 'Tempat / Kota',
+    lokasiPlaceholder: 'Contoh: Lubuk Basung',
+    deskLabel: 'Keterangan / Catatan Prestasi',
+    tlLabel: 'Apresiasi / Tindak Lanjut',
+    statusColors: {
+      'Juara 1': 'badge-ok', 'Juara 2': 'badge-ok', 'Juara 3': 'badge-ok',
+      'Juara Harapan': 'badge-aktif', 'Finalis': 'badge-aktif', 'Peserta / Apresiasi': 'badge-warm'
+    }
+  },
+  bimbingan: {
+    title: 'Bimbingan Murid',
+    sub: 'Dokumentasikan layanan bimbingan belajar, perilaku, sosial-emosional, dan pendampingan khusus.',
+    printTitle: 'LOG BIMBINGAN MURID',
+    addLabel: 'Tambah Bimbingan',
+    judulLabel: 'Topik / Permasalahan',
+    judulPlaceholder: 'Contoh: Pendampingan fokus belajar membaca',
+    katList: ['Akademik', 'Perilaku', 'Sosial', 'Emosional', 'Kehadiran', 'ABK / Kebutuhan Khusus', 'Lainnya'],
+    tingkatLabel: 'Prioritas',
+    tingkatList: ['Ringan', 'Sedang', 'Tinggi / Mendesak'],
+    statusLabel: 'Status Penanganan',
+    statusList: ['Proses', 'Dipantau', 'Selesai', 'Dirujuk'],
+    pihakLabel: 'Pihak Pendamping',
+    pihakPlaceholder: 'Contoh: Guru Kelas / Guru BK / GPK',
+    lokasiLabel: 'Tempat Bimbingan',
+    lokasiPlaceholder: 'Contoh: Ruang Kelas / Ruang BK',
+    deskLabel: 'Uraian Kondisi / Hasil Bimbingan',
+    tlLabel: 'Rencana Tindak Lanjut',
+    statusColors: { 'Selesai': 'badge-ok', 'Proses': 'badge-aktif', 'Dipantau': 'badge-warm', 'Dirujuk': 'badge-danger' }
+  },
+  panggilan: {
+    title: 'Panggilan Orangtua',
+    sub: 'Kelola jadwal undangan, kehadiran, dan kesepakatan pertemuan dengan orang tua / wali murid.',
+    printTitle: 'DAFTAR PANGGILAN ORANGTUA / WALI',
+    addLabel: 'Tambah Panggilan',
+    judulLabel: 'Perihal / Keperluan Pertemuan',
+    judulPlaceholder: 'Contoh: Pembahasan kehadiran & perkembangan belajar',
+    katList: ['Akademik', 'Perilaku', 'Kehadiran', 'Kesehatan', 'Administrasi', 'PPI / Program Khusus', 'Lainnya'],
+    tingkatLabel: 'Urgensi',
+    tingkatList: ['Biasa', 'Penting', 'Segera'],
+    statusLabel: 'Status Pertemuan',
+    statusList: ['Dijadwalkan', 'Hadir', 'Tidak Hadir', 'Dijadwal Ulang'],
+    pihakLabel: 'Nama Orang Tua / Wali',
+    pihakPlaceholder: 'Otomatis terisi dari Data Murid jika tersedia',
+    lokasiLabel: 'Tempat Pertemuan',
+    lokasiPlaceholder: 'Contoh: Ruang Kepala Sekolah / Kelas',
+    deskLabel: 'Hasil Pertemuan / Kesepakatan',
+    tlLabel: 'Tindak Lanjut',
+    statusColors: { 'Hadir': 'badge-ok', 'Dijadwalkan': 'badge-aktif', 'Dijadwal Ulang': 'badge-warm', 'Tidak Hadir': 'badge-danger' }
+  },
+  homevisit: {
+    title: 'Home Visit',
+    sub: 'Rekam rencana, kondisi di rumah, dan tindak lanjut kunjungan rumah (home visit) murid.',
+    printTitle: 'LAPORAN KUNJUNGAN RUMAH (HOME VISIT)',
+    addLabel: 'Tambah Home Visit',
+    judulLabel: 'Tujuan Kunjungan',
+    judulPlaceholder: 'Contoh: Pemantauan ketidakhadiran berturut-turut',
+    katList: ['Kehadiran', 'Kondisi Belajar', 'Sosial / Ekonomi', 'Kesehatan', 'ABK / Dukungan Keluarga', 'Lainnya'],
+    tingkatLabel: 'Prioritas',
+    tingkatList: ['Rutin', 'Penting', 'Prioritas Tinggi'],
+    statusLabel: 'Status Kunjungan',
+    statusList: ['Direncanakan', 'Selesai', 'Ditunda', 'Batal'],
+    pihakLabel: 'Orang yang Ditemui',
+    pihakPlaceholder: 'Contoh: Ibu / Ayah / Wali murid',
+    lokasiLabel: 'Alamat Rumah',
+    lokasiPlaceholder: 'Otomatis terisi dari Data Murid jika tersedia',
+    deskLabel: 'Hasil Pengamatan & Wawancara',
+    tlLabel: 'Rekomendasi / Tindak Lanjut',
+    statusColors: { 'Selesai': 'badge-ok', 'Direncanakan': 'badge-aktif', 'Ditunda': 'badge-warm', 'Batal': 'badge-danger' }
+  },
+  mutasi: {
+    title: 'Mutasi Murid',
+    sub: 'Catat riwayat mutasi masuk, mutasi keluar, pindah rombel, lulus, atau putus sekolah murid.',
+    printTitle: 'BUKU MUTASI MURID',
+    addLabel: 'Tambah Mutasi',
+    judulLabel: 'Alasan / Keterangan Mutasi',
+    judulPlaceholder: 'Contoh: Pindah domisili mengikuti orang tua',
+    katList: ['Mutasi Masuk', 'Mutasi Keluar', 'Pindah Rombel', 'Lulus', 'Putus Sekolah', 'Lainnya'],
+    tingkatLabel: 'Kelengkapan Berkas',
+    tingkatList: ['Lengkap', 'Proses', 'Belum Ada'],
+    statusLabel: 'Status Mutasi',
+    statusList: ['Diajukan', 'Diproses', 'Selesai', 'Dibatalkan'],
+    pihakLabel: 'Sekolah Asal / Tujuan',
+    pihakPlaceholder: 'Contoh: SLBN 2 Padang / SD Negeri 01',
+    lokasiLabel: 'Nomor Surat / Dokumen',
+    lokasiPlaceholder: 'Contoh: 421.3/012/SLB/2027',
+    deskLabel: 'Catatan Administrasi Mutasi',
+    tlLabel: 'Tindak Lanjut Dapodik / Arsip',
+    statusColors: { 'Selesai': 'badge-ok', 'Diproses': 'badge-aktif', 'Diajukan': 'badge-warm', 'Dibatalkan': 'badge-danger' }
+  }
+};
+
+const pmbState = {
+  jenis: 'prestasi',
+  kelasId: '',
+  semester: '',
+  kategori: '',
+  status: '',
+  search: '',
+  data: {}, // cache per jenis
+  editId: '',
+  req: 0
+};
+
+function pmbFmtTgl_(ymd) {
+  if (!ymd) return '-';
+  const d = new Date(String(ymd).slice(0, 10) + 'T00:00:00');
+  if (isNaN(d.getTime())) return ymd;
+  return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function loadPembimbingan(jenis, kelasOverride) {
+  const j = PMB_CONFIG[jenis] ? jenis : 'prestasi';
+  pmbState.jenis = j;
+  if (kelasOverride !== undefined) pmbState.kelasId = kelasOverride;
+  const hostId = 'pmbHost-' + j;
+  setHTML(hostId, '<div class="loading"><span class="spinner"></span>Memuat ' + esc(PMB_CONFIG[j].title) + '...</div>');
+  const req = ++pmbState.req;
+  rpc('getPembimbinganData', j, pmbState.kelasId || '').then(res => {
+    if (req !== pmbState.req) return;
+    pmbState.data[j] = res || {};
+    pmbEnsureModal_();
+    renderPembimbingan(j);
+  }).catch(e => {
+    setHTML(hostId, '<div class="empty-state"><p style="color:var(--danger)">' + esc(e.message) + '</p>' +
+      '<p style="font-size:12px;margin-top:6px">Jika tertulis "not a function": backend belum ter-push / belum deploy Versi baru.</p></div>');
+  });
+}
+
+function pmbFilteredItems_(j) {
+  const d = pmbState.data[j] || {};
+  const items = Array.isArray(d.items) ? d.items : [];
+  const muridMap = {};
+  (d.muridList || []).forEach(m => { muridMap[m.id] = m; });
+  const q = String(pmbState.search || '').toLowerCase().trim();
+  return items.filter(it => {
+    if (pmbState.semester && it.semester && it.semester !== pmbState.semester) return false;
+    if (pmbState.kategori && it.kategori !== pmbState.kategori) return false;
+    if (pmbState.status && it.status !== pmbState.status) return false;
+    if (q) {
+      const m = muridMap[it.muridId];
+      const hay = [it.judul, it.kategori, it.tingkat, it.status, it.pihakTerkait, it.lokasi, it.deskripsi, m ? m.namaPesertaDidik : ''].join(' ').toLowerCase();
+      if (hay.indexOf(q) === -1) return false;
+    }
+    return true;
+  });
+}
+
+function renderPembimbingan(jenis) {
+  const j = jenis || pmbState.jenis;
+  const cfg = PMB_CONFIG[j];
+  const d = pmbState.data[j] || {};
+  const host = el('pmbHost-' + j);
+  if (!host) return;
+  const s = d.settings || {};
+  const sk = d.sekolahInfo || {};
+  const namaSekolah = sk.NamaSekolah || s.NamaSekolah || 'Sekolah';
+  const rombelList = d.rombelList || [];
+  const muridList = d.muridList || [];
+  const muridMap = {}; muridList.forEach(m => { muridMap[m.id] = m; });
+  const rombelMap = {}; rombelList.forEach(r => { rombelMap[r.id] = r; });
+
+  const filtered = pmbFilteredItems_(j);
+  const allItems = Array.isArray(d.items) ? d.items : [];
+  const jmlSelesai = allItems.filter(x => /selesai|hadir|juara/i.test(String(x.status || ''))).length;
+  const jmlProses = allItems.length - jmlSelesai;
+
+  const head =
+    '<div class="header no-print">' +
+      '<div><h1>' + esc(cfg.title) + '</h1><p>' + esc(cfg.sub) + '</p></div>' +
+      '<div class="header-actions">' +
+        '<button class="btn btn-white" onclick="window.print()"><span data-icon="printer"></span> Cetak Laporan</button>' +
+        '<button class="btn btn-primary" onclick="pmbOpenModal(\'' + j + '\',\'\')"><span data-icon="plus"></span> ' + esc(cfg.addLabel) + '</button>' +
+      '</div>' +
+    '</div>';
+
+  const kpi =
+    '<div class="kpi-grid no-print" style="margin-bottom:14px">' +
+      '<div class="kpi-card"><div class="kpi-label">Total Catatan</div><div class="kpi-value">' + allItems.length + '</div><div class="kpi-desc">Sesuai filter kelas</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label">' + (j === 'prestasi' ? 'Meraih Juara' : 'Selesai / Hadir') + '</div><div class="kpi-value" style="color:var(--success)">' + jmlSelesai + '</div><div class="kpi-desc">Tercapai / tuntas</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label">' + (j === 'prestasi' ? 'Partisipasi / Lain' : 'Proses / Terjadwal') + '</div><div class="kpi-value" style="color:var(--warn,#d97706)">' + jmlProses + '</div><div class="kpi-desc">Perlu pemantauan</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label">Ditampilkan</div><div class="kpi-value">' + filtered.length + '</div><div class="kpi-desc">Hasil pencarian/filter</div></div>' +
+    '</div>';
+
+  const rombelOpts = '<option value="">Semua Kelas</option>' + rombelList.map(r =>
+    '<option value="' + esc(r.id) + '"' + (r.id === pmbState.kelasId ? ' selected' : '') + '>' + esc(r.namaKelas) + '</option>').join('');
+  const semOpts = '<option value="">Semua Semester</option>' + ['Ganjil', 'Genap'].map(x =>
+    '<option value="' + x + '"' + (x === pmbState.semester ? ' selected' : '') + '>' + x + '</option>').join('');
+  const katOpts = '<option value="">Semua Kategori</option>' + cfg.katList.map(x =>
+    '<option value="' + esc(x) + '"' + (x === pmbState.kategori ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
+  const stOpts = '<option value="">Semua Status</option>' + cfg.statusList.map(x =>
+    '<option value="' + esc(x) + '"' + (x === pmbState.status ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
+
+  const filterBar =
+    '<div class="card no-print" style="padding:14px 16px;margin-bottom:14px">' +
+      '<div class="rp-filter-grid">' +
+        '<div class="form-group"><label class="form-label">Cari</label><input class="form-input" placeholder="Cari murid / judul / catatan..." value="' + esc(pmbState.search) + '" oninput="pmbSetFilter(\'search\',this.value)"></div>' +
+        '<div class="form-group"><label class="form-label">Kelas</label><select class="form-input" onchange="loadPembimbingan(\'' + j + '\',this.value)">' + rombelOpts + '</select></div>' +
+        '<div class="form-group"><label class="form-label">Semester</label><select class="form-input" onchange="pmbSetFilter(\'semester\',this.value)">' + semOpts + '</select></div>' +
+        '<div class="form-group"><label class="form-label">Kategori</label><select class="form-input" onchange="pmbSetFilter(\'kategori\',this.value)">' + katOpts + '</select></div>' +
+        '<div class="form-group"><label class="form-label">' + esc(cfg.statusLabel) + '</label><select class="form-input" onchange="pmbSetFilter(\'status\',this.value)">' + stOpts + '</select></div>' +
+      '</div>' +
+    '</div>';
+
+  let rowsHtml = '';
+  if (!filtered.length) {
+    rowsHtml = '<tr><td colspan="7" style="text-align:center;padding:28px;color:var(--text-muted)">Belum ada data ' + esc(cfg.title) + '. Klik <b>' + esc(cfg.addLabel) + '</b> untuk mulai mencatat.</td></tr>';
+  } else {
+    rowsHtml = filtered.map((it, idx) => {
+      const m = muridMap[it.muridId];
+      const rm = rombelMap[it.kelasId] || (m ? rombelMap[m.kelasId] : null);
+      const cls = cfg.statusColors[it.status] || 'badge-aktif';
+      return '<tr>' +
+        '<td style="text-align:center;font-weight:700;color:var(--text-muted)">' + (idx + 1) + '</td>' +
+        '<td style="white-space:nowrap">' + esc(pmbFmtTgl_(it.tanggal)) + '<div style="font-size:10.5px;color:var(--text-muted)">' + esc(it.semester || '-') + '</div></td>' +
+        '<td><strong>' + esc(m ? m.namaPesertaDidik : 'Murid tidak ditemukan') + '</strong><div style="font-size:11px;color:var(--text-muted)">' + esc(rm ? rm.namaKelas : '-') + '</div></td>' +
+        '<td><strong>' + esc(it.judul) + '</strong>' + (it.deskripsi ? '<div style="font-size:11.5px;color:var(--text-muted);margin-top:2px">' + esc(it.deskripsi.slice(0, 110)) + (it.deskripsi.length > 110 ? '…' : '') + '</div>' : '') +
+          (it.lokasi ? '<div style="font-size:10.5px;color:var(--text-muted);margin-top:2px">Lokasi: ' + esc(it.lokasi) + '</div>' : '') + '</td>' +
+        '<td><span class="badge badge-aktif">' + esc(it.kategori || '-') + '</span>' + (it.tingkat ? '<div style="font-size:11px;color:var(--text-muted);margin-top:3px">' + esc(it.tingkat) + '</div>' : '') + '</td>' +
+        '<td style="text-align:center"><span class="badge ' + cls + '">' + esc(it.status || '-') + '</span>' + (it.pihakTerkait ? '<div style="font-size:10.5px;color:var(--text-muted);margin-top:3px">' + esc(it.pihakTerkait) + '</div>' : '') + '</td>' +
+        '<td class="no-print" style="white-space:nowrap;text-align:center">' +
+          '<button class="btn btn-sm btn-white" onclick="pmbOpenModal(\'' + j + '\',\'' + esc(it.id) + '\')">Edit</button> ' +
+          '<button class="btn btn-sm btn-danger" onclick="pmbHapus(\'' + j + '\',\'' + esc(it.id) + '\')">Hapus</button>' +
+        '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  const kop = '<div class="kal-print-kop">' +
+    '<div class="kal-pk-inst">' + esc(namaSekolah) + '</div>' +
+    '<div class="kal-pk-title">' + esc(cfg.printTitle) + '</div>' +
+    '<div class="kal-pk-sub">Tahun Ajaran ' + esc(d.tahunAjaranAktif || s.TahunAjaranAktif || '-') + (pmbState.kelasId && rombelMap[pmbState.kelasId] ? ' • Kelas ' + esc(rombelMap[pmbState.kelasId].namaKelas) : '') + '</div>' +
+  '</div>';
+
+  const sign = '<div class="kal-print-sign">' +
+    '<div class="kal-sig-box"><div>Mengetahui,</div><div>Kepala Sekolah</div><div class="kal-sig-space"></div>' +
+      '<div class="kal-sig-name">' + esc(sk.NamaKepalaSekolah || s.NamaKepsek || s.NamaKepalaSekolah || '____________________') + '</div>' +
+      '<div class="kal-sig-nip">NIP. ' + esc(sk.NIPKepalaSekolah || s.NIPKepsek || '-') + '</div></div>' +
+    '<div class="kal-sig-box"><div>' + esc(s.TempatTTD || sk.Kota || s.Kabupaten || '-') + ', ' + esc(s.TanggalTTD || '....................') + '</div><div>Guru / Wali Kelas</div><div class="kal-sig-space"></div>' +
+      '<div class="kal-sig-name">' + esc(s.NamaGuru || '____________________') + '</div>' +
+      '<div class="kal-sig-nip">NIP. ' + esc(s.NIP || '-') + '</div></div>' +
+  '</div>';
+
+  const tableCard =
+    '<div class="card">' +
+      kop +
+      '<div class="table-wrap" style="max-height:none"><table><thead><tr>' +
+        '<th style="width:40px">No</th>' +
+        '<th style="width:110px">Tanggal</th>' +
+        '<th style="width:190px">Murid &amp; Kelas</th>' +
+        '<th>' + esc(cfg.judulLabel) + '</th>' +
+        '<th style="width:140px">Kategori</th>' +
+        '<th style="width:140px;text-align:center">' + esc(cfg.statusLabel) + '</th>' +
+        '<th class="no-print" style="width:120px;text-align:center">Aksi</th>' +
+      '</tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
+      sign +
+    '</div>';
+
+  host.innerHTML = head + kpi + filterBar + tableCard;
+  if (typeof hydrateIcons === 'function') hydrateIcons(host);
+}
+
+function pmbSetFilter(k, v) {
+  pmbState[k] = v;
+  renderPembimbingan(pmbState.jenis);
+}
+
+/* ---------- modal tambah / edit ---------- */
+function pmbEnsureModal_() {
+  if (el('modal-pmb')) return;
+  const wrap = document.createElement('div');
+  wrap.id = 'modal-pmb';
+  wrap.className = 'modal-backdrop';
+  wrap.innerHTML =
+    '<div class="modal-content" style="max-width:620px">' +
+      '<div class="modal-header"><span id="pmbModalTitle">Tambah Data</span><button class="modal-close" onclick="closeModal(\'modal-pmb\')" data-icon="x"></button></div>' +
+      '<div class="modal-body" id="pmbModalBody"></div>' +
+      '<div class="modal-footer">' +
+        '<button class="btn btn-white" onclick="closeModal(\'modal-pmb\')">Batal</button>' +
+        '<button class="btn btn-primary" onclick="pmbSimpanModal()"><span data-icon="save"></span> Simpan</button>' +
+      '</div>' +
+    '</div>';
+  document.body.appendChild(wrap);
+  if (typeof hydrateIcons === 'function') hydrateIcons(wrap);
+}
+
+function pmbOpenModal(jenis, editId) {
+  pmbEnsureModal_();
+  pmbState.jenis = jenis;
+  pmbState.editId = editId || '';
+  const cfg = PMB_CONFIG[jenis];
+  const d = pmbState.data[jenis] || {};
+  const item = editId ? (d.items || []).find(x => x.id === editId) : null;
+  el('pmbModalTitle').textContent = (item ? 'Edit ' : 'Tambah ') + cfg.title;
+
+  const rombelList = d.rombelList || [];
+  const muridList = d.muridList || [];
+  const selKelas = item ? item.kelasId : (pmbState.kelasId || (rombelList[0] ? rombelList[0].id : ''));
+  const selMurid = item ? item.muridId : '';
+  const today = new Date().toISOString().slice(0, 10);
+
+  const rombelOpts = '<option value="">-- Semua / Pilih Kelas --</option>' + rombelList.map(r =>
+    '<option value="' + esc(r.id) + '"' + (r.id === selKelas ? ' selected' : '') + '>' + esc(r.namaKelas) + '</option>').join('');
+  const muridOpts = '<option value="">-- Pilih Murid --</option>' + muridList
+    .filter(m => !selKelas || m.kelasId === selKelas || m.id === selMurid)
+    .sort((a, b) => (a.namaPesertaDidik || '').localeCompare(b.namaPesertaDidik || '', 'id'))
+    .map(m => '<option value="' + esc(m.id) + '" data-kelas="' + esc(m.kelasId || '') + '"' + (m.id === selMurid ? ' selected' : '') + '>' + esc(m.namaPesertaDidik) + '</option>').join('');
+
+  el('pmbModalBody').innerHTML =
+    '<div class="form-row">' +
+      '<div class="form-group"><label class="form-label">Kelas / Rombel</label><select class="form-input" id="pmbF_kelas" onchange="pmbFilterMuridModal_(this.value)">' + rombelOpts + '</select></div>' +
+      '<div class="form-group"><label class="form-label">Murid *</label><select class="form-input" id="pmbF_murid" onchange="pmbAutoIsiMurid_(this.value)">' + muridOpts + '</select></div>' +
+    '</div>' +
+    '<div class="form-row">' +
+      '<div class="form-group"><label class="form-label">Tanggal *</label><input type="date" class="form-input" id="pmbF_tanggal" value="' + esc(item ? item.tanggal : today) + '"></div>' +
+      '<div class="form-group"><label class="form-label">Semester</label><select class="form-input" id="pmbF_semester">' +
+        ['Ganjil', 'Genap'].map(x => '<option' + ((item ? item.semester : (d.semesterAktif || 'Ganjil')) === x ? ' selected' : '') + '>' + x + '</option>').join('') +
+      '</select></div>' +
+    '</div>' +
+    '<div class="form-group"><label class="form-label">' + esc(cfg.judulLabel) + ' *</label><input class="form-input" id="pmbF_judul" placeholder="' + esc(cfg.judulPlaceholder) + '" value="' + esc(item ? item.judul : '') + '"></div>' +
+    '<div class="form-row">' +
+      '<div class="form-group"><label class="form-label">Kategori</label><select class="form-input" id="pmbF_kategori">' +
+        cfg.katList.map(x => '<option' + ((item ? item.kategori : cfg.katList[0]) === x ? ' selected' : '') + '>' + esc(x) + '</option>').join('') +
+      '</select></div>' +
+      '<div class="form-group"><label class="form-label">' + esc(cfg.tingkatLabel) + '</label><select class="form-input" id="pmbF_tingkat">' +
+        cfg.tingkatList.map(x => '<option' + ((item ? item.tingkat : cfg.tingkatList[0]) === x ? ' selected' : '') + '>' + esc(x) + '</option>').join('') +
+      '</select></div>' +
+      '<div class="form-group"><label class="form-label">' + esc(cfg.statusLabel) + '</label><select class="form-input" id="pmbF_status">' +
+        cfg.statusList.map(x => '<option' + ((item ? item.status : cfg.statusList[0]) === x ? ' selected' : '') + '>' + esc(x) + '</option>').join('') +
+      '</select></div>' +
+    '</div>' +
+    '<div class="form-row">' +
+      '<div class="form-group"><label class="form-label">' + esc(cfg.pihakLabel) + '</label><input class="form-input" id="pmbF_pihak" placeholder="' + esc(cfg.pihakPlaceholder) + '" value="' + esc(item ? item.pihakTerkait : '') + '"></div>' +
+      '<div class="form-group"><label class="form-label">' + esc(cfg.lokasiLabel) + '</label><input class="form-input" id="pmbF_lokasi" placeholder="' + esc(cfg.lokasiPlaceholder) + '" value="' + esc(item ? item.lokasi : '') + '"></div>' +
+    '</div>' +
+    '<div class="form-group"><label class="form-label">' + esc(cfg.deskLabel) + '</label><textarea class="form-input" id="pmbF_desk" rows="3">' + esc(item ? item.deskripsi : '') + '</textarea></div>' +
+    '<div class="form-group"><label class="form-label">' + esc(cfg.tlLabel) + '</label><textarea class="form-input" id="pmbF_tl" rows="2">' + esc(item ? item.tindakLanjut : '') + '</textarea></div>';
+
+  openModal('modal-pmb');
+}
+
+function pmbFilterMuridModal_(kelasId) {
+  const d = pmbState.data[pmbState.jenis] || {};
+  const sel = el('pmbF_murid');
+  if (!sel) return;
+  const opts = '<option value="">-- Pilih Murid --</option>' + (d.muridList || [])
+    .filter(m => !kelasId || m.kelasId === kelasId)
+    .sort((a, b) => (a.namaPesertaDidik || '').localeCompare(b.namaPesertaDidik || '', 'id'))
+    .map(m => '<option value="' + esc(m.id) + '" data-kelas="' + esc(m.kelasId || '') + '">' + esc(m.namaPesertaDidik) + '</option>').join('');
+  sel.innerHTML = opts;
+}
+
+function pmbAutoIsiMurid_(muridId) {
+  const j = pmbState.jenis;
+  const d = pmbState.data[j] || {};
+  const m = (d.muridList || []).find(x => x.id === muridId);
+  if (!m) return;
+  if (el('pmbF_kelas') && !el('pmbF_kelas').value && m.kelasId) el('pmbF_kelas').value = m.kelasId;
+  if ((j === 'panggilan' || j === 'homevisit') && el('pmbF_pihak') && !el('pmbF_pihak').value) {
+    el('pmbF_pihak').value = m.namaAyah || m.namaIbu || m.namaWali || '';
+  }
+  if (j === 'homevisit' && el('pmbF_lokasi') && !el('pmbF_lokasi').value) {
+    el('pmbF_lokasi').value = m.alamat || '';
+  }
+}
+
+function pmbSimpanModal() {
+  const j = pmbState.jenis;
+  const d = pmbState.data[j] || {};
+  const muridId = (el('pmbF_murid').value || '').trim();
+  const tanggal = (el('pmbF_tanggal').value || '').trim();
+  const judul = (el('pmbF_judul').value || '').trim();
+  if (!muridId) { toast('Pilih murid terlebih dahulu.', 'error'); return; }
+  if (!tanggal) { toast('Tanggal wajib diisi.', 'error'); return; }
+  if (!judul) { toast('Judul / topik wajib diisi.', 'error'); return; }
+
+  const m = (d.muridList || []).find(x => x.id === muridId);
+  const payload = {
+    id: pmbState.editId || '',
+    jenis: j,
+    tahunAjaran: d.tahunAjaranAktif || (d.settings && d.settings.TahunAjaranAktif) || '',
+    semester: el('pmbF_semester').value || 'Ganjil',
+    kelasId: el('pmbF_kelas').value || (m ? m.kelasId : '') || '',
+    muridId: muridId,
+    tanggal: tanggal,
+    judul: judul,
+    kategori: el('pmbF_kategori').value || '',
+    tingkat: el('pmbF_tingkat').value || '',
+    status: el('pmbF_status').value || '',
+    pihakTerkait: (el('pmbF_pihak').value || '').trim(),
+    lokasi: (el('pmbF_lokasi').value || '').trim(),
+    deskripsi: (el('pmbF_desk').value || '').trim(),
+    tindakLanjut: (el('pmbF_tl').value || '').trim()
+  };
+
+  toast('Menyimpan data...', 'info');
+  rpc('savePembimbinganItem', payload).then(() => {
+    closeModal('modal-pmb');
+    toast('Data berhasil disimpan.', 'success');
+    loadPembimbingan(j, pmbState.kelasId);
+  }).catch(e => toast('Gagal menyimpan: ' + e.message, 'error'));
+}
+
+function pmbHapus(jenis, id) {
+  confirmDialog('Hapus Catatan', 'Hapus data ini secara permanen?', 'Hapus').then(ok => {
+    if (!ok) return;
+    rpc('deletePembimbinganItem', id).then(() => {
+      toast('Data berhasil dihapus.', 'success');
+      loadPembimbingan(jenis, pmbState.kelasId);
+    }).catch(e => toast('Gagal menghapus: ' + e.message, 'error'));
+  });
+}
+</script>

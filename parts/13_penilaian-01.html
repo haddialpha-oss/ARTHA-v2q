@@ -13,17 +13,147 @@ let nilaiState = {
 const NILAI_CAPAIAN = ['BERKEMBANG', 'CAKAP', 'MAHIR'];
 const NILAI_EKSKUL  = ['A', 'B', 'C'];
 
+/* ================= v5.9.31: SHARED DPL + KKTP 4 LEVEL (dipakai Penilaian & Rapor) ================= */
+const KKTP_SKALA_DEFAULT_R3_ = [[1, 70], [71, 74], [75, 85], [86, 100]];
+const KKTP_LABEL_FALLBACK_R3_ = [
+  'Belum mencapai, remedial di seluruh bagian',
+  'Belum mencapai ketuntasan, remedial di bagian yang diperlukan',
+  'Sudah mencapai ketuntasan, tidak perlu remedial',
+  'Sudah mencapai ketuntasan, perlu pengayaan'];
+function r3Norm_(s) { return String(s == null ? '' : s).toLowerCase().trim().replace(/\s+/g, ' '); }
+function r3Num_(v) {
+  if (v === '' || v === null || v === undefined) return null;
+  const n = Number(String(v).replace(',', '.'));
+  return isNaN(n) ? null : n;
+}
+/** Daftar subdimensi DPL + deskripsi 3 level capaian (BERKEMBANG/CAKAP/MAHIR) + key capaian. */
+function dplSubList_(dplItems, rm) {
+  const jenjang = (typeof dplJenjangKey_ === 'function') ? dplJenjangKey_(rm || {}) : 'SD';
+  const out = [];
+  (Array.isArray(dplItems) ? dplItems : []).forEach(it => {
+    if (!it) return;
+    // Format ARTHA: { d: idDimensi, nama, subs: [idSub] }
+    if (Array.isArray(it.subs)) {
+      const idD = String(it.d == null ? '' : it.d);
+      const def = (typeof DPL_DB_ !== 'undefined' && Array.isArray(DPL_DB_)) ? DPL_DB_.find(x => String(x.id) === idD) : null;
+      const namaD = (def && def.nama) || it.nama || ('Dimensi ' + idD);
+      it.subs.forEach(sid => {
+        const sidS = String(sid);
+        const sdef = def && Array.isArray(def.subs) ? def.subs.find(x => String(x.id) === sidS) : null;
+        const namaS = sdef ? sdef.nama : ('Subdimensi ' + sidS);
+        const kodeS = sdef ? String(sdef.kode || sidS) : sidS;
+        let cap = {};
+        if (sdef && typeof dplDesk_ === 'function') {
+          const dsk = dplDesk_(sdef, jenjang);
+          if (dsk) cap = { BERKEMBANG: dsk.B || '', CAKAP: dsk.C || '', MAHIR: dsk.M || '' };
+        }
+        out.push({ key: idD + '|' + sidS, dimensi: namaD, kode: kodeS, nama: namaS, capaian: cap });
+      });
+      return;
+    }
+    // Kompatibilitas format referensi: { kode, nama, subdimensi: [{ kode, nama, capaian }] }
+    if (Array.isArray(it.subdimensi)) {
+      it.subdimensi.forEach(s => {
+        if (!s) return;
+        out.push({
+          key: String(it.kode || '') + '|' + String(s.kode || ''),
+          dimensi: String(it.nama || ''), kode: String(s.kode || ''), nama: String(s.nama || ''),
+          capaian: s.capaian || {}
+        });
+      });
+    }
+  });
+  return out;
+}
+function kktpLabelLv_(lv) {
+  if (typeof KKTP_LABEL_ !== 'undefined' && Array.isArray(KKTP_LABEL_) && KKTP_LABEL_[lv]) return KKTP_LABEL_[lv];
+  return KKTP_LABEL_FALLBACK_R3_[lv] || '';
+}
+function kktpWarnaLv_(lv) {
+  if (typeof KKTP_WARNA_ !== 'undefined' && Array.isArray(KKTP_WARNA_) && KKTP_WARNA_[lv]) return KKTP_WARNA_[lv];
+  return ['#fde68a', '#fed7aa', '#bbf7d0', '#86efac'][lv] || '#ffffff';
+}
+function kktpCariOverride_(src, tp, mapelId, ta) {
+  const list = (src && Array.isArray(src.kktpOverrides)) ? src.kktpOverrides : [];
+  const kid = String(mapelId || (tp && tp.kurikulerId) || '').trim();
+  const taN = r3Norm_(ta);
+  const kodeTp = r3Norm_(tp && tp.kodeTP);
+  const tpId = String((tp && tp.id) || '');
+  return list.find(o => {
+    if (!o) return false;
+    if (String(o.kurikulerId || '').trim() !== kid) return false;
+    if (o.tahunAjaran && taN && r3Norm_(o.tahunAjaran) !== taN) return false;
+    if (kodeTp && o.kodeTP && r3Norm_(o.kodeTP) === kodeTp) return true;
+    return !!(tpId && o.tpId && String(o.tpId) === tpId);
+  }) || null;
+}
+function kktpSkala3_(src, tp, mapelId, ta) {
+  const def = (src && Array.isArray(src.kktpSkala) && src.kktpSkala.length === 4) ? src.kktpSkala : KKTP_SKALA_DEFAULT_R3_;
+  let sk = [Number(def[0][1]), Number(def[1][1]), Number(def[2][1])];
+  const ov = kktpCariOverride_(src, tp, mapelId, ta);
+  if (ov && Array.isArray(ov.skala) && ov.skala.length === 3) {
+    const cust = ov.skala.map(Number);
+    if (cust.every(x => !isNaN(x)) && cust[0] < cust[1] && cust[1] < cust[2]) sk = cust;
+  }
+  if (!(sk[0] < sk[1] && sk[1] < sk[2])) sk = [70, 74, 85];
+  return sk;
+}
+function kktpLevelNilai_(nilai, sk) {
+  const n = r3Num_(nilai);
+  if (n === null) return -1;
+  if (n <= sk[0]) return 0;
+  if (n <= sk[1]) return 1;
+  if (n <= sk[2]) return 2;
+  return 3;
+}
+function kktpTuntasMapel_(src, mapel) {
+  const n = r3Num_(mapel && mapel.kktp);
+  if (n !== null) return n;
+  const def = (src && Array.isArray(src.kktpSkala) && src.kktpSkala.length === 4) ? src.kktpSkala : KKTP_SKALA_DEFAULT_R3_;
+  return Number(def[1][1]) + 1;
+}
+/** Deskripsi otomatis berbasis 4 level KKTP: TP tertinggi & terendah memakai label level. */
+function kktpDeskripsiOto_(nama, rec, tps, mapelId, src, ta, pakaiAnanda) {
+  const tpMap = (rec && rec.tp) || {};
+  const isi = (tps || []).map(t => {
+    const n = r3Num_(tpMap[t.id]);
+    if (n === null) return null;
+    let teks = String(t.deskripsiTP || '').trim().replace(/[.;,\s]+$/, '');
+    if (/^[A-Z][a-z]/.test(teks)) teks = teks.charAt(0).toLowerCase() + teks.slice(1);
+    if (!teks) return null;
+    const sk = kktpSkala3_(src, t, mapelId, ta);
+    return { n: n, teks: teks, lv: kktpLevelNilai_(n, sk) };
+  }).filter(Boolean);
+  if (!isi.length) return '';
+  let max = isi[0], min = isi[0];
+  isi.forEach(x => { if (x.n > max.n) max = x; if (x.n < min.n) min = x; });
+  const subj = pakaiAnanda ? ('Ananda ' + nama) : nama;
+  const awal = subj + ' menunjukkan capaian "' + kktpLabelLv_(max.lv) + '" dalam ' + max.teks + '.';
+  if (max.lv === min.lv) return awal;
+  return awal + ' Untuk ' + min.teks + ', capaiannya "' + kktpLabelLv_(min.lv) + '".';
+}
+
 /* ---------- load ---------- */
 function loadPenilaian() {
   setHTML('nilaiHost', '<div class="loading"><span class="spinner"></span>Memuat data penilaian...</div>');
   rpc('getPenilaianData', nilaiState.kelasId).then(res => {
-    nilaiData = res || { rombelList:[], muridList:[], kurikulerItems:[],
+    const list = (res && res.rombelList) || [];
+    const kelasAktif = String(((res && res.settings) || {}).KelasAktif || '').trim();
+    const picked = pilihKelasPrioritas_(nilaiState.kelasId, list, 'nilai', kelasAktif);
+    if (picked && res && res.kelasId && picked !== res.kelasId) {
+      nilaiState.kelasId = picked;
+      loadPenilaian();
+      return;
+    }
+    nilaiData = res || { kelasId: '', rombelList:[], muridList:[], kurikulerItems:[],
       nilaiIntra:[], nilaiKoku:[], nilaiEkskul: [],
-      tpList:[], dplList:[], ekskulKompList:[], settings:{}, mapelTersedia:{reguler:[],khusus:[],semua:[]} };
+      tpList:[], dplList:[], ekskulKompList:[], settings:{}, mapelTersedia:{reguler:[],khusus:[],semua:[]},
+      kktpSkala: KKTP_SKALA_DEFAULT_R3_, kktpOverrides: [] };
+    if (!nilaiData.kktpSkala) nilaiData.kktpSkala = KKTP_SKALA_DEFAULT_R3_;
+    if (!Array.isArray(nilaiData.kktpOverrides)) nilaiData.kktpOverrides = [];
     if (!nilaiState.semester) nilaiState.semester = String((nilaiData.settings && nilaiData.settings.SemesterAktif) || 'Ganjil');
-    const list = nilaiData.rombelList || [];
-    nilaiState.kelasId = pilihKelasPrioritas_(nilaiState.kelasId, list, 'nilai',
-      String((nilaiData.settings && nilaiData.settings.KelasAktif) || '').trim());
+    if (res && res.kelasId) nilaiState.kelasId = res.kelasId;
+    else nilaiState.kelasId = pilihKelasPrioritas_(nilaiState.kelasId, list, 'nilai', kelasAktif);
     nilaiBuatDraft();
     renderPenilaian();
   }).catch(e => setHTML('nilaiHost',
@@ -116,8 +246,8 @@ function nilaiMapelFallback_() {
   reguler.forEach(m => { ids[m.id] = true; });
   const adaNilai = {};
   ((nilaiData && nilaiData.nilaiIntra) || []).forEach(r => {
-    if (String(r.KelasID || '') !== String(rm.id || '')) return;
-    const kid = String(r.KurikulerID || '');
+    if (String(r.kelasId || r.KelasID || '') !== String(rm.id || '')) return;
+    const kid = String(r.kurikulerId || r.KurikulerID || '');
     if (kid) adaNilai[kid] = true;
   });
   const khusus = items.filter(it =>
@@ -268,133 +398,3 @@ function renderNilaiIntra(murid, s) {
           'oninput="nilaiSetTP(\'' + esc(m.id) + '\',\'' + esc(t.id) + '\',this.value)"></td>';
       });
       html += '<td style="text-align:center"><input class="form-input" style="width:56px;padding:4px 6px;text-align:center" ' +
-        'type="number" min="0" max="100" value="' + esc(d.sts || '') + '" ' +
-        'oninput="nilaiSetField(\'' + esc(m.id) + '\',\'sts\',this.value)"></td>' +
-        '<td style="text-align:center"><input class="form-input" style="width:56px;padding:4px 6px;text-align:center" ' +
-        'type="number" min="0" max="100" value="' + esc(d.sas || '') + '" ' +
-        'oninput="nilaiSetField(\'' + esc(m.id) + '\',\'sas\',this.value)"></td>' +
-        '<td style="text-align:center;font-weight:800;color:' + (na !== null && kktp && na < Number(kktp) ? 'var(--danger)' : 'var(--brand-dark)') + '">' +
-        (na === null ? '-' : na) + '</td>' +
-        '<td><textarea class="form-input" rows="2" style="min-height:52px" ' +
-        'placeholder="' + esc(auto || 'Terisi otomatis dari TP tertinggi/terendah') + '" ' +
-        'oninput="nilaiSetField(\'' + esc(m.id) + '\',\'deskripsiTP\',this.value)">' +
-        esc(d.deskripsiTP || auto) + '</textarea></td></tr>';
-    });
-    html += '</tbody></table></div></div>';
-  } else {
-    // Mode per murid: setiap baris punya dropdown mapel
-    html += '<div class="card" style="padding:16px 20px">' +
-      '<div style="font-size:12.5px;color:var(--text-muted);margin-bottom:12px">' +
-      'Setiap murid dapat memiliki mapel berbeda (mis. Agama Islam/Kristen/Katolik, Seni Musik/Rupa/Tari). ' +
-      'Klik tombol sampah untuk melepas mapel dari murid (hanya bila belum ada nilai).</div>' +
-      '<div class="table-wrap" style="max-height:none"><table>' +
-      '<thead><tr><th style="width:40px">No</th><th>Nama Murid</th><th style="min-width:200px">Mata Pelajaran</th>' +
-      '<th style="width:60px;text-align:center">Nilai</th><th style="width:60px;text-align:center">KKTP</th>' +
-      '<th>Deskripsi</th><th style="width:50px"></th></tr></thead><tbody>';
-
-    murid.forEach((m, i) => {
-      const assigned = (nilaiData.nilaiIntra || [])
-        .filter(r => nilaiPeriode_(r) && r.muridId === m.id)
-        .map(r => r.kurikulerId);
-      const uniq = Array.from(new Set(assigned));
-      if (!uniq.length) uniq.push('');
-
-      uniq.forEach((kid, ki) => {
-        const mapelOpts2 = all.map(mm =>
-          '<option value="' + esc(mm.id) + '"' + (mm.id === kid ? ' selected' : '') + '>' +
-          esc(mm.namaKurikuler) + (mm.isKhusus ? ' ★' : '') + '</option>').join('');
-        const rec = kid ? nilaiRec_(nilaiData.nilaiIntra, m.id, kid) : null;
-        const na = rec ? nilaiNum_(rec.nilaiMapel) : null;
-        const kktpVal = kid ? (all.find(x => x.id === kid)?.kktp || '') : '';
-        const desk = rec ? (rec.deskripsiMapel || '') : '';
-
-        html += '<tr>' +
-          (ki === 0 ? '<td rowspan="' + uniq.length + '" style="text-align:center;color:var(--text-muted)">' + (i+1) +
-            '</td><td rowspan="' + uniq.length + '"><strong>' + esc(m.namaPesertaDidik) + '</strong></td>' : '') +
-          '<td><select class="form-input" style="padding:5px 8px;font-size:12px" ' +
-          'onchange="nilaiGantiMapelMurid(\'' + esc(m.id) + '\',' + (ki===0? 'null' : "'"+esc(uniq[0])+"'") + ',this.value)">' +
-          '<option value="">-- Pilih Mapel --</option>' + mapelOpts2 + '</select></td>' +
-          '<td style="text-align:center"><input class="form-input" style="width:56px;padding:4px 6px;text-align:center" ' +
-          'type="number" min="0" max="100" value="' + esc(na === null ? '' : na) + '" ' +
-          'oninput="nilaiSetNilaiMapel(\'' + esc(m.id) + '\',\'' + esc(kid) + '\',this.value)"></td>' +
-          '<td style="text-align:center"><input class="form-input" style="width:56px;padding:4px 6px;text-align:center" ' +
-          'type="number" min="0" max="100" value="' + esc(kktpVal) + '" ' +
-          'oninput="nilaiSetKKTPMurid(\'' + esc(m.id) + '\',\'' + esc(kid) + '\',this.value)"></td>' +
-          '<td><textarea class="form-input" rows="1" style="min-height:36px" ' +
-          'oninput="nilaiSetDeskMapel(\'' + esc(m.id) + '\',\'' + esc(kid) + '\',this.value)">' +
-          esc(desk) + '</textarea></td>' +
-          '<td style="text-align:center">' +
-          (kid ? '<button class="btn btn-sm btn-danger btn-icon" title="Lepas mapel dari murid" ' +
-            'onclick="nilaiUnassign(\'' + esc(m.id) + '\',\'' + esc(kid) + '\')"><span data-icon="trash" data-size="12"></span></button>' : '') +
-          '</td></tr>';
-      });
-    });
-    html += '</tbody></table></div></div>';
-  }
-  return html;
-}
-
-/* ---------- Tab Koku ---------- */
-function renderNilaiKoku(murid) {
-  const ns = nilaiState;
-  const subs = (nilaiData.dplList || []).find(x => nilaiPeriode_(x));
-  const subDimensi = [];
-  if (subs && Array.isArray(subs.dplItems)) {
-    subs.dplItems.forEach(d => {
-      (d.subdimensi || []).forEach(s => {
-        subDimensi.push({ key: d.kode + '|' + s.kode, dimensi: d.nama, kode: s.kode, nama: s.nama });
-      });
-    });
-  }
-  if (!subDimensi.length) {
-    return '<div class="empty-state"><h3>Belum Ada Subdimensi DPL</h3>' +
-      '<p>Pilih DPL & subdimensi di menu <b>Kelengkapan Kurikuler → Kokurikuler</b> terlebih dahulu.</p></div>';
-  }
-  let html = '<div class="card" style="padding:16px 20px">' +
-    '<div style="font-size:12.5px;color:var(--text-muted);margin-bottom:12px">' +
-    subDimensi.length + ' subdimensi dari ' +
-    Array.from(new Set(subDimensi.map(s => s.dimensi))).length + ' dimensi Profil Lulusan.</div>' +
-    '<div class="table-wrap" style="max-height:none"><table>' +
-    '<thead><tr><th style="width:40px">No</th><th>Nama Murid</th>';
-  subDimensi.forEach(s => html += '<th style="min-width:110px;text-align:center;font-size:10.5px" title="' + esc(s.dimensi) + '">' + esc(s.kode) + '</th>');
-  html += '</tr></thead><tbody>';
-
-  murid.forEach((m, i) => {
-    const d = ns.draftKoku[m.id] || { capaian: {} };
-    html += '<tr><td style="text-align:center;color:var(--text-muted)">' + (i+1) + '</td>' +
-      '<td><strong>' + esc(m.namaPesertaDidik) + '</strong></td>';
-    subDimensi.forEach(s => {
-      const v = d.capaian[s.key] || '';
-      html += '<td style="text-align:center"><select class="form-input" style="padding:4px 6px;font-size:11.5px" ' +
-        'onchange="nilaiSetKoku(\'' + esc(m.id) + '\',\'' + esc(s.key) + '\',this.value)">' +
-        '<option value="">-</option>' +
-        NILAI_CAPAIAN.map(c => '<option' + (v === c ? ' selected' : '') + '>' + c + '</option>').join('') +
-        '</select></td>';
-    });
-    html += '</tr>';
-  });
-  html += '</tbody></table></div></div>';
-  return html;
-}
-
-/* ---------- Tab Ekskul ---------- */
-function renderNilaiEkskul(murid) {
-  const ns = nilaiState;
-  const ekskul = [];
-  const namaSet = new Set();
-  (nilaiData.ekskulKompList || []).filter(x => nilaiPeriode_(x)).forEach(e => {
-    if (e.namaEkskul && !namaSet.has(e.namaEkskul)) { namaSet.add(e.namaEkskul); ekskul.push({ key: e.namaEkskul, nama: e.namaEkskul }); }
-  });
-  (nilaiData.kurikulerItems || []).filter(it => String(it.jenis||'').toLowerCase() === 'ekstrakurikuler').forEach(it => {
-    if (it.namaKurikuler && !namaSet.has(it.namaKurikuler)) { namaSet.add(it.namaKurikuler); ekskul.push({ key: it.namaKurikuler, nama: it.namaKurikuler }); }
-  });
-  if (!ekskul.length) {
-    return '<div class="empty-state"><h3>Belum Ada Ekstrakurikuler</h3>' +
-      '<p>Tambahkan ekskul di menu <b>Data Kurikuler → Ekstrakurikuler</b> atau <b>Pengorganisasian</b>.</p></div>';
-  }
-  let html = '<div class="card" style="padding:16px 20px">' +
-    '<div style="font-size:12.5px;color:var(--text-muted);margin-bottom:12px">' +
-    ekskul.length + ' kegiatan ekstrakurikuler. Pilih "Tidak ikut" bila murid tidak mengikuti.</div>' +
-    '<div class="table-wrap" style="max-height:none"><table>' +
-    '<thead><tr><th style="width:40px">No</th><th>Nama Murid</th>';
-  ekskul.forEach(e => html += '<th style="min-width:110px;text-align:center">' + esc(e.nama) + '</th>');

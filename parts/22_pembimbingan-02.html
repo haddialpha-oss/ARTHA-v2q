@@ -1,0 +1,36 @@
+  const payload = {
+    id: pmbState.editId || '',
+    jenis: j,
+    tahunAjaran: d.tahunAjaranAktif || (d.settings && d.settings.TahunAjaranAktif) || '',
+    semester: el('pmbF_semester').value || 'Ganjil',
+    kelasId: el('pmbF_kelas').value || (m ? m.kelasId : '') || '',
+    muridId: muridId,
+    tanggal: tanggal,
+    judul: judul,
+    kategori: el('pmbF_kategori').value || '',
+    tingkat: el('pmbF_tingkat').value || '',
+    status: el('pmbF_status').value || '',
+    pihakTerkait: (el('pmbF_pihak').value || '').trim(),
+    lokasi: (el('pmbF_lokasi').value || '').trim(),
+    deskripsi: (el('pmbF_desk').value || '').trim(),
+    tindakLanjut: (el('pmbF_tl').value || '').trim()
+  };
+
+  toast('Menyimpan data...', 'info');
+  rpc('savePembimbinganItem', payload).then(() => {
+    closeModal('modal-pmb');
+    toast('Data berhasil disimpan.', 'success');
+    loadPembimbingan(j, pmbState.kelasId);
+  }).catch(e => toast('Gagal menyimpan: ' + e.message, 'error'));
+}
+
+function pmbHapus(jenis, id) {
+  confirmDialog('Hapus Catatan', 'Hapus data ini secara permanen?', 'Hapus').then(ok => {
+    if (!ok) return;
+    rpc('deletePembimbinganItem', id).then(() => {
+      toast('Data berhasil dihapus.', 'success');
+      loadPembimbingan(jenis, pmbState.kelasId);
+    }).catch(e => toast('Gagal menghapus: ' + e.message, 'error'));
+  });
+}
+</script>

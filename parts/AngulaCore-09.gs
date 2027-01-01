@@ -1,3 +1,15 @@
+    return { success: true, count: rows.length };
+  });
+}
+/* ================= R4 PERENCANAAN (CP & TP manual — opsi B, fase-based) ================= */
+function getPerencanaanData(fase) {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const settings = getSettingsMap_(ss);
+  const ta = String(settings.TahunAjaranAktif || '').trim();
+  let f = String(fase || '').trim().toUpperCase();
+  if (!f) {
+    const rombels = getRombelList();
     const ka = String(settings.KelasAktif || '').trim();
     const t = rombels.find(r => r.namaKelas === ka) || rombels[0];
     f = t ? String(t.fase || '').trim().toUpperCase() : 'F';
@@ -386,15 +398,3 @@ function saveKKTP(payload) {
       const vals = hdrs.map(h => (obj[h] === undefined ? '' : String(obj[h])));
       if (lama[tp]) sh.getRange(lama[tp], 1, 1, nCol).setValues([vals]);
       else { const start = sh.getLastRow() + 1; if (sh.getMaxRows() < start) sh.insertRowsAfter(sh.getMaxRows(), 1); sh.getRange(start, 1, 1, nCol).setValues([vals]); }
-    });
-    Object.keys(lama).filter(tp => !dipakai[tp]).map(tp => lama[tp]).sort((a, b) => b - a)
-      .forEach(rr => { if (rr > 1 && rr <= sh.getLastRow()) sh.deleteRow(rr); });
-    return { success: true, count: Object.keys(dipakai).length };
-  });
-}
-/** Simpan skala interval KKTP (4 pasangan min-max, 1..100, urut, tanpa tumpang tindih). */
-function saveKKTPSkala(payload) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const p = Array.isArray(payload && payload.skala) ? payload.skala : [];

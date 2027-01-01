@@ -1,0 +1,251 @@
+<script>
+'use strict';
+/* ============================================================
+   BACKUP & RESTORE (v5.9.40)
+   - Backup database (salinan spreadsheet) ke folder Drive .../ARTHA/Backup
+   - Daftar, unduh (.json), pulihkan, hapus backup
+   - Pulihkan dari file .json
+   - Dipakai di halaman Pengaturan dan kartu Backup Dashboard
+   ============================================================ */
+let _bkBusy = false;
+let _bkList = [];
+
+function bkFmtWaktu_(ms){
+  const n = Number(ms || 0);
+  if (!n) return '-';
+  try {
+    return new Date(n).toLocaleString('id-ID', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
+  } catch (e) { return new Date(n).toLocaleString(); }
+}
+function bkUmur_(ms){
+  const m = Math.floor((Date.now() - Number(ms || 0)) / 60000);
+  if (m < 1) return 'baru saja';
+  if (m < 60) return m + ' menit lalu';
+  if (m < 1440) return Math.floor(m / 60) + ' jam lalu';
+  return Math.floor(m / 1440) + ' hari lalu';
+}
+function bkFmtNama_(name){
+  const s = String(name || '');
+  const m = /^Artha_database_backup_(\d{4}-\d{2}-\d{2})_(\d{6})(?:_(.*))?$/.exec(s);
+  if (!m) return s;
+  const tgl = m[1].split('-').reverse().join('-');
+  const jam = m[2].slice(0, 2) + '.' + m[2].slice(2, 4);
+  const label = m[3] ? m[3].replace(/_/g, ' ') : '';
+  return 'Backup ' + tgl + ' pukul ' + jam + (label ? ' (' + label + ')' : '');
+}
+function bkCari_(id){
+  return (_bkList || []).find(function (b) { return b.id === id; }) || null;
+}
+
+function loadBackupList(){
+  const host = el('bkList');
+  if (!host) return;
+  host.innerHTML = '<div class="loading"><span class="spinner"></span>Memuat daftar backup...</div>';
+  rpc('getDaftarBackup').then(function (list) {
+    _bkList = Array.isArray(list) ? list : [];
+    renderBackupList();
+  }).catch(function (e) {
+    host.innerHTML = '<div class="bk-empty">' + esc(e.message || 'Gagal memuat daftar backup.') + '</div>';
+    const ring = el('bkRingkas');
+    if (ring) ring.innerHTML = '<b>Daftar backup belum bisa dimuat</b><span class="dsh-meta">' + esc(e.message || 'Periksa koneksi lalu coba lagi.') + '</span>';
+  });
+}
+function renderBackupRingkas_(){
+  const host = el('bkRingkas');
+  if (!host) return;
+  if (!_bkList.length) {
+    host.innerHTML = '<b>Belum ada backup</b><span class="dsh-meta">Buat backup agar data aman sebelum perubahan besar atau pergantian semester.</span>';
+    return;
+  }
+  const besar = _bkList.filter(function (b) { return !b.otomatis; });
+  const utama = besar.length ? besar[0] : _bkList[0];
+  host.innerHTML = '<b>Backup terakhir: ' + esc(bkFmtWaktu_(utama.created)) + '</b>' +
+    '<span class="dsh-meta">' + esc(bkUmur_(utama.created)) + ' &bull; ' + _bkList.length + ' backup tersimpan di folder Drive ARTHA / Backup</span>';
+}
+function renderBackupList(){
+  const host = el('bkList');
+  if (!host) return;
+  renderBackupRingkas_();
+  if (!_bkList.length) {
+    host.innerHTML = '<div class="bk-empty">Belum ada backup tersimpan. Klik <b>Backup Sekarang</b> untuk membuat backup pertama.</div>';
+    return;
+  }
+  host.innerHTML = '<div class="bk-list">' + _bkList.map(function (b) {
+    return '<div class="bk-item">' +
+      '<span class="bk-ic">' + icon(b.otomatis ? 'clock' : 'box', 18) + '</span>' +
+      '<div class="bk-info">' +
+        '<div class="bk-name">' + esc(bkFmtNama_(b.name)) + (b.otomatis ? ' <span class="dsh-tag">Otomatis</span>' : '') + '</div>' +
+        '<div class="bk-meta">' + esc(bkFmtWaktu_(b.created)) + ' &bull; ' + esc(bkUmur_(b.created)) +
+          (b.otomatis ? ' &bull; pengaman sebelum restore' : '') + '</div>' +
+      '</div>' +
+      '<div class="bk-aksi">' +
+        '<button class="dsh-mini" type="button" onclick="backupUnduhJson(\'' + esc(b.id) + '\')"><span data-icon="download" data-size="12"></span> Unduh</button>' +
+        '<button class="dsh-mini" type="button" onclick="backupRestoreDrive(\'' + esc(b.id) + '\')"><span data-icon="refresh" data-size="12"></span> Pulihkan</button>' +
+        '<button class="dsh-mini bk-del" type="button" title="Hapus backup" onclick="backupHapus(\'' + esc(b.id) + '\')"><span data-icon="trash" data-size="12"></span> Hapus</button>' +
+      '</div>' +
+    '</div>';
+  }).join('') + '</div>';
+  hydrateIcons(host);
+}
+
+function _bkSetTombol_(disabled){
+  ['bkNowBtn', 'dshBackupNow'].forEach(function (id) {
+    const b = el(id);
+    if (b) b.disabled = !!disabled;
+  });
+}
+
+function backupSekarang(ctx){
+  if (_bkBusy) return;
+  _bkBusy = true;
+  _bkSetTombol_(true);
+  toast('Membuat backup... data Anda disalin ke folder Drive.');
+  rpc('buatBackupData').then(function () {
+    _bkBusy = false;
+    _bkSetTombol_(false);
+    toast('Backup berhasil dibuat.', 'success');
+    if (ctx === 'dashboard') {
+      if (typeof loadDashboard === 'function') loadDashboard(true);
+    } else {
+      loadBackupList();
+    }
+  }).catch(function (e) {
+    _bkBusy = false;
+    _bkSetTombol_(false);
+    toast('Gagal membuat backup: ' + (e && e.message ? e.message : e), 'error');
+  });
+}
+
+function backupUnduhJson(backupId){
+  if (_bkBusy) return;
+  _bkBusy = true;
+  toast('Menyiapkan file backup...');
+  rpc('unduhBackupData', backupId || '').then(function (res) {
+    _bkBusy = false;
+    if (!res || !res.json) { toast('File backup kosong.', 'error'); return; }
+    try {
+      const blob = new Blob([res.json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = res.filename || 'artha_backup.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+      toast('File backup diunduh.', 'success');
+    } catch (e) {
+      toast('Gagal mengunduh file: ' + (e && e.message ? e.message : e), 'error');
+    }
+  }).catch(function (e) {
+    _bkBusy = false;
+    toast('Gagal menyiapkan backup: ' + (e && e.message ? e.message : e), 'error');
+  });
+}
+
+function backupRestoreDrive(backupId){
+  if (_bkBusy) return;
+  const b = bkCari_(backupId);
+  const nm = b ? bkFmtNama_(b.name) : 'backup terpilih';
+  const kapan = b ? bkFmtWaktu_(b.created) : '-';
+  confirmDialog('Pulihkan data dari backup?',
+    'Seluruh data ARTHA saat ini akan diganti dengan isi backup "' + nm + '" (' + kapan + '). Sistem otomatis membuat backup pengaman lebih dulu. Lanjutkan?',
+    'Ya, pulihkan').then(function (ok) {
+    if (!ok) return;
+    _bkBusy = true;
+    toast('Memulihkan data dari backup...');
+    rpc('restoreDataDariBackup', backupId).then(function (res) {
+      _bkBusy = false;
+      const pengaman = res && res.pengaman ? ' Backup pengaman: ' + bkFmtNama_(res.pengaman) + '.' : '';
+      toast('Data berhasil dipulihkan.' + pengaman + ' Memuat ulang aplikasi...', 'success');
+      setTimeout(function () {
+        try { localStorage.removeItem('ARTHA_PAGE'); } catch (e) { /* abaikan */ }
+        location.reload();
+      }, 1800);
+    }).catch(function (e) {
+      _bkBusy = false;
+      toast('Gagal memulihkan: ' + (e && e.message ? e.message : e), 'error');
+      loadBackupList();
+    });
+  });
+}
+
+function backupRestoreFile(input){
+  const file = input && input.files && input.files[0];
+  if (!file) return;
+  const namaFile = file.name || 'file backup';
+  const resetInput = function () { try { input.value = ''; } catch (e) { /* abaikan */ } };
+  if (_bkBusy) { resetInput(); return; }
+  const reader = new FileReader();
+  reader.onload = function () {
+    const teks = String(reader.result || '');
+    let info = '';
+    try {
+      const data = JSON.parse(teks);
+      if (!data || data.format !== 'ARTHA_BACKUP' || !Array.isArray(data.sheets)) {
+        toast('File bukan backup ARTHA yang valid.', 'error');
+        resetInput();
+        return;
+      }
+      const adaInti = data.sheets.some(function (s) { return s && s.name === 'Settings'; }) &&
+        data.sheets.some(function (s) { return s && s.name === 'Rombel'; });
+      if (!adaInti) {
+        toast('File backup tidak memuat sheet inti (Settings/Rombel).', 'error');
+        resetInput();
+        return;
+      }
+      info = ' (' + data.sheets.length + ' sheet, dibuat ' + bkFmtWaktu_(Date.parse(data.dibuat)) + ')';
+    } catch (e) {
+      toast('File tidak terbaca. Pastikan memilih file .json hasil unduhan backup ARTHA.', 'error');
+      resetInput();
+      return;
+    }
+    confirmDialog('Pulihkan data dari file?',
+      'Seluruh data ARTHA saat ini akan diganti dengan isi file "' + namaFile + '"' + info + '. Sistem otomatis membuat backup pengaman lebih dulu. Lanjutkan?',
+      'Ya, pulihkan').then(function (ok) {
+      resetInput();
+      if (!ok) return;
+      _bkBusy = true;
+      toast('Memulihkan data dari file...');
+      rpc('restoreDataDariFile', teks).then(function (res) {
+        _bkBusy = false;
+        const pengaman = res && res.pengaman ? ' Backup pengaman: ' + bkFmtNama_(res.pengaman) + '.' : '';
+        toast('Data berhasil dipulihkan.' + pengaman + ' Memuat ulang aplikasi...', 'success');
+        setTimeout(function () {
+          try { localStorage.removeItem('ARTHA_PAGE'); } catch (e) { /* abaikan */ }
+          location.reload();
+        }, 1800);
+      }).catch(function (e) {
+        _bkBusy = false;
+        toast('Gagal memulihkan: ' + (e && e.message ? e.message : e), 'error');
+        loadBackupList();
+      });
+    });
+  };
+  reader.onerror = function () {
+    toast('Gagal membaca file.', 'error');
+    resetInput();
+  };
+  reader.readAsText(file);
+}
+
+function backupHapus(backupId){
+  if (_bkBusy) return;
+  const b = bkCari_(backupId);
+  confirmDialog('Hapus backup?',
+    'Backup "' + (b ? bkFmtNama_(b.name) : 'terpilih') + '" akan dipindahkan ke sampah Google Drive. Data ARTHA saat ini tidak terpengaruh.',
+    'Hapus').then(function (ok) {
+    if (!ok) return;
+    _bkBusy = true;
+    rpc('hapusBackupData', backupId).then(function (list) {
+      _bkBusy = false;
+      _bkList = Array.isArray(list) ? list : [];
+      renderBackupList();
+      toast('Backup dihapus.', 'success');
+    }).catch(function (e) {
+      _bkBusy = false;
+      toast('Gagal menghapus backup: ' + (e && e.message ? e.message : e), 'error');
+    });
+  });
+}
+</script>

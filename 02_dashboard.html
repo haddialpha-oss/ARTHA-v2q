@@ -13,6 +13,7 @@ function showPage(id,btn){
   document.querySelectorAll('.menu-item').forEach(b=>b.classList.remove('active'));
   const t=btn||document.querySelector('.menu-item[data-page="'+id+'"]'); if(t) t.classList.add('active');
   toggleSidebar(false);
+  refreshSekolahBrand();
   if(id==='dashboard') loadDashboard(true);
   if(id==='profil') loadProfil();
   if(id==='sekolah') loadSekolahPage();

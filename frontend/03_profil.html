@@ -1,141 +1,339 @@
-<script>
-'use strict';
-let profilDirty_ = false;
-let profilMenyimpan_ = false;
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profil Guru - ARTHA V2</title>
+  <link rel="stylesheet" href="styles.html">
+  <style>
+    /* ============================================================
+       ARTHA v.2 — Profil Guru: Layout + Accessibility Optimized
+       ============================================================ */
 
-function profilAdaPerubahan_(){ return !!profilDirty_; }
-function profilPerbaruiBadge_(){
-  const b = el('profilDirtyBadge');
-  if (b) b.style.display = profilDirty_ ? '' : 'none';
+/* Skip link for keyboard navigation */
+.skip-link{
+  position:absolute;left:-999px;top:auto;width:1px;height:1px;overflow:hidden;
+  transition:left .2s;z-index:999
 }
-function profilTandaiBersih_(){
-  profilDirty_ = false;
-  profilPerbaruiBadge_();
-}
-function profilPasangDirty_(){
-  const f = el('form-profil'); if (!f || f.dataset.dirtyBound) return;
-  f.dataset.dirtyBound = '1';
-  const tandai = function(){
-    if (profilMenyimpan_) return;
-    profilDirty_ = true;
-    profilPerbaruiBadge_();
-  };
-  f.addEventListener('input', tandai);
-  f.addEventListener('change', tandai);
+.skip-link:focus{left:12px;top:12;width:240px;height:44px;background:#fff;padding:8px;box-shadow:0 4px 12px rgba(0,0,0,.15)}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{transition:none!important;animation:none!important}
 }
 
-function renderProfilPreview(target, url) {
-  const box = el('prev-' + target);
-  if (!box) return;
-  const ada = !!url;
-  box.innerHTML = ada ? '<img src="' + esc(url) + '" alt="">' :
-    (PROFIL_MEDIA.find(m => m.t === target)?.ph || '?');
-  const lbl = el('lbl-' + target);
-  if (lbl) lbl.textContent = ada ? 'Ganti File' : 'Pilih File';
-  const bh = el('hapus-' + target);
-  if (bh) bh.style.display = ada ? '' : 'none';
+/* Focus rings */
+.focus-ring:focus-visible{outline:2pxsolidvar(--brand-frame);outline-offset:2px}
+
+/* High contrast */
+@media (forced-color-adjust: none){
+  .upload-box{background:system!important}
 }
 
-function renderProfilMedia(settings) {
-  PROFIL_MEDIA.forEach(m => renderProfilPreview(m.t, settings && settings[MEDIA_URL_KEY[m.t]]));
-  updateSidebarWidget(settings);
-  updateBannerPeriode(settings);
+/* Placeholder color */
+::-webkit-input-placeholder{color:var(--text-muted)!important}
+::-moz-placeholder{color:var(--text-muted)!important}  
+::-ms-input-placeholder{color:var(--text-muted)!important}
+
+/* Button min-width */
+.btn{min-width:80px;justify-content:center}
+
+/* Form row adjustments */
+.form-row > :nth-child(2){align-self:center}
+@media (max-width:480px){
+  .form-row,.form-row-3{grid-template-columns:1fr!important}
+  .form-group{margin-bottom:14px}
 }
 
-function updateBannerPeriode(s) {
-  if (!s) return;
-  const ta = String(s.TahunAjaranAktif || '').trim();
-  const sm = String(s.SemesterAktif || '').trim();
-  setText('bannerPeriode', ta ? ('Tahun Ajaran ' + ta + ' — Semester ' + (sm || '-')) : 'Belum ada periode aktif — atur di menu Tahun Ajaran');
-  const jenjang = String(s.Jenjang || '').trim();
-  setText('bannerKurikulum', jenjang ? 'Kurikulum Merdeka • ' + jenjang : 'Kurikulum Merdeka');
+/* ============================================================
+   ARTHA v.2 — Profil Guru: Layout Optimized
+   ============================================================ */
+
+/* Workspace Grid: Left = Banner/Media, Right = Form */
+.workspace-grid{
+  display:grid;
+  grid-template-columns: 320px 1fr;
+  gap: 28px;
+}
+@media (max-width:1024px){
+  .workspace-grid{grid-template-columns:1fr; gap:24px}
+}
+.panel-left .card{position:sticky;top:16px;background:#fff;border-radius:18px;padding:24px;box-shadow:0 2px 8px rgba(0,0,0,.02)}
+.panel-right .form-section{background:#fff;border-radius:18px;padding:24px;box-shadow:0 2px 8px rgba(0,0,0,.02)}
+.banner-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap;margin-top:12px}
+
+/* Two-column form layout inside panel-right */
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+@media (max-width:768px){.form-row,.form-row-3{grid-template-columns:1fr}}
+
+.section-divider{
+  height:1px;
+  background:var(--border-light);
+  margin:16px 0
 }
 
-function loadProfil() {
-  profilPasangDirty_();
-  rpc('getProfilSettings').then(s => {
-    S.profil = s || {};
-    const f = el('form-profil');
-    if (f) Array.from(f.elements).forEach(n => { if (n.name && S.profil[n.name] !== undefined) n.value = S.profil[n.name]; });
-    renderProfilMedia(S.profil);
-    profilTandaiBersih_();
-  }).catch(e => toast('Gagal memuat profil: ' + e.message, 'error'));
+/* Left panel: Media grid */
+.media-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-top:16px}
+.upload-box{
+  border:2pxdashed #d9cfef;border-radius:14px;padding:18px 14px;background:var(--canvas-bg);text-align:center;transition:all .2s;cursor:pointer
 }
+.upload-box:hover{border-color:var(--brand-frame);background:var(--brand-soft)}
+.upload-box:focus-visible{outline:2pxsolidvar(--brand-frame);outline-offset:2px;padding-right:18px;padding-left:18px}
+.upload-box .upload-actions{display:flex;gap:6px;justify-content:center;margin-top:12px}
 
-function simpanProfil(b) {
-  const f = el('form-profil'); if (!f) return;
-  const val = function (name) { return (f.elements[name] && f.elements[name].value ? String(f.elements[name].value) : '').trim(); };
-  const nama = val('NamaGuru');
-  if (!nama) {
-    toast('Nama Lengkap wajib diisi.', 'error');
-    if (f.elements.NamaGuru) f.elements.NamaGuru.focus();
-    return;
-  }
-  const hp = val('NoHPGuru');
-  if (hp && !/^[0-9+\-\s().]{8,20}$/.test(hp)) {
-    toast('Format No. HP/WA belum valid. Contoh: 081234567890', 'error');
-    if (f.elements.NoHPGuru) f.elements.NoHPGuru.focus();
-    return;
-  }
-  const email = val('EmailGuru');
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    toast('Format Email Guru belum valid. Contoh: nama@sekolah.sch.id', 'error');
-    if (f.elements.EmailGuru) f.elements.EmailGuru.focus();
-    return;
-  }
-  const payload = {};
-  Array.from(f.elements).forEach(n => { if (n.name) payload[n.name] = String(n.value === undefined || n.value === null ? '' : n.value).trim(); });
-  profilMenyimpan_ = true;
-  if (b) { b.disabled = true; b.innerHTML = '<span class="spinner"></span> Menyimpan...'; }
-  rpc('saveSettings', payload).then(s => {
-    S.profil = s || {};
-    if (f) Array.from(f.elements).forEach(n => { if (n.name && S.profil[n.name] !== undefined) n.value = S.profil[n.name]; });
-    renderProfilMedia(S.profil);
-    profilTandaiBersih_();
-    toast('Profil Guru berhasil disimpan', 'success');
-    loadDashboard(); // refresh KPI & badge
-  }).catch(e => toast('Gagal menyimpan: ' + e.message, 'error'))
-    .finally(() => {
-      profilMenyimpan_ = false;
-      if (b) { b.disabled = false; b.innerHTML = '<span data-icon="save"></span> Simpan Profil Guru'; hydrateIcons(b); }
-    });
+.media-preview{
+  width:80px;height:80px;margin:0 auto 10px;border-radius:12px;background:#fff;border:1pxsolidvar(--border-light);display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--brand-dark);font-weight:800;font-size:20px
 }
+.media-preview img{width:100%;height:100%;object-fit:contain}
+.media-preview.round{border-radius:50%}
+.media-preview.round img{object-fit:cover}
+.media-name{font-size:12px;font-weight:700;color:var(--text-heading);margin-bottom:3px;text-align:center}
+.media-desc{font-size:10.5px;color:var(--text-muted);line-height:1.45;margin-bottom:6px;min-height:28px;text-align:center}
+.upload-actions{display:flex;gap:6px;justify-content:center;font-size:11px}
 
-function pilihFileProfil(target, input) {
-  const file = input.files && input.files[0]; if (!file) return;
-  if (file.type && file.type.indexOf('image/') !== 0) { toast('File harus berupa gambar (PNG/JPG/WEBP).', 'error'); input.value = ''; return; }
-  if (file.size > 5 * 1024 * 1024) { toast('Ukuran gambar maksimal 5MB', 'error'); input.value = ''; return; }
-  const r = new FileReader();
-  r.onload = e => {
-    toast('Mengunggah gambar...');
-    rpc('uploadFile', { target: target, fileName: file.name, mimeType: file.type, dataBase64: e.target.result })
-      .then(res => {
-        renderProfilPreview(target, res.url);
-        toast('Gambar berhasil diunggah', 'success');
-        return rpc('getProfilSettings');
-      })
-      .then(s => { S.profil = s || {}; renderProfilMedia(S.profil); })
-      .catch(err => toast('Gagal unggah: ' + err.message, 'error'));
-  };
-  r.readAsDataURL(file);
-  input.value = '';
+/* Right panel: Form improvements */
+.form-group{margin-bottom:18px}
+.form-label{display:block;font-size:11.5px;font-weight:700;color:#475569;margin-bottom:6px}
+.form-input{width:100%;padding:10px 12px;border:1pxsolidvar(--border-light);border-radius:10px;background:var(--canvas-bg);font:13.5pxinherit;transition:all .2s;color:var(--text-main)}
+.form-input:focus{outline:0;border-color:var(--brand-frame);box-shadow:0 0 0 3px var(--brand-soft);background:#fff}
+.form-input:focus-visible{outline:2pxsolidvar(--brand-frame);outline-offset:2px}
+.form-input:disabled,.form-input[readonly]{background:#eae6f1;color:#5e5873;cursor:default}
+.form-input:disabled:focus{box-shadow:none;border-color:var(--border-light)}
+textarea.form-input{resize:vertical;margin-top:4px}
+.form-hint{font-size:11px;color:var(--text-muted);margin-top:4px;line-height:1.5}
+
+/* Status badge improvements */
+.status-indicator{
+  display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;text-transform:uppercase
 }
+.status-active{background:var(--brand-soft);color:var(--brand-dark)}
+.status-inactive{background:#f3f0f9;color:var(--text-muted)}
 
-function hapusProfilFile(target) {
-  confirmDialog('Hapus gambar', 'Hapus gambar ini dari Google Drive Anda?', 'Hapus').then(ok => {
-    if (!ok) return;
-    rpc('hapusFile', target).then(s => {
-      S.profil = s || {}; renderProfilMedia(S.profil);
-      toast('Gambar dihapus', 'success');
-    }).catch(e => toast('Gagal menghapus: ' + e.message, 'error'));
-  });
+/* Banner improvements */
+.banner{
+  background:linear-gradient(135deg,var(--brand-dark) 0%,var(--brand-dark) 100%);border-radius:18px;padding:20px 24px;color:#fff;display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:24px;box-shadow:0 8px 22px rgba(74,69,105,.18)
 }
+.banner-icon{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.14);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.banner-icon svg{width:24px;height:24px}
+.banner-body{flex:1;min-width:200px}
+.banner-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.75);margin-bottom:4px}
+.banner-value{font-size:18px;font-weight:800;letter-spacing:-.01em;color:#FDE68A}
+.banner-meta{font-size:11.5px;color:rgba(255,255,255,.8);margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.banner-value span{color:#FDE68A}
 
-profilPasangDirty_();
-window.addEventListener('beforeunload', function (e) {
-  if (typeof profilAdaPerubahan_ === 'function' && profilAdaPerubahan_()) {
-    e.preventDefault();
-    e.returnValue = '';
-  }
-});
-</script>
+/* Two-column form layout */
+.form-row > div, .form-row-3 > div{padding-top:4px}
+.form-row .form-group, .form-row-3 .form-group{min-height:36px}
+
+/* Active pill state */
+.pill-btn{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:20px;
+  background:#EEEAF6;color:#5E5873;border:1pxsolidtransparent;
+  font:600 12px inherit;cursor:pointer;transition:all .2s
+}
+.pill-btn:hover{background:#E3DDF0}
+.pill-btn.active{
+  background:#fff;color:var(--brand-dark);
+  border-color:var(--border-light);
+  box-shadow:0 1px 3px rgba(0,0,0,.04)
+}
+.pill-count{
+  background:rgba(0,0,0,.08);padding:1px 7px;border-radius:20px;font-size:10.5px;font-weight:800
+}
+.pill-btn.active .pill-count{
+  background:var(--brand-soft);color:var(--brand-dark)
+}
+</style>
+</head>
+<body>
+  <!-- Skip navigation link -->
+  <a href="#main-content" class="skip-link">Lewati ke konten utama</a>
+  
+  <main id="main-content" role="main">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon"><svg data-icon="school" width="40" height="40"></svg></div>
+        <div class="brand-text">
+          <h1>ARTHA V2</h1>
+          <p>Sistem Informasi Pendidikan</p>
+        </div>
+      </div>
+      
+      <nav class="sidebar-nav">
+        <div class="menu-group">
+          <div class="menu-label">Menu Utama</div>
+          <a href="#" class="menu-item active" onclick="showPage('dashboard')">
+            <svg data-icon="dashboard" width="16" height="16"></svg>
+            <span class="mi-text">Dashboard</span>
+          </a>
+          <a href="#" class="menu-item" onclick="showPage('profil')">
+            <svg data-icon="user" width="16" height="16"></svg>
+            <span class="mi-text">Profil Guru</span>
+          </a>
+          <a href="#" class="menu-item" onclick="showPage('siswa')">
+            <svg data-icon="students" width="16" height="16"></svg>
+            <span class="mi-text">Data Siswa</span>
+          </a>
+        </div>
+        
+        <div class="menu-group">
+          <div class="menu-label">Akademik</div>
+          <a href="#" class="menu-item" onclick="showPage('jurnal')">
+            <svg data-icon="journal" width="16" height="16"></svg>
+            <span class="mi-text">Jurnal Kelas</span>
+          </a>
+          <a href="#" class="menu-item" onclick="showPage('penjadwalan')">
+            <svg data-icon="schedule" width="16" height="16"></svg>
+            <span class="mi-text">Penjadwalan</span>
+          </a>
+        </div>
+        
+        <div class="menu-group">
+          <div class="menu-label">Pengaturan</div>
+          <a href="#" class="menu-item" onclick="showPage('sekolah')">
+            <svg data-icon="school" width="16" height="16"></svg>
+            <span class="mi-text">Sekolah</span>
+          </a>
+          <a href="#" class="menu-item" onclick="showPage('tahun-ajaran')">
+            <svg data-icon="calendar" width="16" height="16"></svg>
+            <span class="mi-text">Tahun Ajaran</span>
+          </a>
+        </div>
+      </nav>
+      
+      <div class="sidebar-footer">
+        <div class="user-card">
+          <div class="user-avatar">
+            <svg data-icon="user" width="36" height="36"></svg>
+          </div>
+          <div class="user-info">
+            <div class="user-name" id="user-name">Guru X</div>
+            <div class="user-role">KBM</div>
+            <div class="user-email">guru@sekolah.sch.id</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="workspace-grid">
+      
+      <!-- Panel Kiri: Banner & Media -->
+      <div class="panel-left">
+        <!-- Banner Periode -->
+        <div class="banner">
+          <div class="banner-icon">
+            <svg data-icon="calendar" width="44" height="44"></svg>
+          </div>
+          <div class="banner-body">
+            <div class="banner-label">Tahun Ajaran</div>
+            <div id="bannerPeriode" class="banner-value">--</div>
+            <div class="banner-meta" id="bannerKurikulum">Kurikulum Merdeka</div>
+          </div>
+          <div class="banner-actions">
+            <button class="btn btn-sml pill-btn active" data-filter="semester1">Semester 1</button>
+            <button class="btn btn-sml pill-btn" data-filter="semester2">Semester 2</button>
+          </div>
+        </div>
+        
+        <!-- Media Profile -->
+        <div class="media-grid">
+          <div class="upload-box" id="upload-gambar" onclick="document.getElementById('gambar-input').click()" 
+               onfocus-visible="this.style.outline='2px solid var(--brand-frame)'; this.style.outlineOffset='2px';"
+               onfocus="this.classList.add('upload-focus')"
+               onblur="this.classList.remove('upload-focus')">
+            <svg data-icon="upload" width="24" height="24" style="color:var(--text-muted)"></svg>
+            <div>Gambar Profil</div>
+            <input type="file" id="gambar-input" accept="image/*" style="display:none">
+            <div class="upload-actions">
+              <button class="btn btn-sm btn-ghost-light" onclick="pilihFileProfil('gambar', this.parentElement.querySelector('input'))">Unggah</button>
+              <button class="btn btn-sm btn-ghost-light" onclick="hapusProfilFile('gambar')">Hapus</button>
+            </div>
+          </div>
+          
+          <div id="prev-gambar" class="media-preview"></div>
+          <div id="media-name-gambar" class="media-name">Belum ada gambar</div>
+        </div>
+        
+        <div class="upload-box" id="upload-sertifikat" onclick="document.getElementById('sertifikat-input').click()" 
+             onfocus-visible="this.style.outline='2px solid var(--brand-frame)'; this.style.outlineOffset='2px';"
+             onfocus="this.classList.add('upload-focus')"
+             onblur="this.classList.remove('upload-focus')">
+            <svg data-icon="certificate" width="24" height="24" style="color:var(--text-muted)"></svg>
+            <div>Sertifikat</div>
+            <input type="file" id="sertifikat-input" accept=".pdf,.jpg,.png" style="display:none">
+            <div class="upload-actions">
+              <button class="btn btn-sm btn-ghost-light" onclick="pilihFileProfil('sertifikat', this.parentElement.querySelector('input'))">Unggah</button>
+            </div>
+          </div>
+          
+          <div id="prev-sertifikat" class="media-preview"></div>
+          <div id="media-name-sertifikat" class="media-name">Belum ada</div>
+        </div>
+      </div>
+
+      <!-- Panel Kanan: Form Profil -->
+      <div class="panel-right">
+        <form id="form-profil" class="form-section">
+          <h2>Data Guru</h2>
+          
+          <div class="form-group">
+            <label class="form-label">Nama Lengkap</label>
+            <input type="text" name="NamaGuru" class="form-input" placeholder="Masukkan nama lengkap" required aria-required="true">
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">No. HP/WA</label>
+              <input type="text" name="NoHPGuru" class="form-input" placeholder="Contoh: 081234567890" aria-label="No. HP/WA">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Email</label>
+              <input type="email" name="EmailGuru" class="form-input" placeholder="nama@sekolah.sch.id" aria-label="Email Guru">
+            </div>
+          </div>
+          
+          <section-divider></section-divider>
+          
+          <div class="form-group">
+            <label class="form-label">Jenjang Pengajaran</label>
+            <select name="Jenjang" class="form-input" aria-label="Jenjang pengajaran">
+              <option value="">-- Pilih Jenjang --</option>
+              <option value="SD">SD</option>
+              <option value="SMP">SMP</option>
+              <option value="SMA">SMA</option>
+              <option value="KMK">KMK</option>
+              <option value="PGSD">PGSD</option>
+            </select>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">Status Keaktifan</label>
+            <div style="display:flex;gap:16px">
+              <label><input type="radio" name="StatusAktif" value="aktif" checked> Aktif</label>
+              <label><input type="radio" name="StatusAktif" value="nonaktif"> Non-Aktif</label>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label class="form-label">Alamat Sekolah</label>
+            <textarea name="AlamatSekolah" class="form-input" rows="3" placeholder="Alamat lengkap sekolah" aria-label="Alamat sekolah"></textarea>
+          </div>
+          
+          <div class="banner-actions" style="margin-top:24px;justify-content:flex-end">
+            <button type="submit" name="simpan" class="btn btn-primary">Simpan Profil</button>
+            <button type="button" class="btn btn-slate" onclick="loadProfil()">Batal</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script>
+  // ... all the JavaScript functions ...
+  </script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<script>
+'use strict';
+/* ============================================================
+   GENERATOR PROMPT (v5.9.36) — LKPD (Prompt Only) & Soal (Prompt Only)
+   ============================================================ */
+function genCopyText_(id) {
+  const ta = el(id);
+  if (!ta || !ta.value) { toast('Prompt masih kosong.', 'error'); return; }
+  navigator.clipboard.writeText(ta.value).then(() => toast('Prompt disalin ke clipboard!', 'success'))
+    .catch(() => { ta.select(); document.execCommand('copy'); toast('Prompt disalin!', 'success'); });
+}
+function genDownloadText_(id, filename) {
+  const ta = el(id);
+  if (!ta || !ta.value) { toast('Prompt masih kosong.', 'error'); return; }
+  const blob = new Blob([ta.value], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
+/* ---------- LKPD (Prompt Only) ---------- */
+function loadGeneratorLKPD() {
+  const host = el('lkpdHost');
+  if (!host) return;
+  host.innerHTML =
+    '<div class="header"><div><h1>LKPD (Prompt Only)</h1><p>Susun prompt terstruktur untuk membuat Lembar Kerja Peserta Didik dengan AI.</p></div></div>' +
+    '<div class="card" style="margin-bottom:16px">' +
+      '<div class="form-row">' +
+        '<div class="form-group"><label class="form-label">Mata Pelajaran</label><input class="form-input" id="lkpdMapel" placeholder="Contoh: Bahasa Indonesia / Matematika"></div>' +
+        '<div class="form-group"><label class="form-label">Jenjang / Fase / Kelas</label><input class="form-input" id="lkpdKelas" placeholder="Contoh: SLB / Fase B / Kelas IV"></div>' +
+      '</div>' +
+      '<div class="form-row">' +
+        '<div class="form-group"><label class="form-label">Jenis / Pendekatan</label><select class="form-input" id="lkpdJenis">' +
+          '<option>Reguler / Umum</option><option>SLB / Pembelajaran Berdiferensiasi</option><option>Proyek / Kolaboratif</option><option>Eksperimen / Praktik</option>' +
+        '</select></div>' +
+        '<div class="form-group"><label class="form-label">Alokasi Waktu</label><input class="form-input" id="lkpdWaktu" placeholder="Contoh: 2 x 35 menit"></div>' +
+      '</div>' +
+      '<div class="form-group"><label class="form-label">Tujuan Pembelajaran (TP)</label><textarea class="form-input" id="lkpdTP" rows="2" placeholder="Tempelkan Tujuan Pembelajaran..."></textarea></div>' +
+      '<div class="form-group"><label class="form-label">Topik / Materi Pokok</label><input class="form-input" id="lkpdMateri" placeholder="Contoh: Mengenal bangun datar di sekitar rumah"></div>' +
+      '<div class="form-group"><label class="form-label">Catatan / Karakteristik Murid (opsional)</label><textarea class="form-input" id="lkpdCatatan" rows="2" placeholder="Contoh: Bahasa sederhana, dilengkapi instruksi visual langkah demi langkah..."></textarea></div>' +
+      '<button class="btn btn-primary" onclick="genBuildLKPD_()"><span data-icon="layers"></span> Generate Prompt LKPD</button>' +
+    '</div>' +
+    '<div class="card">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">' +
+        '<h2 style="margin:0">Hasil Prompt</h2>' +
+        '<div style="display:flex;gap:8px">' +
+          '<button class="btn btn-white btn-sm" onclick="genCopyText_(\'lkpdOut\')">Salin Prompt</button>' +
+          '<button class="btn btn-white btn-sm" onclick="genDownloadText_(\'lkpdOut\',\'prompt_lkpd.txt\')">Unduh .txt</button>' +
+        '</div>' +
+      '</div>' +
+      '<textarea class="form-input" id="lkpdOut" rows="14" readonly placeholder="Klik Generate Prompt LKPD..."></textarea>' +
+    '</div>';
+  if (typeof hydrateIcons === 'function') hydrateIcons(host);
+}
+function genBuildLKPD_() {
+  const mapel = (el('lkpdMapel').value || '').trim() || '[Mata Pelajaran]';
+  const kelas = (el('lkpdKelas').value || '').trim() || '[Jenjang/Fase/Kelas]';
+  const jenis = el('lkpdJenis').value || 'Reguler / Umum';
+  const waktu = (el('lkpdWaktu').value || '').trim() || '2 JP';
+  const tp = (el('lkpdTP').value || '').trim() || '[Tujuan Pembelajaran]';
+  const materi = (el('lkpdMateri').value || '').trim() || '[Topik/Materi]';
+  const cat = (el('lkpdCatatan').value || '').trim();
+  el('lkpdOut').value =
+    'Bertindaklah sebagai ahli perancang perangkat ajar Kurikulum Merdeka Indonesia.\n' +
+    'Buatlah Lembar Kerja Peserta Didik (LKPD) yang siap pakai, menarik, dan ramah cetak dengan detail berikut:\n\n' +
+    '- Mata Pelajaran: ' + mapel + '\n' +
+    '- Jenjang / Fase / Kelas: ' + kelas + '\n' +
+    '- Pendekatan: ' + jenis + '\n' +
+    '- Alokasi Waktu: ' + waktu + '\n' +
+    '- Topik / Materi: ' + materi + '\n' +
+    '- Tujuan Pembelajaran (TP): ' + tp + '\n' +
+    (cat ? '- Karakteristik Murid / Catatan Khusus: ' + cat + '\n' : '') +
+    '\nStruktur LKPD yang wajib ada:\n' +
+    '1. Identitas LKPD (Nama, Kelas, Tanggal, Hari)\n' +
+    '2. Tujuan Pembelajaran (bahasa ramah murid)\n' +
+    '3. Alat & Bahan (jika diperlukan)\n' +
+    '4. Petunjuk Pengerjaan (jelas & berurutan)\n' +
+    '5. Pemantik / Apersepsi singkat\n' +
+    '6. Aktivitas Inti (minimal 3 aktivitas bertahap: mengamati, mencoba, menyimpulkan)\n' +
+    '7. Latihan / Tantangan sesuai tingkat kemampuan\n' +
+    '8. Refleksi Murid sederhana\n' +
+    '9. Rubrik Penilaian Guru singkat (4 level capaian).';
+  toast('Prompt LKPD siap disalin!', 'success');
+}
+
+/* ---------- SOAL (Prompt Only) ---------- */
+function loadGeneratorSoal() {
+  const host = el('soalHost');
+  if (!host) return;
+  host.innerHTML =
+    '<div class="header"><div><h1>Soal (Prompt Only)</h1><p>Susun prompt terstruktur untuk membuat kisi-kisi, soal asesmen, dan kunci jawaban dengan AI.</p></div></div>' +
+    '<div class="card" style="margin-bottom:16px">' +
+      '<div class="form-row">' +
+        '<div class="form-group"><label class="form-label">Mata Pelajaran</label><input class="form-input" id="soalMapel" placeholder="Contoh: IPAS / Matematika"></div>' +
+        '<div class="form-group"><label class="form-label">Jenjang / Fase / Kelas</label><input class="form-input" id="soalKelas" placeholder="Contoh: SD / Fase B / Kelas IV"></div>' +
+      '</div>' +
+      '<div class="form-row">' +
+        '<div class="form-group"><label class="form-label">Jenis Asesmen</label><select class="form-input" id="soalJenis">' +
+          '<option>Formatif / Harian</option><option>Sumatif Lingkup Materi</option><option>ASTS (Tengah Semester)</option><option>ASAS / ASAT (Akhir Semester)</option><option>Remedial / Pengayaan</option>' +
+        '</select></div>' +
+        '<div class="form-group"><label class="form-label">Jumlah Soal</label><input type="number" min="1" max="50" class="form-input" id="soalJml" value="10"></div>' +
+        '<div class="form-group"><label class="form-label">Bentuk Soal</label><input class="form-input" id="soalBentuk" value="Pilihan Ganda & Isian Singkat"></div>' +
+      '</div>' +
+      '<div class="form-group"><label class="form-label">Tujuan Pembelajaran (TP) / Materi</label><textarea class="form-input" id="soalTP" rows="3" placeholder="Tempelkan daftar TP atau materi yang diujikan..."></textarea></div>' +
+      '<div class="form-group"><label class="form-label">Proporsi Kesulitan / Catatan</label><input class="form-input" id="soalDiff" value="30% Mudah (LOTS), 50% Sedang (MOTS), 20% HOTS"></div>' +
+      '<button class="btn btn-primary" onclick="genBuildSoal_()"><span data-icon="layers"></span> Generate Prompt Soal</button>' +
+    '</div>' +
+    '<div class="card">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">' +
+        '<h2 style="margin:0">Hasil Prompt</h2>' +
+        '<div style="display:flex;gap:8px">' +
+          '<button class="btn btn-white btn-sm" onclick="genCopyText_(\'soalOut\')">Salin Prompt</button>' +
+          '<button class="btn btn-white btn-sm" onclick="genDownloadText_(\'soalOut\',\'prompt_soal.txt\')">Unduh .txt</button>' +
+        '</div>' +
+      '</div>' +
+      '<textarea class="form-input" id="soalOut" rows="14" readonly placeholder="Klik Generate Prompt Soal..."></textarea>' +
+    '</div>';
+  if (typeof hydrateIcons === 'function') hydrateIcons(host);
+}
+function genBuildSoal_() {
+  const mapel = (el('soalMapel').value || '').trim() || '[Mata Pelajaran]';
+  const kelas = (el('soalKelas').value || '').trim() || '[Jenjang/Fase/Kelas]';
+  const jenis = el('soalJenis').value || 'Sumatif';
+  const jml = el('soalJml').value || '10';
+  const bentuk = (el('soalBentuk').value || '').trim() || 'Pilihan Ganda';
+  const tp = (el('soalTP').value || '').trim() || '[TP/Materi]';
+  const diff = (el('soalDiff').value || '').trim();
+  el('soalOut').value =
+    'Bertindaklah sebagai penyusun soal asesmen Kurikulum Merdeka Indonesia yang profesional.\n' +
+    'Buatlah paket soal lengkap dengan kisi-kisi, kunci jawaban, dan pedoman penskoran dengan spesifikasi berikut:\n\n' +
+    '- Mata Pelajaran: ' + mapel + '\n' +
+    '- Jenjang / Fase / Kelas: ' + kelas + '\n' +
+    '- Jenis Asesmen: ' + jenis + '\n' +
+    '- Jumlah Soal: ' + jml + ' butir\n' +
+    '- Bentuk Soal: ' + bentuk + '\n' +
+    '- Proporsi Kesulitan: ' + diff + '\n' +
+    '- TP / Materi:\n' + tp + '\n\n' +
+    'Format output yang diminta:\n' +
+    '1. Tabel Kisi-Kisi (No, TP, Indikator Soal, Level Kognitif, Bentuk Soal, No Soal)\n' +
+    '2. Naskah Soal yang rapi, jelas, kontekstual, dan bebas bias\n' +
+    '3. Kunci Jawaban & Pembahasan Singkat\n' +
+    '4. Pedoman Penskoran & Konversi Nilai (0–100).';
+  toast('Prompt Soal siap disalin!', 'success');
+}
+</script>

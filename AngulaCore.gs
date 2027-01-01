@@ -10,7 +10,7 @@
  * v5.9.14 31-12-2026: Penilaian per SekolahID — baca Nilai Intra/Koku/Ekskul terfilter sekolah aktif, batchAssign & simpan nilai stempel SekolahID (edit preservasi pemilik), enrollment MapelMurid di getPenilaianData terfilter sekolah.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID — PerencanaanCP/TP/ATP/Prota/Promes/KKTPPerTP terfilter per sekolah aktif, stempel SekolahID saat simpan & preservasi saat edit, ambilTPDariAnalisis menulis SekolahID ke TPIntrakurikuler, migrasi v2 (flag MigrasiSekolahIDv2) untuk data lama, RaporMurid siap SekolahID.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.9.35 · 01-01-2027';
+const STAMP_ANGULACORE = 'ANGULACORE v5.9.36 · 01-01-2027';
 
 /* ================= MULTI-SEKOLAH: FILTER & STEMPEL SEKOLAHID ================= */
 const MULTI_SHEET_ = [
@@ -4788,7 +4788,7 @@ const PMB_HEADERS_ = [
   'Tingkat', 'Status', 'Deskripsi', 'TindakLanjut',
   'PihakTerkait', 'Lokasi', 'UpdatedAt'
 ];
-const PMB_JENIS_ALLOWED_ = { prestasi: 1, bimbingan: 1, panggilan: 1, homevisit: 1 };
+const PMB_JENIS_ALLOWED_ = { prestasi: 1, bimbingan: 1, panggilan: 1, homevisit: 1, mutasi: 1 };
 
 function pmbGetSheet_(ss) {
   const name = (typeof SHEET_NAMES !== 'undefined' && SHEET_NAMES.PEMBIMBINGAN)
@@ -4916,6 +4916,89 @@ function deletePembimbinganItem(id) {
     if (rowIdx < 2) throw new Error('Data tidak ditemukan.');
     sh.deleteRow(rowIdx);
     return { success: true, id: String(id) };
+  });
+}
+
+/* ============================================================
+   DOKUMEN KELAS (v5.9.36) — Cover, Statistik, Struktur, Denah, Inventaris
+   Sheet: DokumenKelas (JSON per SekolahID + KelasID + Jenis)
+   ============================================================ */
+const DOK_HEADERS_ = ['ID', 'SekolahID', 'KelasID', 'Jenis', 'DataJson', 'UpdatedAt'];
+
+function dokGetSheet_(ss) {
+  const name = (typeof SHEET_NAMES !== 'undefined' && SHEET_NAMES.DOKUMEN_KELAS)
+    ? SHEET_NAMES.DOKUMEN_KELAS : 'DokumenKelas';
+  return _getOrCreateSheet_(ss, name, DOK_HEADERS_);
+}
+
+function getDokumenKelasData(kelasId) {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const settings = getSettingsMap_(ss);
+  const sekolahId = _sekolahAktif_(ss);
+  const rombelList = getRombelList() || [];
+  const muridList = getMuridListMapped_(ss, true, rombelList) || [];
+  const kId = String(kelasId || (rombelList[0] ? rombelList[0].id : '')).trim();
+
+  let sekolahInfo = {};
+  try {
+    const sRows = readSheetObjects_(ss, SHEET_NAMES.SEKOLAH) || [];
+    const found = sRows.find(r => String(r.ID || r.SekolahID || '') === sekolahId);
+    if (found) sekolahInfo = found;
+  } catch (e) { /* opsional */ }
+
+  const sh = dokGetSheet_(ss);
+  const rows = readSheetObjects_(ss, sh.getName()) || [];
+  const saved = {};
+  rows.forEach(r => {
+    if (String(r.SekolahID || '') !== sekolahId) return;
+    if (String(r.KelasID || '') !== kId) return;
+    const j = String(r.Jenis || '').trim();
+    if (!j) return;
+    try { saved[j] = JSON.parse(String(r.DataJson || '{}')); } catch (e) { saved[j] = {}; }
+  });
+
+  return {
+    sekolahId: sekolahId,
+    kelasId: kId,
+    tahunAjaranAktif: String(settings.TahunAjaranAktif || ''),
+    semesterAktif: String(settings.SemesterAktif || 'Ganjil'),
+    rombelList: rombelList,
+    muridList: muridList,
+    saved: saved,
+    settings: settings,
+    sekolahInfo: sekolahInfo
+  };
+}
+
+function saveDokumenKelasData(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const p = payload || {};
+    const sekolahId = _sekolahAktif_(ss);
+    const kId = String(p.kelasId || '').trim();
+    const jenis = String(p.jenis || '').trim().toLowerCase();
+    if (!kId) throw new Error('Kelas wajib dipilih.');
+    if (!{ struktur: 1, denah: 1, inventaris: 1, cover: 1 }[jenis]) throw new Error('Jenis dokumen tidak valid.');
+
+    const sh = dokGetSheet_(ss);
+    const id = ['DOK', sekolahId, kId, jenis].join('|');
+    const nowIso = new Date().toISOString();
+    const rowValues = [id, sekolahId, kId, jenis, JSON.stringify(p.data || {}), nowIso];
+    const rowIdx = _findRowById_(sh, id);
+    if (rowIdx > 0) {
+      const rng = sh.getRange(rowIdx, 1, 1, DOK_HEADERS_.length);
+      rng.setNumberFormat('@');
+      rng.setValues([rowValues]);
+    } else {
+      const nextRow = sh.getLastRow() + 1;
+      if (sh.getMaxRows() < nextRow) sh.insertRowsAfter(sh.getMaxRows(), 10);
+      const rng = sh.getRange(nextRow, 1, 1, DOK_HEADERS_.length);
+      rng.setNumberFormat('@');
+      rng.setValues([rowValues]);
+    }
+    return { success: true, id: id, jenis: jenis, kelasId: kId, updatedAt: nowIso };
   });
 }
 

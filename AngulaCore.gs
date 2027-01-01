@@ -10,7 +10,7 @@
  * v5.9.14 31-12-2026: Penilaian per SekolahID — baca Nilai Intra/Koku/Ekskul terfilter sekolah aktif, batchAssign & simpan nilai stempel SekolahID (edit preservasi pemilik), enrollment MapelMurid di getPenilaianData terfilter sekolah.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID — PerencanaanCP/TP/ATP/Prota/Promes/KKTPPerTP terfilter per sekolah aktif, stempel SekolahID saat simpan & preservasi saat edit, ambilTPDariAnalisis menulis SekolahID ke TPIntrakurikuler, migrasi v2 (flag MigrasiSekolahIDv2) untuk data lama, RaporMurid siap SekolahID.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.9.18 · 31-12-2026';
+const STAMP_ANGULACORE = 'ANGULACORE v5.9.33 · 01-01-2027';
 
 /* ================= MULTI-SEKOLAH: FILTER & STEMPEL SEKOLAHID ================= */
 const MULTI_SHEET_ = [
@@ -4638,6 +4638,143 @@ function saveRaporCatatanTemplate(rows) {
     current.RaporCatatanJson = clean.length ? JSON.stringify(clean) : '';
     saveSettingsMap_(ss, current);
     return { success: true, json: current.RaporCatatanJson };
+  });
+}
+
+/* ============================================================
+   KALENDER PENDIDIKAN (v5.9.33) — per Sekolah + Tahun Ajaran
+   Disiapkan stand-alone, nanti bisa dibaca Prota/Promes & Pengorganisasian.
+   Sheet: KalenderPendidikan
+   Headers: ID, SekolahID, TahunAjaran, HariKerja, EventsJson, UpdatedAt
+   ============================================================ */
+const KAL_HEADERS_ = ['ID', 'SekolahID', 'TahunAjaran', 'HariKerja', 'EventsJson', 'UpdatedAt'];
+
+function kalGetSheet_(ss) {
+  const name = (typeof SHEET_NAMES !== 'undefined' && SHEET_NAMES.KALENDER_PENDIDIKAN)
+    ? SHEET_NAMES.KALENDER_PENDIDIKAN : 'KalenderPendidikan';
+  return _getOrCreateSheet_(ss, name, KAL_HEADERS_);
+}
+
+function kalSafeParseEvents_(raw) {
+  if (!raw) return [];
+  try {
+    const arr = JSON.parse(String(raw));
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function getKalenderData(tahunAjaran) {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const settings = getSettingsMap_(ss);
+  const sekolahId = _sekolahAktif_(ss);
+  const taSheet = readSheetObjects_(ss, SHEET_NAMES.TAHUN_AJARAN) || [];
+  const taSet = {};
+  const taList = [];
+  taSheet.forEach(r => {
+    const t = String(r.Tahun || '').trim();
+    if (t && !taSet[t]) { taSet[t] = true; taList.push(t); }
+  });
+  const taAktif = String(settings.TahunAjaranAktif || taList[0] || '').trim();
+  const ta = String(tahunAjaran || taAktif || '').trim();
+  if (ta && !taSet[ta]) taList.unshift(ta);
+  taList.sort().reverse();
+
+  // Info sekolah aktif untuk kop cetak
+  let sekolahInfo = {};
+  try {
+    const sRows = readSheetObjects_(ss, SHEET_NAMES.SEKOLAH) || [];
+    const found = sRows.find(r => String(r.ID || r.SekolahID || '') === sekolahId);
+    if (found) sekolahInfo = found;
+  } catch (e) { /* opsional */ }
+
+  const sh = kalGetSheet_(ss);
+  const targetId = ['KAL', sekolahId, ta].join('|');
+  const rows = readSheetObjects_(ss, sh.getName()) || [];
+  let rec = rows.find(r => String(r.ID || '') === targetId);
+  if (!rec) {
+    // Fallback jika ada baris tanpa ID tapi SekolahID + TA cocok
+    rec = rows.find(r =>
+      String(r.SekolahID || '') === sekolahId &&
+      String(r.TahunAjaran || '').trim() === ta
+    );
+  }
+
+  return {
+    sekolahId: sekolahId,
+    tahunAjaran: ta,
+    tahunAjaranAktif: taAktif,
+    tahunAjaranList: taList,
+    hariKerja: (rec && Number(rec.HariKerja) === 6) ? 6 : 5,
+    events: rec ? kalSafeParseEvents_(rec.EventsJson) : [],
+    updatedAt: rec ? String(rec.UpdatedAt || '') : '',
+    settings: settings,
+    sekolahInfo: sekolahInfo
+  };
+}
+
+function saveKalenderData(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const p = payload || {};
+    const sekolahId = _sekolahAktif_(ss);
+    const settings = getSettingsMap_(ss);
+    const ta = String(p.tahunAjaran || settings.TahunAjaranAktif || '').trim();
+    if (!ta) throw new Error('Tahun Ajaran wajib dipilih.');
+    const hariKerja = Number(p.hariKerja) === 6 ? 6 : 5;
+    const allowedKat = {
+      libur_nasional: 1, libur_semester: 1, asesmen: 1,
+      kegiatan: 1, rapor: 1, efektif: 1, tidak_efektif: 1
+    };
+    const rawEvents = Array.isArray(p.events) ? p.events : [];
+    const cleanEvents = rawEvents.map((e, i) => {
+      if (!e) return null;
+      const start = String(e.start || '').trim().slice(0, 10);
+      const end = String(e.end || start).trim().slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end)) return null;
+      const s = start <= end ? start : end;
+      const t = start <= end ? end : start;
+      const kat = allowedKat[e.kategori] ? e.kategori : 'kegiatan';
+      const label = String(e.label || '').trim().slice(0, 120);
+      if (!label) return null;
+      return {
+        id: String(e.id || ('ev_' + Date.now() + '_' + i)),
+        start: s,
+        end: t,
+        label: label,
+        kategori: kat
+      };
+    }).filter(Boolean).sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
+
+    const sh = kalGetSheet_(ss);
+    const id = ['KAL', sekolahId, ta].join('|');
+    const nowIso = new Date().toISOString();
+    const rowValues = [id, sekolahId, ta, String(hariKerja), JSON.stringify(cleanEvents), nowIso];
+
+    const rowIdx = _findRowById_(sh, id);
+    if (rowIdx > 0) {
+      const rng = sh.getRange(rowIdx, 1, 1, KAL_HEADERS_.length);
+      rng.setNumberFormat('@');
+      rng.setValues([rowValues]);
+    } else {
+      const nextRow = sh.getLastRow() + 1;
+      if (sh.getMaxRows() < nextRow) sh.insertRowsAfter(sh.getMaxRows(), 10);
+      const rng = sh.getRange(nextRow, 1, 1, KAL_HEADERS_.length);
+      rng.setNumberFormat('@');
+      rng.setValues([rowValues]);
+    }
+    return {
+      success: true,
+      id: id,
+      sekolahId: sekolahId,
+      tahunAjaran: ta,
+      hariKerja: hariKerja,
+      events: cleanEvents,
+      updatedAt: nowIso
+    };
   });
 }
 

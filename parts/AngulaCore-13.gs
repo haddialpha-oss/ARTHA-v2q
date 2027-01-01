@@ -1,3 +1,4 @@
+    const iapData = iap && iap.hasData ? iap : { hasData: false, instruments: {}, tanggal: '' };
 
     // 4. Akademik kesiapan (filter Kesiapan by rombel/murid/mapel/fase/elemen/tp)
     const akademik = getAkademikKesiapan(rombelNama, m.nama, mapel, fase, '', tpVal);
@@ -397,4 +398,3 @@ function saveKalenderData(payload) {
         label: label,
         kategori: kat
       };
-    }).filter(Boolean).sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));

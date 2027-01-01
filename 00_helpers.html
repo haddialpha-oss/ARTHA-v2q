@@ -1,6 +1,6 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.9.50 · 01-01-2027'; // LOG: Tahun Ajaran tahunan — menu Tahun Ajaran tidak lagi pisah semester (satu baris per tahun), semester Ganjil/Genap otomatis tersedia & semester aktif dipilih via tombol Ganjil/Genap, tabel & modal TA tanpa Semester, tombol Gandakan Semester dihapus; penanda versi 5.9.50 sinkron di ARTHA_UI_VERSION / STAMP_CODE / STAMP_ANGULACORE.
+window.ARTHA_UI_VERSION = '5.9.51 · 01-01-2027'; // LOG: PERBAIKAN v5.9.51 — pulihkan 04_ta_rombel.html lengkap (tag script + seluruh fungsi Rombel), pulihkan rpc() + utilitas validasi aman di 00_helpers.html, validasi murid hanya untuk isian opsional yang terisi, sinkron semua mirror backend/frontend & regen parts; penanda 5.9.51 sinkron di ARTHA_UI_VERSION / STAMP_CODE / STAMP_ANGULACORE.
 function el(id){ return document.getElementById(id); }
 function setText(id,v){ const n=el(id); if(n) n.textContent=(v===undefined||v===null)?'':String(v); }
 function setHTML(id,v){ const n=el(id); if(n) n.innerHTML=v; }
@@ -10,11 +10,7 @@ function esc(s){ return String(s===undefined||s===null?'':s).replace(/[&<>"']/g,
 
 function icon(n,s){ const z=s||14; return '<svg width="'+z+'" height="'+z+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[n]||'')+'</svg>'; }
 function hydrateIcons(root){
-  (root||document).querySelectorAll('[data-icon]').forEach(n=>{
-    if(n.dataset.iconDone) return;
-    n.innerHTML=icon(n.dataset.icon,parseInt(n.dataset.size||'14',10));
-    n.dataset.iconDone='1'; n.style.display='inline-flex'; n.style.alignItems='center'; n.style.justifyContent='center';
-  });
+  (root||document).querySelectorAll('[data-icon]').forEach(n=>{ if(n.dataset.iconDone) return; n.innerHTML=icon(n.dataset.icon,parseInt(n.dataset.size||'14',10)); n.dataset.iconDone='1'; n.style.display='inline-flex'; n.style.alignItems='center'; n.style.justifyContent='center'; });
 }
 
 /* ---------- RPC ---------- */
@@ -25,6 +21,116 @@ function rpc(fn){
       .withFailureHandler(e=>reject(new Error(e&&e.message?e.message:String(e))));
     r[fn].apply(r,args);
   });
+}
+
+/* ---------- RPC UTILITAS TERPADU ---------- */
+function safeRpc(fnName){
+  return rpc.apply(null, arguments);
+}
+
+/* ---------- VALIDASI INPUT USER ---------- */
+function validateEmail(email) {
+  const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return re.test(email);
+}
+
+function validatePhone(phone) {
+  const re = /^[0-9+\-\s().]{8,20}$/;
+  return re.test(phone);
+}
+
+function validateRequired(fieldValue, fieldName) {
+  if (!fieldValue || String(fieldValue).trim() === '') {
+    toast(`${fieldName} wajib diisi`, 'error');
+    return false;
+  }
+  return true;
+}
+
+function validateMinLength(value, min, fieldName) {
+  if (String(value).length < min) {
+    toast(`${fieldName} minimal ${min} karakter`, 'error');
+    return false;
+  }
+  return true;
+}
+
+/* ---------- VALIDASI LANJUTAN FASE 2 ---------- */
+function validateNISN(nisn) {
+  const re = /^\d{10}$/;
+  if (!re.test(nisn)) {
+    toast('NISN harus 10 digit angka', 'error');
+    return false;
+  }
+  return true;
+}
+
+function validateNIPD(nipd) {
+  const re = /^\d{8}$/;
+  if (!re.test(nipd)) {
+    toast('NIPD harus 8 digit angka', 'error');
+    return false;
+  }
+  return true;
+}
+
+function validateAgama(agama) {
+  const validAgama = ['Islam', 'Kristen', 'Katolik', 'Buddha', 'Hindu', 'Khonghucu', 'Kepercayaan'];
+  if (!validAgama.includes(agama)) {
+    toast('Agama tidak valid', 'error');
+    return false;
+  }
+  return true;
+}
+
+function validateRealTime(field, func, wait = 300) {
+  let timeout;
+  return function(...args) {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => func.apply(this, args), wait);
+  };
+}
+
+/* ---------- FORMAT UTILITAS ---------- */
+function formatRupiah(amount) {
+  if (isNaN(amount) || amount === null || amount === undefined) return '0';
+  return Number(amount).toLocaleString('id-ID', { style: 'currency', currency: 'IDR' });
+}
+
+function formatTahunAjaran(tahun) {
+  if (!tahun) return '';
+  const match = String(tahun).match(/^(\d{4})\s*[\/-]\s*(\d{2,4})$/);
+  if (match) {
+    return `${match[1]}/${match[2]}`;
+  }
+  return String(tahun);
+}
+
+/* ---------- DEBOUNCE UTILITY ---------- */
+function debounce(func, wait) {
+  let timeout;
+  return function executedFunction(...args) {
+    const later = () => {
+      clearTimeout(timeout);
+      func.apply(this, args);
+    };
+    clearTimeout(timeout);
+    timeout = setTimeout(later, wait);
+  };
+}
+
+/* ---------- DEEP CLONE (penting untuk object state) ---------- */
+function deepClone(obj) {
+  if (obj === null || typeof obj !== 'object') return obj;
+  if (obj instanceof Date) return new Date(obj);
+  if (obj instanceof Array) return obj.map(item => deepClone(item));
+  const cloned = {};
+  for (const key in obj) {
+    if (Object.prototype.hasOwnProperty.call(obj, key)) {
+      cloned[key] = deepClone(obj[key]);
+    }
+  }
+  return cloned;
 }
 
 /* ---------- TOAST & CONFIRM ---------- */
@@ -49,8 +155,7 @@ function closeModal(id){ const m=el(id); if(m) m.classList.remove('active'); }
 function izinBuang_(adaDirty, aksi, batal){
   if (!adaDirty) { aksi(); return; }
   confirmDialog('Perubahan belum disimpan',
-    'Ada isian yang belum disimpan. Melanjutkan akan membuangnya. Lanjutkan?',
-    'Buang & lanjut').then(ok => {
+    'Ada isian yang belum disimpan. Melanjutkan akan membuangnya. Lanjutkan?', 'Buang & lanjut').then(ok => {
       if (ok) aksi(); else if (typeof batal === 'function') batal();
     });
 }

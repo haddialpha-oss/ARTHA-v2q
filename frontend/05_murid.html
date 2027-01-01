@@ -116,7 +116,12 @@ function previewMuridFoto(input){
 function hapusFotoMurid(){ S.muridFoto=null; S.muridHapusFoto=true; const i=el('muridFotoInput'); if(i) i.value=''; const p=el('muridFotoPreview'); if(p) p.innerHTML='?'; }
 function simpanMurid(){
   const f=el('form-murid'); if(!f) return;
-  if(!f.namaPesertaDidik.value.trim()){ toast('Nama peserta didik wajib diisi','error'); return; }
+  if (!validateRequired(f.namaPesertaDidik.value, 'Nama Peserta Didik')) return;
+  if (!validateMinLength(f.namaPesertaDidik.value.trim(), 3, 'Nama Peserta Didik')) return;
+  if (f.nisn && String(f.nisn.value || '').trim() && !validateNISN(f.nisn.value.trim())) return;
+  if (f.nipd && String(f.nipd.value || '').trim() && !validateNIPD(f.nipd.value.trim())) return;
+  if (f.agama && String(f.agama.value || '').trim() && !validateAgama(f.agama.value)) return;
+  
   const p={}; Array.from(f.elements).forEach(n=>{ if(n.name) p[n.name]=n.value; });
   if(S.muridFoto) p.fotoData=S.muridFoto;
   if(S.muridHapusFoto) p.hapusFoto=true;

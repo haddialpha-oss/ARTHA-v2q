@@ -1,3 +1,4 @@
+  const list = getTahunAjaranList();
   let maks = 0;
   list.forEach(t => { const n = _normTAStr_(t.tahun); if (n) maks = Math.max(maks, Number(n.split('/')[0])); });
   const y = maks ? maks + 1 : new Date().getFullYear();
@@ -397,4 +398,3 @@ function getMuridData() {
     riwayatList: getRiwayatMuridMapped_(ss),
     rombelList: rombelList
   };
-}

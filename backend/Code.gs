@@ -2,7 +2,7 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.9.51 01-01-2027: UI/UX enhancements Profil Guru — 5 phases UPDATE: banner periode status, media upload UX, micro-interactions & hover states, two-column layout optimization, accessibility improvements (skip-link, aria labels, focus-visible); GAS version v5.9.51 disinkronkan; penanda versi 5.9.51 sinkron di ARTHA_UI_VERSION / STAMP_CODE / STAMP_ANGULACORE.
+ * v5.9.51 01-01-2027: PERBAIKAN — pulihkan 04_ta_rombel.html (tag script & seluruh fungsi TA/Rombel yang terpotong), pulihkan rpc() di 00_helpers.html beserta utilitas validasi yang aman, perbaiki validasi simpan murid agar isian opsional kosong tidak ditolak, sinkronkan semua mirror backend/frontend yang sempat terpotong & regen parts; penanda versi 5.9.51.
  * v5.9.50 01-01-2027: UX Tahun Ajaran tahunan — menu Tahun Ajaran tidak lagi pisah semester (satu baris per tahun); semester Ganjil/Genap otomatis dibuat per TA + migrasi data lama, semester aktif dipilih lewat tombol Ganjil/Genap (Settings.SemesterAktif) via setSemesterAktif; saveTahunAjaran/setAktif/delete bekerja per tahun, tabel & modal tanpa kolom/isian Semester, tombol Gandakan Semester dihapus; hitung badge TA di Dashboard unik per tahun.
  * v5.9.49 01-01-2027: VERIFIKASI DEPLOY — penanda versi disinkronkan ke 5.9.49 (ARTHA_UI_VERSION / STAMP_CODE / STAMP_ANGULACORE) setelah finalisasi Rombel Tahunan: migrasi gabung rombel per SekolahID+TA+Nama kelas, remap semua KelasID, kosongkan kolom Semester Rombel, perbaikan pesan duplikat, _withLock_ reentrant, sinkron mirror & regen parts; tidak ada perubahan perilaku lain.
  * v5.9.48 01-01-2027: REKONSTRUKSI Rombel Tahunan — rombel tidak lagi terikat semester (entitas tahunan per TA; semester hidup di data operasional & SemesterAktif), migrasi otomatis _migrasiRombelTahunan_ sekali jalan (gabung pasangan rombel per SekolahID+TA+Nama kelas; ID Ganjil bertahan; semua data ber-KelasID di seluruh sheet diikat ulang ke ID yang bertahan; baris kembar dihapus; kolom Semester Rombel dikosongkan), getRombelList tanpa semester + tetap jmlMurid & normalisasi TA/jenis, saveRombel guard duplikat cukup Nama+TA (Semester kolom dikosongkan; payload semester diabaikan), gandakanRombelSemester dihapus & digantikan duplikatRombelTABerikutnya (tahunan), tabel & modal rombel tanpa Semester, rombel TA dropdown hanya tahun, guard hapus rombel tetap memeriksa semua data terikat, _withLock_ aman untuk pemanggilan bersarang.
@@ -12,7 +12,7 @@
  * v5.9.44 01-01-2027: UX Profil Guru — baris sekolah aktif kini diproyeksikan ke keys Settings (widget Kelengkapan Profil & Dashboard ikut benar; saveSettings hanya terima keys guru), guard hapus sekolah aktif, upload logo pakai MIME/ekstensi asli + fungsi hapus logo, penempatan partial halaman (Sekolah/RPM/RPM SLB) ke dalam main-shell tanpa hack reparent, header & empty-state konsisten design system, dedup CSS sekolah + token var(--brand) diprongoti, modal Tambah Sekolah sidebar diarahkan ke alur laman.
  * v5.9.42 01-01-2027: UX Profil Guru — hapus isian "Periode Akademik Aktif" dari form profil (TA/Semester aktif kini hanya diatur lewat menu Tahun Ajaran; saveSettings tidak lagi menerima TahunAjaranAktif/SemesterAktif), banner periode aktif tampil kembali + tombol "Kelola Tahun Ajaran", hapus strip tab tunggal & patch JS profilGuruPolish_, dedup CSS banner/tab.
  * v5.9.40 01-01-2027: NEW Backup & Restore (Tahap C) — Backup.gs (backup database ke Drive .../ARTHA/Backup, daftar/unduh .json/pulihkan/hapus, pulihkan dari file, backup pengaman otomatis sebelum restore, invalidasi cache skema & dashboard), kartu Backup di Dashboard (getDashboardRingkasan v3.8), halaman Pengaturan (26_backup.html).
- * v5.9.39 01-01-2027: NEW Dashboard Pintar (Tahap B) — backend getDashboardRingkasan v3.7 (tren kehadiran 6 minggu, perhatianMurid: alpa berulang/beruntun, kehadiran rendah, nilai di bawah KKTP; kesiapan rapor koku/ekskul/catatan/keputusan/serah; ulang tahun pekan ini + nomor WA); frontend: Sekarang & Berikutnya (jam live 30 dtk), Lanjutkan pekerjaan terakhir, Menuju Rapor/Perjalanan Semester, Murid Perlu Perhatian + pintasan Panggilan Orangtua/Bimbingan, grafik kehadiran + komposisi + progres nilai, Ulang Tahun via WhatsApp, Tips harian, panel kanar dinamis, dashBuka_ mendukung murid/tanggal/sub-tab.
+ * v5.9.39 01-01-2027: NEW Dashboard Pintar (Tahap B) — backend getDashboardRingkasan v3.7 (tren kehadiran 6 minggu, perhatianMurid: alpa berulang/beruntun, kehadiran rendah, nilai di bawah KKTP; kesiapan rapor koku/ekskul/catatan/keputusan/serah; ulang tahun pekan ini + nomor WA); frontend: Sekarang & Berikutnya (jam live 30 dtk), Lanjutkan pekerjaan terakhir, Menuju Rapor/Perjalanan Semester, Murid Perlu Perhatian + pintasan Panggilan Orangtua/Bimbingan, grafik kehadiran + komposisi + progres nilai, Ulang Tahun via WhatsApp, Tips harian, panel kanan dinamis, dashBuka_ mendukung murid/tanggal/sub-tab.
  * v5.9.37 01-01-2027: NEW Dashboard Hidup (Tahap A) — getDashboardRingkasan() 1 panggilan + cache per pengguna (multi-sekolah): sapaan/tanggal/sekolah/TA-semester, pemilih kelas (ingat per sekolah), 4 KPI hidup clickable, aksi cepat, Hari Ini per kelas (jadwal/presensi/jurnal), Perlu Perhatian, kalender kelengkapan bulan ini dengan libur otomatis dari Kalender Pendidikan, Langkah Awal + Kelengkapan Profil; Status Build Backend dipindah ke Pengaturan.
  * v5.9.33 01-01-2027: NEW Kalender Pendidikan — menu baru di grup PERENCANAAN (di atas Perencanaan Pembelajaran) dengan 3 tab: Kalender (12 bulan Jul–Jun + preset + input tanggal/rentang), Matrix (Bulan×Tanggal 1–31 & Bulan×Minggu M1–M5), Minggu Efektif (rekap otomatis per bulan/semester + cetak A4 kop & TTD); sheet KalenderPendidikan per Sekolah+TA (hari kerja 5/6 hari).
  * v5.9.32 01-01-2027: FIX Penilaian — tambah `const ns = nilaiState;` pada `nilaiDeskripsiOtomatis_` dan `nilaiSetKKTP` di 13_penilaian.html (error `ns is not defined`).
@@ -33,3 +33,241 @@
 const STAMP_CODE = 'CODE v5.9.51 · 01-01-2027';
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
+// Nama folder lama yang terlanjur ter-mojibake (v3.0–v5.8.9); dipakai sebagai fallback agar data pengguna lama tidak terpecah.
+const PARENT_FOLDER_NAME_LEGACY = '\u00f0\u0178\u2019\u009d_WISNU_untuk_GURU_INDONESIA';
+const APP_FOLDER_NAME = 'ARTHA';
+const DB_NAME = 'Artha_database';
+
+// Sheet names (shared across all modules)
+const SHEET_NAMES = {
+  SETTINGS: 'Settings',
+  SEKOLAH: 'Sekolah',
+  TAHUN_AJARAN: 'TahunAjaran',
+  ROMBEL: 'Rombel',
+  MURID: 'Murid',
+  RIWAYAT_MURID: 'RiwayatMurid',
+  KURIKULER: 'Kurikuler',
+  MASTER_MAPEL: 'MasterMapel',
+  PENGORGANISASIAN: 'Pengorganisasian',
+  PENJADWALAN: 'Penjadwalan',
+  PRESENSI: 'Presensi',
+  KAIH: 'KAIH7',
+  JURNAL: 'JurnalKelas',
+  TP_INTRA: 'TPIntrakurikuler',
+  DPL_KOKU: 'DPLKokurikuler',
+  KOMP_EKSKUL: 'KompetensiEkskul',
+  NILAI_INTRA: 'NilaiIntrakurikuler',
+  NILAI_KOKU: 'NilaiKokurikuler',
+  NILAI_EKSKUL: 'NilaiEkstrakurikuler',
+  RAPOR_MURID: 'RaporMurid',
+  MAPEL_MURID: 'MapelMurid',
+  PERENCANAAN_CP: 'PerencanaanCP',
+  PERENCANAAN_TP: 'PerencanaanTP',
+  PERENCANAAN_ATP: 'PerencanaanATP',
+  PERENCANAAN_PROTA: 'PerencanaanProta',
+  PERENCANAAN_PROMES: 'PerencanaanPromes',
+  KKTP_PER_TP: 'KKTPPerTP',
+  KALENDER_PENDIDIKAN: 'KalenderPendidikan',
+  PEMBIMBINGAN: 'Pembimbingan',
+  DOKUMEN_KELAS: 'DokumenKelas'
+};
+
+/**
+ * Favicon: logo sekolah. Setelah folder REFERENSI_ARTHA ter-push ke GitHub,
+ * ganti baris pertama dengan URL ARTHA (komentar sudah disediakan).
+ */
+const FAVICON_URL_ = 'https://raw.githubusercontent.com/haddialpha-oss/ARTHA-v2q/main/REFERENSI_ARTHA/ARTHA_logo.png';
+const FAVICON_FALLBACK_ = 'https://raw.githubusercontent.com/haddialpha-oss/angula-assets/main/logo.png';
+
+function doGet() {
+  const out = HtmlService.createTemplateFromFile('Index')
+    .evaluate()
+    .setTitle('ARTHA v.2 | Memuliakan Guru, Mencerdaskan Generasi')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  // GAS tidak bisa cek HTTP 404 secara murah di sini: pakai fallback statis.
+  // Setelah REFERENSI_ARTHA/logo.png ter-push, tukar nilai di bawah bila perlu.
+  const url = FAVICON_URL_;
+  try { out.setFaviconUrl(url); }
+  catch (e) {
+    try { out.setFaviconUrl(FAVICON_FALLBACK_); } catch (e2) { /* favicon opsional: fallback juga gagal, abaikan */ }
+    Logger.log('Favicon gagal: ' + e.message);
+  }
+  return out;
+}
+
+/** Helper: include file HTML. Tanpa cache, agar hasil deploy langsung terlihat. */
+function include(filename) {
+  return HtmlService.createTemplateFromFile(filename).evaluate().getContent();
+}
+
+/** Helper: cari subfolder dengan nama tsb, buat jika belum ada. */
+function _ensureFolder_(parent, name) {
+  const it = parent.getFoldersByName(name);
+  return it.hasNext() ? it.next() : parent.createFolder(name);
+}
+
+/** Helper: pastikan folder 💝_WISNU.../ARTHA ada di Drive guru ini (fallback nama lama). */
+function _getAppFolder_() {
+  const root = DriveApp.getRootFolder();
+  // Pengguna lama: pakai folder bernama lama agar data tidak terpecah; pengguna baru memakai nama benar.
+  const legacy = root.getFoldersByName(PARENT_FOLDER_NAME_LEGACY);
+  if (legacy.hasNext()) return _ensureFolder_(legacy.next(), APP_FOLDER_NAME);
+  const master = _ensureFolder_(root, PARENT_FOLDER_NAME);
+  return _ensureFolder_(master, APP_FOLDER_NAME);
+}
+
+/**
+ * Dipanggil frontend saat halaman dibuka.
+ * Mengembalikan { isSetup, email }.
+ */
+function getSetupStatus() {
+  const props = PropertiesService.getUserProperties();
+  const ssId = props.getProperty('ARTHA_SS_ID');
+  const email = Session.getActiveUser().getEmail() || '';
+  let ok = false;
+  if (ssId) {
+    try { DriveApp.getFileById(ssId); ok = true; } catch (e) { ok = false; }
+  }
+  return { isSetup: ok, email: email };
+}
+
+/**
+ * Tombol "Aktifkan Ruang Kerja".
+ * Idempotent: aman diklik berulang. Membuat folder + database + sheet Settings.
+ */
+function setupWorkspace() {
+  const props = PropertiesService.getUserProperties();
+  const appFolder = _getAppFolder_();
+
+  // Cari database lama di folder; kalau tidak ada, buat baru.
+  let ss = null;
+  const it = appFolder.getFilesByName(DB_NAME);
+  while (it.hasNext()) {
+    const f = it.next();
+    if (f.getMimeType() === MimeType.GOOGLE_SHEETS && !f.isTrashed()) {
+      ss = SpreadsheetApp.openById(f.getId());
+      break;
+    }
+  }
+  let baru = false;
+  if (!ss) {
+    ss = SpreadsheetApp.create(DB_NAME);
+    DriveApp.getFileById(ss.getId()).moveTo(appFolder);
+    try { ss.setSpreadsheetTimeZone('Asia/Jakarta'); } catch (e) { Logger.log('⚠ set timezone gagal: ' + e.message); }
+    baru = true;
+  }
+
+  // Pastikan sheet Settings ada (fondasi semua fitur nanti).
+  let sh = ss.getSheetByName('Settings');
+  if (!sh) sh = ss.insertSheet('Settings');
+  if (sh.getLastRow() === 0) sh.getRange(1, 1, 1, 2).setValues([['Key', 'Value']]);
+
+  // Buang sheet kosong bawaan "Sheet1" hanya saat database baru dibuat.
+  if (baru) {
+    const s1 = ss.getSheetByName('Sheet1');
+    if (s1 && ss.getSheets().length > 1) { try { ss.deleteSheet(s1); } catch (e) { Logger.log('⚠ hapus Sheet1 gagal: ' + e.message); } }
+  }
+
+  // Simpan pointer ke UserProperties (terpisah per guru).
+  props.setProperty('ARTHA_SS_ID', ss.getId());
+  props.setProperty('ARTHA_FOLDER_ID', appFolder.getId());
+
+  return {
+    success: true,
+    message: 'Ruang kerja ARTHA siap di Google Drive Anda!',
+    folderUrl: appFolder.getUrl(),
+    databaseUrl: ss.getUrl(),
+    baru: baru
+  };
+}
+
+/** Helper: dapatkan spreadsheet dari UserProperties. */
+function _getSpreadsheet_() {
+  const ssId = PropertiesService.getUserProperties().getProperty('ARTHA_SS_ID');
+  if (!ssId) throw new Error('WORKSPACE_BELUM_SIAP');
+  return SpreadsheetApp.openById(ssId);
+}
+
+/** Helper: buat sheet jika belum ada, dengan header. */
+function _getOrCreateSheet_(ss, name, headers) {
+  let sh = ss.getSheetByName(name);
+  if (!sh) sh = ss.insertSheet(name);
+  if (headers && headers.length > 0 && sh.getLastRow() === 0) {
+    sh.getRange(1, 1, 1, headers.length).setValues([headers]);
+  }
+  return sh;
+}
+
+/** Helper: format tanggal ke yyyy-MM-dd. */
+function _formatDate_(val) {
+  if (!val) return '';
+  if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
+    return Utilities.formatDate(val, 'Asia/Jakarta', 'yyyy-MM-dd');
+  }
+  return String(val).trim();
+}
+
+/** Helper: angka atau default. */
+function _numOr_(v, d) {
+  const n = Number(v);
+  return (v === '' || v === null || v === undefined || isNaN(n)) ? d : n;
+}
+
+/** Helper: normalisasi string (lowercase, trim, single space). */
+function _normStr_(s) {
+  if (s == null) return '';
+  return String(s).toLowerCase().trim().replace(/\s+/g, ' ');
+}
+
+/** Helper: bandingkan string (case-insensitive). */
+function _eqNorm_(a, b) {
+  return _normStr_(a) === _normStr_(b);
+}
+
+/** Helper: dengan lock (mencegah race condition). */
+let __lockDepth__ = 0;
+function _withLock_(fn) {
+  if (__lockDepth__ > 0) {
+    __lockDepth__++;
+    try { return fn(); } finally { __lockDepth__--; }
+  }
+  const lock = LockService.getUserLock();
+  lock.waitLock(30000);
+  __lockDepth__ = 1;
+  try {
+    return fn();
+  } finally {
+    __lockDepth__ = 0;
+    lock.releaseLock();
+  }
+}
+
+/** Helper: cari baris by ID. */
+function _findRowById_(sh, id) {
+  const last = sh.getLastRow();
+  if (last < 2) return -1;
+  const ids = sh.getRange(2, 1, last - 1, 1).getValues();
+  for (let i = 0; i < ids.length; i++) {
+    if (String(ids[i][0]) === String(id)) return i + 2;
+  }
+  return -1;
+}
+
+/**
+ * DIAGNOSTIK — laporkan versi tiap file backend yang TERPASANG di GAS.
+ * Panggil dari Console browser:
+ *   google.script.run.withSuccessHandler(console.log).getBuildInfo();
+ */
+function getBuildInfo() {
+  return {
+    app: APP_NAME,
+    dicekPada: Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss'),
+    code:          (typeof STAMP_CODE !== 'undefined')          ? STAMP_CODE          : '❌ TIDAK TERPUSH',
+    wisnuLib:      (typeof STAMP_WISNULIB !== 'undefined')      ? STAMP_WISNULIB      : '❌ TIDAK TERPUSH',
+    angulaCore:    (typeof STAMP_ANGULACORE !== 'undefined')    ? STAMP_ANGULACORE    : '❌ TIDAK TERPUSH',
+    dashboard:     (typeof STAMP_DASHBOARD !== 'undefined')     ? STAMP_DASHBOARD     : '❌ TIDAK TERPUSH',
+    arundaModules: (typeof STAMP_ARUNDAMODULES !== 'undefined') ? STAMP_ARUNDAMODULES : '❌ TIDAK TERPUSH',
+    backup:        (typeof STAMP_BACKUP !== 'undefined')        ? STAMP_BACKUP        : '❌ TIDAK TERPUSH'
+  };
+}

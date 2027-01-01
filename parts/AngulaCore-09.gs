@@ -1,3 +1,4 @@
+/** Aggregator frontend Penilaian: kurikulum (via kelengkapan) + nilai 3 sheet (parsed) + mapel tersedia. */
 function getPenilaianData(kelasId) {
   const ss = _getSpreadsheet_();
   const kelasIdN = String(kelasId || '').trim();
@@ -397,4 +398,3 @@ function getPerencanaanData(fase) {
   return { success: true, settings: settings, fase: f, tahunAjaran: ta,
     semester: String(settings.SemesterAktif || 'Ganjil').trim(),
     rombelList: getRombelList(), mapelList: mapelList, cpList: cp, tpList: tp };
-}

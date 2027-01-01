@@ -1,3 +1,4 @@
+function ambilTPDariAnalisis(kelasId, semester) {
   return _withLock_(() => {
     const pick = (o, names) => {
       for (const n of names) {
@@ -397,4 +398,3 @@ function ujiKelompokParalelBackend() {
 }
 
 /* ================= RPM (Rencana Pembelajaran Mandiri) ================= */
-

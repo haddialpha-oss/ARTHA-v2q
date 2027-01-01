@@ -1,3 +1,4 @@
+    }).filter(Boolean).sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
 
     const sh = kalGetSheet_(ss);
     const id = ['KAL', sekolahId, ta].join('|');

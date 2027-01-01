@@ -1,3 +1,4 @@
+    'Matematika',
     'Matematika (Wajib)',
     'Ilmu Pengetahuan Alam dan Sosial',
     'Ilmu Pengetahuan Alam',
@@ -397,4 +398,3 @@ function saveTPIntrakurikuler(payload) {
         DeskripsiTP: String(it.deskripsiTP || '').trim(),
         Urutan: Number(it.urutan || (i + 1)),
         UpdatedAt: nowIso,
-        SekolahID: sekolahId

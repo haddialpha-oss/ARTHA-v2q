@@ -1,9 +1,293 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.9.51 · 01-01-2027'; // LOG: UI/UX enhancements Profil Guru - 5 phases UPDATE + GAS version v5.9.51; penanda versi 5.9.51 sinkron di ARTHA_UI_VERSION / STAMP_CODE / STAMP_ANGULACORE.
+window.ARTHA_UI_VERSION = '5.9.51 · 01-01-2027'; // LOG: PERBAIKAN v5.9.51 — pulihkan 04_ta_rombel.html lengkap (tag script + seluruh fungsi Rombel), pulihkan rpc() + utilitas validasi aman di 00_helpers.html, validasi murid hanya untuk isian opsional yang terisi, sinkron semua mirror backend/frontend & regen parts; penanda 5.9.51 sinkron di ARTHA_UI_VERSION / STAMP_CODE / STAMP_ANGULACORE.
 function el(id){ return document.getElementById(id); }
 function setText(id,v){ const n=el(id); if(n) n.textContent=(v===undefined||v===null)?'':String(v); }
 function setHTML(id,v){ const n=el(id); if(n) n.innerHTML=v; }
 function setStyle(id,p,v){ const n=el(id); if(n) n.style[p]=v; }
 function setDisplay(id,show){ setStyle(id,'display',show?'':'none'); }
 function esc(s){ return String(s===undefined||s===null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function icon(n,s){ const z=s||14; return '<svg width="'+z+'" height="'+z+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[n]||'')+'</svg>'; }
+function hydrateIcons(root){
+  (root||document).querySelectorAll('[data-icon]').forEach(n=>{ if(n.dataset.iconDone) return; n.innerHTML=icon(n.dataset.icon,parseInt(n.dataset.size||'14',10)); n.dataset.iconDone='1'; n.style.display='inline-flex'; n.style.alignItems='center'; n.style.justifyContent='center'; });
+}
+
+/* ---------- RPC ---------- */
+function rpc(fn){
+  const args=Array.prototype.slice.call(arguments,1);
+  return new Promise((resolve,reject)=>{
+    const r=google.script.run.withSuccessHandler(resolve)
+      .withFailureHandler(e=>reject(new Error(e&&e.message?e.message:String(e))));
+    r[fn].apply(r,args);
+  });
+}
+
+/* ---------- RPC UTILITAS TERPADU ---------- */
+function safeRpc(fnName){
+  return rpc.apply(null, arguments);
+}
+
+/* ---------- VALIDASI INPUT USER ---------- */
+function validateEmail(email) {
+  const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  return re.test(email);
+}
+
+function validatePhone(phone) {
+  const re = /^[0-9+\-\s().]{8,20}$/;
+  return re.test(phone);
+}
+
+function validateRequired(fieldValue, fieldName) {
+  if (!fieldValue || String(fieldValue).trim() === '') {
+    toast(`${fieldName} wajib diisi`, 'error');
+    return false;
+  }
+  return true;
+}
+
+function validateMinLength(value, min, fieldName) {
+  if (String(value).length < min) {
+    toast(`${fieldName} minimal ${min} karakter`, 'error');
+    return false;
+  }
+  return true;
+}
+
+/* ---------- VALIDASI LANJUTAN FASE 2 ---------- */
+function validateNISN(nisn) {
+  const re = /^\d{10}$/;
+  if (!re.test(nisn)) {
+    toast('NISN harus 10 digit angka', 'error');
+    return false;
+  }
+  return true;
+}
+
+function validateNIPD(nipd) {
+  const re = /^\d{8}$/;
+  if (!re.test(nipd)) {
+    toast('NIPD harus 8 digit angka', 'error');
+    return false;
+  }
+  return true;
+}
+
+function validateAgama(agama) {
+  const validAgama = ['Islam', 'Kristen', 'Katolik', 'Buddha', 'Hindu', 'Khonghucu', 'Kepercayaan'];
+  if (!validAgama.includes(agama)) {
+    toast('Agama tidak valid', 'error');
+    return false;
+  }
+  return true;
+}
+
+function validateRealTime(field, func, wait = 300) {
+  let timeout;
+  return function(...args) {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => func.apply(this, args), wait);
+  };
+}
+
+/* ---------- FORMAT UTILITAS ---------- */
+function formatRupiah(amount) {
+  if (isNaN(amount) || amount === null || amount === undefined) return '0';
+  return Number(amount).toLocaleString('id-ID', { style: 'currency', currency: 'IDR' });
+}
+
+function formatTahunAjaran(tahun) {
+  if (!tahun) return '';
+  const match = String(tahun).match(/^(\d{4})\s*[\/-]\s*(\d{2,4})$/);
+  if (match) {
+    return `${match[1]}/${match[2]}`;
+  }
+  return String(tahun);
+}
+
+/* ---------- DEBOUNCE UTILITY ---------- */
+function debounce(func, wait) {
+  let timeout;
+  return function executedFunction(...args) {
+    const later = () => {
+      clearTimeout(timeout);
+      func.apply(this, args);
+    };
+    clearTimeout(timeout);
+    timeout = setTimeout(later, wait);
+  };
+}
+
+/* ---------- DEEP CLONE (penting untuk object state) ---------- */
+function deepClone(obj) {
+  if (obj === null || typeof obj !== 'object') return obj;
+  if (obj instanceof Date) return new Date(obj);
+  if (obj instanceof Array) return obj.map(item => deepClone(item));
+  const cloned = {};
+  for (const key in obj) {
+    if (Object.prototype.hasOwnProperty.call(obj, key)) {
+      cloned[key] = deepClone(obj[key]);
+    }
+  }
+  return cloned;
+}
+
+/* ---------- TOAST & CONFIRM ---------- */
+function toast(msg,type,actionLabel,actionFn){
+  const c=el('toastContainer'); if(!c) return;
+  const t=document.createElement('div'); t.className='toast'+(type?' '+type:'');
+  const sp=document.createElement('span'); sp.textContent=msg; sp.style.flex='1'; t.appendChild(sp);
+  if(actionLabel&&actionFn){ const b=document.createElement('button'); b.textContent=actionLabel; b.onclick=()=>{t.remove();actionFn();}; t.appendChild(b); }
+  c.appendChild(t);
+  setTimeout(()=>{ t.style.transition='all .3s'; t.style.opacity='0'; t.style.transform='translateY(20px)'; setTimeout(()=>t.remove(),320); },actionLabel?7000:3500);
+}
+function confirmDialog(title,msg,okLabel){
+  setText('confirmTitle',title); setText('confirmMsg',msg); setText('confirmOk',okLabel||'Hapus');
+  const m=el('modal-confirm'); if(m) m.classList.add('active');
+  return new Promise(res=>{_confirmRes=res;});
+}
+function confirmResolve(v){ const m=el('modal-confirm'); if(m) m.classList.remove('active'); if(_confirmRes){_confirmRes(v);_confirmRes=null;} }
+function openModal(id){ const m=el(id); if(m) m.classList.add('active'); }
+function closeModal(id){ const m=el(id); if(m) m.classList.remove('active'); }
+
+/** Konfirmasi "buang perubahan" sebelum pindah kelas/semester/tanggal. */
+function izinBuang_(adaDirty, aksi, batal){
+  if (!adaDirty) { aksi(); return; }
+  confirmDialog('Perubahan belum disimpan',
+    'Ada isian yang belum disimpan. Melanjutkan akan membuangnya. Lanjutkan?', 'Buang & lanjut').then(ok => {
+      if (ok) aksi(); else if (typeof batal === 'function') batal();
+    });
+}
+
+/* ---------- persist pilihan rombel per halaman ---------- */
+function simpanKelasLokal_(page, id){ try{ localStorage.setItem('ARTHA_KLS_'+page, id||''); }catch(e){/* localStorage diblokir: abaikan */} }
+function bacaKelasLokal_(page){ try{ return localStorage.getItem('ARTHA_KLS_'+page)||''; }catch(e){ return ''; } }
+/** Prioritas: state saat ini ? localStorage ? KelasAktif ? rombel pertama pool. */
+function pilihKelasPrioritas_(curId, pool, page, kelasAktif){
+  if (curId && pool.some(r => r.id === curId)) return curId;
+  const s = bacaKelasLokal_(page);
+  if (s && pool.some(r => r.id === s)) return s;
+  if (kelasAktif) { const t = pool.find(r => r.namaKelas === kelasAktif); if (t) return t.id; }
+  return pool.length ? pool[0].id : '';
+}
+/* ===== v5.4.48: tab terakhir per halaman — kunci normal + retry + batalkan bila user klik ===== */
+let _kkTabBusy = 0;
+function kkTabNorm(t) { return String(t || '').replace(/\s*\d+\s*$/, '').trim().slice(0, 40); }
+try {
+  document.addEventListener('click', function(ev) {
+    const b = ev.target && ev.target.closest ? ev.target.closest('.tab-btn') : null;
+    if (!b) return;
+    if (_kkTabBusy) return;
+    window.__kkUserTab = Date.now();
+    const pg = b.closest('.page');
+    if (!pg || !pg.id) return;
+    try { localStorage.setItem('artha_tab_' + pg.id.replace(/^page-/, ''), kkTabNorm(b.textContent)); } catch (e) { /* localStorage diblokir: abaikan */ }
+  }, true);
+} catch (e) { /* addEventListener gagal: abaikan */ }
+function kkRestoreTab(pageId) {
+  const pid = String(pageId || '').replace(/^page-/, '');
+  let want = ''; try { want = localStorage.getItem('artha_tab_' + pid) || ''; } catch (e) { /* localStorage tidak tersedia */ }
+  if (!want) return;
+  const t0 = Date.now();
+  window.__kkLoadTs = t0;
+  [120, 500, 1100, 1800].forEach(function(d) {
+    setTimeout(function() {
+      if (window.__kkUserTab && window.__kkUserTab > t0) return;
+      const host = el('page-' + pid); if (!host) return;
+      const btns = host.querySelectorAll('.tab-btn');
+      let cur = '';
+      for (let i = 0; i < btns.length; i++) if (btns[i].classList.contains('active')) { cur = kkTabNorm(btns[i].textContent); break; }
+      if (cur === want) return;
+      for (let i = 0; i < btns.length; i++) {
+        if (kkTabNorm(btns[i].textContent) === want) {
+          _kkTabBusy = 1;
+          try { btns[i].click(); } finally { setTimeout(function() { _kkTabBusy = 0; }, 120); }
+          return;
+        }
+      }
+    }, d);
+  });
+}
+
+/* ===== MULTI-SEKOLAH: dropdown sekolah di header ===== */
+function refreshSekolahBrand() {
+  const ARTHA_LOGO = 'https://raw.githubusercontent.com/haddialpha-oss/ARTHA-v2q/main/REFERENSI_ARTHA/ARTHA_logo.png';
+  const b = document.getElementById('sidebarSekolahBrand');
+  if (!b) { setTimeout(refreshSekolahBrand, 500); return; }
+  b.querySelectorAll('img').forEach(x => { if (x.closest('.sb-chev')) x.remove(); });
+  const holder = document.getElementById('brandLogo') || b.querySelector('.brand-icon');
+  if (!holder) { setTimeout(refreshSekolahBrand, 500); return; }
+  holder.innerHTML = '';
+  const im = document.createElement('img');
+  im.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#fff;border-radius:12px;display:block';
+  im.onerror = function () { this.onerror = null; this.src = ARTHA_LOGO; };
+  im.src = ARTHA_LOGO;
+  holder.appendChild(im);
+  rpc('getSekolahList').then(res => {
+    const sch = (res.sekolahList || []).find(s => String(s.ID) === String(res.sekolahAktif));
+    if (!sch) return;
+    const nm = b.querySelector('.sb-name'), np = b.querySelector('.sb-npsn');
+    if (nm) nm.textContent = sch.Nama || '';
+    const jenisShort = /luar biasa/i.test(String(sch.JenisSekolah || '')) ? 'SLB' : String(sch.JenisSekolah || '');
+    const npsn = String(sch.NPSN || '').trim();
+    if (np) np.textContent = npsn ? ('NPSN: ' + npsn + ' • ' + jenisShort) : jenisShort;
+    if (sch.LogoSekolah && String(sch.LogoSekolah).trim()) {
+      im.src = sch.LogoSekolah;
+    }
+  }).catch(() => {});
+}
+
+function modalPilihSekolah() {
+  const old = document.getElementById('modal-pilih-sekolah'); if (old) old.remove();
+  const div = document.createElement('div');
+  div.id = 'modal-pilih-sekolah'; div.className = 'modal-backdrop active';
+  div.innerHTML = '<div class="modal-content narrow"><div class="modal-header"><span>Pilih Sekolah Aktif</span>' +
+    '<button class="modal-close" onclick="closeModal(\'modal-pilih-sekolah\')" data-icon="x"></button></div>' +
+    '<div class="modal-body" id="modalSekolahList"><div class="loading"><span class="spinner"></span>Memuat...</div></div>' +
+    '<div class="modal-footer"><button class="btn btn-white" onclick="closeModal(\'modal-pilih-sekolah\')">Tutup</button>' +
+    '<button class="btn btn-primary" onclick="modalTambahSekolah()"><span data-icon="plus"></span> Tambah Sekolah</button></div></div>';
+  document.body.appendChild(div); hydrateIcons(div);
+  rpc('getSekolahList').then(res => {
+    const body = document.getElementById('modalSekolahList'); if (!body) return;
+    if (!res || !res.sekolahList || !res.sekolahList.length) {
+      body.innerHTML = '<div class="empty-state"><p>Belum ada sekolah. Klik "Tambah Sekolah".</p></div>'; return;
+    }
+    const aktif = res.sekolahAktif || 'SCH-001';
+    body.innerHTML = '<div style="display:flex;flex-direction:column;gap:6px">' +
+      res.sekolahList.map(s => {
+        const isAktif = String(s.ID) === aktif;
+        const jenis = String(s.JenisSekolah || '').trim();
+        return '<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid ' + (isAktif ? 'var(--brand)' : 'var(--border-light)') +
+          ';border-radius:10px;background:' + (isAktif ? 'var(--brand-soft)' : '#fff') + ';cursor:pointer" ' +
+          'onclick="' + (isAktif ? '' : "pilihSekolah('" + esc(s.ID) + "')") + '">' +
+          '<div style="flex:1"><div style="font-weight:700;font-size:12.5px">' + esc(s.Nama || '') + '</div>' +
+          '<div style="font-size:10.5px;color:var(--text-muted)">' + esc(s.NPSN || '') + ' • ' + esc(jenis) +
+          (s.Alamat ? ' • ' + esc(String(s.Alamat).slice(0, 40)) : '') + '</div></div>' +
+          (isAktif ? '<span class="badge badge-aktif">Aktif</span>' : '<span style="font-size:11px;color:var(--text-muted)">Pilih →</span>') +
+          '</div>';
+      }).join('') + '</div>';
+  }).catch(e => { const body = document.getElementById('modalSekolahList'); if (body) body.innerHTML = '<p style="color:var(--danger)">' + esc(e.message) + '</p>'; });
+}
+
+function pilihSekolah(id) {
+  rpc('setSekolahAktif', id).then(res => {
+    closeModal('modal-pilih-sekolah');
+    toast('Sekolah aktif: ' + id, 'success');
+    try { refreshSekolahBrand(); } catch (e) { /* brand opsional */ }
+    try { if (typeof bootData === 'function') bootData(); } catch (e) { /* boot opsional */ }
+    let cur = 'dashboard';
+    try { cur = localStorage.getItem('ARTHA_PAGE') || 'dashboard'; } catch (e) { /* localStorage tidak tersedia */ }
+    try { if (typeof showPage === 'function') showPage(cur); } catch (e) { /* halaman opsional */ }
+  }).catch(e => toast('Gagal: ' + e.message, 'error'));
+}
+
+function modalTambahSekolah() {
+  closeModal('modal-pilih-sekolah');
+  gotoPage('sekolah');
+  try { if (typeof sekolahBaru === 'function') setTimeout(sekolahBaru, 350); } catch (e) { /* halaman opsional */ }
+}
+
+// Panggil saat halaman siap
+setTimeout(refreshSekolahBrand, 500);
+</script>

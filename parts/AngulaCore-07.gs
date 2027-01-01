@@ -1,3 +1,4 @@
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) throw new Error('Tanggal tidak valid.');
     const entries = jurnalCleanEntries_(payload.entries);
     const catatanUmum = String(payload.catatanUmum || '').trim().slice(0, 2000);
     const tindakLanjut = String(payload.tindakLanjut || '').trim().slice(0, 2000);
@@ -397,4 +398,3 @@ function kkNorm_(s) {
 
 /* ================= PENJADWALAN (M5.2 — port ANGULA) ================= */
 function getPenjadwalanData() {
-  ensureSheetsInitialized_();

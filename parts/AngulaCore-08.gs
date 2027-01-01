@@ -1,3 +1,4 @@
+  ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
   return {
     success: true,
@@ -397,4 +398,3 @@ function readNilaiEkskulRows_(ss, kelasId) {
   }));
 }
 
-/** Aggregator frontend Penilaian: kurikulum (via kelengkapan) + nilai 3 sheet (parsed) + mapel tersedia. */

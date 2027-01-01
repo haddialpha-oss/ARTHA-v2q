@@ -1,3 +1,4 @@
+
 /**
  * TP Intra ter-enrich per (kelasId + TA + semester), digabung dengan Kurikuler.
  * Shape: { id, kelasId, tahunAjaran, semester, kurikulerId, kodeTP, deskripsiTP,
@@ -397,4 +398,3 @@ function getRPMDataSLB(mapel, fase, tpVal, tingkat, semester, rombel) {
 
     // 3. IAP terkini
     const iap = getLatestIAP(rombelNama, m.nama);
-    const iapData = iap && iap.hasData ? iap : { hasData: false, instruments: {}, tanggal: '' };

@@ -1,3 +1,4 @@
+}
 
 function saveMurid(payload) {
   return _withLock_(() => {
@@ -397,4 +398,3 @@ function ensureSheetsInitialized_() {
     'CatatanWali', 'Keputusan', 'KelasTujuan', 'KeputusanCatatan',
     'TglSerah', 'Penerima', 'Hubungan', 'KetSerah', 'UpdatedAt', 'DeskripsiKoku', 'SekolahID'
   ]);
-  _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_CP, [

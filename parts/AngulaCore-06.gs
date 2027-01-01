@@ -1,3 +1,4 @@
+        SekolahID: sekolahId
       };
       const lama = periodeRows[id];
       if (lama) {
@@ -397,4 +398,3 @@ function saveJurnalKelas(payload) {
     const kelasId = String(payload.kelasId || '').trim();
     const tanggal = formatDateYMD_(payload.tanggal);
     if (!kelasId) throw new Error('Rombel belum dipilih.');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(tanggal)) throw new Error('Tanggal tidak valid.');

@@ -1,3 +1,4 @@
+  _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_CP, [
     'ID','Fase','TahunAjaran','KurikulerID','Elemen','Capaian','Urutan','UpdatedAt','SekolahID']);
   _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_TP, [
     'ID','Fase','TahunAjaran','KurikulerID','CP_ID','KodeTP','DeskripsiTP','LingkupMateri','UrutTP','Tingkat','Urutan','UpdatedAt','SekolahID']);
@@ -397,4 +398,3 @@ function getDefaultMapelList_() {
     'Pendidikan Agama dan Budi Pekerti',
     'Pendidikan Pancasila',
     'Bahasa Indonesia',
-    'Matematika',

@@ -2,6 +2,7 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.9.51 01-01-2027: PERBAIKAN — pulihkan 04_ta_rombel.html (tag script & seluruh fungsi TA/Rombel yang terpotong), pulihkan rpc() di 00_helpers.html beserta utilitas validasi yang aman, perbaiki validasi simpan murid agar isian opsional kosong tidak ditolak, sinkronkan semua mirror backend/frontend yang sempat terpotong & regen parts; penanda versi 5.9.51.
  * v5.9.50 01-01-2027: UX Tahun Ajaran tahunan — menu Tahun Ajaran tidak lagi pisah semester (satu baris per tahun); semester Ganjil/Genap otomatis dibuat per TA + migrasi data lama, semester aktif dipilih lewat tombol Ganjil/Genap (Settings.SemesterAktif) via setSemesterAktif; saveTahunAjaran/setAktif/delete bekerja per tahun, tabel & modal tanpa kolom/isian Semester, tombol Gandakan Semester dihapus; hitung badge TA di Dashboard unik per tahun.
  * v5.9.49 01-01-2027: VERIFIKASI DEPLOY — penanda versi disinkronkan ke 5.9.49 (ARTHA_UI_VERSION / STAMP_CODE / STAMP_ANGULACORE) setelah finalisasi Rombel Tahunan: migrasi gabung rombel per SekolahID+TA+Nama kelas, remap semua KelasID, kosongkan kolom Semester Rombel, perbaikan pesan duplikat, _withLock_ reentrant, sinkron mirror & regen parts; tidak ada perubahan perilaku lain.
  * v5.9.48 01-01-2027: REKONSTRUKSI Rombel Tahunan — rombel tidak lagi terikat semester (entitas tahunan per TA; semester hidup di data operasional & SemesterAktif), migrasi otomatis _migrasiRombelTahunan_ sekali jalan (gabung pasangan rombel per SekolahID+TA+Nama kelas; ID Ganjil bertahan; semua data ber-KelasID di seluruh sheet diikat ulang ke ID yang bertahan; baris kembar dihapus; kolom Semester Rombel dikosongkan), getRombelList tanpa semester + tetap jmlMurid & normalisasi TA/jenis, saveRombel guard duplikat cukup Nama+TA (Semester kolom dikosongkan; payload semester diabaikan), gandakanRombelSemester dihapus & digantikan duplikatRombelTABerikutnya (tahunan), tabel & modal rombel tanpa Semester, rombel TA dropdown hanya tahun, guard hapus rombel tetap memeriksa semua data terikat, _withLock_ aman untuk pemanggilan bersarang.
@@ -29,7 +30,7 @@
  * v5.9.15 31-12-2026: Sprint C Suite SLB — backend Asesmen Identifikasi Disabilitas, Asesmen Perkembangan, Asesmen Gaya Belajar, Rekap Asesmen (Kesiapan), Indikator TP, PPI, RPM SLB.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID (CP/TP/ATP/Prota/Promes/KKTP).
  */
-const STAMP_CODE = 'CODE v5.9.50 · 01-01-2027';
+const STAMP_CODE = 'CODE v5.9.51 · 01-01-2027';
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
 // Nama folder lama yang terlanjur ter-mojibake (v3.0–v5.8.9); dipakai sebagai fallback agar data pengguna lama tidak terpecah.

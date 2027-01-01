@@ -2,7 +2,7 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
- * v5.9.44 01-01-2027: UX Profil Guru — poles UI: preview TTD 2:1, tombol Pilih/Ganti & Hapus dinamis, bagian Identitas & Kontak, field Email Guru, validasi ringan (Nama wajib, HP, email), indikator & konfirmasi perubahan belum disimpan, banner dirapikan (chip Kelas Aktif dihapus).
+ * v5.9.47 01-01-2027: STAMP VERIFIKASI DEPLOY — re-push penuh ke GAS sebagai penanda versi terpantau (isi rilis sama dengan v5.9.46); penanda ARTHA_UI_VERSION (00_helpers.html), STAMP_CODE (Code.gs) & STAMP_ANGULACORE (AngulaCore.gs) disinkronkan ke 5.9.47 agar setiap deploy terlihat jelas di UI/Pengaturan; urutan log rilis dirapikan.
  * v5.9.46 01-01-2027: UX Rombongan Belajar — TA rombel wajib terdaftar (dropdown dari daftar TA + validasi backend + fallback TA aktif), jenis sekolah dikononikkan (_jenisSekolahNorm_; baca backward-compat) dan JenisSekolah Settings ikut kanonik, Jenjang rombel otomatis readonly dari jenis sekolah, guard hapus rombel diperluas ke murid/nilai intra-koku-ekskul/presensi/jurnal/penjadwalan/TP, getRombelList menambah jmlMurid + normalisasi TA/semester/jenis, tabel rombel menampilkan kolom Semester & jumlah murid + tombol Jadikan Kelas Aktif (setKelasAktif), rollover gandakanRombelSemester (pasangan semester) & duplikatRombelTABerikutnya (salin rombel TA aktif ke TA berikutnya), modal rombel: label for/id, hint, spinner simpan; header sheet deleteRombel disamakan (SekolahID aman).
  * v5.9.45 01-01-2027: UX Tahun Ajaran — normalisasi+validasi format TA (_normTAStr_; variasi 2026-2027/2026/27 dinormalisasi, format lain ditolak), guard duplikat TA+Semester dan urutan tanggal mulai/selesai, guard hapus TA yang masih terikat rombel (pesan jumlah rombel), tombol rollover "Gandakan Semester" (pasangan Ganjil/Genap + tanggal default) & "Naik Tahun Ajaran" (TA+1 Nonaktif), getTahunAjaranList urut aktif-dulu lalu tahun terbaru, modal TA: label for/id, pattern, hint format, spinner saat menyimpan.
  * v5.9.44 01-01-2027: UX Profil Guru — baris sekolah aktif kini diproyeksikan ke keys Settings (widget Kelengkapan Profil & Dashboard ikut benar; saveSettings hanya terima keys guru), guard hapus sekolah aktif, upload logo pakai MIME/ekstensi asli + fungsi hapus logo, penempatan partial halaman (Sekolah/RPM/RPM SLB) ke dalam main-shell tanpa hack reparent, header & empty-state konsisten design system, dedup CSS sekolah + token var(--brand) diprongoti, modal Tambah Sekolah sidebar diarahkan ke alur laman.
@@ -26,7 +26,7 @@
  * v5.9.15 31-12-2026: Sprint C Suite SLB — backend Asesmen Identifikasi Disabilitas, Asesmen Perkembangan, Asesmen Gaya Belajar, Rekap Asesmen (Kesiapan), Indikator TP, PPI, RPM SLB.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID (CP/TP/ATP/Prota/Promes/KKTP).
  */
-const STAMP_CODE = 'CODE v5.9.46 · 01-01-2027';
+const STAMP_CODE = 'CODE v5.9.47 · 01-01-2027';
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
 // Nama folder lama yang terlanjur ter-mojibake (v3.0–v5.8.9); dipakai sebagai fallback agar data pengguna lama tidak terpecah.

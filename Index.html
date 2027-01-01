@@ -24,8 +24,8 @@
     <div class="brand-icon" id="brandLogo">A</div>
     <div class="brand-text" style="min-width:0;flex:1">
       <div style="font-size:9px;letter-spacing:.09em;opacity:.7;font-weight:700">SEKOLAH AKTIF</div>
-      <div class="sb-name" style="font-weight:800;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">SLBN 1 LUBUK BASUNG</div>
-      <div class="sb-npsn" style="font-size:10px;opacity:.85">NPSN: 10300459</div>
+      <div class="sb-name" style="font-weight:800;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="sb-name-aktif">Memuat sekolah...</div>
+      <div class="sb-npsn" style="font-size:10px;opacity:.85" id="sb-npsn-aktif">Memuat NPSN...</div>
     </div>
     <span class="sb-chev" style="margin-left:auto;opacity:.8;flex:none"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
   </div>
@@ -235,28 +235,19 @@
     </div>
 
     <div id="dashContent" style="display:none">
-      <div class="header">
-        <div><h1>Dashboard</h1><p>Ringkasan data akademik Anda</p></div>
-        <div class="header-actions"><button class="btn btn-white" onclick="loadDashboard()"><span data-icon="refresh"></span> Refresh</button></div>
-      </div>
-      <div class="kpi-grid">
-        <div class="kpi-card"><div class="kpi-label">Tahun Ajaran Aktif</div><div class="kpi-value" id="kpi-ta">-</div><div class="kpi-desc" id="kpi-ta-desc">Memuat...</div></div>
-        <div class="kpi-card"><div class="kpi-label">Rombongan Belajar</div><div class="kpi-value" id="kpi-rombel">0</div><div class="kpi-desc">Kelas aktif</div></div>
-        <div class="kpi-card"><div class="kpi-label">Murid Aktif</div><div class="kpi-value" id="kpi-murid">0</div><div class="kpi-desc">Siswa terdaftar</div></div>
-        <div class="kpi-card"><div class="kpi-label">Kurikuler</div><div class="kpi-value" id="kpi-kurikuler">0</div><div class="kpi-desc">Mata pelajaran</div></div>
-      </div>
-      <div class="card">
-        <h2><span data-icon="layers"></span> Selamat Datang di ARTHA v.2</h2>
-        <p style="font-size:13px;color:var(--text-muted);line-height:1.6;margin-bottom:16px">Memuliakan Guru, Mencerdaskan Generasi. Kelola administrasi pembelajaran Anda dengan mudah dan terorganisir.</p>
-        <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <button class="btn btn-primary" onclick="gotoPage('profil')"><span data-icon="edit"></span> Lengkapi Profil</button>
-          <button class="btn btn-white" onclick="gotoPage('tahun-ajaran')"><span data-icon="calendar"></span> Kelola Tahun Ajaran</button>
-          <button class="btn btn-white" onclick="gotoPage('murid')"><span data-icon="user"></span> Kelola Murid</button>
+      <div class="header dsh-header">
+        <div>
+          <h1 id="dshGreet">Dashboard</h1>
+          <p id="dshSub">Ringkasan data akademik Anda</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-white" id="dshRefreshBtn" onclick="loadDashboard(true)"><span data-icon="refresh"></span> Segarkan</button>
         </div>
       </div>
-      <div class="card">
-        <h2><span data-icon="info"></span> Status Build Backend</h2>
-        <div class="build-grid" id="buildGridDash"><div class="loading"><span class="spinner"></span>Memuat...</div></div>
+      <div id="dshBody">
+        <div class="dsh-skel" style="height:76px;margin-bottom:16px"></div>
+        <div class="dsh-skel" style="height:220px;margin-bottom:16px"></div>
+        <div class="dsh-skel" style="height:140px"></div>
       </div>
     </div>
   </div>

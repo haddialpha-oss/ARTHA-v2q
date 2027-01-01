@@ -1,7 +1,7 @@
 <script>
 'use strict';
 function bootData(){
-  loadDashboard();
+  loadDashboard(false);
   rpc('getProfilSettings').then(s=>{ S.profil=s||{}; updateSidebarWidget(s); }).catch(e=>console.warn('[boot] profil:', e));
   rpc('getTahunAjaranList').then(l=>{ S.ta=l||[]; setText('badgeTa',S.ta.length); }).catch(e=>console.warn('[boot] tahun ajaran:', e));
   rpc('getRombelList').then(l=>{ S.rombel=l||[]; setText('badgeRombel',S.rombel.length); fillKelasSelects(); }).catch(e=>console.warn('[boot] rombel:', e));

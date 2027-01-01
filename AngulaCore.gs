@@ -10,7 +10,7 @@
  * v5.9.14 31-12-2026: Penilaian per SekolahID — baca Nilai Intra/Koku/Ekskul terfilter sekolah aktif, batchAssign & simpan nilai stempel SekolahID (edit preservasi pemilik), enrollment MapelMurid di getPenilaianData terfilter sekolah.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID — PerencanaanCP/TP/ATP/Prota/Promes/KKTPPerTP terfilter per sekolah aktif, stempel SekolahID saat simpan & preservasi saat edit, ambilTPDariAnalisis menulis SekolahID ke TPIntrakurikuler, migrasi v2 (flag MigrasiSekolahIDv2) untuk data lama, RaporMurid siap SekolahID.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.9.34 · 01-01-2027';
+const STAMP_ANGULACORE = 'ANGULACORE v5.9.35 · 01-01-2027';
 
 /* ================= MULTI-SEKOLAH: FILTER & STEMPEL SEKOLAHID ================= */
 const MULTI_SHEET_ = [
@@ -4803,7 +4803,7 @@ function getPembimbinganData(jenis, kelasId) {
   const settings = getSettingsMap_(ss);
   const sekolahId = _sekolahAktif_(ss);
   const rombelList = getRombelList() || [];
-  const muridList = getMuridList() || [];
+  const muridList = getMuridListMapped_(ss, true, rombelList) || [];
   const kId = String(kelasId || '').trim();
 
   let sekolahInfo = {};

@@ -1,3 +1,4 @@
+      noHPWali: String(r.NoHPWali || ''),
       alamatWali: String(r.AlamatWali || ''),
       fotoUrl: fotoUrl,
       fotoFileId: fotoFileId,
@@ -397,4 +398,3 @@ function ensureSheetsInitialized_() {
     saveSettingsMap_(ss, seedMap);
   }
   _getOrCreateSheet_(ss, SHEET_NAMES.PENGORGANISASIAN, [
-    'ID', 'KelasID', 'TahunAjaran', 'MingguSem1', 'MingguSem2',

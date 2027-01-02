@@ -1,3 +1,4 @@
+
 function driveFileToDataUrl_(fileId, fallbackMime) {
   if (!fileId) return '';
   try {
@@ -397,4 +398,3 @@ function deleteKurikuler(id, force) {
                   if (isEks && namaLow && String(it.nama || '').trim().toLowerCase() === namaLow) return false;
                   return true;
                 });
-                if (next.length !== arr.length) {

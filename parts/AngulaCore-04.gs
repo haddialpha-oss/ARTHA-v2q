@@ -1,3 +1,4 @@
+    'ID', 'KelasID', 'TahunAjaran', 'MingguSem1', 'MingguSem2',
     'IntraSem1', 'IntraSem2', 'MatrixJson', 'EkskulJson', 'Catatan', 'UpdatedAt'
   ]);
   _getOrCreateSheet_(ss, SHEET_NAMES.PENJADWALAN, [
@@ -397,4 +398,3 @@ function hapusFile(target) {
     return hydrateSettingsMedia_(current);
   });
 }
-

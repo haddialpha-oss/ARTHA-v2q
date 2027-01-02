@@ -1,3 +1,4 @@
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.NILAI_INTRA, reqHeaders);
     const headers = _ensureSheetHeaders_(sh, reqHeaders, reqHeaders);
     const sekolahAktif = _sekolahAktif_(ss);
     const nowIso = new Date().toISOString();
@@ -397,4 +398,3 @@ function autoSeedMapelMurid(payload) {
     const rm = rombelList.find(r => r.id === kelasId);
     const rmName = rm ? _normStr_(rm.namaKelas) : '';
     const muridList = getMuridListMapped_(ss, true, rombelList).filter(m =>
-      String(m.kelasId) === kelasId && (m.statusMurid || 'Aktif') === 'Aktif');

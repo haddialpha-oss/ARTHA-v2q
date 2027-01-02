@@ -1185,6 +1185,29 @@ textarea.form-input{resize:vertical}
 .kal-leg-reset{padding:3px 8px;border:1px dashed var(--border-light);border-radius:999px;background:transparent;color:var(--primary,#7c3aed);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer}
 .kal-leg-reset:hover{background:var(--brand-soft,#f5f3ff)}
 .kal-legend-hint{margin-top:6px;font-size:11px;line-height:1.4;color:var(--text-muted)}
+/* Navigasi tab model segmented stat-card (seperti Data Kurikuler) */
+.kal-seg-nav{margin-bottom:14px}
+.kal-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px;background:#f1edf9;border:1px solid var(--border-light);border-radius:18px}
+#page-kalender .kal-seg-tab{position:relative;display:block;text-align:left;width:100%;min-width:0;border:0;background:transparent;color:var(--text-muted);padding:14px 14px 15px;border-radius:13px;font:inherit;box-shadow:none;cursor:pointer;transition:background .18s,box-shadow .18s,color .18s}
+#page-kalender .kal-seg-tab:hover{background:rgba(255,255,255,.6)}
+#page-kalender .kal-seg-tab:focus-visible{outline:2px solid var(--brand-dark,#6b52a8);outline-offset:2px}
+#page-kalender .kal-seg-tab.active{background:#fff;box-shadow:0 1px 4px rgba(35,27,56,.10),0 0 0 1px rgba(140,116,200,.22) inset}
+.kal-tab-bar{position:absolute;left:14px;right:14px;bottom:0;height:2px;border-radius:2px 2px 0 0;background:var(--brand-frame);opacity:0;transition:opacity .18s}
+#page-kalender .kal-seg-tab.active .kal-tab-bar{opacity:1}
+.kal-tab-body{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.kal-tab-text{display:flex;flex-direction:column;min-width:0}
+.kal-tab-label{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#page-kalender .kal-seg-tab.active .kal-tab-label{color:var(--brand-dark)}
+.kal-tab-value{margin-top:4px;font-size:23px;font-weight:800;letter-spacing:-.02em;line-height:1.15;color:var(--text-heading);font-variant-numeric:tabular-nums}
+#page-kalender .kal-seg-tab:not(.active) .kal-tab-value{color:var(--text-main)}
+.kal-tab-sub{margin-top:2px;font-size:11px;font-weight:500;color:var(--text-muted);line-height:1.3}
+#page-kalender .kal-seg-tab.active .kal-tab-sub{color:var(--brand-dark)}
+.kal-tab-icon{width:38px;height:38px;flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:11px;background:#e7e1f4;color:var(--text-muted);transition:background .18s,color .18s}
+#page-kalender .kal-seg-tab:hover .kal-tab-icon{background:#ddd4ee;color:var(--brand-dark)}
+#page-kalender .kal-seg-tab.active .kal-tab-icon{background:var(--brand-soft);color:var(--brand-dark)}
+.kal-tab-icon [data-icon]{line-height:0}
+@media (max-width:992px){.kal-seg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.kal-seg{grid-template-columns:1fr}#page-kalender .kal-seg-tab{padding:12px 12px 13px}}
 .kal-sem-head{font-size:13px;font-weight:800;color:var(--text-heading);margin:2px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--border-light)}
 .kal-year-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 @media(max-width:1100px){.kal-year-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -1239,6 +1262,7 @@ textarea.form-input{resize:vertical}
   .kal-day{min-height:18px;font-size:9px}
   .kal-day .kal-code{font-size:6.5px}
   .kal-day.kal-dim,.kal-mx-table .kal-dim{opacity:1!important}
+  .kal-seg-nav{display:none!important}
   .kal-day,.kal-mx-cell,.kal-mx-wk,.kal-mx-wknd,.badge,.kal-leg-item i,.kal-print-legend i{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
   .kal-evmore{display:none}
   .kal-mx-table{font-size:9px}

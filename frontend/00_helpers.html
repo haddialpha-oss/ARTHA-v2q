@@ -1,6 +1,6 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.9.67 · 02-01-2027'; // LOG: PENYEMPURNAAN KALENDER PENDIDIKAN (v5.9.67) - adopsi referensi: legenda interaktif sorot kategori di Kalender & Matriks (+ reset, aria-pressed), kode kategori di sel hari kalender, tombol Cetak/PDF di header semua tab, pengerasan CSS cetak (print-color-adjust exact, break-inside avoid, sorotan tidak mengubah hasil cetak), sel akhir pekan Matriks dapat diklik untuk tambah kegiatan, tooltip/aria pekan Matriks, hint toolbar, perbaikan label preset Libur Awal Tahun Semester Genap; tambah tombol Kosongkan Semua Kegiatan (konfirmasi jumlah+TA, undo, tetap lewat Simpan) di kartu Daftar Kegiatan; sinkron mirror & regen parts.
+window.ARTHA_UI_VERSION = '5.9.68 · 02-01-2027'; // LOG: TAB KALENDER PENDIDIKAN MODEL STAT-CARD (v5.9.68) - navigasi tab Kalender, Matriks, Minggu Efektif diubah menjadi segmented stat-card seperti Data Kurikuler (label + nilai ringkas + subjudul + ikon + garis aktif; nilai dinamis jumlah kegiatan, mode matriks, minggu efektif; role tab/aria-selected; responsif 2/1 kolom; tersembunyi saat cetak); sinkron mirror & regen parts.
 function el(id){ return document.getElementById(id); }
 function setText(id,v){ const n=el(id); if(n) n.textContent=(v===undefined||v===null)?'':String(v); }
 function setHTML(id,v){ const n=el(id); if(n) n.innerHTML=v; }

@@ -1,3 +1,4 @@
+  let lingkupMateri = '';
   try {
     const perData = getPerencanaanData(fase);
     const perTP = (perData.tpList || []).find(t =>
@@ -397,4 +398,3 @@ function getRaporFoto(kelasId) {
     const fid = String(r.FotoFileId || '');
     if (fid) {
       const fresh = driveFileToDataUrl_(fid, 'image/jpeg');
-      if (fresh) url = fresh;

@@ -1,3 +1,4 @@
+function getSekolahList() {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
   const st = _autoMigrasiSekolahID_(ss);
@@ -397,4 +398,3 @@ function getRPMData(mapel, fase, tpVal, tingkat, semester, rombel) {
 
   // 3. BRIDGE: PerencanaanTP -> id -> Prota.minggu
   let jumlahMinggu = tpObj.jumlahMinggu || 2, sumber = 'TP';
-  let lingkupMateri = '';

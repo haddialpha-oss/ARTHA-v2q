@@ -106,12 +106,30 @@ function renderKalender() {
       '<div class="kal-legend-hint">Klik legenda kategori untuk menyorot tanggal pada Kalender &amp; Matriks • Klik tanggal untuk menambah/mengubah kegiatan.</div>' +
     '</div>';
 
+  const kalTabs = [
+    { id: 'kalender', key: 'Kalender', label: 'Kalender', value: String(kalState.events.length), sub: 'Kegiatan & Libur', icon: 'calendar', title: 'Tab Kalender' },
+    { id: 'matrix', key: 'Matrix', label: 'Matriks', value: kalState.matrixMode === 'minggu' ? 'M1–M5' : '1–31', sub: kalState.matrixMode === 'minggu' ? 'Pekan / Bulan' : 'Tanggal / Bulan', icon: 'layers', title: 'Tab Matriks' },
+    { id: 'efektif', key: 'Minggu Efektif', label: 'Minggu Efektif', value: String(summary.total.mingguEfektif), sub: 'Minggu Efektif / thn', icon: 'check', title: 'Tab Minggu Efektif' }
+  ];
   const tabs =
-    '<div class="tabs no-print">' +
-      [['kalender', 'Kalender', 'calendar', 'Kalender'], ['matrix', 'Matriks', 'layers', 'Matrix'], ['efektif', 'Minggu Efektif', 'check', 'Minggu Efektif']]
-        .map(t => '<button type="button" class="tab-btn' + (kalState.tab === t[0] ? ' active' : '') + '" data-tab-key="' + t[3] + '" onclick="kalGantiTab(\'' + t[0] + '\')"><span data-icon="' + t[2] + '"></span> ' + t[1] + '</button>')
-        .join('') +
-    '</div>';
+    '<nav class="kal-seg-nav no-print" aria-label="Navigasi Kalender Pendidikan">' +
+      '<div class="kal-seg" role="tablist" aria-label="Tampilan Kalender Pendidikan">' +
+        kalTabs.map(t => {
+          const active = kalState.tab === t.id;
+          return '<button type="button" class="tab-btn kal-seg-tab' + (active ? ' active' : '') + '" role="tab" id="kalTab-' + t.id + '" aria-selected="' + (active ? 'true' : 'false') + '" data-tab-key="' + esc(t.key) + '" title="' + esc(t.title) + '" onclick="kalGantiTab(\'' + t.id + '\')">' +
+            '<span class="kal-tab-bar" aria-hidden="true"></span>' +
+            '<span class="kal-tab-body">' +
+              '<span class="kal-tab-text">' +
+                '<span class="kal-tab-label">' + esc(t.label) + '</span>' +
+                '<span class="kal-tab-value">' + esc(t.value) + '</span>' +
+                '<span class="kal-tab-sub">' + esc(t.sub) + '</span>' +
+              '</span>' +
+              '<span class="kal-tab-icon"><span data-icon="' + t.icon + '" data-size="20"></span></span>' +
+            '</span>' +
+          '</button>';
+        }).join('') +
+      '</div>' +
+    '</nav>';
 
   let body = '';
   if (kalState.tab === 'kalender') body = kalRenderTabKalender_(summary, namaSekolah, s, sk);
@@ -380,21 +398,3 @@ function kalRenderTabEfektif_(summary, namaSekolah, s, sk) {
           '<th style="width:90px;text-align:center">Ganjil</th>' +
           '<th style="width:90px;text-align:center">Genap</th>' +
           '<th style="width:90px;text-align:center">Total</th>' +
-        '</tr></thead><tbody>' +
-        summary.alasanMinggu.map(a => {
-          const kc = KAL_KAT[a.kategori] || KAL_KAT.tidak_efektif;
-          return '<tr>' +
-            '<td><span class="badge" style="background:' + kc.bg + ';color:' + kc.text + '">' + esc(kc.label) + '</span></td>' +
-            '<td>' + esc(a.label) + '</td>' +
-            '<td style="text-align:center">' + a.semGanjil + '</td>' +
-            '<td style="text-align:center">' + a.semGenap + '</td>' +
-            '<td style="text-align:center;font-weight:800">' + a.total + ' mgg</td>' +
-          '</tr>';
-        }).join('') +
-        '</tbody></table></div>'
-      : '<div style="font-size:12.5px;color:var(--text-muted);padding:10px 0">Belum ada minggu tidak efektif tercatat.</div>');
-
-  return '<div class="card">' +
-    kalKopHtml_('RINCIAN PERHITUNGAN MINGGU EFEKTIF', namaSekolah, s, sk) +
-    ctrl + kpi +
-    renderSemTable('Semester Ganjil (Juli – Desember)', summary.months.slice(0, 6), summary.ganjil) +

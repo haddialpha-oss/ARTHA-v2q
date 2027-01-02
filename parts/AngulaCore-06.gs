@@ -1,3 +1,4 @@
+                if (next.length !== arr.length) {
                   shRel.getRange(rn, iEks + 1).setValue(JSON.stringify(next));
                   berubah = true;
                 }
@@ -397,4 +398,3 @@ function saveKompetensiEkskul(payload) {
     if (lastRow > 1) {
       sh.getRange(2, 1, lastRow - 1, hdrs.length).getValues().forEach((row, i) => {
         if (row.every(c => String(c === null || c === undefined ? '' : c).trim() === '')) return;
-        if (String(row[iKelas]) !== kelasId) return;

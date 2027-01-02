@@ -1,3 +1,4 @@
+      id: String(r.ID || ''),
       kelasId: String(r.KelasID || ''),
       tahunAjaran: String(r.TahunAjaran || ''),
       semester: String(r.Semester || 'Ganjil'),
@@ -397,4 +398,3 @@ function savePengorganisasian(payload) {
     const _orgNormEks_ = v => String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
     const eksById = {};
     const eksByName = {};
-    getKurikulerItemsMapped_(ss).forEach(it => {

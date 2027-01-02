@@ -1,3 +1,4 @@
+    const ss = _getSpreadsheet_();
     const settings = getSettingsMap_(ss);
     const sem = _taSemNorm_(semester);
     settings.SemesterAktif = sem;
@@ -397,4 +398,3 @@ function getMuridListMapped_(ss, skipFoto, rombelList) {
       alamatOrangTua: String(r.AlamatOrangTua || ''),
       namaWali: String(r.NamaWali || ''),
       pekerjaanWali: String(r.PekerjaanWali || ''),
-      noHPWali: String(r.NoHPWali || ''),

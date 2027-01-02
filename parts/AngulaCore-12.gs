@@ -1,3 +1,4 @@
+      }
     }
     const obj = { ID: id, KelasID: '', TahunAjaran: ta, KurikulerID: kid,
       ProtaJson: JSON.stringify(payload.rows || []), UpdatedAt: new Date().toISOString(), Fase: fase,
@@ -397,4 +398,3 @@ function _applySekolahAktifSync_(ss, optSt) {
   }
   return st;
 }
-function getSekolahList() {

@@ -1,3 +1,4 @@
+function getMapelTersediaUntukRombel(kelasId) {
   return _withLock_(function() {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
@@ -397,4 +398,3 @@ function getMapelMuridData(kelasId, tahunAjaran, semester) {
         sumber: String(o.Sumber || ''),
         updatedAt: String(o.UpdatedAt || '')
       });
-    });

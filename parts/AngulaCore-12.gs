@@ -1,3 +1,11 @@
+    });
+    return { success: true, count: written, tingkat: tingkat, semester: sem,
+      kolomKode: kodeIdx.map(i => hdrs[i]).join(','),
+      sumber: (fromAtp ? 'ATP ' + fromAtp : '') + (fromAtp && fromTp ? ' + ' : '') + (fromTp ? 'TP ' + fromTp : '') };
+  });
+}
+
+/** Konteks tab Kelompok Paralel utk halaman Data Kurikuler (mandiri, tanpa kelengkapanData). */
 function getParalelContext(kelasId) {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
@@ -390,11 +398,3 @@ function _getProfilSekolah_(ss, sekolahAktif, st) {
     const hs = sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(x=>String(x==null?'':x).trim());
     const iId=hs.indexOf('ID'),iN=hs.indexOf('Nama'),iK=hs.indexOf('KepalaSekolah'),iNk=hs.indexOf('NIPKepsek'),iJ=hs.indexOf('JenisSekolah');
     const rows=sh.getRange(2,1,sh.getLastRow()-1,Math.max(1,hs.length)).getValues();
-    for (let i=0;i<rows.length;i++) if (String(rows[i][iId])===sekolahAktif) {
-      namaSek=String(rows[i][iN]||''); kepsek=iK>=0?String(rows[i][iK]||''):'';
-      nipKep=iNk>=0?String(rows[i][iNk]||''):''; jenisSek=iJ>=0?String(rows[i][iJ]||''):''; break;
-    }
-  }
-  return { namaSekolah:namaSek, namaGuru:String(st.NamaGuru||''), nipGuru:String(st.NIP||''),
-           namaKepalaSekolah:kepsek, nipKepalaSekolah:nipKep, tempatTTD:String(st.TempatTTD||st.KotaTTD||''),
-           jenisSekolah:jenisSek };

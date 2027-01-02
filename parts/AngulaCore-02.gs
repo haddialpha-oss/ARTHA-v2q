@@ -1,3 +1,4 @@
+  return saveTahunAjaran({ id: x.id, tahun: x.tahun, tglMulai: x.tglMulai, tglSelesai: x.tglSelesai, catatan: x.catatan });
 }
 function tambahTahunAjaranBerikutnya() {
   const list = getTahunAjaranList();
@@ -397,4 +398,3 @@ function getMuridData() {
   return {
     success: true,
     muridList: getMuridListMapped_(ss, false, rombelList),
-    riwayatList: getRiwayatMuridMapped_(ss),

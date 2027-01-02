@@ -1,3 +1,4 @@
+    'CatatanWali', 'Keputusan', 'KelasTujuan', 'KeputusanCatatan',
     'TglSerah', 'Penerima', 'Hubungan', 'KetSerah', 'UpdatedAt', 'DeskripsiKoku', 'SekolahID'
   ]);
   _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_CP, [
@@ -397,4 +398,3 @@ function getDefaultMapelList_() {
     'Pendidikan Agama Buddha dan Budi Pekerti',
     'Pendidikan Agama Hindu dan Budi Pekerti',
     'Pendidikan Agama Konghucu dan Budi Pekerti',
-    'Pendidikan Agama dan Budi Pekerti',

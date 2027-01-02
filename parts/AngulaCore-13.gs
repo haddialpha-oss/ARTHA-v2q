@@ -1,3 +1,11 @@
+    for (let i=0;i<rows.length;i++) if (String(rows[i][iId])===sekolahAktif) {
+      namaSek=String(rows[i][iN]||''); kepsek=iK>=0?String(rows[i][iK]||''):'';
+      nipKep=iNk>=0?String(rows[i][iNk]||''):''; jenisSek=iJ>=0?String(rows[i][iJ]||''):''; break;
+    }
+  }
+  return { namaSekolah:namaSek, namaGuru:String(st.NamaGuru||''), nipGuru:String(st.NIP||''),
+           namaKepalaSekolah:kepsek, nipKepalaSekolah:nipKep, tempatTTD:String(st.TempatTTD||st.KotaTTD||''),
+           jenisSekolah:jenisSek };
 }
 
 /* ================= RPM DATA ================= */
@@ -390,11 +398,3 @@ const RAPOR_JENIS_ = {
   catatan: ['CatatanWali', 'DeskripsiKoku'],
   kenaikan: ['Keputusan', 'KelasTujuan', 'KeputusanCatatan'],
   serah: ['TglSerah', 'Penerima', 'Hubungan', 'KetSerah']
-};
-const RAPOR_KEPUTUSAN_ = ['Naik Kelas', 'Tidak Naik Kelas', 'Lulus', 'Tidak Lulus'];
-const RAPOR_HUBUNGAN_ = ['Ayah', 'Ibu', 'Wali', 'Murid', 'Peserta Didik', 'Lainnya'];
-
-function getRaporListMapped_(ss, kelasId) {
-  return _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.RAPOR_MURID, RAPOR_HEADERS_))
-    .filter(r => String(r.KelasID || '') === String(kelasId))
-    .map(r => ({

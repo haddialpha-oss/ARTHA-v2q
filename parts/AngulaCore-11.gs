@@ -1,3 +1,11 @@
+      SekolahID: existingSid || aktif };
+    const vals = hdrs.map(h => (obj[h] === undefined ? '' : String(obj[h])));
+    if (target > 0) { const r = sh.getRange(target, 1, 1, nCol); r.setNumberFormat('@'); r.setValues([vals]); }
+    else sh.appendRow(vals);
+    return { success: true, id: id, count: (payload.atp || []).length };
+  });
+}
+
 /** Baca ATP untuk satu mapel di satu fase. */
 function getPerencanaanATP(fase, kurikulerId) {
   ensureSheetsInitialized_();
@@ -390,11 +398,3 @@ function ambilTPDariAnalisis(kelasId, semester) {
       });
       shTP.appendRow(vals);
       written++;
-    });
-    return { success: true, count: written, tingkat: tingkat, semester: sem,
-      kolomKode: kodeIdx.map(i => hdrs[i]).join(','),
-      sumber: (fromAtp ? 'ATP ' + fromAtp : '') + (fromAtp && fromTp ? ' + ' : '') + (fromTp ? 'TP ' + fromTp : '') };
-  });
-}
-
-/** Konteks tab Kelompok Paralel utk halaman Data Kurikuler (mandiri, tanpa kelengkapanData). */

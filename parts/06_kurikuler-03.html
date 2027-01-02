@@ -135,16 +135,30 @@ null,null,null,
 /* Peta jenjang rombel (termasuk varian SLB) ke 5 kolom grup database DPL. */
 const DPL_JENJANG_ = ['PAUD','SD','SMP','SMA','SMK'];
 
-/* ================= TAB: KELOMPOK PARALEL (mandiri, v5.4.47) ================= */
+/* ================= TAB: KELOMPOK PARALEL — Split-Panel Workspace (v5.9.54) ================= */
 let kpar = null;
 const KPAR_KEL_OPS_ = [
-  { v:'', t:'(reguler — semua murid)' },
-  { v:'AGAMA', t:'AGAMA — Pendidikan Agama' },
-  { v:'SENI_BUDAYA', t:'SENI_BUDAYA — Seni' },
-  { v:'KETERAMPILAN', t:'KETERAMPILAN / Kebutuhan Khusus' },
-  { v:'PEMINATAN', t:'PEMINATAN — MIPA / IPS / Bahasa' },
-  { v:'MULOK', t:'MULOK — Muatan Lokal' }
+  { v:'', t:'Reguler — Semua Murid', short:'REGULER', desc:'Mapel satu rombel tanpa pemetaan paralel' },
+  { v:'AGAMA', t:'AGAMA — Pendidikan Agama', short:'AGAMA', desc:'Pemetaan per agama/kepercayaan murid' },
+  { v:'SENI_BUDAYA', t:'SENI_BUDAYA — Seni & Budaya', short:'SENI & BUDAYA', desc:'Pilihan seni/budaya dalam satu slot JP' },
+  { v:'MAPEL_PILIHAN', t:'MAPEL_PILIHAN — Mapel Pilihan / Peminatan', short:'MAPEL PILIHAN', desc:'Mata pelajaran pilihan atau peminatan' },
+  { v:'KETERAMPILAN', t:'KETERAMPILAN — Keterampilan Pilihan', short:'KETERAMPILAN', desc:'Pilihan bengkel, kejuruan, atau keterampilan' },
+  { v:'PROGSUS', t:'PROGSUS — Program Khusus', short:'PROGSUS', desc:'Layanan/program khusus sesuai asesmen murid' },
+  { v:'MULOK', t:'MULOK — Muatan Lokal', short:'MULOK', desc:'Muatan lokal sesuai konteks daerah' }
 ];
+const KPAR_KEL_META_ = Object.fromEntries(KPAR_KEL_OPS_.map(o => [o.v, o]));
+KPAR_KEL_META_['PKK'] = KPAR_KEL_META_['PROGSUS'];
+KPAR_KEL_META_['PEMINATAN'] = KPAR_KEL_META_['MAPEL_PILIHAN'];
+function kparNormKel_(v) {
+  const s = String(v || '').trim().toUpperCase();
+  if (s === 'PKK') return 'PROGSUS';
+  if (s === 'PEMINATAN') return 'MAPEL_PILIHAN';
+  return s;
+}
+function kparKelMeta_(k) {
+  const key = kparNormKel_(k);
+  return KPAR_KEL_META_[key] || { v:key, t:key || 'Reguler', short:key || 'REGULER', desc:'' };
+}
 function kparHide() {
   const w = el('kparWrap'); if (w) w.style.display = 'none';
   const p = el('kurDataPanel'); if (p) p.style.display = '';
@@ -176,6 +190,10 @@ if (!window.__kparGuard) {
     if (b.closest('#page-kurikuler')) kparRestoreOthers();
   }, true);
 }
+function kparUi_() {
+  if (!kpar.ui) kpar.ui = { activeGroup:'', filter:'all', search:'', dirty:false, drawerOpen:false, drawerSearch:'', drawerDraft:{}, seedOpen:false, pendingSeeds:[], skippedSeeds:0, saving:false };
+  return kpar.ui;
+}
 function kparLoad() {
   const w = el('kparWrap'); if (!w) return;
   w.innerHTML = '<div class="loading"><span class="spinner"></span>Memuat konteks paralel...</div>';
@@ -187,117 +205,196 @@ function kparLoad() {
     const prevSrv = kpar && kpar.__srvSmt;
     const prevSem = kpar && kpar.semester;
     const pakaiSem = (!prevSem || srvSem !== prevSrv) ? srvSem : prevSem;
+    const prevUi = (kpar && kpar.ui) ? kpar.ui : null;
+    const ui = prevUi || { activeGroup:'', filter:'all', search:'', dirty:false, drawerOpen:false, drawerSearch:'', drawerDraft:{}, seedOpen:false, pendingSeeds:[], skippedSeeds:0, saving:false };
+    ui.dirty = false; ui.drawerOpen = false; ui.seedOpen = false; ui.drawerSearch = ''; ui.drawerDraft = {}; ui.saving = false; ui.pendingSeeds = []; ui.skippedSeeds = 0;
     kpar = { kelasId: adaKelas ? prevKelas : (ctx.kelasId || def.id),
       ta: ctx.ta, semester: pakaiSem, __srvSmt: srvSem,
-      rombelList: ctx.rombelList, mapelList: ctx.mapelList,
-      deklarasi: ctx.mapelList.map(m => ({ id: m.id, nama: m.namaKurikuler, kode: m.kode || '', kelompok: String(m.kelompok || '').trim(), changed: false })) };
+      rombelList: ctx.rombelList || [], mapelList: ctx.mapelList || [],
+      deklarasi: (ctx.mapelList || []).map(m => ({ id: m.id, nama: m.namaKurikuler, kode: m.kode || '', kelompok: kparNormKel_(m.kelompok), changed: false })),
+      mapelKelompok: [], muridList: [], enrollment: [], ui: ui };
     kparFetch();
   }).catch(e => { w.innerHTML = '<div class="empty-state"><p style="color:var(--danger)">' + esc(e.message) + '</p></div>'; });
 }
 function kparFetch() {
   rpc('getMapelMuridData', kpar.kelasId, kpar.ta, kpar.semester).then(res => {
-    const kelBy = {}; ((res && res.mapelKelompok) || []).forEach(m => { kelBy[String(m.id)] = String(m.kelompok || '').trim(); });
+    const kelBy = {}; ((res && res.mapelKelompok) || []).forEach(m => { kelBy[String(m.id)] = kparNormKel_(m.kelompok); });
     kpar.deklarasi.forEach(d => { if (kelBy[d.id] !== undefined && !d.changed) d.kelompok = kelBy[d.id]; });
-    kpar.mapelKelompok = (res && res.mapelKelompok) || [];
+    kpar.mapelKelompok = ((res && res.mapelKelompok) || []).map(m => Object.assign({}, m, { kelompok: kparNormKel_(m.kelompok) }));
     kpar.muridList = (res && res.muridList) || [];
-    kpar.enrollment = ((res && res.enrollment) || []).map(e => ({ muridId: e.muridId, kurikulerId: e.kurikulerId, kelompok: e.kelompok, sumber: e.sumber || 'MANUAL' }));
+    kpar.enrollment = ((res && res.enrollment) || []).map(e => ({ muridId: e.muridId, kurikulerId: e.kurikulerId, kelompok: kparNormKel_(e.kelompok), sumber: e.sumber || 'MANUAL' }));
     kparRender();
   }).catch(e => { el('kparWrap').innerHTML = '<div class="empty-state"><p style="color:var(--danger)">' + esc(e.message) + '</p></div>'; });
 }
+function kparGetGroups_() {
+  const map = new Map();
+  (kpar.deklarasi || []).forEach(m => {
+    const k = kparNormKel_(m.kelompok);
+    if (!k) return;
+    if (!map.has(k)) map.set(k, []);
+    map.get(k).push(m);
+  });
+  return map;
+}
 function kparRender() {
   const w = el('kparWrap'); if (!w || !kpar) return;
-  const murid = (kpar.muridList || []).slice().sort((a, b) => String(a.namaPesertaDidik).localeCompare(String(b.namaPesertaDidik), 'id'));
-  const enrKey = {}; (kpar.enrollment || []).forEach(e => { enrKey[e.muridId + '|' + e.kurikulerId] = e.sumber || 'MANUAL'; });
-  const rowsDek = kpar.deklarasi.map((m, i) =>
-    '<tr><td style="text-align:center;color:var(--text-muted)">' + (i + 1) + '</td>' +
-    '<td><strong>' + esc(m.nama) + '</strong>' + (m.kode ? ' <span class="badge badge-aktif" style="font-size:10px">' + esc(m.kode) + '</span>' : '') +
-    (m.changed ? ' <span style="color:var(--warn);font-size:10.5px">● diubah</span>' : '') + '</td>' +
-    '<td><select class="form-input" style="padding:5px 8px;font-size:12px;min-width:170px" onchange="kparSetKel(' + i + ',this.value)">' +
-    KPAR_KEL_OPS_.map(o => '<option value="' + o.v + '"' + (o.v === m.kelompok ? ' selected' : '') + '>' + o.t + '</option>').join('') + '</select></td></tr>').join('');
-  const mk = kpar.mapelKelompok || [];
-  let matrixHtml = '';
-  if (!mk.length) matrixHtml = '<div class="empty-state" style="padding:26px"><p>Belum ada mapel berkelompok. Tandai kolom <b>Kelompok</b> di Bagian 1 lalu klik <b>Simpan Deklarasi</b>.</p></div>';
-  else if (!murid.length) matrixHtml = '<div class="empty-state" style="padding:26px"><p>Belum ada murid aktif di rombel ini.</p></div>';
-  else {
-    const cols = mk.map(m => '<th style="min-width:118px;text-align:center;font-size:10.5px">' + esc(m.namaKurikuler) + '<br><span class="badge badge-warm" style="font-size:9px">' + esc(m.kelompok || '') + '</span></th>').join('');
-    const body = murid.map((m, mi) =>
-      '<tr><td style="text-align:center;color:var(--text-muted)">' + (mi + 1) + '</td>' +
-      '<td><strong>' + esc(m.namaPesertaDidik) + '</strong>' + (m.agama ? '<div style="font-size:10.5px;color:var(--text-muted)">Agama: ' + esc(m.agama) + '</div>' : '') +
-      ((m.jenisKebutuhanKhusus && m.jenisKebutuhanKhusus !== 'Tidak Ada') ? '<div style="font-size:10.5px;color:var(--text-muted)">Kebutuhan: ' + esc(m.jenisKebutuhanKhusus) + '</div>' : '') + '</td>' +
-      mk.map(mp => { const src = enrKey[m.id + '|' + mp.id];
-        return '<td style="text-align:center"><label style="cursor:pointer;display:inline-flex;align-items:center;gap:4px">' +
-          '<input type="checkbox" class="row-check"' + (src ? ' checked' : '') +
-          ' onchange="kparToggle(\'' + esc(m.id) + '\',\'' + esc(mp.id) + '\',\'' + esc(mp.kelompok || '') + '\',this.checked)">' +
-          (src && src.indexOf('AUTO') === 0 ? '<span title="hasil auto-seed" style="font-size:10px;color:var(--brand-dark)">⚙</span>' : '') + '</label></td>'; }).join('') + '</tr>').join('');
-    matrixHtml = '<div class="table-wrap" style="max-height:none"><table><thead><tr><th style="width:44px">No</th><th>Nama Murid</th>' + cols + '</tr></thead><tbody>' + body + '</tbody></table></div>';
-  }
+  const ui = kparUi_();
   w.innerHTML =
-    '<div class="card"><div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px">' +
-    '<div class="form-group" style="margin:0;min-width:200px"><label class="form-label">Rombel / Kelas</label>' +
-    '<select class="form-input" onchange="kparKelas(this.value)">' + kpar.rombelList.map(r => '<option value="' + esc(r.id) + '"' + (r.id === kpar.kelasId ? ' selected' : '') + '>' + esc(r.namaKelas) + '</option>').join('') + '</select></div>' +
-    '<div class="form-group" style="margin:0;min-width:130px"><label class="form-label">Semester</label>' +
-    '<select class="form-input" onchange="kparSem(this.value)">' + ['Ganjil','Genap'].map(x => '<option' + (x === kpar.semester ? ' selected' : '') + '>' + x + '</option>').join('') + '</select></div>' +
-    '<span class="badge badge-aktif" style="padding:8px 12px">TA ' + esc(kpar.ta) + '</span></div>' +
-    '<h2><span data-icon="users"></span> Bagian 1 — Deklarasi Kelompok Mapel</h2>' +
-    '<p style="font-size:12.5px;color:var(--text-muted);margin-bottom:12px">Tandai mapel paralel (satu slot JP, isi berbeda per murid — mis. Agama Islam/Kristen). Mapel biasa biarkan <b>(reguler)</b>.</p>' +
-    '<div class="table-wrap" style="max-height:none"><table><thead><tr><th style="width:44px">No</th><th>Mata Pelajaran</th><th style="width:230px">Kelompok Paralel</th></tr></thead><tbody>' + rowsDek + '</tbody></table></div>' +
-    '<div style="display:flex;justify-content:flex-end;margin-top:12px"><button class="btn btn-primary btn-sm" onclick="kparSimpanDeklarasi()"><span data-icon="save"></span> Simpan Deklarasi</button></div></div>' +
-    '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px">' +
-    '<h2 style="margin:0"><span data-icon="users"></span> Bagian 2 — Enrollment Murid × Mapel</h2>' +
-    '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-    '<button class="btn btn-white btn-sm" onclick="kparAutoSeed()"><span data-icon="refresh"></span> Auto-seed dari Data Murid</button>' +
-    '<button class="btn btn-slate btn-sm" onclick="kparSimpanEnrollment()"><span data-icon="save"></span> Simpan Enrollment</button></div></div>' + matrixHtml + '</div>';
+    '<div class="kpar-shell">' +
+      '<header class="kpar-head"><div>' +
+        '<div class="kpar-title-row"><h1 class="kpar-title">Kelompok Paralel</h1><span class="kpar-version">ARTHA v2</span></div>' +
+        '<p class="kpar-subtitle">Workspace pemetaan mapel paralel per murid dengan pola Master-Detail.</p>' +
+      '</div></header>' +
+      '<section class="kpar-context">' +
+        '<div class="kpar-context-left">' +
+          '<div class="kpar-field"><label for="kparSelKelas">Rombel / Kelas</label>' +
+            '<select id="kparSelKelas" class="kpar-select" onchange="kparKelas(this.value)">' +
+              (kpar.rombelList || []).map(r => '<option value="' + esc(r.id) + '"' + (r.id === kpar.kelasId ? ' selected' : '') + '>' + esc(r.namaKelas) + '</option>').join('') +
+            '</select></div>' +
+          '<div class="kpar-field"><label for="kparSelSem">Semester</label>' +
+            '<select id="kparSelSem" class="kpar-select" onchange="kparSem(this.value)">' +
+              ['Ganjil','Genap'].map(x => '<option value="' + x + '"' + (x === kpar.semester ? ' selected' : '') + '>' + x + '</option>').join('') +
+            '</select></div>' +
+          '<span class="kpar-ta-badge">TA ' + esc(kpar.ta || '-') + '</span>' +
+        '</div>' +
+        '<div class="kpar-context-actions">' +
+          '<span id="kparDirtyPill" class="kpar-dirty' + (ui.dirty ? ' show' : '') + '"><span class="kpar-dirty-dot"></span>Ada perubahan belum disimpan</span>' +
+          '<button type="button" class="kpar-btn" onclick="kparOpenDrawer()"><span data-icon="layers"></span><span>Atur Mapel Paralel</span></button>' +
+          '<button type="button" class="kpar-btn kpar-btn-soft" onclick="kparAutoSeed()"><span data-icon="star"></span><span>Auto-seed</span></button>' +
+          '<button type="button" class="kpar-btn kpar-btn-primary" onclick="kparSimpanSemua()"><span data-icon="save"></span><span>Simpan Semua</span></button>' +
+        '</div>' +
+      '</section>' +
+      '<div class="kpar-split">' +
+        '<aside class="kpar-card kpar-left">' +
+          '<div class="kpar-left-head"><div><h2 class="kpar-card-title">Kelompok Paralel Aktif</h2><p class="kpar-card-sub">Pilih kelompok untuk mengatur murid</p></div><span id="kparCountKel" class="kpar-count-badge">0</span></div>' +
+          '<div id="kparGroupList" class="kpar-group-list"></div>' +
+        '</aside>' +
+        '<section class="kpar-card kpar-right">' +
+          '<div class="kpar-right-head">' +
+            '<div><div class="kpar-right-title-row"><h2 id="kparActiveTitle" class="kpar-right-title">Pilih Kelompok</h2><span id="kparActiveCode" class="kpar-code-badge" style="display:none"></span></div><p id="kparActiveSub" class="kpar-right-sub"></p></div>' +
+            '<div class="kpar-board-tools">' +
+              '<div class="kpar-filter" id="kparFilter">' +
+                '<button type="button" class="kpar-flt-btn' + (ui.filter === 'all' ? ' active' : '') + '" data-filter="all" onclick="kparSetFilter(\'all\')">Semua</button>' +
+                '<button type="button" class="kpar-flt-btn' + (ui.filter === 'unassigned' ? ' active' : '') + '" data-filter="unassigned" onclick="kparSetFilter(\'unassigned\')">Belum Masuk</button>' +
+                '<button type="button" class="kpar-flt-btn' + (ui.filter === 'auto' ? ' active' : '') + '" data-filter="auto" onclick="kparSetFilter(\'auto\')">Auto-seed</button>' +
+              '</div>' +
+              '<div class="kpar-search"><span class="kpar-search-icon" data-icon="search"></span><input id="kparSearchMurid" type="text" placeholder="Cari murid..." value="' + esc(ui.search || '') + '" oninput="kparSearchMurid(this.value)"></div>' +
+            '</div>' +
+          '</div>' +
+          '<div id="kparStudentBoard" class="kpar-board"></div>' +
+        '</section>' +
+      '</div>' +
+    '</div>' +
+    '<div id="kparDrawerBackdrop" class="kpar-drawer-backdrop' + (ui.drawerOpen ? ' active' : '') + '" onclick="if(event.target===this) kparCloseDrawer()">' +
+      '<div class="kpar-drawer">' +
+        '<div class="kpar-drawer-head"><div><h3 class="kpar-drawer-title">Deklarasi Kelompok Mapel</h3><p class="kpar-drawer-sub">Mapel reguler disembunyikan dari board utama agar tetap ringkas.</p></div><button type="button" class="kpar-icon-btn" onclick="kparCloseDrawer()" aria-label="Tutup"><span data-icon="x"></span></button></div>' +
+        '<div class="kpar-drawer-search"><div class="kpar-search" style="width:100%"><span class="kpar-search-icon" data-icon="search"></span><input id="kparDrawerSearch" type="text" placeholder="Cari nama atau kode mapel..." value="' + esc(ui.drawerSearch || '') + '" oninput="kparDrawerSearch(this.value)" style="width:100%"></div></div>' +
+        '<div id="kparDrawerList" class="kpar-drawer-list"></div>' +
+        '<div class="kpar-drawer-foot"><button type="button" class="kpar-btn" onclick="kparCloseDrawer()">Tutup</button><button type="button" class="kpar-btn kpar-btn-primary" onclick="kparApplyDrawer()"><span data-icon="check"></span><span>Terapkan ke Board</span></button></div>' +
+      '</div>' +
+    '</div>' +
+    '<div id="kparSeedModal" class="kpar-modal-backdrop' + (ui.seedOpen ? ' active' : '') + '" onclick="if(event.target===this) kparCloseSeed()">' +
+      '<div class="kpar-modal">' +
+        '<div class="kpar-modal-head"><div class="kpar-modal-title-row"><span class="kpar-modal-icon" data-icon="star"></span><h3 class="kpar-modal-title">Preview Auto-seed Enrollment</h3></div><button type="button" class="kpar-icon-btn" onclick="kparCloseSeed()" aria-label="Tutup"><span data-icon="x"></span></button></div>' +
+        '<div id="kparSeedBody" class="kpar-modal-body"></div>' +
+        '<div class="kpar-modal-foot"><button type="button" class="kpar-btn" onclick="kparCloseSeed()">Batal</button><button type="button" class="kpar-btn kpar-btn-primary" onclick="kparConfirmAutoSeed()"><span data-icon="check"></span><span>Terapkan</span></button></div>' +
+      '</div>' +
+    '</div>';
   hydrateIcons(w);
+  kparRenderGroups();
+  kparRenderBoard();
+  kparRenderDrawerList();
+  kparRenderSeedBody();
 }
-function kparKelas(v) { kpar.kelasId = v; kparLoad(); }
-function kparSem(v) { kpar.semester = v; kparFetch(); }
-function kparSetKel(i, val) { const m = kpar.deklarasi[i]; if (m && m.kelompok !== val) { m.kelompok = val; m.changed = true; kparRender(); } }
-function kparSimpanDeklarasi() {
-  const items = kpar.deklarasi.filter(x => x.changed).map(x => ({ id: x.id, kelompok: x.kelompok }));
-  if (!items.length) { toast('Tidak ada perubahan kelompok.', 'warn'); return; }
-  rpc('saveKelompokMapel', { items: items }).then(res => {
-    toast((res && res.updated != null ? res.updated : items.length) + ' mapel dideklarasikan.', 'success');
-    kpar.deklarasi.forEach(d => { d.changed = false; });
-    kparFetch();
-  }).catch(e => toast('Gagal: ' + e.message, 'error'));
+function kparRenderGroups() {
+  const box = el('kparGroupList'); if (!box || !kpar) return;
+  const ui = kparUi_();
+  const groups = kparGetGroups_();
+  const keys = Array.from(groups.keys());
+  if (!keys.includes(ui.activeGroup)) ui.activeGroup = keys[0] || '';
+  setText('kparCountKel', keys.length);
+  if (!keys.length) {
+    box.innerHTML = '<div class="kpar-empty-box">Belum ada mapel paralel aktif.<br>Klik <b>Atur Mapel Paralel</b> untuk menambahkan.</div>';
+    return;
+  }
+  const total = (kpar.muridList || []).length;
+  box.innerHTML = keys.map(k => {
+    const items = groups.get(k);
+    const meta = kparKelMeta_(k);
+    const enrolledStudents = new Set((kpar.enrollment || []).filter(e => items.some(m => m.id === e.kurikulerId)).map(e => e.muridId)).size;
+    const active = k === ui.activeGroup;
+    return '<button type="button" class="kpar-group-btn' + (active ? ' active' : '') + '" data-k="' + esc(k) + '" onclick="kparSelectGroup(this)">' +
+      '<div class="kpar-group-top"><span class="kpar-group-name">' + esc(meta.short) + '</span><span class="kpar-group-count">' + enrolledStudents + '/' + total + ' murid</span></div>' +
+      '<p class="kpar-group-desc">' + esc(meta.desc) + '</p>' +
+      '<p class="kpar-group-mapel">' + items.map(i => esc(i.nama)).join(' • ') + '</p>' +
+    '</button>';
+  }).join('');
 }
-function kparToggle(muridId, kurikulerId, kelompok, on) {
-  const list = kpar.enrollment = kpar.enrollment || [];
-  const i = list.findIndex(e => e.muridId === muridId && e.kurikulerId === kurikulerId);
-  if (on && i === -1) list.push({ muridId: muridId, kurikulerId: kurikulerId, kelompok: kelompok, sumber: 'MANUAL' });
-  if (!on && i >= 0) list.splice(i, 1);
+function kparSelectGroup(btn) {
+  if (!kpar) return;
+  kparUi_().activeGroup = btn.getAttribute('data-k') || '';
+  kparRenderGroups();
+  kparRenderBoard();
 }
-function kparSimpanEnrollment() {
-  const rows = (kpar.enrollment || []).map(e => ({ muridId: e.muridId, kurikulerId: e.kurikulerId, kelompok: e.kelompok, sumber: e.sumber || 'MANUAL' }));
-  rpc('saveMapelMurid', { kelasId: kpar.kelasId, tahunAjaran: kpar.ta, semester: kpar.semester, rows: rows })
-    .then(res => { toast('Enrollment tersimpan (' + res.saved + ' baris).', 'success'); kparFetch(); })
-    .catch(e => toast('Gagal: ' + e.message, 'error'));
+function kparSetFilter(f) {
+  if (!kpar) return;
+  kparUi_().filter = f;
+  document.querySelectorAll('#kparFilter .kpar-flt-btn').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-filter') === f);
+  });
+  kparRenderBoard();
 }
-function kparAutoSeed() {
-  rpc('autoSeedMapelMurid', { kelasId: kpar.kelasId, tahunAjaran: kpar.ta, semester: kpar.semester, dryRun: true }).then(p => {
-    if (!p.seeded) { toast('Tidak ada enrollment baru dari data murid. Cek kolom Agama/Kebutuhan murid & deklarasi Kelompok.', 'warn'); return; }
-    kparPreviewModal(p.preview || [], p.skipped || 0);
-  }).catch(e => toast('Gagal: ' + e.message, 'error'));
+function kparSearchMurid(v) {
+  if (!kpar) return;
+  kparUi_().search = v || '';
+  kparRenderBoard();
 }
-function kparPreviewModal(seeds, skipped) {
-  const old = el('modal-kpar-preview'); if (old) old.remove();
-  const namaMurid = id => { const m = (kpar.muridList || []).find(x => x.id === id); return m ? m.namaPesertaDidik : id; };
-  const namaMapel = id => { const m = (kpar.mapelKelompok || []).find(x => x.id === id) || kpar.deklarasi.find(x => x.id === id); return m ? (m.namaKurikuler || m.nama) : id; };
-  const div = document.createElement('div');
-  div.id = 'modal-kpar-preview'; div.className = 'modal-backdrop active';
-  div.innerHTML = '<div class="modal-content narrow"><div class="modal-header"><span>Preview Auto-seed Enrollment</span>' +
-    '<button class="modal-close" onclick="closeModal(\'modal-kpar-preview\')" data-icon="x"></button></div>' +
-    '<div class="modal-body"><p style="font-size:12.5px;color:var(--text-muted);margin-bottom:10px">Menambahkan <b>' + seeds.length + '</b> enrollment baru' + (skipped ? ' (' + skipped + ' sudah ada, dilewati)' : '') + ' berdasarkan Agama & Kebutuhan Khusus. Enrollment manual tidak ditimpa.</p>' +
-    '<div style="max-height:280px;overflow-y:auto;border:1px solid var(--border-light);border-radius:10px;padding:8px 12px">' +
-    seeds.map(s => '<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--border-light);font-size:12.5px"><span><strong>' + esc(namaMurid(s.muridId)) + '</strong> → ' + esc(namaMapel(s.kurikulerId)) + '</span><span class="badge badge-aktif" style="font-size:10px">' + esc(s.sumber) + '</span></div>').join('') +
-    '</div></div><div class="modal-footer"><button class="btn btn-white" onclick="closeModal(\'modal-kpar-preview\')">Batal</button>' +
-    '<button class="btn btn-primary" onclick="kparJalankanSeed()"><span data-icon="check"></span> Ya, Tambahkan</button></div></div>';
-  document.body.appendChild(div); hydrateIcons(div);
-}
-function kparJalankanSeed() {
-  closeModal('modal-kpar-preview');
-  rpc('autoSeedMapelMurid', { kelasId: kpar.kelasId, tahunAjaran: kpar.ta, semester: kpar.semester, dryRun: false })
-    .then(r => { toast(r.seeded + ' enrollment ditambahkan (' + r.skipped + ' dilewati).', 'success'); kparFetch(); })
-    .catch(e => toast('Gagal: ' + e.message, 'error'));
-}
-</script>
+function kparRenderBoard() {
+  const board = el('kparStudentBoard'); if (!board || !kpar) return;
+  const ui = kparUi_();
+  const groups = kparGetGroups_();
+  const k = ui.activeGroup;
+  const items = groups.get(k) || [];
+  const meta = kparKelMeta_(k);
+  setText('kparActiveTitle', k ? ('Workspace Enrollment — ' + meta.t) : 'Tidak ada kelompok aktif');
+  const badge = el('kparActiveCode');
+  if (badge) {
+    if (k) { badge.style.display = 'inline-flex'; badge.textContent = items.length + ' Mapel'; }
+    else badge.style.display = 'none';
+  }
+  setText('kparActiveSub', items.length
+    ? ('Klik pill mapel untuk menetapkan atau melepas murid (' + items.map(i => i.kode || i.nama).join(', ') + ')')
+    : 'Deklarasikan minimal satu mapel paralel untuk mulai.');
+  if (!items.length) {
+    board.innerHTML = '<div class="kpar-board-empty">Belum ada mapel pada kelompok ini.</div>';
+    return;
+  }
+  const murid = (kpar.muridList || []).slice().sort((a, b) => String(a.namaPesertaDidik).localeCompare(String(b.namaPesertaDidik), 'id'));
+  if (!murid.length) {
+    board.innerHTML = '<div class="kpar-board-empty">Belum ada murid aktif di rombel ini.</div>';
+    return;
+  }
+  const q = String(ui.search || '').trim().toLowerCase();
+  const enr = kpar.enrollment || [];
+  const rows = murid.filter(m => {
+    const myEnr = enr.filter(e => e.muridId === m.id && items.some(it => it.id === e.kurikulerId));
+    if (q && String(m.namaPesertaDidik || '').toLowerCase().indexOf(q) === -1) return false;
+    if (ui.filter === 'unassigned') return myEnr.length === 0;
+    if (ui.filter === 'auto') return myEnr.some(e => String(e.sumber || '').toUpperCase().indexOf('AUTO') === 0);
+    return true;
+  });
+  if (!rows.length) {
+    board.innerHTML = '<div class="kpar-board-empty">Tidak ada murid yang cocok dengan filter saat ini.</div>';
+    return;
+  }
+  board.innerHTML = rows.map(m => {
+    const pills = items.map(it => {
+      const found = enr.find(e => e.muridId === m.id && e.kurikulerId === it.id);
+      const isAuto = found && String(found.sumber || '').toUpperCase().indexOf('AUTO') === 0;
+      return '<button type="button" class="kpar-pill' + (found ? ' active' : '') + '" data-murid="' + esc(m.id) + '" data-mapel="' + esc(it.id) + '" onclick="kparTogglePill(this)">' +
+        '<span>' + esc(it.nama) + '</span>' + (isAuto ? '<span class="kpar-pill-auto">AUTO</span>' : '') + '</button>';
+    }).join('');
+    const jk = String(m.jenisKebutuhanKhusus || '').trim();
+    const chips = '<span class="kpar-chip">' + esc(m.agama || '-') + '</span>' +
+      (jk && jk.toLowerCase() !== 'tidak ada' ? '<span class="kpar-chip kpar-chip-khusus">' + esc(jk) + '</span>' : '');
+    return '<div class="kpar-student-row"><div><div class="kpar-student-name">' + esc(m.namaPesertaDidik) + '</div><div class="kpar-chips">' + chips + '</div></div><div class="kpar-pills">' + pills + '</div></div>';

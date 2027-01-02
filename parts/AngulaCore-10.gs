@@ -1,3 +1,4 @@
+    });
   }
   const muridList = getMuridListMapped_(ss, true, getRombelList()).filter(m =>
     String(m.kelasId) === kelasIdN && (m.statusMurid || 'Aktif') === 'Aktif')
@@ -102,15 +103,22 @@ function autoSeedMapelMurid(payload) {
       hindu: ['hindu'], buddha: ['buddha','budha'], khonghucu: ['khonghucu','konghucu'],
       kepercayaan: ['kepercayaan','aliran']
     };
+    const normKel_ = v => {
+      const s = String(v || '').trim().toUpperCase();
+      return s === 'PKK' ? 'PROGSUS' : s;
+    };
     muridList.forEach(m => {
       const agama = _normStr_(m.agama || '');
       const jk = _normStr_(m.jenisKebutuhanKhusus || '');
       mapelKelompok.forEach(mp => {
-        const kel = String(mp.kelompok || '').trim();
-        const anggota = mapelKelompok.filter(x => String(x.kelompok || '').trim() === kel);
+        const kel = normKel_(mp.kelompok);
+        const anggota = mapelKelompok.filter(x => normKel_(x.kelompok) === kel);
         const nama = _normStr_(mp.namaKurikuler || '');
         let ikut = false, sumber = 'AUTO_KELOMPOK';
-        if (anggota.length === 1) {
+        if (kel === 'PROGSUS') {
+          ikut = !!(jk && jk !== 'tidak ada');
+          if (ikut) sumber = 'AUTO_PROGSUS';
+        } else if (anggota.length === 1) {
           ikut = true;                       // kelompok berisi 1 mapel → semua murid ikut (PAI/SDB/KK generik)
         } else if (kel === 'AGAMA') {
           const kata = AGAMA_KATA_[agama] || [];
@@ -390,11 +398,3 @@ function savePerencanaanATP(payload) {
     }
     const obj = { ID: id, KelasID: '', TahunAjaran: ta, Semester: '', KurikulerID: kid,
       ATPJson: JSON.stringify(payload.atp || []), UpdatedAt: new Date().toISOString(), Fase: fase,
-      SekolahID: existingSid || aktif };
-    const vals = hdrs.map(h => (obj[h] === undefined ? '' : String(obj[h])));
-    if (target > 0) { const r = sh.getRange(target, 1, 1, nCol); r.setNumberFormat('@'); r.setValues([vals]); }
-    else sh.appendRow(vals);
-    return { success: true, id: id, count: (payload.atp || []).length };
-  });
-}
-

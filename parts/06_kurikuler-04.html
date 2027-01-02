@@ -1,0 +1,229 @@
+  }).join('');
+}
+function kparTogglePill(btn) {
+  if (!kpar) return;
+  const muridId = btn.getAttribute('data-murid');
+  const kurikulerId = btn.getAttribute('data-mapel');
+  const list = kpar.enrollment = kpar.enrollment || [];
+  const idx = list.findIndex(e => e.muridId === muridId && e.kurikulerId === kurikulerId);
+  if (idx >= 0) list.splice(idx, 1);
+  else {
+    let kel = '';
+    (kpar.deklarasi || []).forEach(d => { if (d.id === kurikulerId) kel = d.kelompok; });
+    list.push({ muridId: muridId, kurikulerId: kurikulerId, kelompok: kparNormKel_(kel), sumber: 'MANUAL' });
+  }
+  kparMarkDirty();
+  kparRenderGroups();
+  kparRenderBoard();
+}
+function kparMarkDirty() {
+  if (!kpar) return;
+  kparUi_().dirty = true;
+  const p = el('kparDirtyPill'); if (p) p.classList.add('show');
+}
+function kparClearDirty() {
+  if (!kpar) return;
+  kparUi_().dirty = false;
+  const p = el('kparDirtyPill'); if (p) p.classList.remove('show');
+}
+function kparOpenDrawer() {
+  if (!kpar) return;
+  const ui = kparUi_();
+  ui.drawerDraft = {};
+  (kpar.deklarasi || []).forEach(m => { ui.drawerDraft[m.id] = kparNormKel_(m.kelompok); });
+  ui.drawerSearch = '';
+  ui.drawerOpen = true;
+  const bd = el('kparDrawerBackdrop'); if (bd) bd.classList.add('active');
+  const search = el('kparDrawerSearch'); if (search) search.value = '';
+  kparRenderDrawerList();
+}
+function kparCloseDrawer() {
+  if (!kpar) return;
+  kparUi_().drawerOpen = false;
+  const bd = el('kparDrawerBackdrop'); if (bd) bd.classList.remove('active');
+}
+function kparDrawerSearch(v) {
+  if (!kpar) return;
+  kparUi_().drawerSearch = v || '';
+  kparRenderDrawerList();
+}
+function kparSetDrawerDraft(sel) {
+  if (!kpar) return;
+  const id = sel.getAttribute('data-id');
+  kparUi_().drawerDraft[id] = sel.value;
+  kparRenderDrawerList();
+}
+function kparRenderDrawerList() {
+  const box = el('kparDrawerList'); if (!box || !kpar) return;
+  const ui = kparUi_();
+  const q = String(ui.drawerSearch || '').trim().toLowerCase();
+  const list = (kpar.deklarasi || []).filter(m => !q || String(m.nama || '').toLowerCase().indexOf(q) !== -1 || String(m.kode || '').toLowerCase().indexOf(q) !== -1);
+  if (!list.length) {
+    box.innerHTML = '<div class="kpar-seed-empty">Mapel tidak ditemukan.</div>';
+    return;
+  }
+  box.innerHTML = list.map(m => {
+    const raw = ui.drawerDraft[m.id] !== undefined ? ui.drawerDraft[m.id] : kparNormKel_(m.kelompok);
+    const val = kparNormKel_(raw);
+    const isParalel = val !== '';
+    const extra = (val && !KPAR_KEL_META_[val]) ? '<option value="' + esc(val) + '" selected>' + esc(val) + ' (lama)</option>' : '';
+    const ops = extra + KPAR_KEL_OPS_.map(o => '<option value="' + esc(o.v) + '"' + (o.v === val ? ' selected' : '') + '>' + esc(o.t) + '</option>').join('');
+    return '<div class="kpar-drawer-item' + (isParalel ? ' paralel' : '') + '">' +
+      '<div><div class="kpar-drawer-item-name">' + esc(m.nama) + '</div><div class="kpar-drawer-item-kode">' + esc(m.kode || '-') + '</div></div>' +
+      '<select data-id="' + esc(m.id) + '" onchange="kparSetDrawerDraft(this)" class="' + (isParalel ? 'paralel' : '') + '">' + ops + '</select>' +
+    '</div>';
+  }).join('');
+}
+function kparApplyDrawer() {
+  if (!kpar) return;
+  const ui = kparUi_();
+  let changed = 0;
+  (kpar.deklarasi || []).forEach(m => {
+    const next = kparNormKel_(ui.drawerDraft[m.id]);
+    if (next !== undefined && next !== m.kelompok) {
+      m.kelompok = next;
+      m.changed = true;
+      changed++;
+    }
+  });
+  kparCloseDrawer();
+  if (changed > 0) {
+    kparMarkDirty();
+    toast(changed + ' perubahan deklarasi diterapkan ke board.', 'success');
+  }
+  kparRender();
+}
+function kparAutoSeed() {
+  if (!kpar) return;
+  const ui = kparUi_();
+  const AGAMA_KATA = {
+    islam:['islam','muslim'], kristen:['kristen','protestan'], katolik:['katolik'],
+    hindu:['hindu'], buddha:['buddha','budha'], khonghucu:['khonghucu','konghucu'],
+    kepercayaan:['kepercayaan','aliran']
+  };
+  const norm = s => String(s || '').trim().toLowerCase();
+  const groups = kparGetGroups_();
+  const enr = kpar.enrollment || [];
+  const seeds = [];
+  let skipped = 0;
+  (kpar.muridList || []).forEach(m => {
+    const agama = norm(m.agama);
+    const jk = norm(m.jenisKebutuhanKhusus);
+    (kpar.deklarasi || []).forEach(mp => {
+      const kel = kparNormKel_(mp.kelompok);
+      if (!kel) return;
+      const anggota = groups.get(kel) || [];
+      const nama = norm(mp.nama);
+      let ikut = false, sumber = 'AUTO_KELOMPOK';
+      if (kel === 'PROGSUS') {
+        ikut = !!(jk && jk !== 'tidak ada');
+        if (ikut) sumber = 'AUTO_PROGSUS';
+      } else if (anggota.length === 1) {
+        ikut = true;
+      } else if (kel === 'AGAMA') {
+        const kata = AGAMA_KATA[agama] || [];
+        ikut = kata.some(w => w.length > 2 && nama.indexOf(w) !== -1);
+        if (ikut) sumber = 'AUTO_AGAMA';
+      } else if (kel === 'KETERAMPILAN') {
+        ikut = !!(jk && jk !== 'tidak ada' && nama.split(' ').some(w => w.length > 3 && jk.indexOf(w) !== -1));
+        if (ikut) sumber = 'AUTO_KETERAMPILAN';
+      }
+      if (!ikut) return;
+      if (enr.some(e => e.muridId === m.id && e.kurikulerId === mp.id)) { skipped++; return; }
+      seeds.push({ muridId: m.id, kurikulerId: mp.id, kelompok: kel, sumber: sumber });
+    });
+  });
+  ui.pendingSeeds = seeds;
+  ui.skippedSeeds = skipped;
+  ui.seedOpen = true;
+  const modal = el('kparSeedModal'); if (modal) modal.classList.add('active');
+  kparRenderSeedBody();
+}
+function kparRenderSeedBody() {
+  const body = el('kparSeedBody'); if (!body || !kpar) return;
+  const ui = kparUi_();
+  const seeds = ui.pendingSeeds || [];
+  if (seeds.length) {
+    const namaMurid = id => { const m = (kpar.muridList || []).find(x => x.id === id); return m ? m.namaPesertaDidik : id; };
+    const namaMapel = id => { const m = (kpar.deklarasi || []).find(x => x.id === id) || (kpar.mapelKelompok || []).find(x => x.id === id); return m ? (m.nama || m.namaKurikuler || id) : id; };
+    body.innerHTML = '<p class="kpar-seed-note">Ditemukan <b>' + seeds.length + '</b> usulan enrollment baru berdasarkan agama & kebutuhan khusus murid.' +
+      (ui.skippedSeeds ? ' <span>(' + ui.skippedSeeds + ' sudah ada, dilewati)</span>' : '') + '</p>' +
+      '<div class="kpar-seed-list">' + seeds.map(s =>
+        '<div class="kpar-seed-row"><span><b>' + esc(namaMurid(s.muridId)) + '</b> → ' + esc(namaMapel(s.kurikulerId)) + '</span><span class="kpar-seed-tag">' + esc(s.sumber || 'AUTO') + '</span></div>'
+      ).join('') + '</div>';
+  } else {
+    body.innerHTML = '<div class="kpar-seed-empty"><b>Tidak ada enrollment baru</b>Semua murid yang cocok sudah terdaftar di kelompok paralel.</div>';
+  }
+}
+function kparCloseSeed() {
+  if (!kpar) return;
+  kparUi_().seedOpen = false;
+  const m = el('kparSeedModal'); if (m) m.classList.remove('active');
+}
+function kparConfirmAutoSeed() {
+  if (!kpar) return;
+  const ui = kparUi_();
+  const seeds = ui.pendingSeeds || [];
+  const list = kpar.enrollment = kpar.enrollment || [];
+  let added = 0;
+  seeds.forEach(s => {
+    if (list.some(e => e.muridId === s.muridId && e.kurikulerId === s.kurikulerId)) return;
+    let kel = s.kelompok || '';
+    if (!kel) (kpar.deklarasi || []).forEach(d => { if (d.id === s.kurikulerId) kel = d.kelompok; });
+    list.push({ muridId: s.muridId, kurikulerId: s.kurikulerId, kelompok: kparNormKel_(kel), sumber: s.sumber || 'AUTO' });
+    added++;
+  });
+  kparCloseSeed();
+  if (added > 0) {
+    kparMarkDirty();
+    toast(added + ' enrollment baru berhasil diterapkan via Auto-seed.', 'success');
+  } else {
+    toast('Tidak ada data baru untuk diterapkan.', 'warn');
+  }
+  kparRenderGroups();
+  kparRenderBoard();
+}
+function kparSimpanSemua() {
+  if (!kpar) return;
+  const ui = kparUi_();
+  if (ui.saving) return;
+  const changed = (kpar.deklarasi || []).filter(x => x.changed).map(x => ({ id: x.id, kelompok: x.kelompok }));
+  const rows = (kpar.enrollment || []).map(e => ({ muridId: e.muridId, kurikulerId: e.kurikulerId, kelompok: kparNormKel_(e.kelompok), sumber: e.sumber || 'MANUAL' }));
+  ui.saving = true;
+  let chain = Promise.resolve();
+  if (changed.length) chain = chain.then(() => rpc('saveKelompokMapel', { items: changed }));
+  chain = chain.then(() => rpc('saveMapelMurid', { kelasId: kpar.kelasId, tahunAjaran: kpar.ta, semester: kpar.semester, rows: rows }));
+  chain.then(() => {
+    ui.saving = false;
+    (kpar.deklarasi || []).forEach(d => { d.changed = false; });
+    kparClearDirty();
+    toast('Semua perubahan untuk rombel ' + kparGetKelasNama_() + ' (' + kpar.semester + ') berhasil disimpan.', 'success');
+    kparFetch();
+  }).catch(e => {
+    ui.saving = false;
+    toast('Gagal: ' + e.message, 'error');
+  });
+}
+function kparGetKelasNama_() {
+  const r = (kpar.rombelList || []).find(x => x.id === kpar.kelasId);
+  return r ? r.namaKelas : kpar.kelasId;
+}
+function kparKelas(v) {
+  if (!kpar) return;
+  if (kparUi_().dirty) {
+    const cur = kpar.kelasId;
+    izinBuang_(true, () => { kpar.kelasId = v; kparLoad(); }, () => { const sel = el('kparSelKelas'); if (sel) sel.value = cur; });
+    return;
+  }
+  kpar.kelasId = v; kparLoad();
+}
+function kparSem(v) {
+  if (!kpar) return;
+  if (kparUi_().dirty) {
+    const cur = kpar.semester;
+    izinBuang_(true, () => { kpar.semester = v; kparFetch(); }, () => { const sel = el('kparSelSem'); if (sel) sel.value = cur; });
+    return;
+  }
+  kpar.semester = v; kparFetch();
+}
+</script>

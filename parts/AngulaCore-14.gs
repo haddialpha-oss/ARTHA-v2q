@@ -1,3 +1,11 @@
+};
+const RAPOR_KEPUTUSAN_ = ['Naik Kelas', 'Tidak Naik Kelas', 'Lulus', 'Tidak Lulus'];
+const RAPOR_HUBUNGAN_ = ['Ayah', 'Ibu', 'Wali', 'Murid', 'Peserta Didik', 'Lainnya'];
+
+function getRaporListMapped_(ss, kelasId) {
+  return _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.RAPOR_MURID, RAPOR_HEADERS_))
+    .filter(r => String(r.KelasID || '') === String(kelasId))
+    .map(r => ({
       muridId: String(r.MuridID || ''),
       tahunAjaran: String(r.TahunAjaran || ''),
       semester: String(r.Semester || 'Ganjil'),
@@ -390,11 +398,3 @@ function savePembimbinganItem(payload) {
 
     const sekolahId = _sekolahAktif_(ss);
     const settings = getSettingsMap_(ss);
-    const sh = pmbGetSheet_(ss);
-    const id = String(p.id || ('PMB-' + j.toUpperCase().slice(0, 3) + '-' + Date.now() + '-' + Math.floor(Math.random() * 900 + 100)));
-    const nowIso = new Date().toISOString();
-    const rowValues = [
-      id,
-      sekolahId,
-      j,
-      String(p.tahunAjaran || settings.TahunAjaranAktif || ''),

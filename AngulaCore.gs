@@ -2,6 +2,7 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.9.54 02-01-2027: DUKUNGAN KELOMPOK PARALEL PROGSUS — autoSeedMapelMurid mengenali kelompok PROGSUS (alias PKK lama) untuk murid dengan jenisKebutuhanKhusus; sinkron mirror & regen parts.
  * v5.9.53 02-01-2027: PENYEMPURNAAN UI Data Kurikuler — segmented stat-cards untuk 4 tab, 15 baris per halaman + pagination kondisional, kunci tab tersimpan via data-tab-key (backend tidak berubah perilaku).
  * v5.9.52 02-01-2027: PRIORITAS 1 DATA KURIKULER — saveKurikuler normalisasi field per jenis (Intra/Koku/Ekskul) + validasi nama + guard duplikat (sekolah+jenis+nama+fase+tingkat); deleteKurikuler ber-guard: cekRelasiKurikuler memindai TP/Perencanaan/KKTPPerTP/MapelMurid/NilaiIntra/Pengorganisasian/Penjadwalan/NilaiEkstrakurikuler/KompetensiEkskul, hapus berelasi hanya dengan force=true; addMasterMapel mengembalikan flag duplicate; getKurikulerItemsMapped_ dedupe Rombel Terkait (nama kelas, prioritas TA aktif).
  * v5.9.51 01-01-2027: PERBAIKAN RILIS — sinkron penanda versi 5.9.51; pemulihan partial 04_ta_rombel & helper rpc/validasi, sinkron mirror backend/frontend & regen parts (backend tidak berubah perilaku).
@@ -15,7 +16,7 @@
  * v5.9.14 31-12-2026: Penilaian per SekolahID — baca Nilai Intra/Koku/Ekskul terfilter sekolah aktif, batchAssign & simpan nilai stempel SekolahID (edit preservasi pemilik), enrollment MapelMurid di getPenilaianData terfilter sekolah.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID — PerencanaanCP/TP/ATP/Prota/Promes/KKTPPerTP terfilter per sekolah aktif, stempel SekolahID saat simpan & preservasi saat edit, ambilTPDariAnalisis menulis SekolahID ke TPIntrakurikuler, migrasi v2 (flag MigrasiSekolahIDv2) untuk data lama, RaporMurid siap SekolahID.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.9.53 · 02-01-2027';
+const STAMP_ANGULACORE = 'ANGULACORE v5.9.54 · 02-01-2027';
 
 /* ================= MIGRASI ROMBEL TAHUNAN ================= */
 function migrasiRombelTahunan() {
@@ -3702,15 +3703,22 @@ function autoSeedMapelMurid(payload) {
       hindu: ['hindu'], buddha: ['buddha','budha'], khonghucu: ['khonghucu','konghucu'],
       kepercayaan: ['kepercayaan','aliran']
     };
+    const normKel_ = v => {
+      const s = String(v || '').trim().toUpperCase();
+      return s === 'PKK' ? 'PROGSUS' : s;
+    };
     muridList.forEach(m => {
       const agama = _normStr_(m.agama || '');
       const jk = _normStr_(m.jenisKebutuhanKhusus || '');
       mapelKelompok.forEach(mp => {
-        const kel = String(mp.kelompok || '').trim();
-        const anggota = mapelKelompok.filter(x => String(x.kelompok || '').trim() === kel);
+        const kel = normKel_(mp.kelompok);
+        const anggota = mapelKelompok.filter(x => normKel_(x.kelompok) === kel);
         const nama = _normStr_(mp.namaKurikuler || '');
         let ikut = false, sumber = 'AUTO_KELOMPOK';
-        if (anggota.length === 1) {
+        if (kel === 'PROGSUS') {
+          ikut = !!(jk && jk !== 'tidak ada');
+          if (ikut) sumber = 'AUTO_PROGSUS';
+        } else if (anggota.length === 1) {
           ikut = true;                       // kelompok berisi 1 mapel → semua murid ikut (PAI/SDB/KK generik)
         } else if (kel === 'AGAMA') {
           const kata = AGAMA_KATA_[agama] || [];

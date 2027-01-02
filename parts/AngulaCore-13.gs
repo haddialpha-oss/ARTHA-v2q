@@ -1,3 +1,4 @@
+    _dashCacheClear_();
     return { success: true, id: id, tahunAjaran: ta, semester: sem };
   });
 }
@@ -397,4 +398,3 @@ function deleteSekolah(id) {
     const idCol = hdrs.indexOf('ID');
     if (idCol === -1) throw new Error('Header ID tidak ditemukan.');
     const shR = ss.getSheetByName(SHEET_NAMES.ROMBEL);
-    if (shR && shR.getLastRow() > 1) {

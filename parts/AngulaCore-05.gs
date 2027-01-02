@@ -1,3 +1,4 @@
+function uploadFile(payload) {
   return _withLock_(() => {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
@@ -397,4 +398,3 @@ function deleteKurikuler(id, force) {
       const idN2 = idN;
       const namaRaw = String((raw && raw.NamaKurikuler) || '').trim();
       const namaLow = namaRaw.toLowerCase();
-      const isEks = /ekstra/i.test(String((raw && raw.Jenis) || ''));

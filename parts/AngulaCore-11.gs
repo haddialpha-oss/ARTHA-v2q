@@ -1,3 +1,4 @@
+      } else {
         _writeRowObjByHeader_(sh, 0, rowObj, headers);
       }
     });
@@ -397,4 +398,3 @@ function _prmBarisProtaDariAlokasi_(alokasi, elemenMap, tpById) {
   return (alokasi || []).map((a, i) => {
     const tp = (tpById && tpById[a.tpId]) || {};
     return {
-      urut: i + 1, tpId: a.tpId,

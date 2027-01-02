@@ -1,3 +1,4 @@
+      const nama = String(r.nama || '').trim();
       if (!nama) throw new Error('Baris matriks ke-' + (idx + 1) + ' belum memiliki nama mapel.');
       const nonNeg = (v, label) => {
         const n = Number(v === undefined || v === null || v === '' ? 0 : v);
@@ -397,4 +398,3 @@ function getMapelTersediaUntukRombel(kelasId) {
 function getMapelTersediaUntukFase(fase) {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
-  const f = String(fase || '').trim().toUpperCase();

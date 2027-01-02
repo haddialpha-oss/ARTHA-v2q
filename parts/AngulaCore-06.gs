@@ -1,3 +1,4 @@
+      const isEks = /ekstra/i.test(String((raw && raw.Jenis) || ''));
       scan.forEach(x => {
         const shRel = ss.getSheetByName(x.sheet);
         if (!shRel) return;
@@ -397,4 +398,3 @@ function saveDPLKokurikuler(payload) {
       SekolahID: sekolahId
     };
 
-    const rowDpl = _findRowById_(sh, id);

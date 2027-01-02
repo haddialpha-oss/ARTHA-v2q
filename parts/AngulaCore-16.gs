@@ -1,3 +1,4 @@
+        if (col('SekolahID') >= 0) row[col('SekolahID')] = aktif;
         index[id] = data.length;
         data.push(row);
       } else {
@@ -397,4 +398,3 @@ function getPembimbinganData(jenis, kelasId) {
     rombelList: rombelList,
     muridList: muridList,
     items: items,
-    settings: settings,

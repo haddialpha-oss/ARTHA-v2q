@@ -1,7 +1,7 @@
 # Timeline Pengembangan ARTHA v.2
 
 *Riwayat perjalanan (17–31 Des 2026) & rencana pengembangan lanjutan*
-Status acuan: v5.9.76 (02-01-2027), UI `5.9.76`, backend `5.9.76` — perbaikan topbar Kelengkapan Kurikuler (non-sticky / ikut scroll) setelah redesign UI/UX v5.9.75; riwayat lengkap lihat `git log` dan header `Code.gs`/`AngulaCore.gs`.
+Status acuan: v5.9.77 (02-01-2027), UI `5.9.77`, backend `5.9.77` — perbaikan detail Kelengkapan Kurikuler (tab TP petunjuk sejajar dengan pencarian & tebal; subdimensi DPL menjorok ke dalam) setelah v5.9.76 (topbar non-sticky) dan redesign UI/UX v5.9.75; riwayat lengkap lihat `git log` dan header `Code.gs`/`AngulaCore.gs`.
 
 ---
 

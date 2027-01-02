@@ -1,3 +1,4 @@
+    return getTahunAjaranList();
   });
 }
 
@@ -397,4 +398,3 @@ function getMuridListMapped_(ss, skipFoto, rombelList) {
   const rombelMap = {};
   rombels.forEach(r => { rombelMap[r.id] = r.namaKelas; });
   const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.MURID));
-  return rows.map(r => {

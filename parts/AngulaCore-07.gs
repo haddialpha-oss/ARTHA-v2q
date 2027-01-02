@@ -1,3 +1,4 @@
+      UpdatedAt: nowIso,
       SekolahID: sekolahId
     };
 
@@ -397,4 +398,3 @@ function getPenjadwalanListMapped_(ss, filter) {
 /* ================= JURNAL KELAS (M4.2 — port ANGULA) =================
 Satu baris = satu jurnal untuk satu rombel pada satu tanggal.
 EntriesJson = array entri pembelajaran: [{ id, jam, mapel, materi, kegiatan, catatan }]
-Kehadiran TIDAK disimpan di sini: dibaca langsung dari sheet Presensi saat ditampilkan.

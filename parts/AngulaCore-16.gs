@@ -1,3 +1,4 @@
+        row[col('KelasID')] = kelasId;
         row[col('TahunAjaran')] = tahunAjaran;
         row[col('Semester')] = semester;
         row[col('MuridID')] = muridId;
@@ -397,4 +398,3 @@ function getPembimbinganData(jenis, kelasId) {
     kelasId: kId,
     sekolahId: sekolahId,
     tahunAjaranAktif: String(settings.TahunAjaranAktif || ''),
-    semesterAktif: String(settings.SemesterAktif || 'Ganjil'),

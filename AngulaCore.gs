@@ -2,6 +2,7 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.9.77 02-01-2027: PERBAIKAN DETAIL KELENGKAPAN KURIKULER - penanda versi dinaikkan mengikuti perbaikan frontend tab TP (petunjuk sejajar satu baris dengan pencarian, teks tebal) dan indentasi subdimensi DPL v5.9.77; tidak ada perubahan perilaku/kontrak backend; sinkron mirror & regen parts.
  * v5.9.76 02-01-2027: PERBAIKAN HEADER KELENGKAPAN KURIKULER - penanda versi dinaikkan mengikuti perbaikan frontend topbar #page-kelengkapan menjadi non-sticky (ikut scroll) v5.9.76; tidak ada perubahan perilaku/kontrak backend; sinkron mirror & regen parts.
  * v5.9.75 02-01-2027: REDESIGN UI/UX KELENGKAPAN KURIKULER - penanda versi dinaikkan mengikuti redesign frontend Kelengkapan Kurikuler v5.9.75 (topbar sticky, tab KPI, accordion TP, grid DPL/Ekskul, dirty bar global, guard perubahan); tidak ada perubahan perilaku/kontrak backend; sinkron mirror & regen parts.
  * v5.9.74 02-01-2027: PERBAIKAN CETAK/PDF PERENCANAAN - penanda versi dinaikkan mengikuti perbaikan CSS cetak v5.9.74 (zoom print normal, garis kanan tabel ATP/KKTP tampil, placeholder Catatan tidak tercetak, Promes landscape); tidak ada perubahan perilaku backend; sinkron mirror & regen parts.
@@ -37,7 +38,7 @@
  * v5.9.14 31-12-2026: Penilaian per SekolahID — baca Nilai Intra/Koku/Ekskul terfilter sekolah aktif, batchAssign & simpan nilai stempel SekolahID (edit preservasi pemilik), enrollment MapelMurid di getPenilaianData terfilter sekolah.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID — PerencanaanCP/TP/ATP/Prota/Promes/KKTPPerTP terfilter per sekolah aktif, stempel SekolahID saat simpan & preservasi saat edit, ambilTPDariAnalisis menulis SekolahID ke TPIntrakurikuler, migrasi v2 (flag MigrasiSekolahIDv2) untuk data lama, RaporMurid siap SekolahID.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.9.76 · 02-01-2027';
+const STAMP_ANGULACORE = 'ANGULACORE v5.9.77 · 02-01-2027';
 
 /* ================= MIGRASI ROMBEL TAHUNAN ================= */
 function migrasiRombelTahunan() {

@@ -2,6 +2,7 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.9.77 02-01-2027: PERBAIKAN DETAIL KELENGKAPAN KURIKULER - frontend saja (07_kelengkapan.html + styles.html): tab TP teks petunjuk (ID kkTpHint) dipindah satu baris dengan kolom pencarian, teks di kiri tebal, kolom pencarian di kanan berdekatan dengan tombol Collapse/Expand Semua; tab DPL subdimensi (.kk-dpl-sub) diberi indentasi ke dalam (margin-left + border-left + padding-left) agar tidak sejajar dengan dimensi utama; penanda versi dinaikkan; sinkron mirror & regen parts.
  * v5.9.76 02-01-2027: PERBAIKAN HEADER KELENGKAPAN KURIKULER - frontend saja (styles.html + komentar 07_kelengkapan.html): topbar #page-kelengkapan .kk-topbar diubah dari position:sticky menjadi position:relative sehingga ikut terscroll dan tidak tabrakan dengan kartu lain; tampilan tetap sama; penanda versi dinaikkan; sinkron mirror & regen parts.
  * v5.9.75 02-01-2027: REDESIGN UI/UX KELENGKAPAN KURIKULER - frontend saja (Index.html, 06_kurikuler.html, 07_kelengkapan.html, 01_state.html, 02_dashboard.html, 90_boot.html, styles.html): topbar sticky terpadu + 3 tab kartu KPI + dirty dot, TP accordion/pencarian/auto-grow, DPL banner/filter/reset/grid/badge deskripsi, Ekskul grid + modal tambah ekskul + hapus hanya non-master, dirty bar global + Batalkan, simpan global hanya bagian dirty (RPC per bagian tetap), guard perubahan rombel/semester/Muat Ulang/pindah halaman/beforeunload, CSS .kk-* scoped #page-kelengkapan palet lavender ARTHA; backend tidak berubah, payload DPL tetap membawa alokasiWaktu/keterangan; penanda versi dinaikkan; sinkron mirror & regen parts.
  * v5.9.74 02-01-2027: PERBAIKAN CETAK/PDF PERENCANAAN - frontend saja (styles.html): zoom print #page-perencanaan 1.3 -> 1 agar tabel tidak terpotong di kanan, .prm-tbl print memakai table-layout fixed lebar 100% + lebar kolom proporsional untuk tabel ATP, KKTP, dan TP sehingga garis kanan tampil, placeholder .prm-input/.prm-textarea disembunyikan saat cetak (teks "Catatan" per baris tidak ikut tercetak), Promes memakai named page A4 landscape (body:has(#rencTabPanel[aria-labelledby="rencTabBtn_promes"]){page:prm-landscape}) + penyesuaian grid/tabel Promes cetak; penanda versi dinaikkan; sinkron mirror & regen parts.
@@ -54,7 +55,7 @@
  * v5.9.15 31-12-2026: Sprint C Suite SLB — backend Asesmen Identifikasi Disabilitas, Asesmen Perkembangan, Asesmen Gaya Belajar, Rekap Asesmen (Kesiapan), Indikator TP, PPI, RPM SLB.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID (CP/TP/ATP/Prota/Promes/KKTP).
  */
-const STAMP_CODE = 'CODE v5.9.76 · 02-01-2027';
+const STAMP_CODE = 'CODE v5.9.77 · 02-01-2027';
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
 // Nama folder lama yang terlanjur ter-mojibake (v3.0–v5.8.9); dipakai sebagai fallback agar data pengguna lama tidak terpecah.

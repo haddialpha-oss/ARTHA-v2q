@@ -1,3 +1,4 @@
+/** Daftar mapel Intrakurikuler untuk satu FASE (Perencanaan fase-based, tanpa rombel). */
 function getMapelTersediaUntukFase(fase) {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
@@ -397,4 +398,3 @@ function saveMapelMurid(payload) {
         KelasID: kelasId, TahunAjaran: ta, Semester: sem,
         MuridID: muridId, KurikulerID: kurikulerId,
         Kelompok: kelompok, Sumber: sumber,
-        UpdatedAt: nowIso, SekolahID: sekolahId

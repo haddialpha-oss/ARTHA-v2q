@@ -1,3 +1,4 @@
+  return rows.map(r => {
     const kelasId = String(r.KelasID || '');
     let fotoUrl = String(r.FotoUrl || '');
     if (fotoUrl.indexOf('data:') === 0 && skipFoto) fotoUrl = '';
@@ -397,4 +398,3 @@ function ensureSheetsInitialized_() {
   try {
     const shK = ss.getSheetByName(SHEET_NAMES.KURIKULER);
     if (shK && shK.getLastColumn() > 0) {
-      const hdrs = shK.getRange(1, 1, 1, shK.getLastColumn()).getValues()[0]

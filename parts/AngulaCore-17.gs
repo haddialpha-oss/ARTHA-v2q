@@ -1,3 +1,4 @@
+    semesterAktif: String(settings.SemesterAktif || 'Ganjil'),
     rombelList: rombelList,
     muridList: muridList,
     items: items,

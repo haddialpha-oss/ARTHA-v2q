@@ -1,3 +1,4 @@
+    if (rel.total > 0 && force) {
       const idN2 = idN;
       const namaRaw = String((raw && raw.NamaKurikuler) || '').trim();
       const namaLow = namaRaw.toLowerCase();
@@ -397,4 +398,3 @@ function saveDPLKokurikuler(payload) {
       TahunAjaran: tahunAjaran,
       Semester: semester,
       DplJson: JSON.stringify(dplItems),
-      UpdatedAt: nowIso,

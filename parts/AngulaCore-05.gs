@@ -1,3 +1,4 @@
+    return hydrateSettingsMedia_(current);
   });
 }
 
@@ -397,4 +398,3 @@ function deleteKurikuler(id, force) {
       };
     }
     let dihapusTerkait = 0;
-    if (rel.total > 0 && force) {

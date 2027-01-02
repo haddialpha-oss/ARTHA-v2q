@@ -1,3 +1,4 @@
+Kehadiran TIDAK disimpan di sini: dibaca langsung dari sheet Presensi saat ditampilkan.
 */
 const JURNAL_HEADERS_ = [
   'ID', 'KelasID', 'TahunAjaran', 'Semester', 'Tanggal',
@@ -397,4 +398,3 @@ function savePengorganisasian(payload) {
     const intraSem1 = numInt(p.intraSem1, 'Minggu Intra Semester 1', 1, mingguSem1);
     const intraSem2 = numInt(p.intraSem2, 'Minggu Intra Semester 2', 1, mingguSem2);
 
-    if (!Array.isArray(p.matrixRows)) throw new Error('Data matriks JP tidak valid.');

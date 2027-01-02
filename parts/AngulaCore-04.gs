@@ -1,3 +1,4 @@
+      const hdrs = shK.getRange(1, 1, 1, shK.getLastColumn()).getValues()[0]
         .map(x => String(x == null ? '' : x).trim());
       if (hdrs.indexOf('Kelompok') === -1) {
         const catIdx = hdrs.indexOf('Catatan');
@@ -397,4 +398,3 @@ function saveSettings(payload) {
       }
     });
     saveSettingsMap_(ss, current);
-    return hydrateSettingsMedia_(current);

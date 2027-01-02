@@ -540,16 +540,18 @@ function kkPanelTpHtml_(rm, mapel, smt) {
       '</section>';
   }
   return '<section class="tab-panel kk-panel' + (active ? ' active' : '') + '" id="kkPanel_tp">' +
-    '<div class="kk-toolbar">' +
-      '<div class="kk-search-wrap"><span class="kk-search-ic" data-icon="search" data-size="15"></span>' +
-        '<input type="search" class="kk-search-input" id="kkTpSearch" value="' + esc(kkState.search || '') + '" placeholder="Cari mata pelajaran atau kode (mis. MTK, Fisika)..." oninput="kkTpSearch(this.value)">' +
-      '</div>' +
-      '<div class="kk-toolbar-actions">' +
-        '<button type="button" class="kk-btn kk-btn-soft" id="kkBtnToggleAll" onclick="kkToggleAllAccordions()">' + kkToggleAllLabel_(mapel) + '</button>' +
-        '<button type="button" class="kk-btn kk-btn-ai" onclick="ambilTPDariAnalisis()"><span data-icon="refresh" data-size="14"></span> Ambil TP dari Analisis</button>' +
+    '<div class="kk-toolbar kk-tp-toolbar">' +
+      '<p class="kk-hint kk-tp-hint" id="kkTpHint">Isi Tujuan Pembelajaran (TP) tiap mata pelajaran untuk ' + esc(rm.namaKelas) + ' (' + esc(smt) + '). Baris kosong tidak akan disimpan.</p>' +
+      '<div class="kk-tp-toolbar-right">' +
+        '<div class="kk-search-wrap"><span class="kk-search-ic" data-icon="search" data-size="15"></span>' +
+          '<input type="search" class="kk-search-input" id="kkTpSearch" value="' + esc(kkState.search || '') + '" placeholder="Cari mata pelajaran atau kode (mis. MTK, Fisika)..." oninput="kkTpSearch(this.value)">' +
+        '</div>' +
+        '<div class="kk-toolbar-actions">' +
+          '<button type="button" class="kk-btn kk-btn-soft" id="kkBtnToggleAll" onclick="kkToggleAllAccordions()">' + kkToggleAllLabel_(mapel) + '</button>' +
+          '<button type="button" class="kk-btn kk-btn-ai" onclick="ambilTPDariAnalisis()"><span data-icon="refresh" data-size="14"></span> Ambil TP dari Analisis</button>' +
+        '</div>' +
       '</div>' +
     '</div>' +
-    '<p class="kk-hint" id="kkTpHint">Isi Tujuan Pembelajaran (TP) tiap mata pelajaran untuk ' + esc(rm.namaKelas) + ' (' + esc(smt) + '). Baris kosong tidak akan disimpan.</p>' +
     '<div id="kkTpList" class="kk-tp-list">' + kkTpListHtml_(rm, mapel) + '</div>' +
   '</section>';
 }

@@ -1,3 +1,4 @@
+  return (alokasi || []).map((a, i) => {
     const tp = (tpById && tpById[a.tpId]) || {};
     return {
       urut: i + 1, tpId: a.tpId,
@@ -397,4 +398,3 @@ function savePerencanaanPromes(payload) {
       if (_prmSemNorm_(row[iSem]) !== sem) return false;
       if (String(row[iKid] || '').trim() !== kid) return false;
       const sid = iSid >= 0 ? String(row[iSid] || '').trim() : '';
-      return !sid || sid === aktif;

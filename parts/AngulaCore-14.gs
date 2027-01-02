@@ -1,3 +1,4 @@
+    const idCol = hdrs.indexOf('ID');
     if (idCol === -1) throw new Error('Header ID tidak ditemukan.');
     const shR = ss.getSheetByName(SHEET_NAMES.ROMBEL);
     if (shR && shR.getLastRow() > 1) {
@@ -397,4 +398,3 @@ function getRPMData(mapel, fase, tpVal, tingkat, semester, rombel) {
  * @param {string} fase - Fase (A/B/C/D/E/F)
  * @param {string} tingkat - Tingkat kelas
  * @param {string} semester - Ganjil/Genap/Semua
- * @param {string} rombel - ID atau nama rombel

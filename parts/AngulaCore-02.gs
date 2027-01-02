@@ -1,3 +1,4 @@
+  });
 }
 
 /** Pilih semester aktif (Ganjil/Genap) untuk Tahun Ajaran aktif. */
@@ -397,4 +398,3 @@ function getMuridListMapped_(ss, skipFoto, rombelList) {
   rombels.forEach(r => { rombelMap[r.id] = r.namaKelas; });
   const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.MURID));
   return rows.map(r => {
-    const kelasId = String(r.KelasID || '');

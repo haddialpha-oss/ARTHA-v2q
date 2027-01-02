@@ -1,3 +1,4 @@
+        .map(x => String(x == null ? '' : x).trim());
       if (hdrs.indexOf('Kelompok') === -1) {
         const catIdx = hdrs.indexOf('Catatan');
         const insertAt = catIdx >= 0 ? (catIdx + 1) : (hdrs.length + 1);
@@ -397,4 +398,3 @@ function saveSettings(payload) {
     });
     saveSettingsMap_(ss, current);
     return hydrateSettingsMedia_(current);
-  });

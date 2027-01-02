@@ -1,3 +1,4 @@
+ * @param {string} rombel - ID atau nama rombel
  */
 function getRPMBundleData(mapel, fase, tingkat, semester, rombel) {
   ensureSheetsInitialized_();
@@ -397,4 +398,3 @@ function saveRaporMurid(payload) {
         row = hdrs.map(() => '');
         row[col('ID')] = id;
         row[col('KelasID')] = kelasId;
-        row[col('TahunAjaran')] = tahunAjaran;

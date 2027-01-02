@@ -1,3 +1,4 @@
+*/
 const JURNAL_HEADERS_ = [
   'ID', 'KelasID', 'TahunAjaran', 'Semester', 'Tanggal',
   'EntriesJson', 'CatatanUmum', 'TindakLanjut', 'UpdatedAt', 'SekolahID'
@@ -397,4 +398,3 @@ function savePengorganisasian(payload) {
     const intraSem2 = numInt(p.intraSem2, 'Minggu Intra Semester 2', 1, mingguSem2);
 
     if (!Array.isArray(p.matrixRows)) throw new Error('Data matriks JP tidak valid.');
-    if (p.matrixRows.length > 500) throw new Error('Jumlah baris matriks melebihi batas.');

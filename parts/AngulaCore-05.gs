@@ -1,3 +1,4 @@
+  });
 }
 
 function uploadFile(payload) {
@@ -397,4 +398,3 @@ function deleteKurikuler(id, force) {
     }
     let dihapusTerkait = 0;
     if (rel.total > 0 && force) {
-      const idN2 = idN;

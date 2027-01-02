@@ -1,3 +1,4 @@
+      return !sid || sid === aktif;
     }, [_prmNilaiBaris_(hdrs, obj)]);
     _applySekolahAktifSync_(ss);
     _dashCacheClear_();
@@ -397,4 +398,3 @@ function deleteSekolah(id) {
     const sh = ss.getSheetByName('Sekolah');
     if (!sh || sh.getLastRow() <= 1) throw new Error('Tidak ada sekolah.');
     const hdrs = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x == null ? '' : x).trim());
-    const idCol = hdrs.indexOf('ID');

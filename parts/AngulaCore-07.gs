@@ -1,3 +1,4 @@
+      SekolahID: sekolahId
     };
 
     const rowDpl = _findRowById_(sh, id);
@@ -397,4 +398,3 @@ function getPenjadwalanListMapped_(ss, filter) {
 Satu baris = satu jurnal untuk satu rombel pada satu tanggal.
 EntriesJson = array entri pembelajaran: [{ id, jam, mapel, materi, kegiatan, catatan }]
 Kehadiran TIDAK disimpan di sini: dibaca langsung dari sheet Presensi saat ditampilkan.
-*/

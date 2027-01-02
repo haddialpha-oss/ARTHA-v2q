@@ -1,3 +1,4 @@
+        row[col('TahunAjaran')] = tahunAjaran;
         row[col('Semester')] = semester;
         row[col('MuridID')] = muridId;
         if (col('SekolahID') >= 0) row[col('SekolahID')] = aktif;
@@ -397,4 +398,3 @@ function getPembimbinganData(jenis, kelasId) {
     sekolahId: sekolahId,
     tahunAjaranAktif: String(settings.TahunAjaranAktif || ''),
     semesterAktif: String(settings.SemesterAktif || 'Ganjil'),
-    rombelList: rombelList,

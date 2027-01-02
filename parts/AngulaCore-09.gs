@@ -1,3 +1,4 @@
+    if (p.matrixRows.length > 500) throw new Error('Jumlah baris matriks melebihi batas.');
     const matrixRows = p.matrixRows.map((r, idx) => {
       if (!r || typeof r !== 'object' || Array.isArray(r)) throw new Error('Baris matriks ke-' + (idx + 1) + ' tidak valid.');
       const nama = String(r.nama || '').trim();
@@ -397,4 +398,3 @@ function getMapelTersediaUntukRombel(kelasId) {
 }
 
 /** Daftar mapel Intrakurikuler untuk satu FASE (Perencanaan fase-based, tanpa rombel). */
-function getMapelTersediaUntukFase(fase) {

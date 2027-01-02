@@ -1,3 +1,4 @@
+function getMapelTersediaUntukFase(fase) {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
   const f = String(fase || '').trim().toUpperCase();
@@ -397,4 +398,3 @@ function saveMapelMurid(payload) {
         MuridID: muridId, KurikulerID: kurikulerId,
         Kelompok: kelompok, Sumber: sumber,
         UpdatedAt: nowIso, SekolahID: sekolahId
-      };

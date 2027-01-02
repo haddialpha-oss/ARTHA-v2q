@@ -1,3 +1,4 @@
+    const kelasId = String(r.KelasID || '');
     let fotoUrl = String(r.FotoUrl || '');
     if (fotoUrl.indexOf('data:') === 0 && skipFoto) fotoUrl = '';
     const fotoFileId = String(r.FotoFileId || '');
@@ -397,4 +398,3 @@ function ensureSheetsInitialized_() {
     const shK = ss.getSheetByName(SHEET_NAMES.KURIKULER);
     if (shK && shK.getLastColumn() > 0) {
       const hdrs = shK.getRange(1, 1, 1, shK.getLastColumn()).getValues()[0]
-        .map(x => String(x == null ? '' : x).trim());

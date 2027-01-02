@@ -110,7 +110,12 @@ function renderMasterMapel() {
    (filter fase/tingkat/rombelTerkait); TP/DPL/Ekskul inline-edit.
    ============================================================ */
 let kelengkapanData = null;
-let kkState = { kelasId: '', semester: '', tab: 'tp' };
+let kkState = {
+  kelasId: '', semester: '', tab: 'tp',
+  search: '', dplFilter: 'all', collapsedMapel: {},
+  dirtyTab: { tp: false, dpl: false, ekskul: false },
+  dirty: false, saving: false, loaded: false, _req: 0
+};
 let kkTpDraft = {};      // mapelId -> [{id, kodeTP, deskripsiTP}]
 let kkDplDraft = {};     // dimensiId -> { subs: Set(subId) }
 let kkEkskulDraft = {};  // namaEkskul -> ['kompetensi 1', ...]
@@ -393,8 +398,3 @@ const DPL_DB_ = [
 'Menjalankan peran yang diberikan dalam konteks bermain dengan bermakna secara otonom.',
 'Menjalankan peran yang diberikan dalam konteks pembelajaran sesuai arahan.',
 'Menjalankan peran yang diberikan dalam konteks pembelajaran dengan arahan minimal.',
-'Berinisiatif untuk menjalankan peran pembelajaran secara otonom.',
-'Berinisiatif untuk menjalankan peran pembelajaran secara otonom.',
-'Menjalankan peran kepemimpinan dalam konteks pembelajaran secara otonom.',
-'Memimpin dan menginspirasi teman sebaya dalam kegiatan pembelajaran dengan mengambil inisiatif dan membuat keputusan yang tepat.',
-'Menjalankan peran kepemimpinan dalam konteks pembelajaran secara otonom.',

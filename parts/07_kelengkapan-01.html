@@ -1,0 +1,400 @@
+<script>
+'use strict';
+/* ============================================================
+   KELENGKAPAN KURIKULER (v5.9.75) - redesign UI/UX referensi
+   Topbar sticky + 3 tab kartu KPI + TP accordion + DPL grid +
+   Ekskul grid + dirty bar global. RPC tetap per bagian.
+   ============================================================ */
+
+function dplJenjangKey_(rm) {
+  const raw = String((rm && rm.jenjang) || (S.profil && S.profil.Jenjang) || '').toUpperCase().replace(/\s+/g, '');
+  const fase = String((rm && rm.fase) || '').trim().toUpperCase();
+  if (raw.indexOf('PAUD') !== -1 || raw === 'TK' || raw === 'TKLB') return 'PAUD';
+  if (raw.indexOf('SMK') !== -1) return 'SMK';
+  if (raw.indexOf('SMP') !== -1) return 'SMP';
+  if (raw.indexOf('SD') !== -1) return 'SD';
+  if (raw.indexOf('SMA') !== -1) return 'SMA';
+  if (raw.indexOf('SLB') !== -1 || raw.indexOf('LUARBIASA') !== -1) {
+    if (fase === 'A' || fase === 'B') return 'SD';
+    if (fase === 'C') return 'SMP';
+    return 'SMA';
+  }
+  return 'SD';
+}
+
+/* Baca array d[15]: [PAUD B,C,M | SD B,C,M | SMP B,C,M | SMA B,C,M | SMK B,C,M]. */
+function dplDesk_(sub, key) {
+  if (!sub || !Array.isArray(sub.d)) return null;
+  let i = DPL_JENJANG_.indexOf(key);
+  if (i < 0) i = 1;
+  const base = i * 3;
+  const B = String(sub.d[base] || ''), C = String(sub.d[base + 1] || ''), M = String(sub.d[base + 2] || '');
+  if (!B && !C && !M) return null;
+  return { B: B, C: C, M: M };
+}
+
+function kkDplMeta(di, f, v) {
+  if (!kkDplMeta._map) kkDplMeta._map = {};
+  const id = String(di);
+  kkDplMeta._map[id] = kkDplMeta._map[id] || { alokasiWaktu: '', keterangan: '' };
+  if (f) kkDplMeta._map[id][f] = v;
+  return kkDplMeta._map[id];
+}
+
+function kkDplResetDraft(dplItems) {
+  kkDplDraft = {};
+  DPL_DB_.forEach(d => { kkDplDraft[d.id] = { subs: new Set() }; });
+  const metaMap = {};
+  (Array.isArray(dplItems) ? dplItems : []).forEach(it => {
+    if (!it || !it.d) return;
+    const id = String(it.d);
+    const target = kkDplDraft[id];
+    if (target) (it.subs || []).forEach(s => target.subs.add(String(s)));
+    metaMap[id] = {
+      alokasiWaktu: String(it.alokasiWaktu || ''),
+      keterangan: String(it.keterangan || '')
+    };
+  });
+  kkDplMeta._map = metaMap;
+}
+
+const kkNorm = s => String(s == null ? '' : s).toLowerCase().trim().replace(/\s+/g, ' ');
+function kkNormTA_(v) { return String(v == null ? '' : v).trim().replace(/\s+/g, '').replace(/-/g, '/'); }
+function kkErrMsg_(e) { return String((e && e.message) ? e.message : e).replace(/^(Error|Exception):\s*/i, ''); }
+function kkJsArg_(s) {
+  return esc(String(s == null ? '' : s).replace(/\r?\n/g, ' ').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+}
+function kkTabLabel_(t) {
+  if (t === 'tp') return 'TP Intrakurikuler';
+  if (t === 'dpl') return 'DPL Kokurikuler';
+  if (t === 'ekskul') return 'Kompetensi Ekskul';
+  return String(t || '');
+}
+function kkPeriode_() {
+  const s = (kelengkapanData && kelengkapanData.settings) || {};
+  return {
+    kid: String(kkState.kelasId || '').trim(),
+    ta: String(s.TahunAjaranAktif || '').trim(),
+    smt: String(kkState.semester || 'Ganjil').trim() || 'Ganjil'
+  };
+}
+
+/* ================= DIRTY STATE ================= */
+function kkAdaPerubahan_() {
+  const d = kkState.dirtyTab || {};
+  return !!(d.tp || d.dpl || d.ekskul);
+}
+function kelengkapanAdaPerubahan_() { return kkAdaPerubahan_(); }
+function kkJumlahDirty_() {
+  const d = kkState.dirtyTab || {};
+  return (d.tp ? 1 : 0) + (d.dpl ? 1 : 0) + (d.ekskul ? 1 : 0);
+}
+function kkDirtyLabels_() {
+  const d = kkState.dirtyTab || {};
+  const out = [];
+  ['tp', 'dpl', 'ekskul'].forEach(t => { if (d[t]) out.push(kkTabLabel_(t)); });
+  return out;
+}
+function kkMarkDirty(section) {
+  if (!kkState.dirtyTab) kkState.dirtyTab = {};
+  if (section) kkState.dirtyTab[section] = true;
+  kkState.dirty = kkAdaPerubahan_();
+  kkUpdateDirtyUI_();
+  kkUpdateKpi_();
+}
+function kkTandaiBersih_(section) {
+  if (!kkState.dirtyTab) kkState.dirtyTab = {};
+  if (section) delete kkState.dirtyTab[section];
+  else kkState.dirtyTab = {};
+  kkState.dirty = kkAdaPerubahan_();
+  kkUpdateDirtyUI_();
+}
+function kelengkapanTandaiBersih_() {
+  kkTandaiBersih_();
+}
+function kkUpdateDirtyUI_() {
+  const count = kkJumlahDirty_();
+  const dirty = count > 0;
+  const saving = !!kkState.saving;
+  const badge = el('kkStatusBadge');
+  const statusTxt = el('kkStatusText');
+  if (badge) {
+    badge.classList.toggle('is-saving', saving);
+    badge.classList.toggle('is-dirty', !saving && dirty);
+    badge.classList.toggle('is-saved', !saving && !dirty);
+  }
+  if (statusTxt) statusTxt.textContent = saving ? 'Menyimpan...' : (dirty ? ('Belum disimpan (' + count + ')') : 'Tersimpan');
+  document.querySelectorAll('#page-kelengkapan .kk-tab-card').forEach(btn => {
+    const key = btn.getAttribute('data-dirty-key') || btn.getAttribute('data-tab-key') || '';
+    btn.classList.toggle('has-dirty', !!(kkState.dirtyTab && kkState.dirtyTab[key]));
+  });
+  const bar = el('kkDirtyBar');
+  if (bar) bar.classList.toggle('show', dirty && !!kkState.loaded);
+  const barTxt = el('kkDirtyBarText');
+  if (barTxt && dirty) barTxt.textContent = 'Ada perubahan yang belum disimpan (' + count + ' bagian: ' + kkDirtyLabels_().join(', ') + ')';
+  const saveTop = el('kkBtnSaveTop');
+  if (saveTop) saveTop.disabled = saving;
+  const saveTopTxt = el('kkBtnSaveTopText');
+  if (saveTopTxt) saveTopTxt.textContent = saving ? 'Menyimpan...' : 'Simpan Perubahan';
+  document.querySelectorAll('#page-kelengkapan .kk-save-btn').forEach(b => { b.disabled = saving; });
+  const reload = el('kkBtnReload');
+  if (reload) reload.disabled = saving;
+  const batal = el('kkBtnBatal');
+  if (batal) batal.disabled = saving;
+  const host = el('kkHost');
+  if (host) host.classList.toggle('kk-saving', saving);
+}
+
+function kkGuardBuang_(aksi, batal) {
+  if (kkState.saving) {
+    toast('Sedang menyimpan perubahan... tunggu sampai selesai.', 'info');
+    if (typeof batal === 'function') batal();
+    return;
+  }
+  izinBuang_(kkAdaPerubahan_(), aksi, batal);
+}
+
+/* ================= LOAD & DRAFT ================= */
+function loadKelengkapan(force) {
+  if (!force && kkState.loaded && kelengkapanData && kkAdaPerubahan_()) {
+    renderKK();
+    return;
+  }
+  const req = (kkState._req = (kkState._req || 0) + 1);
+  kkState.loaded = false;
+  kkState.saving = false;
+  kkState.dirtyTab = { tp: false, dpl: false, ekskul: false };
+  kkState.dirty = false;
+  kkState.search = '';
+  kkState.dplFilter = 'all';
+  kkState.collapsedMapel = {};
+  const host = el('kkHost');
+  if (host) host.innerHTML = '<div class="loading"><span class="spinner"></span>Memuat data kelengkapan...</div>';
+  return rpc('getKelengkapanKurikulerData').then(res => {
+    if (req !== kkState._req) return;
+    kelengkapanData = res || {};
+    kelengkapanData.settings = kelengkapanData.settings || {};
+    kelengkapanData.rombelList = Array.isArray(kelengkapanData.rombelList) ? kelengkapanData.rombelList : [];
+    kelengkapanData.kurikulerItems = Array.isArray(kelengkapanData.kurikulerItems) ? kelengkapanData.kurikulerItems : [];
+    kelengkapanData.tpList = Array.isArray(kelengkapanData.tpList) ? kelengkapanData.tpList : [];
+    kelengkapanData.dplList = Array.isArray(kelengkapanData.dplList) ? kelengkapanData.dplList : [];
+    kelengkapanData.ekskulKompList = Array.isArray(kelengkapanData.ekskulKompList) ? kelengkapanData.ekskulKompList : [];
+    kelengkapanData.orgList = Array.isArray(kelengkapanData.orgList) ? kelengkapanData.orgList : [];
+    const srvSmt = String(kelengkapanData.settings.SemesterAktif || 'Ganjil').trim() || 'Ganjil';
+    sinkronPeriodeAktif_(kkState, srvSmt);
+    if (!kkState.semester) kkState.semester = 'Ganjil';
+    fillKKKelas();
+    buildKKDrafts();
+    kkState.loaded = true;
+    kkState.dirtyTab = { tp: false, dpl: false, ekskul: false };
+    kkState.dirty = false;
+    renderKK();
+  }).catch(e => {
+    if (req !== kkState._req) return;
+    kkState.loaded = false;
+    const h = el('kkHost');
+    if (h) {
+      h.innerHTML = '<div class="kk-empty kk-empty-lg kk-error-state"><span data-icon="alert" data-size="34"></span><h3>Gagal Memuat Data</h3>' +
+        '<p style="color:var(--danger)">' + esc(kkErrMsg_(e)) + '</p>' +
+        '<p class="kk-hint">Jika tertulis "not a function": backend belum ter-push/deploy - jalankan ulang Copy-Item + clasp push + Versi baru.</p>' +
+        '<button type="button" class="kk-btn kk-btn-dark" onclick="kkMuatUlang()"><span data-icon="refresh"></span> Coba Lagi</button></div>';
+      hydrateIcons(h);
+    }
+  });
+}
+
+function fillKKKelas() {
+  const list = (kelengkapanData && kelengkapanData.rombelList) || [];
+  const settings = (kelengkapanData && kelengkapanData.settings) || {};
+  const sel = el('kelengkapanKelas');
+  const cur = kkState.kelasId || (sel ? sel.value : '');
+  const ta = String(settings.TahunAjaranAktif || '').trim();
+  let pool = ta ? list.filter(r => r.tahunAjaran === ta) : list;
+  if (!pool.length) pool = list;
+  kkState.kelasId = pilihKelasPrioritas_(cur, pool, 'kk', String(settings.KelasAktif || '').trim());
+  if (!pool.some(r => r.id === kkState.kelasId)) kkState.kelasId = '';
+  if (sel) {
+    sel.innerHTML = kkRombelOptionsHtml_();
+    sel.value = kkState.kelasId;
+  }
+}
+function kkRombelOptionsHtml_() {
+  const list = (kelengkapanData && kelengkapanData.rombelList) || [];
+  let html = '<option value="">-- Pilih Rombel --</option>';
+  html += list.map(r => {
+    const jenis = r.jenisSekolah === 'Sekolah Luar Biasa' ? 'SLB' : 'Reguler';
+    return '<option value="' + esc(r.id) + '"' + (r.id === kkState.kelasId ? ' selected' : '') + '>' +
+      esc(r.namaKelas) + ' (' + esc(jenis) + (r.fase ? ' • Fase ' + esc(r.fase) : '') + ')</option>';
+  }).join('');
+  return html;
+}
+
+function kkRebuildTpDraft_() {
+  const p = kkPeriode_();
+  kkTpDraft = {};
+  if (!p.kid) return;
+  (kelengkapanData.tpList || [])
+    .filter(t => t && t.kelasId === p.kid && t.tahunAjaran === p.ta && t.semester === p.smt)
+    .sort((a, b) => (Number(a.urutan) || 0) - (Number(b.urutan) || 0))
+    .forEach(t => {
+      if (!kkTpDraft[t.kurikulerId]) kkTpDraft[t.kurikulerId] = [];
+      kkTpDraft[t.kurikulerId].push({ id: t.id, kodeTP: t.kodeTP, deskripsiTP: t.deskripsiTP });
+    });
+}
+function kkRebuildDplDraft_() {
+  const p = kkPeriode_();
+  if (!p.kid) { kkDplResetDraft([]); return; }
+  const dpl = (kelengkapanData.dplList || []).find(d => d && d.kelasId === p.kid && d.tahunAjaran === p.ta && d.semester === p.smt);
+  kkDplResetDraft(dpl && dpl.dplItems);
+}
+function kkEkskulMasterSet_() {
+  const set = new Set();
+  const kid = String(kkState.kelasId || '').trim();
+  const taNorm = kkNormTA_(((kelengkapanData && kelengkapanData.settings) || {}).TahunAjaranAktif || '');
+  (kelengkapanData.kurikulerItems || []).forEach(it => {
+    if (!it || kkNorm(it.jenis) !== 'ekstrakurikuler') return;
+    const nm = String(it.namaKurikuler || '').trim();
+    if (nm) set.add(kkNorm(nm));
+  });
+  (kelengkapanData.orgList || []).filter(o => o && String(o.kelasId || '').trim() === kid && kkNormTA_(o.tahunAjaran) === taNorm)
+    .forEach(o => (o.ekskulRows || []).forEach(x => {
+      const nm = String((x && x.nama) || '').trim();
+      if (nm) set.add(kkNorm(nm));
+    }));
+  return set;
+}
+function kkIsEkskulMaster_(name) {
+  return kkEkskulMasterSet_().has(kkNorm(name));
+}
+function kkRebuildEkskulDraft_() {
+  const p = kkPeriode_();
+  kkEkskulDraft = {};
+  if (!p.kid) return;
+  const nameMap = {};
+  const addName = (rawName, list) => {
+    const nm = String(rawName || '').trim();
+    if (!nm) return;
+    const key = kkNorm(nm);
+    if (!nameMap[key]) nameMap[key] = { name: nm, list: Array.isArray(list) ? list.slice() : [] };
+    else if (Array.isArray(list) && list.length) nameMap[key].list = list.slice();
+  };
+  (kelengkapanData.ekskulKompList || [])
+    .filter(e => e && e.kelasId === p.kid && e.tahunAjaran === p.ta && e.semester === p.smt)
+    .forEach(e => {
+      const list = (e.kompetensiList || []).map(k => {
+        if (typeof k === 'string') return k;
+        return (k && k.kompetensi) ? k.kompetensi : '';
+      }).filter(x => String(x || '').trim() !== '');
+      addName(e.namaEkskul, list);
+    });
+  (kelengkapanData.kurikulerItems || []).forEach(it => {
+    if (!it || kkNorm(it.jenis) !== 'ekstrakurikuler') return;
+    addName(it.namaKurikuler, []);
+  });
+  const taNorm = kkNormTA_(p.ta);
+  (kelengkapanData.orgList || []).filter(o => o && String(o.kelasId || '').trim() === p.kid && kkNormTA_(o.tahunAjaran) === taNorm)
+    .forEach(o => (o.ekskulRows || []).forEach(x => { if (x && x.nama) addName(x.nama, []); }));
+  Object.keys(nameMap).forEach(k => { kkEkskulDraft[nameMap[k].name] = nameMap[k].list; });
+}
+function buildKKDrafts() {
+  const p = kkPeriode_();
+  if (!p.kid) {
+    kkTpDraft = {};
+    kkDplResetDraft([]);
+    kkEkskulDraft = {};
+    return;
+  }
+  kkRebuildTpDraft_();
+  kkRebuildDplDraft_();
+  kkRebuildEkskulDraft_();
+}
+
+/* ================= HELPERS VIEW ================= */
+function kkCurrentRombel() {
+  return ((kelengkapanData && kelengkapanData.rombelList) || []).find(r => r.id === kkState.kelasId) || null;
+}
+function kkRombelTerkaitOk_(item, rm) {
+  if (!rm) return false;
+  const raw = String((item && item.rombelTerkait) || '').trim();
+  if (!raw) return true;
+  const tokens = raw.split(/[,;]+/).map(kkNorm).filter(Boolean);
+  if (!tokens.length) return true;
+  const nama = kkNorm(rm.namaKelas), id = kkNorm(rm.id);
+  return tokens.some(t => t === nama || t === id);
+}
+function kkMapelIntraForRombel(rm) {
+  if (!rm) return [];
+  const tNorm = kkNorm(rm.tingkat), fNorm = kkNorm(rm.fase);
+  return (kelengkapanData.kurikulerItems || []).filter(it => {
+    if (!it || kkNorm(it.jenis) !== 'intrakurikuler') return false;
+    if (!kkRombelTerkaitOk_(it, rm)) return false;
+    const tingkatOk = !it.tingkat || kkNorm(it.tingkat) === tNorm;
+    const faseOk = !it.fase || kkNorm(it.fase) === fNorm;
+    return tingkatOk || faseOk;
+  });
+}
+function kkContextText_(rm) {
+  const s = (kelengkapanData && kelengkapanData.settings) || {};
+  const ta = String(s.TahunAjaranAktif || '').trim() || '-';
+  if (!rm) return 'TA ' + ta + ' • Pilih rombel';
+  const jenjang = dplJenjangKey_(rm);
+  const jenis = rm.jenisSekolah === 'Sekolah Luar Biasa' ? 'SLB' : 'Reguler';
+  return 'TA ' + ta + ' • Acuan: ' + jenjang + ' / Fase ' + (rm.fase || '-') +
+    (rm.tingkat ? ' / Tingkat ' + rm.tingkat : '') + ' • ' + jenis;
+}
+function kkKpiData_() {
+  const rm = kkCurrentRombel();
+  const mapel = kkMapelIntraForRombel(rm);
+  let totalTp = 0;
+  mapel.forEach(m => { totalTp += (kkTpDraft[m.id] || []).length; });
+  let dplCount = 0, subCount = 0;
+  DPL_DB_.forEach(d => {
+    const n = (kkDplDraft[d.id] && kkDplDraft[d.id].subs) ? kkDplDraft[d.id].subs.size : 0;
+    if (n > 0) dplCount++;
+    subCount += n;
+  });
+  const eksNames = Object.keys(kkEkskulDraft || {});
+  let kompCount = 0;
+  eksNames.forEach(n => { kompCount += (kkEkskulDraft[n] || []).length; });
+  return { mapelCount: mapel.length, totalTp: totalTp, dplCount: dplCount, subCount: subCount, eksCount: eksNames.length, kompCount: kompCount };
+}
+function kkUpdateKpi_() {
+  const k = kkKpiData_();
+  setText('kkKpiTpMain', String(k.totalTp));
+  setText('kkKpiTpSub', k.mapelCount + ' mapel • ' + k.totalTp + ' TP');
+  setText('kkKpiDplMain', k.dplCount + '/8');
+  setText('kkKpiDplSub', k.subCount + ' subdimensi terpilih');
+  setText('kkKpiEksMain', String(k.kompCount));
+  setText('kkKpiEksSub', k.eksCount + ' ekskul • ' + k.kompCount + ' kompetensi');
+  const pill = el('kkDplCounterPill');
+  if (pill) pill.textContent = k.dplCount + '/8 DPL • ' + k.subCount + ' sub';
+}
+function kkRefreshUI_() {
+  kkUpdateKpi_();
+  kkUpdateDirtyUI_();
+}
+function kkAutoGrow(ta) {
+  if (!ta) return;
+  ta.style.height = 'auto';
+  ta.style.height = Math.max(40, ta.scrollHeight) + 'px';
+}
+function kkAutoGrowAll_(root) {
+  const base = root || el('page-kelengkapan');
+  if (!base) return;
+  base.querySelectorAll('textarea.kk-autogrow').forEach(kkAutoGrow);
+}
+
+/* ================= RENDER UTAMA ================= */
+function renderKK() {
+  const host = el('kkHost');
+  if (!host) return;
+  if (!kelengkapanData) kelengkapanData = { settings: {}, rombelList: [], kurikulerItems: [], tpList: [], dplList: [], ekskulKompList: [], orgList: [] };
+  const rm = kkCurrentRombel();
+  const s = kelengkapanData.settings || {};
+  const smt = kkState.semester || 'Ganjil';
+  const mapel = kkMapelIntraForRombel(rm);
+  const k = kkKpiData_();
+  const tab = ['tp', 'dpl', 'ekskul'].indexOf(kkState.tab) >= 0 ? kkState.tab : 'tp';
+  kkState.tab = tab;
+  const contextText = kkContextText_(rm);
+  const tabsHtml =

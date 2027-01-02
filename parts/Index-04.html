@@ -1,38 +1,3 @@
-      <div id="bkList"><div class="loading"><span class="spinner"></span>Memuat daftar backup...</div></div>
-    </div>
-  </div>
-
-  <!-- Modal Kurikuler (lengkap seperti ANGULA) -->
-  <div id="modal-kurikuler" class="modal-backdrop">
-    <div class="modal-content wide">
-      <div class="modal-header">
-        <span id="modal-kurikuler-title">Tambah Data Kurikuler</span>
-        <button class="modal-close" onclick="closeModal('modal-kurikuler')" data-icon="x"></button>
-      </div>
-      <div class="modal-body">
-        <form id="form-kurikuler" onsubmit="return false">
-          <input type="hidden" name="id">
-          <input type="hidden" name="sekolahId">
-          <div class="form-group">
-            <label class="form-label">Sekolah</label>
-            <input class="form-input" id="kurikulerSekolahNama" readonly disabled>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Jenis Kurikuler *</label>
-            <select class="form-input" name="jenis" onchange="kurikulerJenisChange()">
-              <option>Intrakurikuler</option>
-              <option>Kokurikuler</option>
-              <option>Ekstrakurikuler</option>
-            </select>
-          </div>
-          <div class="form-group" id="grpNamaSelect">
-            <label class="form-label">Nama Mata Pelajaran *</label>
-            <select class="form-input" name="namaKurikuler" id="kurikulerNamaSelect" onchange="autoKodeKurikuler()">
-              <option value="">-- Pilih dari Database --</option>
-            </select>
-          </div>
-          <div class="form-group" id="grpNamaManual" style="display:none">
-            <label class="form-label" id="lblNamaManual">Nama Kurikuler *</label>
             <input class="form-input" name="namaKurikulerManual" placeholder="Contoh: P5 Gaya Hidup Berkelanjutan / Pramuka">
           </div>
           <div class="form-row">

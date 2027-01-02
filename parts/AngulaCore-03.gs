@@ -1,3 +1,4 @@
+    let fotoUrl = String(r.FotoUrl || '');
     if (fotoUrl.indexOf('data:') === 0 && skipFoto) fotoUrl = '';
     const fotoFileId = String(r.FotoFileId || '');
     if (fotoFileId && !skipFoto) {
@@ -397,4 +398,3 @@ function ensureSheetsInitialized_() {
     if (shK && shK.getLastColumn() > 0) {
       const hdrs = shK.getRange(1, 1, 1, shK.getLastColumn()).getValues()[0]
         .map(x => String(x == null ? '' : x).trim());
-      if (hdrs.indexOf('Kelompok') === -1) {

@@ -1,3 +1,18 @@
+      '<div class="dsh-rp-l"><span>' + esc(b.label) + '</span><span style="color:' + (b.pct >= 100 ? '#047857' : 'var(--text-muted)') + '">' + (b.pct >= 100 ? '✓ ' : '') + b.n + '/' + b.total + '</span></div>' +
+      '<div class="dsh-prog"><div style="width:' + b.pct + '%"></div></div></div>').join('') +
+    '</div>';
+}
+
+/* ---------- Ulang tahun + ucapan WhatsApp ---------- */
+function dashPesanUltah_(u){
+  const s = (dashHome && dashHome.settings) || {};
+  const guru = s.NamaGuru || 'guru ananda';
+  const sekolah = s.NamaSekolah ? ' (' + s.NamaSekolah + ')' : '';
+  const kapan = u.selisih === 0 ? 'Hari ini' : 'Pada tanggal ' + u.tgl;
+  return 'Assalamualaikum, ' + u.ortu + '. Saya ' + guru + sekolah + ', guru ananda ' + u.nama + '. ' + kapan +
+    ' ananda berulang tahun. Selamat ulang tahun! Semoga selalu sehat, bahagia, dan semangat belajar. Terima kasih atas dukungan Bapak/Ibu.';
+}
+function dashUltahHtml_(){
   const r = dashHome;
   if (!r || !r.ulangTahun || !r.ulangTahun.length) return '';
   return '<div class="card"><div class="dsh-title"><span>Ulang Tahun Pekan Ini</span><span class="dsh-sub">' + r.ulangTahun.length + ' murid</span></div>' +
@@ -383,18 +398,3 @@ function dashBuka_(menu, kelasId, muridId, tanggal, submenu){
     } catch (e) { /* abaikan */ }
   }
   if (m === 'penilaian') {
-    try {
-      if (typeof nilaiState !== 'undefined') {
-        if (smt) nilaiState.semester = smt;
-        if (sub && ['intra', 'koku', 'ekskul', 'rekap'].indexOf(sub) !== -1) { nilaiState.tab = sub; nilaiState.mapelId = ''; }
-        nilaiState.dirty = false;
-      }
-    } catch (e) { /* abaikan */ }
-  }
-  showPage(m);
-}
-
-function loadBuildInfo(){
-  rpc('getBuildInfo').then(b=>{
-    const html=Object.keys(b).filter(k=>k!=='app'&&k!=='dicekPada')
-      .map(k=>'<div class="build-item"><b>'+esc(k)+'</b><code>'+esc(b[k])+'</code></div>').join('');

@@ -1,0 +1,249 @@
+  const active = kkState.tab === 'ekskul';
+  if (!rm) {
+    return '<section class="tab-panel kk-panel' + (active ? ' active' : '') + '" id="kkPanel_ekskul">' +
+      '<div class="kk-empty kk-empty-lg"><span data-icon="award" data-size="44"></span><h3>Pilih Rombel</h3><p>Pilih rombel untuk mengisi kompetensi ekstrakurikuler.</p></div>' +
+      '</section>';
+  }
+  return '<section class="tab-panel kk-panel' + (active ? ' active' : '') + '" id="kkPanel_ekskul">' +
+    '<div class="kk-eks-head">' +
+      '<div><h2>Daftar Kegiatan Ekstrakurikuler</h2><p>Kelola deskripsi kompetensi yang dicapai peserta didik pada masing-masing ekskul.</p></div>' +
+      '<button type="button" class="kk-btn kk-btn-dark" onclick="kkOpenModalEkskul()"><span data-icon="plus" data-size="15"></span> Tambah Ekskul Baru</button>' +
+    '</div>' +
+    '<p class="kk-hint">Ekskul dari Data Kurikuler / Pengorganisasian ditandai gembok dan tidak dapat dihapus di sini; hanya ekskul tambahan yang dapat dihapus.</p>' +
+    '<div id="kkEkskulGrid" class="kk-eks-grid">' + kkEkskulGridHtml_() + '</div>' +
+  '</section>';
+}
+function kkEkskulGridHtml_() {
+  const names = Object.keys(kkEkskulDraft || {});
+  if (!names.length) {
+    return '<div class="kk-empty kk-empty-wide"><span data-icon="award" data-size="40"></span><h3>Belum Ada Kegiatan Ekskul</h3><p>Tambahkan jenis "Ekstrakurikuler" di Data Kurikuler atau ekskul di Pengorganisasian, atau klik "Tambah Ekskul Baru".</p></div>';
+  }
+  const masters = kkEkskulMasterSet_();
+  return names.map(n => {
+    const list = kkEkskulDraft[n] || [];
+    const canDelete = !masters.has(kkNorm(n));
+    const nameJs = kkJsArg_(n);
+    const rows = list.length ? list.map((val, i) =>
+      '<div class="kk-eks-row">' +
+        '<span class="kk-eks-no">' + (i + 1) + '.</span>' +
+        '<input type="text" class="kk-input" value="' + esc(val || '') + '" placeholder="Tuliskan kompetensi yang dicapai..." oninput="kkEksInput(\'' + nameJs + '\',' + i + ',this.value)">' +
+        '<button type="button" class="kk-icon-btn is-danger kk-icon-btn-sm" title="Hapus kompetensi" onclick="kkDelKomp(\'' + nameJs + '\',' + i + ')"><span data-icon="x" data-size="13"></span></button>' +
+      '</div>').join('')
+      : '<p class="kk-eks-empty">Belum ada kompetensi. Klik "Tambah Kompetensi".</p>';
+    return '<div class="kk-eks-card">' +
+      '<div class="kk-eks-card-head">' +
+        '<div class="kk-eks-title"><span class="kk-eks-dot"></span><h3>' + esc(n) + '</h3><span class="kk-count-pill">' + list.length + '</span>' +
+          (canDelete ? '' : '<span class="kk-eks-lock" title="Ekskul dari Data Kurikuler / Pengorganisasian"><span data-icon="lock" data-size="12"></span></span>') +
+        '</div>' +
+        (canDelete ? '<button type="button" class="kk-icon-btn is-danger" title="Hapus ekskul" onclick="kkDelEkskul(\'' + nameJs + '\')"><span data-icon="trash" data-size="14"></span></button>' : '') +
+      '</div>' +
+      '<div class="kk-eks-body">' + rows + '</div>' +
+      '<div class="kk-eks-foot"><button type="button" class="kk-btn-add" onclick="kkAddKomp(\'' + nameJs + '\')"><span data-icon="plus" data-size="13"></span> Tambah Kompetensi</button></div>' +
+    '</div>';
+  }).join('');
+}
+function kkRenderEkskulGrid_() {
+  const host = el('kkEkskulGrid');
+  if (!host) return;
+  host.innerHTML = kkEkskulGridHtml_();
+  hydrateIcons(host);
+  kkUpdateKpi_();
+}
+function renderKKEkskul(rm) { kkRenderEkskulGrid_(); }
+function kkOpenModalEkskul() {
+  if (!kkCurrentRombel()) { toast('Pilih rombel dulu', 'warn'); return; }
+  const inp = el('kkNewEkskulName');
+  if (inp) inp.value = '';
+  const modal = el('modal-kk-ekskul');
+  if (modal) hydrateIcons(modal);
+  openModal('modal-kk-ekskul');
+  setTimeout(() => { if (inp) inp.focus(); }, 80);
+}
+function kkSubmitEkskulBaru() {
+  const inp = el('kkNewEkskulName');
+  const name = String((inp && inp.value) || '').trim();
+  if (!name) { toast('Nama ekskul tidak boleh kosong.', 'warn'); return; }
+  const sudahAda = Object.keys(kkEkskulDraft || {}).some(n => kkNorm(n) === kkNorm(name));
+  if (sudahAda) { toast('Ekskul tersebut sudah ada.', 'warn'); return; }
+  kkEkskulDraft[name] = [''];
+  closeModal('modal-kk-ekskul');
+  kkMarkDirty('ekskul');
+  kkRenderEkskulGrid_();
+  toast('Ekskul "' + name + '" ditambahkan. Klik Simpan Perubahan untuk menyimpan.', 'success');
+}
+function kkAddKomp(n) {
+  if (!kkEkskulDraft[n]) kkEkskulDraft[n] = [];
+  kkEkskulDraft[n].push('');
+  kkMarkDirty('ekskul');
+  kkRenderEkskulGrid_();
+}
+function kkEksInput(n, i, v) {
+  if (!kkEkskulDraft[n]) return;
+  kkEkskulDraft[n][i] = v;
+  kkMarkDirty('ekskul');
+}
+function kkDelKomp(n, i) {
+  if (!kkEkskulDraft[n]) return;
+  kkEkskulDraft[n].splice(i, 1);
+  kkMarkDirty('ekskul');
+  kkRenderEkskulGrid_();
+}
+function kkDelEkskul(n) {
+  if (!(n in (kkEkskulDraft || {}))) return;
+  if (kkIsEkskulMaster_(n)) {
+    toast('Ekskul dari Data Kurikuler / Pengorganisasian tidak dapat dihapus di sini.', 'warn');
+    return;
+  }
+  confirmDialog('Hapus Ekskul', 'Hapus "' + n + '" beserta seluruh daftar kompetensinya?', 'Hapus').then(ok => {
+    if (!ok) return;
+    delete kkEkskulDraft[n];
+    kkMarkDirty('ekskul');
+    kkRenderEkskulGrid_();
+    toast('Ekskul "' + n + '" dihapus dari daftar. Klik Simpan Perubahan untuk menerapkan.', 'info');
+  });
+}
+/* alias kompatibilitas nama lama */
+function kkEksAdd(n) { kkAddKomp(n); }
+function kkEksDel(n, i) { kkDelKomp(n, i); }
+
+/* ================= SIMPAN ================= */
+function kkSaveSection_(tab) {
+  const rm = kkCurrentRombel();
+  if (!rm) return Promise.reject(new Error('Rombel belum dipilih.'));
+  const s = (kelengkapanData && kelengkapanData.settings) || {};
+  const ta = String(s.TahunAjaranAktif || '').trim();
+  const smt = String(kkState.semester || 'Ganjil').trim();
+  if (tab === 'tp') {
+    const items = [];
+    Object.keys(kkTpDraft || {}).forEach(mid => (kkTpDraft[mid] || []).forEach((t, i) => {
+      if (!String(t.deskripsiTP || '').trim()) return;
+      items.push({
+        id: t.id || undefined,
+        kurikulerId: mid,
+        kodeTP: t.kodeTP || ('TP-' + (i + 1)),
+        deskripsiTP: String(t.deskripsiTP).trim(),
+        urutan: i + 1
+      });
+    }));
+    return rpc('saveTPIntrakurikuler', { kelasId: rm.id, tahunAjaran: ta, semester: smt, items: items }).then(res => {
+      kelengkapanData.tpList = (res && Array.isArray(res.tpList)) ? res.tpList : [];
+      kkRebuildTpDraft_();
+      kkRenderTpList_();
+      return true;
+    });
+  }
+  if (tab === 'dpl') {
+    const meta = kkDplMeta._map || {};
+    const items = DPL_DB_.map(d => {
+      const m = meta[d.id] || {};
+      const sel = (kkDplDraft[d.id] && kkDplDraft[d.id].subs) ? kkDplDraft[d.id].subs : new Set();
+      return {
+        d: d.id,
+        nama: d.nama,
+        subs: Array.from(sel),
+        alokasiWaktu: m.alokasiWaktu || '',
+        keterangan: m.keterangan || ''
+      };
+    }).filter(x => x.subs.length || x.alokasiWaktu || x.keterangan);
+    return rpc('saveDPLKokurikuler', { kelasId: rm.id, tahunAjaran: ta, semester: smt, dplItems: items }).then(res => {
+      kelengkapanData.dplList = (res && Array.isArray(res.dplList)) ? res.dplList : [];
+      kkRebuildDplDraft_();
+      kkRenderDplBody_();
+      return true;
+    });
+  }
+  if (tab === 'ekskul') {
+    const ekskulGroups = Object.keys(kkEkskulDraft || {}).map(n => ({
+      namaEkskul: n,
+      kompetensiList: (kkEkskulDraft[n] || [])
+        .filter(k => String(k == null ? '' : k).trim())
+        .map(k => ({ kompetensi: String(k).trim() }))
+    })).filter(g => g.namaEkskul);
+    return rpc('saveKompetensiEkskul', { kelasId: rm.id, tahunAjaran: ta, semester: smt, ekskulGroups: ekskulGroups }).then(res => {
+      kelengkapanData.ekskulKompList = (res && Array.isArray(res.ekskulKompList)) ? res.ekskulKompList : [];
+      kkRebuildEkskulDraft_();
+      kkRenderEkskulGrid_();
+      return true;
+    });
+  }
+  return Promise.reject(new Error('Bagian tidak dikenal.'));
+}
+
+function simpanKelengkapanGlobal() {
+  if (kkState.saving) return;
+  if (!kelengkapanData || !kkCurrentRombel()) { toast('Pilih rombel dulu', 'error'); return; }
+  const tabs = ['tp', 'dpl', 'ekskul'].filter(t => kkState.dirtyTab && kkState.dirtyTab[t]);
+  if (!tabs.length) { toast('Semua data sudah tersimpan.', 'info'); return; }
+  kkState.saving = true;
+  kkUpdateDirtyUI_();
+  let sukses = 0, gagal = 0;
+  const urutan = tabs.slice();
+  const lanjut = () => {
+    if (!urutan.length) {
+      kkState.saving = false;
+      kkRefreshUI_();
+      if (gagal === 0) toast('Perubahan berhasil disimpan (' + sukses + ' bagian).', 'success');
+      else if (sukses > 0) toast(sukses + ' bagian tersimpan, ' + gagal + ' bagian gagal. Periksa pesan kesalahan.', 'warn');
+      else toast('Perubahan belum tersimpan. Perbaiki kesalahan lalu coba lagi.', 'error');
+      return;
+    }
+    const t = urutan.shift();
+    kkSaveSection_(t).then(() => {
+      sukses++;
+      kkTandaiBersih_(t);
+      lanjut();
+    }).catch(e => {
+      gagal++;
+      toast('Gagal simpan ' + kkTabLabel_(t) + ': ' + kkErrMsg_(e), 'error');
+      lanjut();
+    });
+  };
+  lanjut();
+}
+
+function kkSimpanBagian_(tab) {
+  if (kkState.saving) { toast('Sedang menyimpan perubahan... tunggu sampai selesai.', 'info'); return Promise.resolve(false); }
+  if (!kelengkapanData || !kkCurrentRombel()) { toast('Pilih rombel dulu', 'error'); return Promise.resolve(false); }
+  kkState.saving = true;
+  kkUpdateDirtyUI_();
+  return kkSaveSection_(tab).then(() => {
+    kkState.saving = false;
+    kkTandaiBersih_(tab);
+    kkRefreshUI_();
+    toast(kkTabLabel_(tab) + ' tersimpan.', 'success');
+    return true;
+  }).catch(e => {
+    kkState.saving = false;
+    kkUpdateDirtyUI_();
+    toast('Gagal simpan ' + kkTabLabel_(tab) + ': ' + kkErrMsg_(e), 'error');
+    return false;
+  });
+}
+function simpanSemuaTP() { return kkSimpanBagian_('tp'); }
+function simpanSemuaDPL() { return kkSimpanBagian_('dpl'); }
+function simpanSemuaEkskul() { return kkSimpanBagian_('ekskul'); }
+
+function kkBatalkanPerubahan_() {
+  if (kkState.saving) { toast('Sedang menyimpan perubahan... tunggu sampai selesai.', 'info'); return; }
+  if (!kkAdaPerubahan_()) return;
+  confirmDialog('Batalkan Perubahan', 'Batalkan semua perubahan yang belum disimpan pada rombel & semester ini?', 'Batalkan Perubahan').then(ok => {
+    if (!ok) return;
+    buildKKDrafts();
+    kkState.dirtyTab = { tp: false, dpl: false, ekskul: false };
+    kkState.dirty = false;
+    renderKK();
+    toast('Perubahan dibatalkan.', 'info');
+  });
+}
+
+/* Guard beforeunload: jangan tinggalkan halaman dengan perubahan belum disimpan. */
+window.addEventListener('beforeunload', function(e) {
+  try {
+    if (kkAdaPerubahan_()) {
+      e.preventDefault();
+      e.returnValue = 'Perubahan Kelengkapan Kurikuler belum disimpan.';
+      return e.returnValue;
+    }
+  } catch (err) { /* abaikan */ }
+});
+</script>

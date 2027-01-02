@@ -1115,58 +1115,23 @@
   <div id="page-soal" class="page"><div id="soalHost"><div class="loading"><span class="spinner"></span>Memuat...</div></div></div>
   <div id="page-bantuan" class="page"><div id="bantuanHost"><div class="loading"><span class="spinner"></span>Memuat...</div></div></div>
 
-  <!-- ===== KELENGKAPAN KURIKULER (pola ANGULA: filter + 3 tab + kartu inline) ===== -->
+  <!-- ===== KELENGKAPAN KURIKULER (v5.9.75 - topbar sticky, tab kartu KPI, accordion TP, grid DPL/Ekskul, dirty bar) ===== -->
   <div id="page-kelengkapan" class="page">
-    <div class="header">
-      <div><h1>Kelengkapan Kurikuler</h1><p>TP Intrakurikuler, DPL Kokurikuler, dan Kompetensi Ekstrakurikuler</p></div>
-    </div>
+    <div id="kkHost"><div class="loading"><span class="spinner"></span>Memuat data kelengkapan...</div></div>
 
-    <div class="card" style="padding:16px 20px">
-      <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
-        <div class="form-group" style="margin:0;min-width:230px">
-          <label class="form-label">Rombel / Kelas</label>
-          <select class="form-input" id="kelengkapanKelas" onchange="kkKelasChange()"><option value="">-- Pilih Rombel --</option></select>
+    <div id="modal-kk-ekskul" class="modal-backdrop">
+      <div class="modal-content narrow">
+        <div class="modal-header"><span>Tambah Ekskul Baru</span><button class="modal-close" onclick="closeModal('modal-kk-ekskul')" data-icon="x"></button></div>
+        <div class="modal-body">
+          <p style="font-size:12.5px;color:var(--text-muted);line-height:1.55;margin-bottom:12px">Masukkan nama kegiatan ekstrakurikuler yang ingin ditambahkan ke rombel &amp; semester ini.</p>
+          <div class="form-group" style="margin:0">
+            <label class="form-label" for="kkNewEkskulName">Nama Ekskul *</label>
+            <input class="form-input" id="kkNewEkskulName" type="text" autocomplete="off" placeholder="Contoh: Robotik, Paduan Suara, Karya Ilmiah Remaja..." onkeydown="if(event.key==='Enter'){event.preventDefault();kkSubmitEkskulBaru();}">
+          </div>
         </div>
-        <div class="form-group" style="margin:0;min-width:150px">
-          <label class="form-label">Semester</label>
-          <select class="form-input" id="kelengkapanSmt" onchange="kkSmtChange()"><option>Ganjil</option><option>Genap</option></select>
-        </div>
-        <span class="badge badge-aktif" id="kkInfoPill" style="padding:8px 14px;font-size:12px">TA: - • Jenjang: - • Fase/Tingkat: -</span>
-        <button class="btn btn-white" style="margin-left:auto" onclick="loadKelengkapan()"><span data-icon="refresh"></span> Muat Ulang</button>
+        <div class="modal-footer"><button class="btn btn-white" onclick="closeModal('modal-kk-ekskul')">Batal</button><button class="btn btn-primary" onclick="kkSubmitEkskulBaru()"><span data-icon="plus"></span> Tambahkan</button></div>
       </div>
     </div>
-
-    <div class="tabs">
-      <button class="tab-btn active" onclick="showKelengkapanTab('tp',this)"><span data-icon="book"></span> 1. Intrakurikuler (TP per Mapel)</button>
-      <button class="tab-btn" onclick="showKelengkapanTab('dpl',this)"><span data-icon="star"></span> 2. Kokurikuler (8 Profil Lulusan)</button>
-      <button class="tab-btn" onclick="showKelengkapanTab('ekskul',this)"><span data-icon="award"></span> 3. Ekstrakurikuler (Kompetensi / Tema)</button>
-    </div>
-
-    <div class="tab-panel active" id="kelengkapanTabTp">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px">
-        <p style="font-size:12.5px;color:var(--text-muted)" id="kkTpHint">Pilih rombel untuk mulai mengisi.</p>
-        <button class="btn btn-white btn-sm" onclick="ambilTPDariAnalisis()"><span data-icon="refresh"></span> Ambil TP dari Analisis</button>
-        <button class="btn btn-primary" onclick="simpanSemuaTP()"><span data-icon="save"></span> Simpan Semua TP Intrakurikuler</button>
-      </div>
-      <div id="kkTpCards"><div class="empty-state"><span data-icon="book" data-size="44"></span><h3>Memuat...</h3></div></div>
-    </div>
-
-    <div class="tab-panel" id="kelengkapanTabDpl">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px">
-        <p style="font-size:12.5px;color:var(--text-muted)" id="kkDplHint">Pilih rombel untuk mengisi DPL.</p>
-        <button class="btn btn-primary" onclick="simpanSemuaDPL()"><span data-icon="save"></span> Simpan Pilihan DPL &amp; Subdimensi</button>
-      </div>
-      <div id="kkDplCards"><div class="empty-state"><span data-icon="layers" data-size="44"></span><h3>Memuat...</h3></div></div>
-    </div>
-
-    <div class="tab-panel" id="kelengkapanTabEkskul">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px">
-        <p style="font-size:12.5px;color:var(--text-muted)">Kompetensi/tema tiap kegiatan ekstrakurikuler rombel ini.</p>
-        <button class="btn btn-primary" onclick="simpanSemuaEkskul()"><span data-icon="save"></span> Simpan Semua Ekskul</button>
-      </div>
-      <div id="kkEkskulCards"></div>
-    </div>
-
   </div>
   <!-- ===== PAGE: SEGERA (placeholder menu masa depan) ===== -->
   <div id="page-segera" class="page">

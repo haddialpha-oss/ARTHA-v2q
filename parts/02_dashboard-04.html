@@ -1,3 +1,18 @@
+    try {
+      if (typeof nilaiState !== 'undefined') {
+        if (smt) nilaiState.semester = smt;
+        if (sub && ['intra', 'koku', 'ekskul', 'rekap'].indexOf(sub) !== -1) { nilaiState.tab = sub; nilaiState.mapelId = ''; }
+        nilaiState.dirty = false;
+      }
+    } catch (e) { /* abaikan */ }
+  }
+  showPage(m);
+}
+
+function loadBuildInfo(){
+  rpc('getBuildInfo').then(b=>{
+    const html=Object.keys(b).filter(k=>k!=='app'&&k!=='dicekPada')
+      .map(k=>'<div class="build-item"><b>'+esc(k)+'</b><code>'+esc(b[k])+'</code></div>').join('');
     const meta='<div class="build-item"><b>Aplikasi</b><code>'+esc(b.app||'ARTHA')+'</code></div>'+
                '<div class="build-item"><b>Dicek pada</b><code>'+esc(b.dicekPada||'-')+'</code></div>';
     setHTML('buildGridSet',meta+html);

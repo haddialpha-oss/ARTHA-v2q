@@ -1,3 +1,4 @@
+      const namaRaw = String((raw && raw.NamaKurikuler) || '').trim();
       const namaLow = namaRaw.toLowerCase();
       const isEks = /ekstra/i.test(String((raw && raw.Jenis) || ''));
       scan.forEach(x => {
@@ -397,4 +398,3 @@ function saveDPLKokurikuler(payload) {
       DplJson: JSON.stringify(dplItems),
       UpdatedAt: nowIso,
       SekolahID: sekolahId
-    };

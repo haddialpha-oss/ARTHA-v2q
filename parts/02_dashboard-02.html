@@ -1,3 +1,18 @@
+    if (libur.indexOf(tgl) !== -1) cls = 'libur';
+    else if (!kerja.length) cls = 'off';
+    else if (tgl > hari) cls = 'depan';
+    else {
+      let p = 0, j = 0;
+      kerja.forEach(k => {
+        const v = (k.kalender || {})[tgl] || 0;
+        if (v & 1) p++;
+        if (v & 2) j++;
+      });
+      if (p === kerja.length && j === kerja.length) { cls = 'ok'; ok++; }
+      else if (p + j === 0) {
+        if (tgl === hari) { cls = 'hari'; hariKurang = true; }
+        else { cls = 'bolong'; bolong++; }
+      } else { cls = 'sebagian'; sebagian++; }
     }
     const mati = (cls === 'depan' || cls === 'off' || cls === 'libur');
     let ket = tgl;
@@ -383,18 +398,3 @@ function dashRaporHtml_(tampil, info, kelasAktif){
     '</div>' +
     '<div class="dsh-prog" style="margin-bottom:12px"><div style="width:' + skor + '%"></div></div>' +
     baris.map(b => '<div class="dsh-rp" onclick="dashBuka_(\'' + esc(b.menu) + '\',\'' + esc(b.kelasId || kelasAktif) + '\',\'\',\'\',\'' + esc(b.submenu) + '\')">' +
-      '<div class="dsh-rp-l"><span>' + esc(b.label) + '</span><span style="color:' + (b.pct >= 100 ? '#047857' : 'var(--text-muted)') + '">' + (b.pct >= 100 ? '✓ ' : '') + b.n + '/' + b.total + '</span></div>' +
-      '<div class="dsh-prog"><div style="width:' + b.pct + '%"></div></div></div>').join('') +
-    '</div>';
-}
-
-/* ---------- Ulang tahun + ucapan WhatsApp ---------- */
-function dashPesanUltah_(u){
-  const s = (dashHome && dashHome.settings) || {};
-  const guru = s.NamaGuru || 'guru ananda';
-  const sekolah = s.NamaSekolah ? ' (' + s.NamaSekolah + ')' : '';
-  const kapan = u.selisih === 0 ? 'Hari ini' : 'Pada tanggal ' + u.tgl;
-  return 'Assalamualaikum, ' + u.ortu + '. Saya ' + guru + sekolah + ', guru ananda ' + u.nama + '. ' + kapan +
-    ' ananda berulang tahun. Selamat ulang tahun! Semoga selalu sehat, bahagia, dan semangat belajar. Terima kasih atas dukungan Bapak/Ibu.';
-}
-function dashUltahHtml_(){

@@ -1,3 +1,4 @@
+      if (existing[key]) {
         _writeRowObjByHeader_(sh, existing[key], rowObj, headers);
       } else {
         _writeRowObjByHeader_(sh, 0, rowObj, headers);
@@ -397,4 +398,3 @@ function _prmElemenIdxMap_(ss, fase, ta, kid, aktif) {
 }
 function _prmBarisProtaDariAlokasi_(alokasi, elemenMap, tpById) {
   return (alokasi || []).map((a, i) => {
-    const tp = (tpById && tpById[a.tpId]) || {};

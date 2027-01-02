@@ -1,13 +1,19 @@
 <script>
 'use strict';
+/* ============================================================
+   KELENGKAPAN KURIKULER (v5.9.75) - redesign UI/UX referensi
+   Topbar sticky + 3 tab kartu KPI + TP accordion + DPL grid +
+   Ekskul grid + dirty bar global. RPC tetap per bagian.
+   ============================================================ */
+
 function dplJenjangKey_(rm) {
   const raw = String((rm && rm.jenjang) || (S.profil && S.profil.Jenjang) || '').toUpperCase().replace(/\s+/g, '');
   const fase = String((rm && rm.fase) || '').trim().toUpperCase();
   if (raw.indexOf('PAUD') !== -1 || raw === 'TK' || raw === 'TKLB') return 'PAUD';
   if (raw.indexOf('SMK') !== -1) return 'SMK';
   if (raw.indexOf('SMP') !== -1) return 'SMP';
-  if (raw.indexOf('SMA') !== -1) return 'SMA';
   if (raw.indexOf('SD') !== -1) return 'SD';
+  if (raw.indexOf('SMA') !== -1) return 'SMA';
   if (raw.indexOf('SLB') !== -1 || raw.indexOf('LUARBIASA') !== -1) {
     if (fase === 'A' || fase === 'B') return 'SD';
     if (fase === 'C') return 'SMP';
@@ -27,66 +33,285 @@ function dplDesk_(sub, key) {
   return { B: B, C: C, M: M };
 }
 
+function kkDplMeta(di, f, v) {
+  if (!kkDplMeta._map) kkDplMeta._map = {};
+  const id = String(di);
+  kkDplMeta._map[id] = kkDplMeta._map[id] || { alokasiWaktu: '', keterangan: '' };
+  if (f) kkDplMeta._map[id][f] = v;
+  return kkDplMeta._map[id];
+}
+
 function kkDplResetDraft(dplItems) {
   kkDplDraft = {};
   DPL_DB_.forEach(d => { kkDplDraft[d.id] = { subs: new Set() }; });
+  const metaMap = {};
   (Array.isArray(dplItems) ? dplItems : []).forEach(it => {
     if (!it || !it.d) return;
-    const target = kkDplDraft[String(it.d)];
+    const id = String(it.d);
+    const target = kkDplDraft[id];
     if (target) (it.subs || []).forEach(s => target.subs.add(String(s)));
+    metaMap[id] = {
+      alokasiWaktu: String(it.alokasiWaktu || ''),
+      keterangan: String(it.keterangan || '')
+    };
   });
+  kkDplMeta._map = metaMap;
 }
 
 const kkNorm = s => String(s == null ? '' : s).toLowerCase().trim().replace(/\s+/g, ' ');
+function kkNormTA_(v) { return String(v == null ? '' : v).trim().replace(/\s+/g, '').replace(/-/g, '/'); }
+function kkErrMsg_(e) { return String((e && e.message) ? e.message : e).replace(/^(Error|Exception):\s*/i, ''); }
+function kkJsArg_(s) {
+  return esc(String(s == null ? '' : s).replace(/\r?\n/g, ' ').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+}
+function kkTabLabel_(t) {
+  if (t === 'tp') return 'TP Intrakurikuler';
+  if (t === 'dpl') return 'DPL Kokurikuler';
+  if (t === 'ekskul') return 'Kompetensi Ekskul';
+  return String(t || '');
+}
+function kkPeriode_() {
+  const s = (kelengkapanData && kelengkapanData.settings) || {};
+  return {
+    kid: String(kkState.kelasId || '').trim(),
+    ta: String(s.TahunAjaranAktif || '').trim(),
+    smt: String(kkState.semester || 'Ganjil').trim() || 'Ganjil'
+  };
+}
 
-function loadKelengkapan() {
-  setHTML('kkTpCards', '<div class="loading"><span class="spinner"></span>Memuat data...</div>');
-  rpc('getKelengkapanKurikulerData').then(res => {
-    kelengkapanData = res || { rombelList: [], kurikulerItems: [], tpList: [], dplList: [], ekskulKompList: [], orgList: [], settings: {} };
-    sinkronPeriodeAktif_(kkState, String((kelengkapanData.settings || {}).SemesterAktif || 'Ganjil'));
-    const smtSel = el('kelengkapanSmt'); if (smtSel) smtSel.value = kkState.semester;
+/* ================= DIRTY STATE ================= */
+function kkAdaPerubahan_() {
+  const d = kkState.dirtyTab || {};
+  return !!(d.tp || d.dpl || d.ekskul);
+}
+function kelengkapanAdaPerubahan_() { return kkAdaPerubahan_(); }
+function kkJumlahDirty_() {
+  const d = kkState.dirtyTab || {};
+  return (d.tp ? 1 : 0) + (d.dpl ? 1 : 0) + (d.ekskul ? 1 : 0);
+}
+function kkDirtyLabels_() {
+  const d = kkState.dirtyTab || {};
+  const out = [];
+  ['tp', 'dpl', 'ekskul'].forEach(t => { if (d[t]) out.push(kkTabLabel_(t)); });
+  return out;
+}
+function kkMarkDirty(section) {
+  if (!kkState.dirtyTab) kkState.dirtyTab = {};
+  if (section) kkState.dirtyTab[section] = true;
+  kkState.dirty = kkAdaPerubahan_();
+  kkUpdateDirtyUI_();
+  kkUpdateKpi_();
+}
+function kkTandaiBersih_(section) {
+  if (!kkState.dirtyTab) kkState.dirtyTab = {};
+  if (section) delete kkState.dirtyTab[section];
+  else kkState.dirtyTab = {};
+  kkState.dirty = kkAdaPerubahan_();
+  kkUpdateDirtyUI_();
+}
+function kelengkapanTandaiBersih_() {
+  kkTandaiBersih_();
+}
+function kkUpdateDirtyUI_() {
+  const count = kkJumlahDirty_();
+  const dirty = count > 0;
+  const saving = !!kkState.saving;
+  const badge = el('kkStatusBadge');
+  const statusTxt = el('kkStatusText');
+  if (badge) {
+    badge.classList.toggle('is-saving', saving);
+    badge.classList.toggle('is-dirty', !saving && dirty);
+    badge.classList.toggle('is-saved', !saving && !dirty);
+  }
+  if (statusTxt) statusTxt.textContent = saving ? 'Menyimpan...' : (dirty ? ('Belum disimpan (' + count + ')') : 'Tersimpan');
+  document.querySelectorAll('#page-kelengkapan .kk-tab-card').forEach(btn => {
+    const key = btn.getAttribute('data-dirty-key') || btn.getAttribute('data-tab-key') || '';
+    btn.classList.toggle('has-dirty', !!(kkState.dirtyTab && kkState.dirtyTab[key]));
+  });
+  const bar = el('kkDirtyBar');
+  if (bar) bar.classList.toggle('show', dirty && !!kkState.loaded);
+  const barTxt = el('kkDirtyBarText');
+  if (barTxt && dirty) barTxt.textContent = 'Ada perubahan yang belum disimpan (' + count + ' bagian: ' + kkDirtyLabels_().join(', ') + ')';
+  const saveTop = el('kkBtnSaveTop');
+  if (saveTop) saveTop.disabled = saving;
+  const saveTopTxt = el('kkBtnSaveTopText');
+  if (saveTopTxt) saveTopTxt.textContent = saving ? 'Menyimpan...' : 'Simpan Perubahan';
+  document.querySelectorAll('#page-kelengkapan .kk-save-btn').forEach(b => { b.disabled = saving; });
+  const reload = el('kkBtnReload');
+  if (reload) reload.disabled = saving;
+  const batal = el('kkBtnBatal');
+  if (batal) batal.disabled = saving;
+  const host = el('kkHost');
+  if (host) host.classList.toggle('kk-saving', saving);
+}
+
+function kkGuardBuang_(aksi, batal) {
+  if (kkState.saving) {
+    toast('Sedang menyimpan perubahan... tunggu sampai selesai.', 'info');
+    if (typeof batal === 'function') batal();
+    return;
+  }
+  izinBuang_(kkAdaPerubahan_(), aksi, batal);
+}
+
+/* ================= LOAD & DRAFT ================= */
+function loadKelengkapan(force) {
+  if (!force && kkState.loaded && kelengkapanData && kkAdaPerubahan_()) {
+    renderKK();
+    return;
+  }
+  const req = (kkState._req = (kkState._req || 0) + 1);
+  kkState.loaded = false;
+  kkState.saving = false;
+  kkState.dirtyTab = { tp: false, dpl: false, ekskul: false };
+  kkState.dirty = false;
+  kkState.search = '';
+  kkState.dplFilter = 'all';
+  kkState.collapsedMapel = {};
+  const host = el('kkHost');
+  if (host) host.innerHTML = '<div class="loading"><span class="spinner"></span>Memuat data kelengkapan...</div>';
+  return rpc('getKelengkapanKurikulerData').then(res => {
+    if (req !== kkState._req) return;
+    kelengkapanData = res || {};
+    kelengkapanData.settings = kelengkapanData.settings || {};
+    kelengkapanData.rombelList = Array.isArray(kelengkapanData.rombelList) ? kelengkapanData.rombelList : [];
+    kelengkapanData.kurikulerItems = Array.isArray(kelengkapanData.kurikulerItems) ? kelengkapanData.kurikulerItems : [];
+    kelengkapanData.tpList = Array.isArray(kelengkapanData.tpList) ? kelengkapanData.tpList : [];
+    kelengkapanData.dplList = Array.isArray(kelengkapanData.dplList) ? kelengkapanData.dplList : [];
+    kelengkapanData.ekskulKompList = Array.isArray(kelengkapanData.ekskulKompList) ? kelengkapanData.ekskulKompList : [];
+    kelengkapanData.orgList = Array.isArray(kelengkapanData.orgList) ? kelengkapanData.orgList : [];
+    const srvSmt = String(kelengkapanData.settings.SemesterAktif || 'Ganjil').trim() || 'Ganjil';
+    sinkronPeriodeAktif_(kkState, srvSmt);
+    if (!kkState.semester) kkState.semester = 'Ganjil';
     fillKKKelas();
     buildKKDrafts();
+    kkState.loaded = true;
+    kkState.dirtyTab = { tp: false, dpl: false, ekskul: false };
+    kkState.dirty = false;
     renderKK();
   }).catch(e => {
-    setHTML('kkTpCards', '<div class="empty-state"><p style="color:var(--danger)">' + esc(e.message) + '</p><p style="font-size:12px;margin-top:6px">Jika tertulis "not a function": backend belum ter-push/deploy — jalankan ulang Copy-Item + clasp push + Versi baru.</p></div>');
+    if (req !== kkState._req) return;
+    kkState.loaded = false;
+    const h = el('kkHost');
+    if (h) {
+      h.innerHTML = '<div class="kk-empty kk-empty-lg kk-error-state"><span data-icon="alert" data-size="34"></span><h3>Gagal Memuat Data</h3>' +
+        '<p style="color:var(--danger)">' + esc(kkErrMsg_(e)) + '</p>' +
+        '<p class="kk-hint">Jika tertulis "not a function": backend belum ter-push/deploy - jalankan ulang Copy-Item + clasp push + Versi baru.</p>' +
+        '<button type="button" class="kk-btn kk-btn-dark" onclick="kkMuatUlang()"><span data-icon="refresh"></span> Coba Lagi</button></div>';
+      hydrateIcons(h);
+    }
   });
 }
 
 function fillKKKelas() {
-  const sel = el('kelengkapanKelas'); if (!sel) return;
-  const list = kelengkapanData.rombelList || [];
-  const cur = kkState.kelasId || sel.value;
-  sel.innerHTML = '<option value="">-- Pilih Rombel --</option>' +
-    list.map(r => '<option value="' + esc(r.id) + '">' + esc(r.namaKelas) + ' (' + esc(r.jenisSekolah === 'Sekolah Luar Biasa' ? 'SLB' : 'Reguler') + (r.fase ? ' • Fase ' + esc(r.fase) : '') + ')</option>').join('');
-  const ta = String(kelengkapanData.settings.TahunAjaranAktif || '').trim();
+  const list = (kelengkapanData && kelengkapanData.rombelList) || [];
+  const settings = (kelengkapanData && kelengkapanData.settings) || {};
+  const sel = el('kelengkapanKelas');
+  const cur = kkState.kelasId || (sel ? sel.value : '');
+  const ta = String(settings.TahunAjaranAktif || '').trim();
   let pool = ta ? list.filter(r => r.tahunAjaran === ta) : list;
   if (!pool.length) pool = list;
-  kkState.kelasId = pilihKelasPrioritas_(kkState.kelasId, pool, 'kk',
-    String(kelengkapanData.settings.KelasAktif || '').trim());
-  sel.value = kkState.kelasId;
+  kkState.kelasId = pilihKelasPrioritas_(cur, pool, 'kk', String(settings.KelasAktif || '').trim());
+  if (!pool.some(r => r.id === kkState.kelasId)) kkState.kelasId = '';
+  if (sel) {
+    sel.innerHTML = kkRombelOptionsHtml_();
+    sel.value = kkState.kelasId;
+  }
+}
+function kkRombelOptionsHtml_() {
+  const list = (kelengkapanData && kelengkapanData.rombelList) || [];
+  let html = '<option value="">-- Pilih Rombel --</option>';
+  html += list.map(r => {
+    const jenis = r.jenisSekolah === 'Sekolah Luar Biasa' ? 'SLB' : 'Reguler';
+    return '<option value="' + esc(r.id) + '"' + (r.id === kkState.kelasId ? ' selected' : '') + '>' +
+      esc(r.namaKelas) + ' (' + esc(jenis) + (r.fase ? ' • Fase ' + esc(r.fase) : '') + ')</option>';
+  }).join('');
+  return html;
 }
 
-function kkKelasChange() {
-  kkState.kelasId = String((el('kelengkapanKelas') || {}).value || '');
-  simpanKelasLokal_('kk', kkState.kelasId);
-  buildKKDrafts(); renderKK();
+function kkRebuildTpDraft_() {
+  const p = kkPeriode_();
+  kkTpDraft = {};
+  if (!p.kid) return;
+  (kelengkapanData.tpList || [])
+    .filter(t => t && t.kelasId === p.kid && t.tahunAjaran === p.ta && t.semester === p.smt)
+    .sort((a, b) => (Number(a.urutan) || 0) - (Number(b.urutan) || 0))
+    .forEach(t => {
+      if (!kkTpDraft[t.kurikulerId]) kkTpDraft[t.kurikulerId] = [];
+      kkTpDraft[t.kurikulerId].push({ id: t.id, kodeTP: t.kodeTP, deskripsiTP: t.deskripsiTP });
+    });
 }
-function kkSmtChange() {
-  kkState.semester = String((el('kelengkapanSmt') || {}).value || 'Ganjil');
-  buildKKDrafts(); renderKK();
+function kkRebuildDplDraft_() {
+  const p = kkPeriode_();
+  if (!p.kid) { kkDplResetDraft([]); return; }
+  const dpl = (kelengkapanData.dplList || []).find(d => d && d.kelasId === p.kid && d.tahunAjaran === p.ta && d.semester === p.smt);
+  kkDplResetDraft(dpl && dpl.dplItems);
 }
-function showKelengkapanTab(tab, btn) {
-  kkState.tab = tab;
-  document.querySelectorAll('#page-kelengkapan .tab-btn').forEach(b => b.classList.remove('active'));
-  document.querySelectorAll('#page-kelengkapan .tab-panel').forEach(p => p.classList.remove('active'));
-  if (btn) btn.classList.add('active');
-  const pnl = el('kelengkapanTab' + tab.charAt(0).toUpperCase() + tab.slice(1));
-  if (pnl) pnl.classList.add('active');
+function kkEkskulMasterSet_() {
+  const set = new Set();
+  const kid = String(kkState.kelasId || '').trim();
+  const taNorm = kkNormTA_(((kelengkapanData && kelengkapanData.settings) || {}).TahunAjaranAktif || '');
+  (kelengkapanData.kurikulerItems || []).forEach(it => {
+    if (!it || kkNorm(it.jenis) !== 'ekstrakurikuler') return;
+    const nm = String(it.namaKurikuler || '').trim();
+    if (nm) set.add(kkNorm(nm));
+  });
+  (kelengkapanData.orgList || []).filter(o => o && String(o.kelasId || '').trim() === kid && kkNormTA_(o.tahunAjaran) === taNorm)
+    .forEach(o => (o.ekskulRows || []).forEach(x => {
+      const nm = String((x && x.nama) || '').trim();
+      if (nm) set.add(kkNorm(nm));
+    }));
+  return set;
+}
+function kkIsEkskulMaster_(name) {
+  return kkEkskulMasterSet_().has(kkNorm(name));
+}
+function kkRebuildEkskulDraft_() {
+  const p = kkPeriode_();
+  kkEkskulDraft = {};
+  if (!p.kid) return;
+  const nameMap = {};
+  const addName = (rawName, list) => {
+    const nm = String(rawName || '').trim();
+    if (!nm) return;
+    const key = kkNorm(nm);
+    if (!nameMap[key]) nameMap[key] = { name: nm, list: Array.isArray(list) ? list.slice() : [] };
+    else if (Array.isArray(list) && list.length) nameMap[key].list = list.slice();
+  };
+  (kelengkapanData.ekskulKompList || [])
+    .filter(e => e && e.kelasId === p.kid && e.tahunAjaran === p.ta && e.semester === p.smt)
+    .forEach(e => {
+      const list = (e.kompetensiList || []).map(k => {
+        if (typeof k === 'string') return k;
+        return (k && k.kompetensi) ? k.kompetensi : '';
+      }).filter(x => String(x || '').trim() !== '');
+      addName(e.namaEkskul, list);
+    });
+  (kelengkapanData.kurikulerItems || []).forEach(it => {
+    if (!it || kkNorm(it.jenis) !== 'ekstrakurikuler') return;
+    addName(it.namaKurikuler, []);
+  });
+  const taNorm = kkNormTA_(p.ta);
+  (kelengkapanData.orgList || []).filter(o => o && String(o.kelasId || '').trim() === p.kid && kkNormTA_(o.tahunAjaran) === taNorm)
+    .forEach(o => (o.ekskulRows || []).forEach(x => { if (x && x.nama) addName(x.nama, []); }));
+  Object.keys(nameMap).forEach(k => { kkEkskulDraft[nameMap[k].name] = nameMap[k].list; });
+}
+function buildKKDrafts() {
+  const p = kkPeriode_();
+  if (!p.kid) {
+    kkTpDraft = {};
+    kkDplResetDraft([]);
+    kkEkskulDraft = {};
+    return;
+  }
+  kkRebuildTpDraft_();
+  kkRebuildDplDraft_();
+  kkRebuildEkskulDraft_();
 }
 
+/* ================= HELPERS VIEW ================= */
 function kkCurrentRombel() {
-  return (kelengkapanData.rombelList || []).find(r => r.id === kkState.kelasId) || null;
+  return ((kelengkapanData && kelengkapanData.rombelList) || []).find(r => r.id === kkState.kelasId) || null;
 }
 function kkRombelTerkaitOk_(item, rm) {
   if (!rm) return false;
@@ -101,203 +326,724 @@ function kkMapelIntraForRombel(rm) {
   if (!rm) return [];
   const tNorm = kkNorm(rm.tingkat), fNorm = kkNorm(rm.fase);
   return (kelengkapanData.kurikulerItems || []).filter(it => {
-    if (kkNorm(it.jenis) !== 'intrakurikuler') return false;
+    if (!it || kkNorm(it.jenis) !== 'intrakurikuler') return false;
     if (!kkRombelTerkaitOk_(it, rm)) return false;
     const tingkatOk = !it.tingkat || kkNorm(it.tingkat) === tNorm;
     const faseOk = !it.fase || kkNorm(it.fase) === fNorm;
     return tingkatOk || faseOk;
   });
 }
-
-function buildKKDrafts() {
-  const kid = kkState.kelasId, ta = String((kelengkapanData.settings || {}).TahunAjaranAktif || '').trim(), smt = kkState.semester;
-  kkTpDraft = {};
-  (kelengkapanData.tpList || []).filter(t => t.kelasId === kid && t.tahunAjaran === ta && t.semester === smt)
-    .forEach(t => { (kkTpDraft[t.kurikulerId] = kkTpDraft[t.kurikulerId] || []).push({ id: t.id, kodeTP: t.kodeTP, deskripsiTP: t.deskripsiTP }); });
-  const dpl = (kelengkapanData.dplList || []).find(d => d.kelasId === kid && d.tahunAjaran === ta && d.semester === smt);
-  kkDplResetDraft(dpl && dpl.dplItems);
-  kkEkskulDraft = {};
-  const eksNames = {};
-  (kelengkapanData.ekskulKompList || []).filter(e => e.kelasId === kid && e.tahunAjaran === ta && e.semester === smt)
-    .forEach(e => { eksNames[e.namaEkskul] = (e.kompetensiList || []).map(k => k.kompetensi || '').filter(x => x); });
-  (kelengkapanData.kurikulerItems || []).filter(it => kkNorm(it.jenis) === 'ekstrakurikuler').forEach(it => { if (!(it.namaKurikuler in eksNames)) eksNames[it.namaKurikuler] = []; });
-  const normTA = v => String(v == null ? '' : v).trim().replace(/\s+/g, '').replace(/-/g, '/');
-  const taNorm = normTA(ta);
-  (kelengkapanData.orgList || []).filter(o => String(o.kelasId || '').trim() === String(kid || '').trim() && normTA(o.tahunAjaran) === taNorm)
-    .forEach(o => (o.ekskulRows || []).forEach(x => { if (x && x.nama && !(x.nama in eksNames)) eksNames[x.nama] = []; }));
-  Object.keys(eksNames).forEach(n => { kkEkskulDraft[n] = eksNames[n].slice(); });
+function kkContextText_(rm) {
+  const s = (kelengkapanData && kelengkapanData.settings) || {};
+  const ta = String(s.TahunAjaranAktif || '').trim() || '-';
+  if (!rm) return 'TA ' + ta + ' • Pilih rombel';
+  const jenjang = dplJenjangKey_(rm);
+  const jenis = rm.jenisSekolah === 'Sekolah Luar Biasa' ? 'SLB' : 'Reguler';
+  return 'TA ' + ta + ' • Acuan: ' + jenjang + ' / Fase ' + (rm.fase || '-') +
+    (rm.tingkat ? ' / Tingkat ' + rm.tingkat : '') + ' • ' + jenis;
+}
+function kkKpiData_() {
+  const rm = kkCurrentRombel();
+  const mapel = kkMapelIntraForRombel(rm);
+  let totalTp = 0;
+  mapel.forEach(m => { totalTp += (kkTpDraft[m.id] || []).length; });
+  let dplCount = 0, subCount = 0;
+  DPL_DB_.forEach(d => {
+    const n = (kkDplDraft[d.id] && kkDplDraft[d.id].subs) ? kkDplDraft[d.id].subs.size : 0;
+    if (n > 0) dplCount++;
+    subCount += n;
+  });
+  const eksNames = Object.keys(kkEkskulDraft || {});
+  let kompCount = 0;
+  eksNames.forEach(n => { kompCount += (kkEkskulDraft[n] || []).length; });
+  return { mapelCount: mapel.length, totalTp: totalTp, dplCount: dplCount, subCount: subCount, eksCount: eksNames.length, kompCount: kompCount };
+}
+function kkUpdateKpi_() {
+  const k = kkKpiData_();
+  setText('kkKpiTpMain', String(k.totalTp));
+  setText('kkKpiTpSub', k.mapelCount + ' mapel • ' + k.totalTp + ' TP');
+  setText('kkKpiDplMain', k.dplCount + '/8');
+  setText('kkKpiDplSub', k.subCount + ' subdimensi terpilih');
+  setText('kkKpiEksMain', String(k.kompCount));
+  setText('kkKpiEksSub', k.eksCount + ' ekskul • ' + k.kompCount + ' kompetensi');
+  const pill = el('kkDplCounterPill');
+  if (pill) pill.textContent = k.dplCount + '/8 DPL • ' + k.subCount + ' sub';
+}
+function kkRefreshUI_() {
+  kkUpdateKpi_();
+  kkUpdateDirtyUI_();
+}
+function kkAutoGrow(ta) {
+  if (!ta) return;
+  ta.style.height = 'auto';
+  ta.style.height = Math.max(40, ta.scrollHeight) + 'px';
+}
+function kkAutoGrowAll_(root) {
+  const base = root || el('page-kelengkapan');
+  if (!base) return;
+  base.querySelectorAll('textarea.kk-autogrow').forEach(kkAutoGrow);
 }
 
+/* ================= RENDER UTAMA ================= */
 function renderKK() {
+  const host = el('kkHost');
+  if (!host) return;
+  if (!kelengkapanData) kelengkapanData = { settings: {}, rombelList: [], kurikulerItems: [], tpList: [], dplList: [], ekskulKompList: [], orgList: [] };
   const rm = kkCurrentRombel();
   const s = kelengkapanData.settings || {};
-  setText('kkInfoPill', 'TA: ' + (s.TahunAjaranAktif || '-') + ' • Jenjang: ' + (rm ? (rm.jenisSekolah === 'Sekolah Luar Biasa' ? 'SLB' : 'Reguler') : (s.Jenjang || '-')) + ' • Fase/Tingkat: ' + (rm ? ('Fase ' + (rm.fase || '-')) : '-'));
-  if (!rm) {
-    setHTML('kkTpHint', 'Pilih rombel untuk mulai mengisi.');
-    setHTML('kkTpCards', '<div class="empty-state"><span data-icon="book" data-size="44"></span><h3>Belum Ada Rombel</h3><p>Tambahkan rombel di menu Data Rombel terlebih dahulu.</p></div>');
-    setHTML('kkDplTbody', ''); setHTML('kkEkskulCards', ''); return;
-  }
-  renderKKTp(rm); renderKKDpl(); renderKKEkskul(rm);
-  hydrateIcons(document.getElementById('page-kelengkapan'));
-}
-
-/* ---------- Tab 1: TP per Mapel ---------- */
-function renderKKTp(rm) {
+  const smt = kkState.semester || 'Ganjil';
   const mapel = kkMapelIntraForRombel(rm);
-  setText('kkTpHint', 'Isi Tujuan Pembelajaran (TP) tiap mata pelajaran untuk ' + rm.namaKelas + ' (' + kkState.semester + '). Baris kosong tidak akan disimpan.');
-  if (!mapel.length) {
-    setHTML('kkTpCards', '<div class="empty-state"><span data-icon="book" data-size="44"></span><h3>Belum Ada Mapel Intrakurikuler</h3><p>Tambahkan di menu Data Kurikuler (Jenis: Intrakurikuler, Fase/Tingkat sesuai rombel ini).</p></div>');
-    return;
-  }
-  setHTML('kkTpCards', mapel.map((m, mi) => {
-    const rows = kkTpDraft[m.id] || [];
-    return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px">' +
-      '<div><h2 style="margin-bottom:2px">' + (mi + 1) + '. ' + esc(m.namaKurikuler) + (m.kode ? ' <span style="background:var(--brand-soft);color:var(--brand-dark);padding:2px 8px;border-radius:6px;font-size:11px;font-family:ui-monospace,monospace;font-weight:700">' + esc(m.kode) + '</span>' : '') + '</h2>' +
-      '<div style="font-size:11.5px;color:var(--text-muted)">Guru: ' + esc(m.guruMapel || '-') + ' • KKTP: ' + esc(m.kktp || '-') + '</div></div>' +
-      '<button class="btn btn-sm btn-white" onclick="kkAddTp(\'' + esc(m.id) + '\')"><span data-icon="plus"></span> Tambah TP</button></div>' +
-      '<div class="table-wrap" style="max-height:none"><table><thead><tr><th style="width:44px">No</th><th style="width:110px">Kode TP</th><th>Deskripsi Tujuan Pembelajaran (TP)</th><th style="width:60px">Aksi</th></tr></thead><tbody>' +
-      (rows.length ? rows.map((t, i) =>
-        '<tr><td style="text-align:center;color:var(--text-muted)">' + (i + 1) + '</td>' +
-        '<td><input class="form-input" style="padding:6px 10px" value="' + esc(t.kodeTP) + '" oninput="kkTpInput(\'' + esc(m.id) + '\',' + i + ',\'kodeTP\',this.value)"></td>' +
-        '<td><input class="form-input" style="padding:6px 10px" value="' + esc(t.deskripsiTP) + '" oninput="kkTpInput(\'' + esc(m.id) + '\',' + i + ',\'deskripsiTP\',this.value)"></td>' +
-        '<td><button class="btn btn-sm btn-danger btn-icon" onclick="kkDelTp(\'' + esc(m.id) + '\',' + i + ')">' + icon('x', 12) + '</button></td></tr>').join('')
-        : '<tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:18px">Belum ada TP. Klik "+ Tambah TP".</td></tr>') +
-      '</tbody></table></div></div>';
-  }).join(''));
-}
-function kkAddTp(mid) { (kkTpDraft[mid] = kkTpDraft[mid] || []).push({ id: '', kodeTP: 'TP-' + ((kkTpDraft[mid] || []).length + 1), deskripsiTP: '' }); renderKKTp(kkCurrentRombel()); hydrateIcons(document.getElementById('kkTpCards')); }
-function kkDelTp(mid, i) { kkTpDraft[mid].splice(i, 1); renderKKTp(kkCurrentRombel()); hydrateIcons(document.getElementById('kkTpCards')); }
-function kkTpInput(mid, i, f, v) { if (kkTpDraft[mid] && kkTpDraft[mid][i]) kkTpDraft[mid][i][f] = v; }
+  const k = kkKpiData_();
+  const tab = ['tp', 'dpl', 'ekskul'].indexOf(kkState.tab) >= 0 ? kkState.tab : 'tp';
+  kkState.tab = tab;
+  const contextText = kkContextText_(rm);
+  const tabsHtml =
+    '<nav class="kk-tabs" aria-label="Tahapan Kelengkapan Kurikuler">' +
+      '<button type="button" class="tab-btn kk-tab-card' + (tab === 'tp' ? ' active' : '') + '" id="kkTab_tp" data-tab-key="tp" data-dirty-key="tp" onclick="showKelengkapanTab(\'tp\',this)" aria-controls="kkPanel_tp" aria-selected="' + (tab === 'tp') + '">' +
+        '<div class="kk-tab-body"><div class="kk-tab-text">' +
+          '<span class="kk-tab-label">1. TP Intrakurikuler</span>' +
+          '<span class="kk-tab-value" id="kkKpiTpMain">' + k.totalTp + '</span>' +
+          '<span class="kk-tab-sub" id="kkKpiTpSub">' + k.mapelCount + ' mapel • ' + k.totalTp + ' TP</span>' +
+        '</div><span class="kk-tab-icon kk-tab-icon-tp"><span data-icon="book" data-size="18"></span></span></div>' +
+        '<span class="kk-tab-dirty" title="Ada perubahan belum disimpan"></span><span class="kk-tab-bar"></span>' +
+      '</button>' +
+      '<button type="button" class="tab-btn kk-tab-card' + (tab === 'dpl' ? ' active' : '') + '" id="kkTab_dpl" data-tab-key="dpl" data-dirty-key="dpl" onclick="showKelengkapanTab(\'dpl\',this)" aria-controls="kkPanel_dpl" aria-selected="' + (tab === 'dpl') + '">' +
+        '<div class="kk-tab-body"><div class="kk-tab-text">' +
+          '<span class="kk-tab-label">2. 8 DPL Kokurikuler</span>' +
+          '<span class="kk-tab-value" id="kkKpiDplMain">' + k.dplCount + '/8</span>' +
+          '<span class="kk-tab-sub" id="kkKpiDplSub">' + k.subCount + ' subdimensi terpilih</span>' +
+        '</div><span class="kk-tab-icon kk-tab-icon-dpl"><span data-icon="star" data-size="18"></span></span></div>' +
+        '<span class="kk-tab-dirty" title="Ada perubahan belum disimpan"></span><span class="kk-tab-bar"></span>' +
+      '</button>' +
+      '<button type="button" class="tab-btn kk-tab-card' + (tab === 'ekskul' ? ' active' : '') + '" id="kkTab_ekskul" data-tab-key="ekskul" data-dirty-key="ekskul" onclick="showKelengkapanTab(\'ekskul\',this)" aria-controls="kkPanel_ekskul" aria-selected="' + (tab === 'ekskul') + '">' +
+        '<div class="kk-tab-body"><div class="kk-tab-text">' +
+          '<span class="kk-tab-label">3. Kompetensi Ekskul</span>' +
+          '<span class="kk-tab-value" id="kkKpiEksMain">' + k.kompCount + '</span>' +
+          '<span class="kk-tab-sub" id="kkKpiEksSub">' + k.eksCount + ' ekskul • ' + k.kompCount + ' kompetensi</span>' +
+        '</div><span class="kk-tab-icon kk-tab-icon-eks"><span data-icon="award" data-size="18"></span></span></div>' +
+        '<span class="kk-tab-dirty" title="Ada perubahan belum disimpan"></span><span class="kk-tab-bar"></span>' +
+      '</button>' +
+    '</nav>';
 
-function simpanSemuaTP() {
-  const rm = kkCurrentRombel(); if (!rm) { toast('Pilih rombel dulu', 'error'); return; }
-  const ta = String(kelengkapanData.settings.TahunAjaranAktif || '').trim();
-  const items = [];
-  Object.keys(kkTpDraft).forEach(mid => kkTpDraft[mid].forEach((t, i) => {
-    if (!String(t.deskripsiTP || '').trim()) return;
-    items.push({ id: t.id || undefined, kurikulerId: mid, kodeTP: t.kodeTP || ('TP-' + (i + 1)), deskripsiTP: t.deskripsiTP.trim(), urutan: i + 1 });
-  }));
-  rpc('saveTPIntrakurikuler', { kelasId: rm.id, tahunAjaran: ta, semester: kkState.semester, items: items })
-    .then(res => { kelengkapanData.tpList = res.tpList || []; buildKKDrafts(); renderKKTp(rm); hydrateIcons(document.getElementById('kkTpCards')); toast('Semua TP tersimpan (' + items.length + ' baris)', 'success'); })
-    .catch(e => toast('Gagal simpan TP: ' + e.message, 'error'));
+  host.innerHTML =
+    '<div class="kk-topbar">' +
+      '<div class="kk-topbar-main">' +
+        '<div class="kk-brand">' +
+          '<div class="kk-brand-ic"><span data-icon="book" data-size="20"></span></div>' +
+          '<div class="kk-brand-text"><h1>Kelengkapan Kurikuler</h1><p>Tujuan Pembelajaran • 8 DPL Kokurikuler • Kompetensi Ekskul</p></div>' +
+        '</div>' +
+        '<div class="kk-top-controls">' +
+          '<label class="kk-top-field kk-top-rombel"><span>Rombel</span>' +
+            '<select id="kelengkapanKelas" onchange="kkKelasChange()">' + kkRombelOptionsHtml_() + '</select>' +
+          '</label>' +
+          '<div class="kk-sem-toggle" role="group" aria-label="Pilih Semester">' +
+            '<button type="button" class="kk-sem-btn' + (smt === 'Ganjil' ? ' active is-ganjil' : '') + '" onclick="kkSetSemester_(\'Ganjil\')">Ganjil</button>' +
+            '<button type="button" class="kk-sem-btn' + (smt === 'Genap' ? ' active is-genap' : '') + '" onclick="kkSetSemester_(\'Genap\')">Genap</button>' +
+          '</div>' +
+          '<span class="kk-context-badge" id="kkInfoPill" title="' + esc(contextText) + '"><span class="kk-context-dot"></span><span class="kk-context-text">' + esc(contextText) + '</span></span>' +
+        '</div>' +
+        '<div class="kk-top-actions">' +
+          '<span class="kk-status is-saved" id="kkStatusBadge"><span class="kk-status-dot"></span><span id="kkStatusText">Tersimpan</span></span>' +
+          '<button type="button" class="kk-btn kk-btn-soft" id="kkBtnReload" onclick="kkMuatUlang()"><span data-icon="refresh" data-size="14"></span> Muat Ulang</button>' +
+          '<button type="button" class="kk-btn kk-btn-dark kk-save-btn" id="kkBtnSaveTop" onclick="simpanKelengkapanGlobal()"><span data-icon="save" data-size="15"></span> <span id="kkBtnSaveTopText">Simpan Perubahan</span></button>' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    tabsHtml +
+    kkPanelTpHtml_(rm, mapel, smt) +
+    kkPanelDplHtml_(rm) +
+    kkPanelEksHtml_(rm) +
+    '<div class="kk-dirtybar" id="kkDirtyBar" aria-live="polite">' +
+      '<div class="kk-dirtybar-inner">' +
+        '<div class="kk-dirtybar-text"><span class="kk-dirty-dot"></span><span id="kkDirtyBarText">Ada perubahan yang belum disimpan</span></div>' +
+        '<div class="kk-dirtybar-actions">' +
+          '<button type="button" class="kk-dirty-cancel" id="kkBtnBatal" onclick="kkBatalkanPerubahan_()">Batalkan</button>' +
+          '<button type="button" class="kk-dirty-save kk-save-btn" id="kkDirtySave" onclick="simpanKelengkapanGlobal()">Simpan Perubahan</button>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+
+  host.setAttribute('data-kk-rendered', '1');
+  hydrateIcons(el('page-kelengkapan'));
+  kkAutoGrowAll_(el('page-kelengkapan'));
+  kkUpdateKpi_();
+  kkUpdateDirtyUI_();
+}
+
+/* ---------- Tab switching ---------- */
+function showKelengkapanTab(tab, btn) {
+  const valid = ['tp', 'dpl', 'ekskul'];
+  const t = valid.indexOf(String(tab || '').toLowerCase()) >= 0 ? String(tab || '').toLowerCase() : 'tp';
+  kkState.tab = t;
+  const page = el('page-kelengkapan');
+  if (!page) return;
+  const rendered = page.querySelector('#kkPanel_tp');
+  if (!rendered) return;
+  page.querySelectorAll('.tab-btn').forEach(b => {
+    const key = b.getAttribute('data-tab-key') || '';
+    const on = key === t;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  valid.forEach(x => {
+    const p = el('kkPanel_' + x);
+    if (p) p.classList.toggle('active', x === t);
+  });
+  if (btn && btn.classList && !btn.getAttribute('data-tab-key')) btn.classList.add('active');
+  if (t === 'tp') kkAutoGrowAll_(page);
+}
+
+/* ---------- Guard controls ---------- */
+function kkKelasChange() {
+  const sel = el('kelengkapanKelas');
+  const val = String((sel && sel.value) || '');
+  const prev = String(kkState.kelasId || '');
+  if (val === prev) return;
+  const terapkan = () => {
+    kkState.kelasId = val;
+    simpanKelasLokal_('kk', val);
+    kkState.search = '';
+    kkState.dplFilter = 'all';
+    kkState.collapsedMapel = {};
+    buildKKDrafts();
+    renderKK();
+  };
+  kkGuardBuang_(terapkan, () => { if (sel) sel.value = prev; });
+}
+function kkSmtChange() {
+  const sel = el('kelengkapanSmt');
+  if (sel) kkSetSemester_(sel.value);
+}
+function kkSetSemester_(smt) {
+  const target = String(smt || '').trim().toLowerCase() === 'genap' ? 'Genap' : 'Ganjil';
+  if (target === String(kkState.semester || '').trim()) return;
+  const terapkan = () => {
+    kkState.semester = target;
+    kkState.search = '';
+    kkState.dplFilter = 'all';
+    kkState.collapsedMapel = {};
+    buildKKDrafts();
+    renderKK();
+  };
+  kkGuardBuang_(terapkan);
+}
+function kkMuatUlang() {
+  kkGuardBuang_(() => { loadKelengkapan(true); });
+}
+
+/* ================= TAB 1: TP INTRAKURIKULER ================= */
+function kkPanelTpHtml_(rm, mapel, smt) {
+  const active = kkState.tab === 'tp';
+  if (!rm) {
+    return '<section class="tab-panel kk-panel' + (active ? ' active' : '') + '" id="kkPanel_tp">' +
+      '<div class="kk-empty kk-empty-lg"><span data-icon="book" data-size="44"></span><h3>Belum Ada Rombel</h3><p>Tambahkan rombel di menu Data Rombel terlebih dahulu, lalu kembali ke halaman ini.</p></div>' +
+      '</section>';
+  }
+  return '<section class="tab-panel kk-panel' + (active ? ' active' : '') + '" id="kkPanel_tp">' +
+    '<div class="kk-toolbar">' +
+      '<div class="kk-search-wrap"><span class="kk-search-ic" data-icon="search" data-size="15"></span>' +
+        '<input type="search" class="kk-search-input" id="kkTpSearch" value="' + esc(kkState.search || '') + '" placeholder="Cari mata pelajaran atau kode (mis. MTK, Fisika)..." oninput="kkTpSearch(this.value)">' +
+      '</div>' +
+      '<div class="kk-toolbar-actions">' +
+        '<button type="button" class="kk-btn kk-btn-soft" id="kkBtnToggleAll" onclick="kkToggleAllAccordions()">' + kkToggleAllLabel_(mapel) + '</button>' +
+        '<button type="button" class="kk-btn kk-btn-ai" onclick="ambilTPDariAnalisis()"><span data-icon="refresh" data-size="14"></span> Ambil TP dari Analisis</button>' +
+      '</div>' +
+    '</div>' +
+    '<p class="kk-hint" id="kkTpHint">Isi Tujuan Pembelajaran (TP) tiap mata pelajaran untuk ' + esc(rm.namaKelas) + ' (' + esc(smt) + '). Baris kosong tidak akan disimpan.</p>' +
+    '<div id="kkTpList" class="kk-tp-list">' + kkTpListHtml_(rm, mapel) + '</div>' +
+  '</section>';
+}
+function kkVisibleMapel_(mapel) {
+  const q = kkNorm(kkState.search || '');
+  if (!q) return mapel;
+  return mapel.filter(m => kkNorm(m.namaKurikuler).indexOf(q) !== -1 || kkNorm(m.kode).indexOf(q) !== -1 || kkNorm(m.guruMapel).indexOf(q) !== -1);
+}
+function kkToggleAllLabel_(mapel) {
+  const arr = mapel || [];
+  if (!arr.length) return 'Collapse Semua';
+  const anyOpen = arr.some(m => !kkState.collapsedMapel[m.id]);
+  return anyOpen ? 'Collapse Semua' : 'Expand Semua';
+}
+function kkTpListHtml_(rm, mapel) {
+  if (!mapel.length) {
+    return '<div class="kk-empty kk-empty-lg"><span data-icon="book" data-size="44"></span><h3>Belum Ada Mapel Intrakurikuler</h3><p>Tambahkan di menu Data Kurikuler (Jenis: Intrakurikuler, Fase/Tingkat sesuai rombel ini).</p></div>';
+  }
+  const list = kkVisibleMapel_(mapel);
+  if (!list.length) {
+    return '<div class="kk-empty kk-empty-lg">Tidak ada mata pelajaran yang cocok dengan "<b>' + esc(kkState.search || '') + '</b>".</div>';
+  }
+  return list.map(m => {
+    const rows = kkTpDraft[m.id] || [];
+    const collapsed = !!kkState.collapsedMapel[m.id];
+    const idJs = kkJsArg_(m.id);
+    const kode = String(m.kode || '').trim();
+    const meta = 'Guru: ' + (m.guruMapel || '-') + ' • KKTP: ' + (m.kktp || '-');
+    const rowsHtml = rows.length ? rows.map((t, i) =>
+      '<tr>' +
+        '<td class="kk-tp-no">' + (i + 1) + '</td>' +
+        '<td class="kk-tp-kode"><input type="text" class="kk-input kk-input-code" value="' + esc(t.kodeTP || '') + '" oninput="kkTpInput(\'' + idJs + '\',' + i + ',\'kodeTP\',this.value)" aria-label="Kode TP baris ' + (i + 1) + '"></td>' +
+        '<td class="kk-tp-desc"><textarea rows="1" class="kk-input kk-autogrow" placeholder="Tuliskan deskripsi Tujuan Pembelajaran..." oninput="kkTpInput(\'' + idJs + '\',' + i + ',\'deskripsiTP\',this.value,this)" aria-label="Deskripsi TP baris ' + (i + 1) + '">' + esc(t.deskripsiTP || '') + '</textarea></td>' +
+        '<td class="kk-tp-action"><button type="button" class="kk-icon-btn is-danger" title="Hapus TP" onclick="kkDelTp(\'' + idJs + '\',' + i + ')"><span data-icon="trash" data-size="14"></span></button></td>' +
+      '</tr>').join('')
+      : '<tr><td colspan="4" class="kk-empty-row">Belum ada TP untuk mata pelajaran ini. Klik "Tambah TP".</td></tr>';
+    return '<div class="kk-acc' + (collapsed ? ' collapsed' : '') + '" data-mapel-id="' + esc(m.id) + '">' +
+      '<div class="kk-acc-head">' +
+        '<button type="button" class="kk-acc-toggle" onclick="kkToggleAccordion(\'' + idJs + '\')" aria-expanded="' + (!collapsed) + '">' +
+          '<span class="kk-kode-badge">' + esc(kode || 'MP') + '</span>' +
+          '<span class="kk-acc-text"><strong>' + esc(m.namaKurikuler || 'Tanpa Nama') + '</strong><small>' + esc(meta) + '</small></span>' +
+        '</button>' +
+        '<div class="kk-acc-right">' +
+          '<span class="kk-pill kk-pill-tp">' + rows.length + ' TP</span>' +
+          '<button type="button" class="kk-icon-btn kk-acc-chev-btn" title="Buka/tutup mapel" onclick="kkToggleAccordion(\'' + idJs + '\')"><span class="kk-acc-chev" data-icon="chev-down" data-size="16"></span></button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="kk-acc-body">' +
+        '<div class="kk-tbl-wrap"><table class="kk-tbl"><thead><tr>' +
+          '<th class="kk-tp-no">No</th><th class="kk-tp-kode">Kode TP</th><th>Deskripsi Tujuan Pembelajaran</th><th class="kk-tp-action">Aksi</th>' +
+        '</tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
+        '<div class="kk-acc-foot"><button type="button" class="kk-btn-add" onclick="kkAddTp(\'' + idJs + '\')"><span data-icon="plus" data-size="13"></span> Tambah TP</button></div>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+function kkRenderTpList_() {
+  const rm = kkCurrentRombel();
+  const host = el('kkTpList');
+  if (!host) return;
+  const mapel = kkMapelIntraForRombel(rm);
+  host.innerHTML = kkTpListHtml_(rm, mapel);
+  hydrateIcons(host);
+  kkAutoGrowAll_(host);
+  const btn = el('kkBtnToggleAll');
+  if (btn) btn.textContent = kkToggleAllLabel_(mapel);
+  kkUpdateKpi_();
+}
+function renderKKTp(rm) { kkRenderTpList_(); }
+function kkTpSearch(v) {
+  kkState.search = String(v || '');
+  kkRenderTpList_();
+}
+function kkToggleAccordion(mid) {
+  kkState.collapsedMapel = kkState.collapsedMapel || {};
+  kkState.collapsedMapel[mid] = !kkState.collapsedMapel[mid];
+  kkRenderTpList_();
+}
+function kkToggleAllAccordions() {
+  const rm = kkCurrentRombel();
+  const mapel = kkMapelIntraForRombel(rm);
+  if (!mapel.length) return;
+  const anyOpen = mapel.some(m => !kkState.collapsedMapel[m.id]);
+  mapel.forEach(m => { kkState.collapsedMapel[m.id] = anyOpen; });
+  kkRenderTpList_();
+}
+function kkTpInput(mid, i, f, v, inputEl) {
+  const arr = kkTpDraft[mid];
+  if (!arr || !arr[i]) return;
+  arr[i][f] = v;
+  if (f === 'deskripsiTP' && inputEl) kkAutoGrow(inputEl);
+  kkMarkDirty('tp');
+}
+function kkAddTp(mid) {
+  if (!kkTpDraft[mid]) kkTpDraft[mid] = [];
+  kkTpDraft[mid].push({ id: '', kodeTP: 'TP-' + (kkTpDraft[mid].length + 1), deskripsiTP: '' });
+  kkState.collapsedMapel = kkState.collapsedMapel || {};
+  kkState.collapsedMapel[mid] = false;
+  kkMarkDirty('tp');
+  kkRenderTpList_();
+}
+function kkDelTp(mid, i) {
+  const arr = kkTpDraft[mid] || [];
+  const row = arr[i];
+  if (!row) return;
+  const doDel = () => {
+    arr.splice(i, 1);
+    kkMarkDirty('tp');
+    kkRenderTpList_();
+  };
+  if (String(row.deskripsiTP || '').trim()) {
+    confirmDialog('Hapus TP', 'Hapus "' + (row.kodeTP || 'TP') + '" beserta deskripsinya?', 'Hapus').then(ok => { if (ok) doDel(); });
+  } else {
+    doDel();
+  }
 }
 function ambilTPDariAnalisis() {
   const rm = kkCurrentRombel();
   if (!rm) { toast('Pilih rombel terlebih dahulu.', 'warn'); return; }
+  if (kkState.saving) { toast('Sedang menyimpan perubahan... tunggu sampai selesai.', 'info'); return; }
   confirmDialog('Ambil TP dari Analisis',
     'Ambil TP Fase ' + (rm.fase || '-') + ' untuk Tingkat ' + rm.tingkat + ' Semester ' + kkState.semester +
     '? TP rombel ini pada semester tsb. akan diganti dengan yang dari Perencanaan (kode TP ikut Perencanaan).', 'Ambil').then(ok => {
     if (!ok) return;
     rpc('ambilTPDariAnalisis', rm.id, kkState.semester).then(r => {
       toast(r.count + ' TP diambil (Tingkat ' + r.tingkat + ', ' + r.semester + ', kolom kode: ' + (r.kolomKode || '-') + ', sumber: ' + (r.sumber || 'TP') + ').', 'success');
-      loadKelengkapan();
-    }).catch(e => toast('Gagal: ' + String(e.message || e).replace(/^(Error|Exception):\s*/i, ''), 'error'));
+      loadKelengkapan(true);
+    }).catch(e => toast('Gagal: ' + kkErrMsg_(e), 'error'));
   });
 }
 
-/* ---------- Tab 2: DPL Kokurikuler ---------- */
-function renderKKDpl() {
-  const rm = kkCurrentRombel();
-  if (!rm) { setHTML('kkDplCards', '<div class="empty-state"><p>Pilih rombel terlebih dahulu.</p></div>'); return; }
+/* ================= TAB 2: DPL KOKURIKULER ================= */
+function kkPanelDplHtml_(rm) {
+  const active = kkState.tab === 'dpl';
+  if (!rm) {
+    return '<section class="tab-panel kk-panel' + (active ? ' active' : '') + '" id="kkPanel_dpl">' +
+      '<div class="kk-empty kk-empty-lg"><span data-icon="layers" data-size="44"></span><h3>Pilih Rombel</h3><p>Pilih rombel untuk mengisi 8 Dimensi Profil Lulusan.</p></div>' +
+      '</section>';
+  }
+  return '<section class="tab-panel kk-panel' + (active ? ' active' : '') + '" id="kkPanel_dpl">' +
+    '<div id="kkDplBody">' + kkDplBodyHtml_(rm) + '</div>' +
+  '</section>';
+}
+function kkDplDescHtml_(desc) {
+  if (!desc || (!desc.B && !desc.C && !desc.M)) {
+    return '<div class="kk-dpl-desc"><span class="kk-dpl-desc-none">Deskripsi capaian untuk jenjang ini belum tersedia.</span></div>';
+  }
+  let html = '<div class="kk-dpl-desc">';
+  if (desc.B) html += '<div class="kk-dpl-desc-row"><span class="kk-dpl-badge is-b">Berkembang</span><span>' + esc(desc.B) + '</span></div>';
+  if (desc.C) html += '<div class="kk-dpl-desc-row"><span class="kk-dpl-badge is-c">Cakap</span><span>' + esc(desc.C) + '</span></div>';
+  if (desc.M) html += '<div class="kk-dpl-desc-row"><span class="kk-dpl-badge is-m">Mahir</span><span>' + esc(desc.M) + '</span></div>';
+  html += '</div>';
+  return html;
+}
+function kkDplBodyHtml_(rm) {
   const jenjang = dplJenjangKey_(rm);
-  const dplSel = (kelengkapanData.dplList || []).find(x => x.kelasId === rm.id && x.semester === kkState.semester);
-  const nDpl = Object.keys(kkDplDraft).filter(k => kkDplDraft[k].subs.size > 0).length;
-  const nSub = Object.keys(kkDplDraft).reduce((a,k) => a + kkDplDraft[k].subs.size, 0);
-  setText('kkDplHint', '8 Dimensi Profil Lulusan (DPL) — ' + rm.namaKelas + ' • Semester ' + kkState.semester + ' • Acuan Deskripsi: ' + jenjang + ' • ' + nDpl + ' DPL & ' + nSub + ' Subdimensi dipilih.');
-  setHTML('kkDplCards', DPL_DB_.map((d, di) => {
+  const k = kkKpiData_();
+  const filter = ['all', 'selected', 'unselected'].indexOf(kkState.dplFilter) >= 0 ? kkState.dplFilter : 'all';
+  const list = DPL_DB_.filter(d => {
+    const n = (kkDplDraft[d.id] && kkDplDraft[d.id].subs) ? kkDplDraft[d.id].subs.size : 0;
+    if (filter === 'selected') return n > 0;
+    if (filter === 'unselected') return n === 0;
+    return true;
+  });
+  const filterBtn = (val, label) =>
+    '<button type="button" class="kk-filter-btn' + (filter === val ? ' active' : '') + '" onclick="kkSetDplFilter_(\'' + val + '\')">' + label + '</button>';
+  const cardsHtml = list.length ? list.map(d => {
     const sel = kkDplDraft[d.id] || { subs: new Set() };
     const n = sel.subs.size;
+    const allChecked = n === d.subs.length && d.subs.length > 0;
+    const didJs = kkJsArg_(d.id);
     const subsHtml = d.subs.map(s => {
       const on = sel.subs.has(s.id);
-      const desc = dplDesk_(s, jenjang);
-      const descBlock = on && desc && (desc.B || desc.C || desc.M) ? '<div style="margin:6px 0 2px 26px;font-size:11.5px;color:var(--text-muted);line-height:1.6">' +
-        (desc.B ? '<div><b style="color:var(--text-main)">Berkembang:</b> ' + esc(desc.B) + '</div>' : '') +
-        (desc.C ? '<div><b style="color:var(--text-main)">Cakap:</b> ' + esc(desc.C) + '</div>' : '') +
-        (desc.M ? '<div><b style="color:var(--text-main)">Mahir:</b> ' + esc(desc.M) + '</div>' : '') + '</div>' : '';
-      return '<div style="border:1px solid var(--border-light);border-radius:10px;padding:8px 12px;margin-bottom:6px;background:#fff">' +
-        '<label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-size:12.5px">' +
-        '<input type="checkbox" class="row-check" ' + (on ? 'checked' : '') + ' onchange="kkDplToggleSub(\'' + d.id + '\',\'' + s.id + '\',this)">' +
-        esc(s.nama || ('Subdimensi ' + s.kode)) + ' <span style="color:var(--text-muted);font-size:11px;font-family:ui-monospace,monospace">(' + esc(s.kode) + ')</span></label>' + descBlock + '</div>';
-    }).join('');
-    return '<div class="card" style="padding:16px 18px;margin-bottom:12px;' + (n ? 'border-color:var(--brand-frame);background:var(--brand-soft)' : '') + '">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px">' +
-        '<label style="display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:700;color:var(--text-heading);font-size:13.5px">' +
-          '<input type="checkbox" class="row-check" ' + (n ? 'checked' : '') + ' onchange="kkDplToggleAll(\'' + d.id + '\',this)">' +
-          d.id + '. ' + esc(d.nama) + '</label>' +
-        '<span style="font-size:11px;font-weight:700;color:var(--brand-dark)">' + n + ' / ' + d.subs.length + ' subdimensi dipilih</span></div>' +
-      subsHtml + '</div>';
-  }).join(''));
-}
-function kkDplMeta(di, f, v) {
-  const rm = kkCurrentRombel(); if (!rm) return;
-  if (!kkDplMeta._map) kkDplMeta._map = {};
-  kkDplMeta._map[di] = kkDplMeta._map[di] || {};
-  kkDplMeta._map[di][f] = v;
-}
-
-function kkDplToggleAll(did, box) {
-  const target = kkDplDraft[did]; if (!target) return;
-  target.subs = new Set(box.checked ? DPL_DB_.find(d => d.id === did).subs.map(s => s.id) : []);
-  renderKKDpl();
-}
-function kkDplToggleSub(did, sid, box) {
-  const target = kkDplDraft[did]; if (!target) return;
-  if (box.checked) target.subs.add(sid); else target.subs.delete(sid);
-  renderKKDpl();
-}
-
-function simpanSemuaDPL() {
-  const rm = kkCurrentRombel(); if (!rm) { toast('Pilih rombel dulu', 'error'); return; }
-  const meta = kkDplMeta._map || {};
-  const items = DPL_DB_.map((d, di) => ({
-    d: d.id, nama: d.nama,
-    subs: Array.from((kkDplDraft[d.id] || { subs: new Set() }).subs),
-    alokasiWaktu: (meta[di] || {}).alokasiWaktu || '',
-    keterangan: (meta[di] || {}).keterangan || ''
-  })).filter(x => x.subs.length || x.alokasiWaktu || x.keterangan);
-  rpc('saveDPLKokurikuler', {
-    kelasId: rm.id,
-    tahunAjaran: String((kelengkapanData.settings || {}).TahunAjaranAktif || '').trim(),
-    semester: kkState.semester,
-    dplItems: items
-  }).then(res => {
-    kelengkapanData.dplList = res.dplList || [];
-    const cur = kelengkapanData.dplList.find(x => x.kelasId === rm.id && x.semester === kkState.semester);
-    kkDplResetDraft(cur && cur.dplItems);
-    renderKKDpl();
-    toast('DPL tersimpan (' + items.length + ' dimensi)', 'success');
-  }).catch(e => toast('Gagal simpan DPL: ' + e.message, 'error'));
-}
-
-/* ---------- Tab 3: Kompetensi Ekskul ---------- */
-function renderKKEkskul(rm) {
-  const names = Object.keys(kkEkskulDraft);
-  if (!names.length) { setHTML('kkEkskulCards', '<div class="empty-state"><span data-icon="award" data-size="44"></span><h3>Belum Ada Kegiatan Ekskul</h3><p>Tambahkan jenis "Ekstrakurikuler" di Data Kurikuler, atau ekskul di Pengorganisasian.</p></div>'); return; }
-  setHTML('kkEkskulCards', names.map(n => {
-    const list = kkEkskulDraft[n];
-    return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px">' +
-      '<h2 style="margin:0">' + esc(n) + '</h2>' +
-      '<button class="btn btn-sm btn-white" onclick="kkEksAdd(\'' + esc(n).replace(/'/g, "\\'") + '\')"><span data-icon="plus"></span> Tambah Kompetensi</button></div>' +
-      (list.length ? list.map((k, i) =>
-        '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">' +
-        '<span style="color:var(--text-muted);font-size:12px;width:24px">' + (i + 1) + '.</span>' +
-        '<input class="form-input" style="padding:6px 10px" value="' + esc(k) + '" oninput="kkEksInput(\'' + esc(n).replace(/'/g, "\\'") + '\',' + i + ',this.value)">' +
-        '<button class="btn btn-sm btn-danger btn-icon" onclick="kkEksDel(\'' + esc(n).replace(/'/g, "\\'") + '\',' + i + ')">' + icon('x', 12) + '</button></div>').join('')
-        : '<p style="font-size:12.5px;color:var(--text-muted)">Belum ada kompetensi. Klik "+ Tambah Kompetensi".</p>') +
+      const sidJs = kkJsArg_(s.id);
+      const desc = on ? kkDplDescHtml_(dplDesk_(s, jenjang)) : '';
+      return '<div class="kk-dpl-sub' + (on ? ' is-on' : '') + '">' +
+        '<label class="kk-dpl-sub-label"><input type="checkbox" class="row-check"' + (on ? ' checked' : '') + ' onchange="kkDplToggleSub(\'' + didJs + '\',\'' + sidJs + '\',this.checked)">' +
+          '<div class="kk-dpl-sub-text"><span class="kk-dpl-sub-nama">' + esc(s.nama || ('Subdimensi ' + s.kode)) + '</span><span class="kk-dpl-sub-kode">' + esc(s.kode || '') + '</span></div>' +
+        '</label>' + desc +
       '</div>';
-  }).join(''));
+    }).join('');
+    return '<article class="kk-dpl-card' + (n ? ' is-selected' : '') + '">' +
+      '<div class="kk-dpl-card-head">' +
+        '<label class="kk-dpl-all"><input type="checkbox" class="row-check"' + (allChecked ? ' checked' : '') + ' onchange="kkDplToggleAll(\'' + didJs + '\',this.checked)">' +
+          '<span>' + esc(d.id) + '. ' + esc(d.nama) + '</span></label>' +
+        '<span class="kk-dpl-count">' + n + '/' + d.subs.length + ' subdimensi</span>' +
+      '</div>' +
+      '<div class="kk-dpl-card-body">' + subsHtml + '</div>' +
+    '</article>';
+  }).join('') : '<div class="kk-empty kk-empty-wide">Tidak ada dimensi yang sesuai filter ini.</div>';
+  return '<div class="kk-dpl-banner">' +
+      '<div class="kk-dpl-banner-main">' +
+        '<div class="kk-dpl-banner-ic"><span data-icon="layers" data-size="18"></span></div>' +
+        '<div><p class="kk-dpl-banner-title">Acuan Deskripsi Jenjang: ' + esc(jenjang) + ' (' + esc(rm.namaKelas) + ' • Fase ' + esc(rm.fase || '-') + ')</p>' +
+        '<p class="kk-dpl-banner-sub">Deskripsi capaian bertingkat (Berkembang, Cakap, Mahir) otomatis menyesuaikan jenjang rombel aktif.</p></div>' +
+      '</div>' +
+      '<span class="kk-pill kk-pill-soft" id="kkDplCounterPill">' + k.dplCount + '/8 DPL • ' + k.subCount + ' sub</span>' +
+    '</div>' +
+    '<div class="kk-dpl-filterbar">' +
+      '<div class="kk-seg" role="group" aria-label="Filter DPL">' + filterBtn('all', 'Semua DPL') + filterBtn('selected', 'Sudah Dipilih') + filterBtn('unselected', 'Belum Dipilih') + '</div>' +
+      '<button type="button" class="kk-btn kk-btn-soft kk-btn-hover-danger" onclick="kkResetDplPilihan_()"><span data-icon="refresh" data-size="13"></span> Reset Pilihan</button>' +
+    '</div>' +
+    '<div class="kk-dpl-grid" id="kkDplGrid">' + cardsHtml + '</div>';
 }
-function kkEksAdd(n) { (kkEkskulDraft[n] = kkEkskulDraft[n] || []).push(''); renderKKEkskul(kkCurrentRombel()); hydrateIcons(document.getElementById('kkEkskulCards')); }
-function kkEksDel(n, i) { kkEkskulDraft[n].splice(i, 1); renderKKEkskul(kkCurrentRombel()); hydrateIcons(document.getElementById('kkEkskulCards')); }
-function kkEksInput(n, i, v) { if (kkEkskulDraft[n]) kkEkskulDraft[n][i] = v; }
-function simpanSemuaEkskul() {
-  const rm = kkCurrentRombel(); if (!rm) { toast('Pilih rombel dulu', 'error'); return; }
-  const ekskulGroups = Object.keys(kkEkskulDraft).map(n => ({
-    namaEkskul: n,
-    kompetensiList: (kkEkskulDraft[n] || []).filter(k => String(k).trim()).map(k => ({ kompetensi: k.trim() }))
-  })).filter(g => g.namaEkskul && g.kompetensiList.length);
-  rpc('saveKompetensiEkskul', { kelasId: rm.id, tahunAjaran: String(kelengkapanData.settings.TahunAjaranAktif || '').trim(), semester: kkState.semester, ekskulGroups: ekskulGroups })
-    .then(res => { kelengkapanData.ekskulKompList = res.ekskulKompList || []; buildKKDrafts(); renderKKEkskul(rm); hydrateIcons(document.getElementById('kkEkskulCards')); toast('Kompetensi Ekskul tersimpan', 'success'); })
-    .catch(e => toast('Gagal simpan Ekskul: ' + e.message, 'error'));
+function kkRenderDplBody_() {
+  const rm = kkCurrentRombel();
+  const body = el('kkDplBody');
+  if (!body || !rm) return;
+  body.innerHTML = kkDplBodyHtml_(rm);
+  hydrateIcons(el('kkPanel_dpl'));
+  kkUpdateKpi_();
 }
+function renderKKDpl() { kkRenderDplBody_(); }
+function kkSetDplFilter_(f) {
+  kkState.dplFilter = ['all', 'selected', 'unselected'].indexOf(f) >= 0 ? f : 'all';
+  kkRenderDplBody_();
+}
+function kkResetDplPilihan_() {
+  const anySelected = DPL_DB_.some(d => kkDplDraft[d.id] && kkDplDraft[d.id].subs && kkDplDraft[d.id].subs.size > 0);
+  if (!anySelected) { toast('Belum ada pilihan DPL untuk direset.', 'info'); return; }
+  confirmDialog('Reset Pilihan DPL', 'Kosongkan semua centang dimensi dan subdimensi DPL untuk semester ini?', 'Reset').then(ok => {
+    if (!ok) return;
+    DPL_DB_.forEach(d => { kkDplDraft[d.id] = { subs: new Set() }; });
+    kkMarkDirty('dpl');
+    kkRenderDplBody_();
+    toast('Pilihan DPL direset. Klik Simpan Perubahan untuk menerapkan.', 'info');
+  });
+}
+function kkDplToggleAll(did, boxOrChecked) {
+  const target = kkDplDraft[did];
+  if (!target) return;
+  const checked = typeof boxOrChecked === 'boolean' ? boxOrChecked : !!(boxOrChecked && boxOrChecked.checked);
+  const dim = DPL_DB_.find(d => d.id === did);
+  target.subs = new Set(checked && dim ? dim.subs.map(s => s.id) : []);
+  kkMarkDirty('dpl');
+  kkRenderDplBody_();
+}
+function kkDplToggleSub(did, sid, boxOrChecked) {
+  const target = kkDplDraft[did];
+  if (!target) return;
+  const checked = typeof boxOrChecked === 'boolean' ? boxOrChecked : !!(boxOrChecked && boxOrChecked.checked);
+  if (checked) target.subs.add(sid); else target.subs.delete(sid);
+  kkMarkDirty('dpl');
+  kkRenderDplBody_();
+}
+
+/* ================= TAB 3: KOMPETENSI EKSKUL ================= */
+function kkPanelEksHtml_(rm) {
+  const active = kkState.tab === 'ekskul';
+  if (!rm) {
+    return '<section class="tab-panel kk-panel' + (active ? ' active' : '') + '" id="kkPanel_ekskul">' +
+      '<div class="kk-empty kk-empty-lg"><span data-icon="award" data-size="44"></span><h3>Pilih Rombel</h3><p>Pilih rombel untuk mengisi kompetensi ekstrakurikuler.</p></div>' +
+      '</section>';
+  }
+  return '<section class="tab-panel kk-panel' + (active ? ' active' : '') + '" id="kkPanel_ekskul">' +
+    '<div class="kk-eks-head">' +
+      '<div><h2>Daftar Kegiatan Ekstrakurikuler</h2><p>Kelola deskripsi kompetensi yang dicapai peserta didik pada masing-masing ekskul.</p></div>' +
+      '<button type="button" class="kk-btn kk-btn-dark" onclick="kkOpenModalEkskul()"><span data-icon="plus" data-size="15"></span> Tambah Ekskul Baru</button>' +
+    '</div>' +
+    '<p class="kk-hint">Ekskul dari Data Kurikuler / Pengorganisasian ditandai gembok dan tidak dapat dihapus di sini; hanya ekskul tambahan yang dapat dihapus.</p>' +
+    '<div id="kkEkskulGrid" class="kk-eks-grid">' + kkEkskulGridHtml_() + '</div>' +
+  '</section>';
+}
+function kkEkskulGridHtml_() {
+  const names = Object.keys(kkEkskulDraft || {});
+  if (!names.length) {
+    return '<div class="kk-empty kk-empty-wide"><span data-icon="award" data-size="40"></span><h3>Belum Ada Kegiatan Ekskul</h3><p>Tambahkan jenis "Ekstrakurikuler" di Data Kurikuler atau ekskul di Pengorganisasian, atau klik "Tambah Ekskul Baru".</p></div>';
+  }
+  const masters = kkEkskulMasterSet_();
+  return names.map(n => {
+    const list = kkEkskulDraft[n] || [];
+    const canDelete = !masters.has(kkNorm(n));
+    const nameJs = kkJsArg_(n);
+    const rows = list.length ? list.map((val, i) =>
+      '<div class="kk-eks-row">' +
+        '<span class="kk-eks-no">' + (i + 1) + '.</span>' +
+        '<input type="text" class="kk-input" value="' + esc(val || '') + '" placeholder="Tuliskan kompetensi yang dicapai..." oninput="kkEksInput(\'' + nameJs + '\',' + i + ',this.value)">' +
+        '<button type="button" class="kk-icon-btn is-danger kk-icon-btn-sm" title="Hapus kompetensi" onclick="kkDelKomp(\'' + nameJs + '\',' + i + ')"><span data-icon="x" data-size="13"></span></button>' +
+      '</div>').join('')
+      : '<p class="kk-eks-empty">Belum ada kompetensi. Klik "Tambah Kompetensi".</p>';
+    return '<div class="kk-eks-card">' +
+      '<div class="kk-eks-card-head">' +
+        '<div class="kk-eks-title"><span class="kk-eks-dot"></span><h3>' + esc(n) + '</h3><span class="kk-count-pill">' + list.length + '</span>' +
+          (canDelete ? '' : '<span class="kk-eks-lock" title="Ekskul dari Data Kurikuler / Pengorganisasian"><span data-icon="lock" data-size="12"></span></span>') +
+        '</div>' +
+        (canDelete ? '<button type="button" class="kk-icon-btn is-danger" title="Hapus ekskul" onclick="kkDelEkskul(\'' + nameJs + '\')"><span data-icon="trash" data-size="14"></span></button>' : '') +
+      '</div>' +
+      '<div class="kk-eks-body">' + rows + '</div>' +
+      '<div class="kk-eks-foot"><button type="button" class="kk-btn-add" onclick="kkAddKomp(\'' + nameJs + '\')"><span data-icon="plus" data-size="13"></span> Tambah Kompetensi</button></div>' +
+    '</div>';
+  }).join('');
+}
+function kkRenderEkskulGrid_() {
+  const host = el('kkEkskulGrid');
+  if (!host) return;
+  host.innerHTML = kkEkskulGridHtml_();
+  hydrateIcons(host);
+  kkUpdateKpi_();
+}
+function renderKKEkskul(rm) { kkRenderEkskulGrid_(); }
+function kkOpenModalEkskul() {
+  if (!kkCurrentRombel()) { toast('Pilih rombel dulu', 'warn'); return; }
+  const inp = el('kkNewEkskulName');
+  if (inp) inp.value = '';
+  const modal = el('modal-kk-ekskul');
+  if (modal) hydrateIcons(modal);
+  openModal('modal-kk-ekskul');
+  setTimeout(() => { if (inp) inp.focus(); }, 80);
+}
+function kkSubmitEkskulBaru() {
+  const inp = el('kkNewEkskulName');
+  const name = String((inp && inp.value) || '').trim();
+  if (!name) { toast('Nama ekskul tidak boleh kosong.', 'warn'); return; }
+  const sudahAda = Object.keys(kkEkskulDraft || {}).some(n => kkNorm(n) === kkNorm(name));
+  if (sudahAda) { toast('Ekskul tersebut sudah ada.', 'warn'); return; }
+  kkEkskulDraft[name] = [''];
+  closeModal('modal-kk-ekskul');
+  kkMarkDirty('ekskul');
+  kkRenderEkskulGrid_();
+  toast('Ekskul "' + name + '" ditambahkan. Klik Simpan Perubahan untuk menyimpan.', 'success');
+}
+function kkAddKomp(n) {
+  if (!kkEkskulDraft[n]) kkEkskulDraft[n] = [];
+  kkEkskulDraft[n].push('');
+  kkMarkDirty('ekskul');
+  kkRenderEkskulGrid_();
+}
+function kkEksInput(n, i, v) {
+  if (!kkEkskulDraft[n]) return;
+  kkEkskulDraft[n][i] = v;
+  kkMarkDirty('ekskul');
+}
+function kkDelKomp(n, i) {
+  if (!kkEkskulDraft[n]) return;
+  kkEkskulDraft[n].splice(i, 1);
+  kkMarkDirty('ekskul');
+  kkRenderEkskulGrid_();
+}
+function kkDelEkskul(n) {
+  if (!(n in (kkEkskulDraft || {}))) return;
+  if (kkIsEkskulMaster_(n)) {
+    toast('Ekskul dari Data Kurikuler / Pengorganisasian tidak dapat dihapus di sini.', 'warn');
+    return;
+  }
+  confirmDialog('Hapus Ekskul', 'Hapus "' + n + '" beserta seluruh daftar kompetensinya?', 'Hapus').then(ok => {
+    if (!ok) return;
+    delete kkEkskulDraft[n];
+    kkMarkDirty('ekskul');
+    kkRenderEkskulGrid_();
+    toast('Ekskul "' + n + '" dihapus dari daftar. Klik Simpan Perubahan untuk menerapkan.', 'info');
+  });
+}
+/* alias kompatibilitas nama lama */
+function kkEksAdd(n) { kkAddKomp(n); }
+function kkEksDel(n, i) { kkDelKomp(n, i); }
+
+/* ================= SIMPAN ================= */
+function kkSaveSection_(tab) {
+  const rm = kkCurrentRombel();
+  if (!rm) return Promise.reject(new Error('Rombel belum dipilih.'));
+  const s = (kelengkapanData && kelengkapanData.settings) || {};
+  const ta = String(s.TahunAjaranAktif || '').trim();
+  const smt = String(kkState.semester || 'Ganjil').trim();
+  if (tab === 'tp') {
+    const items = [];
+    Object.keys(kkTpDraft || {}).forEach(mid => (kkTpDraft[mid] || []).forEach((t, i) => {
+      if (!String(t.deskripsiTP || '').trim()) return;
+      items.push({
+        id: t.id || undefined,
+        kurikulerId: mid,
+        kodeTP: t.kodeTP || ('TP-' + (i + 1)),
+        deskripsiTP: String(t.deskripsiTP).trim(),
+        urutan: i + 1
+      });
+    }));
+    return rpc('saveTPIntrakurikuler', { kelasId: rm.id, tahunAjaran: ta, semester: smt, items: items }).then(res => {
+      kelengkapanData.tpList = (res && Array.isArray(res.tpList)) ? res.tpList : [];
+      kkRebuildTpDraft_();
+      kkRenderTpList_();
+      return true;
+    });
+  }
+  if (tab === 'dpl') {
+    const meta = kkDplMeta._map || {};
+    const items = DPL_DB_.map(d => {
+      const m = meta[d.id] || {};
+      const sel = (kkDplDraft[d.id] && kkDplDraft[d.id].subs) ? kkDplDraft[d.id].subs : new Set();
+      return {
+        d: d.id,
+        nama: d.nama,
+        subs: Array.from(sel),
+        alokasiWaktu: m.alokasiWaktu || '',
+        keterangan: m.keterangan || ''
+      };
+    }).filter(x => x.subs.length || x.alokasiWaktu || x.keterangan);
+    return rpc('saveDPLKokurikuler', { kelasId: rm.id, tahunAjaran: ta, semester: smt, dplItems: items }).then(res => {
+      kelengkapanData.dplList = (res && Array.isArray(res.dplList)) ? res.dplList : [];
+      kkRebuildDplDraft_();
+      kkRenderDplBody_();
+      return true;
+    });
+  }
+  if (tab === 'ekskul') {
+    const ekskulGroups = Object.keys(kkEkskulDraft || {}).map(n => ({
+      namaEkskul: n,
+      kompetensiList: (kkEkskulDraft[n] || [])
+        .filter(k => String(k == null ? '' : k).trim())
+        .map(k => ({ kompetensi: String(k).trim() }))
+    })).filter(g => g.namaEkskul);
+    return rpc('saveKompetensiEkskul', { kelasId: rm.id, tahunAjaran: ta, semester: smt, ekskulGroups: ekskulGroups }).then(res => {
+      kelengkapanData.ekskulKompList = (res && Array.isArray(res.ekskulKompList)) ? res.ekskulKompList : [];
+      kkRebuildEkskulDraft_();
+      kkRenderEkskulGrid_();
+      return true;
+    });
+  }
+  return Promise.reject(new Error('Bagian tidak dikenal.'));
+}
+
+function simpanKelengkapanGlobal() {
+  if (kkState.saving) return;
+  if (!kelengkapanData || !kkCurrentRombel()) { toast('Pilih rombel dulu', 'error'); return; }
+  const tabs = ['tp', 'dpl', 'ekskul'].filter(t => kkState.dirtyTab && kkState.dirtyTab[t]);
+  if (!tabs.length) { toast('Semua data sudah tersimpan.', 'info'); return; }
+  kkState.saving = true;
+  kkUpdateDirtyUI_();
+  let sukses = 0, gagal = 0;
+  const urutan = tabs.slice();
+  const lanjut = () => {
+    if (!urutan.length) {
+      kkState.saving = false;
+      kkRefreshUI_();
+      if (gagal === 0) toast('Perubahan berhasil disimpan (' + sukses + ' bagian).', 'success');
+      else if (sukses > 0) toast(sukses + ' bagian tersimpan, ' + gagal + ' bagian gagal. Periksa pesan kesalahan.', 'warn');
+      else toast('Perubahan belum tersimpan. Perbaiki kesalahan lalu coba lagi.', 'error');
+      return;
+    }
+    const t = urutan.shift();
+    kkSaveSection_(t).then(() => {
+      sukses++;
+      kkTandaiBersih_(t);
+      lanjut();
+    }).catch(e => {
+      gagal++;
+      toast('Gagal simpan ' + kkTabLabel_(t) + ': ' + kkErrMsg_(e), 'error');
+      lanjut();
+    });
+  };
+  lanjut();
+}
+
+function kkSimpanBagian_(tab) {
+  if (kkState.saving) { toast('Sedang menyimpan perubahan... tunggu sampai selesai.', 'info'); return Promise.resolve(false); }
+  if (!kelengkapanData || !kkCurrentRombel()) { toast('Pilih rombel dulu', 'error'); return Promise.resolve(false); }
+  kkState.saving = true;
+  kkUpdateDirtyUI_();
+  return kkSaveSection_(tab).then(() => {
+    kkState.saving = false;
+    kkTandaiBersih_(tab);
+    kkRefreshUI_();
+    toast(kkTabLabel_(tab) + ' tersimpan.', 'success');
+    return true;
+  }).catch(e => {
+    kkState.saving = false;
+    kkUpdateDirtyUI_();
+    toast('Gagal simpan ' + kkTabLabel_(tab) + ': ' + kkErrMsg_(e), 'error');
+    return false;
+  });
+}
+function simpanSemuaTP() { return kkSimpanBagian_('tp'); }
+function simpanSemuaDPL() { return kkSimpanBagian_('dpl'); }
+function simpanSemuaEkskul() { return kkSimpanBagian_('ekskul'); }
+
+function kkBatalkanPerubahan_() {
+  if (kkState.saving) { toast('Sedang menyimpan perubahan... tunggu sampai selesai.', 'info'); return; }
+  if (!kkAdaPerubahan_()) return;
+  confirmDialog('Batalkan Perubahan', 'Batalkan semua perubahan yang belum disimpan pada rombel & semester ini?', 'Batalkan Perubahan').then(ok => {
+    if (!ok) return;
+    buildKKDrafts();
+    kkState.dirtyTab = { tp: false, dpl: false, ekskul: false };
+    kkState.dirty = false;
+    renderKK();
+    toast('Perubahan dibatalkan.', 'info');
+  });
+}
+
+/* Guard beforeunload: jangan tinggalkan halaman dengan perubahan belum disimpan. */
+window.addEventListener('beforeunload', function(e) {
+  try {
+    if (kkAdaPerubahan_()) {
+      e.preventDefault();
+      e.returnValue = 'Perubahan Kelengkapan Kurikuler belum disimpan.';
+      return e.returnValue;
+    }
+  } catch (err) { /* abaikan */ }
+});
 </script>

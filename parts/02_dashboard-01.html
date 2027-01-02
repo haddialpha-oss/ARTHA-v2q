@@ -54,6 +54,21 @@ function showPage(id,btn){
       return;
     }
   }
+  if (prevPage === 'kelengkapan' && id !== 'kelengkapan') {
+    if (typeof kkState !== 'undefined' && kkState && kkState.saving) {
+      toast('Sedang menyimpan Kelengkapan Kurikuler... tunggu hingga selesai sebelum meninggalkan halaman.', 'info');
+      return;
+    }
+    if (typeof kelengkapanAdaPerubahan_ === 'function' && kelengkapanAdaPerubahan_()) {
+      confirmDialog('Perubahan belum disimpan', 'Ada perubahan pada Kelengkapan Kurikuler yang belum disimpan. Tinggalkan halaman ini?', 'Tinggalkan').then(ok => {
+        if (ok) {
+          if (typeof kelengkapanTandaiBersih_ === 'function') kelengkapanTandaiBersih_();
+          showPage(id, btn);
+        }
+      });
+      return;
+    }
+  }
   try { localStorage.setItem('ARTHA_PAGE', id); } catch (e) { /* localStorage tidak tersedia */ }
   if (prevPage && prevPage !== id && typeof dashCatatKerja_ === 'function') {
     try { dashCatatKerja_(prevPage); } catch (e) { /* abaikan */ }
@@ -383,18 +398,3 @@ function dashKalenderHtml_(tampil){
     const dow = dashHariKe_(tgl);
     const kerja = aktif.filter(k => (k.hariKerja || [1,2,3,4,5]).indexOf(dow) !== -1);
     let cls;
-    if (libur.indexOf(tgl) !== -1) cls = 'libur';
-    else if (!kerja.length) cls = 'off';
-    else if (tgl > hari) cls = 'depan';
-    else {
-      let p = 0, j = 0;
-      kerja.forEach(k => {
-        const v = (k.kalender || {})[tgl] || 0;
-        if (v & 1) p++;
-        if (v & 2) j++;
-      });
-      if (p === kerja.length && j === kerja.length) { cls = 'ok'; ok++; }
-      else if (p + j === 0) {
-        if (tgl === hari) { cls = 'hari'; hariKurang = true; }
-        else { cls = 'bolong'; bolong++; }
-      } else { cls = 'sebagian'; sebagian++; }

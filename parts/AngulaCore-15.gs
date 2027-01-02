@@ -1,3 +1,4 @@
+ */
 function getRPMBundleData(mapel, fase, tingkat, semester, rombel) {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
@@ -397,4 +398,3 @@ function saveRaporMurid(payload) {
         row[col('ID')] = id;
         row[col('KelasID')] = kelasId;
         row[col('TahunAjaran')] = tahunAjaran;
-        row[col('Semester')] = semester;

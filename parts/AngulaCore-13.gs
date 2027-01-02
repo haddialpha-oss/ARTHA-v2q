@@ -1,3 +1,4 @@
+    }, [_prmNilaiBaris_(hdrs, obj)]);
     _applySekolahAktifSync_(ss);
     _dashCacheClear_();
     return { success: true, id: id, tahunAjaran: ta, semester: sem };
@@ -397,4 +398,3 @@ function deleteSekolah(id) {
     if (!sh || sh.getLastRow() <= 1) throw new Error('Tidak ada sekolah.');
     const hdrs = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x == null ? '' : x).trim());
     const idCol = hdrs.indexOf('ID');
-    if (idCol === -1) throw new Error('Header ID tidak ditemukan.');

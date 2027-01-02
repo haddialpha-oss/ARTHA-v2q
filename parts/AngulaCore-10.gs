@@ -1,3 +1,4 @@
+  ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
   const f = String(fase || '').trim().toUpperCase();
   const items = getKurikulerItemsMapped_(ss, getRombelList());
@@ -397,4 +398,3 @@ function saveMapelMurid(payload) {
         Kelompok: kelompok, Sumber: sumber,
         UpdatedAt: nowIso, SekolahID: sekolahId
       };
-      if (existing[key]) {

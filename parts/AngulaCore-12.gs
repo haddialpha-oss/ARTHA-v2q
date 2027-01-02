@@ -1,3 +1,4 @@
+    const tp = (tpById && tpById[a.tpId]) || {};
     return {
       urut: i + 1, tpId: a.tpId,
       elemenIdx: elemenMap[String(tp.cpId || '')] || -1,
@@ -397,4 +398,3 @@ function savePerencanaanPromes(payload) {
       if (String(row[iKid] || '').trim() !== kid) return false;
       const sid = iSid >= 0 ? String(row[iSid] || '').trim() : '';
       return !sid || sid === aktif;
-    }, [_prmNilaiBaris_(hdrs, obj)]);

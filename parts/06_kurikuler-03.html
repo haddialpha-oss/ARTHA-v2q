@@ -1,3 +1,8 @@
+'Berinisiatif untuk menjalankan peran pembelajaran secara otonom.',
+'Berinisiatif untuk menjalankan peran pembelajaran secara otonom.',
+'Menjalankan peran kepemimpinan dalam konteks pembelajaran secara otonom.',
+'Memimpin dan menginspirasi teman sebaya dalam kegiatan pembelajaran dengan mengambil inisiatif dan membuat keputusan yang tepat.',
+'Menjalankan peran kepemimpinan dalam konteks pembelajaran secara otonom.',
 'Memimpin dan menginspirasi teman sebaya dalam kegiatan pembelajaran dengan mengambil inisiatif dan membuat keputusan yang tepat.',
 'Memimpin tim atau proyek secara mandiri, mendelegasikan tugas, dan bertanggung jawab penuh atas keberhasilan kolektif.',
 'Menjalankan peran kepemimpinan dalam konteks proyek kejuruan secara otonom.',
@@ -393,8 +398,3 @@ function kparRenderBoard() {
     const pills = items.map(it => {
       const found = enr.find(e => e.muridId === m.id && e.kurikulerId === it.id);
       const isAuto = found && String(found.sumber || '').toUpperCase().indexOf('AUTO') === 0;
-      return '<button type="button" class="kpar-pill' + (found ? ' active' : '') + '" data-murid="' + esc(m.id) + '" data-mapel="' + esc(it.id) + '" onclick="kparTogglePill(this)">' +
-        '<span>' + esc(it.nama) + '</span>' + (isAuto ? '<span class="kpar-pill-auto">AUTO</span>' : '') + '</button>';
-    }).join('');
-    const jk = String(m.jenisKebutuhanKhusus || '').trim();
-    const chips = '<span class="kpar-chip">' + esc(m.agama || '-') + '</span>' +

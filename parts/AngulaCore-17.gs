@@ -1,3 +1,4 @@
+    muridList: muridList,
     items: items,
     settings: settings,
     sekolahInfo: sekolahInfo

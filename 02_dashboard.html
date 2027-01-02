@@ -54,6 +54,21 @@ function showPage(id,btn){
       return;
     }
   }
+  if (prevPage === 'kelengkapan' && id !== 'kelengkapan') {
+    if (typeof kkState !== 'undefined' && kkState && kkState.saving) {
+      toast('Sedang menyimpan Kelengkapan Kurikuler... tunggu hingga selesai sebelum meninggalkan halaman.', 'info');
+      return;
+    }
+    if (typeof kelengkapanAdaPerubahan_ === 'function' && kelengkapanAdaPerubahan_()) {
+      confirmDialog('Perubahan belum disimpan', 'Ada perubahan pada Kelengkapan Kurikuler yang belum disimpan. Tinggalkan halaman ini?', 'Tinggalkan').then(ok => {
+        if (ok) {
+          if (typeof kelengkapanTandaiBersih_ === 'function') kelengkapanTandaiBersih_();
+          showPage(id, btn);
+        }
+      });
+      return;
+    }
+  }
   try { localStorage.setItem('ARTHA_PAGE', id); } catch (e) { /* localStorage tidak tersedia */ }
   if (prevPage && prevPage !== id && typeof dashCatatKerja_ === 'function') {
     try { dashCatatKerja_(prevPage); } catch (e) { /* abaikan */ }

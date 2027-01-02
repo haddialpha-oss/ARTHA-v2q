@@ -510,7 +510,12 @@ function renderMasterMapel() {
    (filter fase/tingkat/rombelTerkait); TP/DPL/Ekskul inline-edit.
    ============================================================ */
 let kelengkapanData = null;
-let kkState = { kelasId: '', semester: '', tab: 'tp' };
+let kkState = {
+  kelasId: '', semester: '', tab: 'tp',
+  search: '', dplFilter: 'all', collapsedMapel: {},
+  dirtyTab: { tp: false, dpl: false, ekskul: false },
+  dirty: false, saving: false, loaded: false, _req: 0
+};
 let kkTpDraft = {};      // mapelId -> [{id, kodeTP, deskripsiTP}]
 let kkDplDraft = {};     // dimensiId -> { subs: Set(subId) }
 let kkEkskulDraft = {};  // namaEkskul -> ['kompetensi 1', ...]

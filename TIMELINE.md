@@ -1,7 +1,7 @@
 # Timeline Pengembangan ARTHA v.2
 
 *Riwayat perjalanan (17–31 Des 2026) & rencana pengembangan lanjutan*
-Status acuan: commit terakhir `166cb5c` (31-12-2026), UI `5.9.30`, backend `5.9.30`.
+Status acuan: v5.9.75 (02-01-2027), UI `5.9.75`, backend `5.9.75` — redesign UI/UX Kelengkapan Kurikuler; riwayat lengkap lihat `git log` dan header `Code.gs`/`AngulaCore.gs`.
 
 ---
 

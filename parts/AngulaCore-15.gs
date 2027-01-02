@@ -1,3 +1,4 @@
+}
 
 /**
  * payload = { jenis: 'catatan'|'kenaikan'|'serah', kelasId, tahunAjaran, semester,
@@ -397,4 +398,3 @@ function dokGetSheet_(ss) {
   return _getOrCreateSheet_(ss, name, DOK_HEADERS_);
 }
 
-function getDokumenKelasData(kelasId) {

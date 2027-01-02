@@ -1,3 +1,11 @@
+      return '<tr class="jdw-break-row"><td style="font-weight:700;color:#475569;background:#f8fafc;">' + esc(sl.start) + ' – ' + esc(sl.end) +
+        '</td><td colspan="' + days.length + '"><div class="slot-istirahat">' + esc(sl.label) + '</div></td></tr>';
+    const dayCells = days.map(day => {
+      const key = day + '_' + sl.jpNumber;
+      const cell = jadwalState.grid[key];
+      if (!cell)
+        return '<td class="jdw-cell"><button type="button" class="jadwal-slot-btn slot-empty" aria-label="Isi slot ' + esc(day) + ' JP ' + sl.jpNumber + '" onclick="openSlotJadwalModal(\'' + day + '\',' + sl.jpNumber + ')">' +
+          '<span class="slot-title slot-empty-title">' + icon('plus', 11) + '<span>Isi Slot</span></span><span class="slot-sub">JP ' + sl.jpNumber + '</span></button></td>';
       const info = jdwSlotInfo_(cell, targetMap);
       const isLocked = Boolean(cell.locked);
       const ariaNama = String(cell.nama || 'slot');
@@ -154,7 +162,7 @@
     (recapRowsHtml || '<tr><td colspan="7" style="text-align:center;padding:18px;color:var(--text-muted)">Belum ada target JP — isi & simpan Pengorganisasian dulu.</td></tr>') + '</tbody></table></div></div>' +
     '<div class="print-only-signatures"><div><div>Mengetahui,</div><div>Kepala Sekolah</div><div style="height:55px;"></div>' +
     '<div><strong><u>' + esc(s.NamaKepsek || '....................................') + '</u></strong></div><div>NIP. ' + esc(s.NIPKepsek || '-') + '</div></div>' +
-    '<div><div>' + esc(kota ? kota + (tglTTD ? ', ' + tglTTD : '') : '.......................... 20....') + '</div><div>' + jdSebutan_() + ' ' + esc(rm.namaKelas) + '</div><div style="height:55px;"></div>' +
+    '<div><div>' + esc(kota ? kota + (tglTTD ? ', ' + tglTTD : '') : '.......................... 20....') + '</div><div>' + esc(jdwLabelPenandatangan_(rm)) + '</div><div style="height:55px;"></div>' +
     '<div><strong><u>' + esc(rm.waliKelas || s.NamaGuru || '....................................') + '</u></strong></div><div>NIP. ' + esc(s.NIP || '-') + '</div></div></div>';
   hydrateIcons(container);
 }
@@ -390,11 +398,3 @@ function openSlotParalelModal(day, jpNum, cell, item) {
       '</div>' +
       '<div class="modal-footer jdw-modal-footer"><span class="jdw-modal-hint">' + icon('info', 12) + '<span>Perubahan langsung memperbarui indikator pada sel matriks utama.</span></span>' +
       '<button type="button" class="btn btn-slate" onclick="this.closest(\'.modal-backdrop\').remove()">' + icon('check', 13) + '<span>Selesai</span></button></div></div>';
-    document.body.appendChild(modal);
-    hydrateIcons(modal);
-  }).catch(e => toast('Gagal memuat murid: ' + e.message, 'error'));
-}
-function jdwSetDist(key, muridId, field, val) {
-  const c = jadwalState.grid[key]; if (!c) return;
-  if (!c.distribusi) c.distribusi = {};
-  if (!c.distribusi[muridId]) c.distribusi[muridId] = {};

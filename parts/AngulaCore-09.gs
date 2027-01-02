@@ -1,3 +1,4 @@
+        if (nk && !eksByName[nk]) eksByName[nk] = it;
       }
     });
     const ekskulRows = p.ekskulRows.map((r, idx) => {
@@ -397,4 +398,3 @@ function batchAssignMapelKeMurid(payload) {
     const nowIso = new Date().toISOString();
     const tambahan = [];
     let count = 0;
-    muridList.forEach(m => {

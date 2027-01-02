@@ -1,3 +1,4 @@
+  });
 }
 
 function getRiwayatMuridMapped_(ss) {
@@ -397,4 +398,3 @@ function ensureSheetsInitialized_() {
   _getOrCreateSheet_(ss, SHEET_NAMES.PENJADWALAN, [
     'ID', 'KelasID', 'TahunAjaran', 'Semester', 'PolaJadwal',
     'ConfigJson', 'GridJson', 'UpdatedAt'
-  ]);

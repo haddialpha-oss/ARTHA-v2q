@@ -1,3 +1,4 @@
+    muridList.forEach(m => {
       kurikulerIds.forEach(kid => {
         const key = m.id + '|' + kid;
         if (existingMap[key]) return;
@@ -397,4 +398,3 @@ function autoSeedMapelMurid(payload) {
       return _normStr_(it.rombelTerkait).indexOf(rmName) !== -1;
     });
     const existing = {};
-    const sh = ss.getSheetByName(SHEET_NAMES.MAPEL_MURID);

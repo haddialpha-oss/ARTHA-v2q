@@ -1,3 +1,4 @@
+    const sh = ss.getSheetByName(SHEET_NAMES.MAPEL_MURID);
     if (sh && sh.getLastRow() > 1) {
       const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]
         .map(x => String(x == null ? '' : x).trim());
@@ -397,4 +398,3 @@ function savePerencanaanProta(payload) {
       ProtaJson: JSON.stringify(payload.rows || []), UpdatedAt: new Date().toISOString(), Fase: fase,
       SekolahID: existingSid || aktif };
     const vals = hdrs.map(h => (obj[h] === undefined ? '' : String(obj[h])));
-    if (target > 0) { const r = sh.getRange(target, 1, 1, nCol); r.setNumberFormat('@'); r.setValues([vals]); }

@@ -1,3 +1,4 @@
+function getDokumenKelasData(kelasId) {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
   const settings = getSettingsMap_(ss);

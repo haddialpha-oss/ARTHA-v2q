@@ -70,6 +70,13 @@ function jdSebutan_(){
   const p = String(((jadwalData&&jadwalData.settings)||{}).Penugasan || 'Guru Kelas').trim();
   return /wali/i.test(p) ? 'Wali Kelas' : p;
 }
+function jdwLabelPenandatangan_(rm){
+  const sebutan = jdSebutan_();
+  const nama = String((rm && rm.namaKelas) || '').trim();
+  if (!nama) return sebutan;
+  if (/kelas$/i.test(sebutan) && /^kelas\b/i.test(nama)) return sebutan + ' ' + nama.replace(/^kelas\b\s*/i, '');
+  return sebutan + ' ' + nama;
+}
 function jdwKonteksKey_(){
   return String(jadwalState.kelasId || '') + '|' + (jdwNormTA_(jadwalState.tahunAjaran) || '') + '|' +
     String(jadwalState.semester || 'Ganjil');
@@ -111,7 +118,8 @@ function jdwSlotInfo_(cell, targetMap){
   if (cell && cell.paralel && !isOrphan) {
     cls += ' cell-paralel';
     const prog = jdwParalelProgressText_(cell);
-    parts.push('<span class="slot-paralel-tag">' + icon('layers', 9) + '<span>Paralel' + (prog ? ' • ' + esc(prog) : '') + '</span></span>');
+    parts.push('<span class="slot-paralel-tag">' + icon('layers', 9) + '<span>Paralel</span>' +
+      (prog ? '<span class="slot-paralel-prog"> • ' + esc(prog) + '</span>' : '') + '</span>');
   }
   if (cell && cell.locked) {
     parts.push('<span class="slot-locked-tag">' + icon('lock', 9) + '<span>Terkunci</span></span>');
@@ -390,11 +398,3 @@ function applyDefaultRoutinesToGrid(grid, cfg, days, timeSlots){
   const firstJp = jpSlots[0].jpNumber;
   days.forEach(day => {
     const key = day + '_' + firstJp;
-    const existing = grid[key];
-    if (existing && (existing.locked || existing.tipe === 'MAPEL')) return;
-    if (day === 'Senin') grid[key] = { tipe:'KEGIATAN', nama:'Upacara Bendera', kategori:'Pembiasaan', locked:false };
-    else if (day === 'Jumat') grid[key] = { tipe:'KEGIATAN', nama:'Senam / Kultum Pagi', kategori:'Pembiasaan', locked:false };
-    else if (!existing) grid[key] = { tipe:'KEGIATAN', nama:'Literasi Pagi', kategori:'Pembiasaan', locked:false };
-  });
-  return grid;
-}

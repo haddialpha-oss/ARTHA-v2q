@@ -1,3 +1,4 @@
+            if (berubah) dihapusTerkait++;
           });
         } else if (x.sheet === SHEET_NAMES.PENJADWALAN) {
           // Jangan hapus baris (satu baris = jadwal 1 kelas); kosongkan slot yang memakai mapel ini.
@@ -397,4 +398,3 @@ function saveKompetensiEkskul(payload) {
         const id = String(row[iId]);
         periodeRows[id] = { row: i + 2, values: row };
         perNama[String(row[iNama] || '').toLowerCase().trim()] = id;
-      });

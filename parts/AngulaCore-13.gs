@@ -1,3 +1,4 @@
+  return _withLock_(() => {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
     const headers = ['ID','Nama','NPSN','JenisSekolah','Alamat','KepalaSekolah','NIPKepsek','Aktif','UpdatedAt'];
@@ -397,4 +398,3 @@ function getRPMData(mapel, fase, tpVal, tingkat, semester, rombel) {
       if (hit && hit.minggu) { jumlahMinggu = Number(hit.minggu); sumber = 'Prota'; }
     }
   } catch (e) { /* fallback TP */ }
-

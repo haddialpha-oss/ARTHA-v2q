@@ -1,3 +1,11 @@
+    const existing = grid[key];
+    if (existing && (existing.locked || existing.tipe === 'MAPEL')) return;
+    if (day === 'Senin') grid[key] = { tipe:'KEGIATAN', nama:'Upacara Bendera', kategori:'Pembiasaan', locked:false };
+    else if (day === 'Jumat') grid[key] = { tipe:'KEGIATAN', nama:'Senam / Kultum Pagi', kategori:'Pembiasaan', locked:false };
+    else if (!existing) grid[key] = { tipe:'KEGIATAN', nama:'Literasi Pagi', kategori:'Pembiasaan', locked:false };
+  });
+  return grid;
+}
 function loadJadwalForSelection(){
   const rm = (jadwalData.rombelList || []).find(r => r.id === jadwalState.kelasId);
   const ta = jdwNormTA_(jadwalState.tahunAjaran);
@@ -390,11 +398,3 @@ function renderPenjadwalanWorkspace(){
   const dayHeadersHtml = days.map(d => '<th style="min-width:140px;">' + esc(d) + '</th>').join('');
   const gridRowsHtml = timeSlots.map(sl => {
     if (sl.type === 'BREAK')
-      return '<tr class="jdw-break-row"><td style="font-weight:700;color:#475569;background:#f8fafc;">' + esc(sl.start) + ' – ' + esc(sl.end) +
-        '</td><td colspan="' + days.length + '"><div class="slot-istirahat">' + esc(sl.label) + '</div></td></tr>';
-    const dayCells = days.map(day => {
-      const key = day + '_' + sl.jpNumber;
-      const cell = jadwalState.grid[key];
-      if (!cell)
-        return '<td class="jdw-cell"><button type="button" class="jadwal-slot-btn slot-empty" aria-label="Isi slot ' + esc(day) + ' JP ' + sl.jpNumber + '" onclick="openSlotJadwalModal(\'' + day + '\',' + sl.jpNumber + ')">' +
-          '<span class="slot-title slot-empty-title">' + icon('plus', 11) + '<span>Isi Slot</span></span><span class="slot-sub">JP ' + sl.jpNumber + '</span></button></td>';

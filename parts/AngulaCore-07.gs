@@ -1,3 +1,4 @@
+      });
     }
 
     const dipakai = {};
@@ -397,4 +398,3 @@ function getJurnalRowsMapped_(ss, kelasId) {
       semester: String(r.Semester || 'Ganjil'),
       tanggal: formatDateYMD_(r.Tanggal),
       entries: jurnalCleanEntries_(parseJsonSafe_(r.EntriesJson, [])),
-      catatanUmum: String(r.CatatanUmum || ''),

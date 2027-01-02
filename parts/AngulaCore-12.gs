@@ -1,3 +1,4 @@
+    if (target > 0) { const r = sh.getRange(target, 1, 1, nCol); r.setNumberFormat('@'); r.setValues([vals]); }
     else sh.appendRow(vals);
     return { success: true, count: (payload.rows || []).length };
   });
@@ -397,4 +398,3 @@ function getSekolahList() {
 }
 
 function saveSekolah(payload) {
-  return _withLock_(() => {

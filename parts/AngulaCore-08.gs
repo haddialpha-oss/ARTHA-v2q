@@ -1,3 +1,4 @@
+      catatanUmum: String(r.CatatanUmum || ''),
       tindakLanjut: String(r.TindakLanjut || '')
     });
   });
@@ -397,4 +398,3 @@ function savePengorganisasian(payload) {
       if (_orgNormEks_(it.jenis) === 'ekstrakurikuler') {
         eksById[kid] = it;
         const nk = _orgNormEks_(it.namaKurikuler);
-        if (nk && !eksByName[nk]) eksByName[nk] = it;

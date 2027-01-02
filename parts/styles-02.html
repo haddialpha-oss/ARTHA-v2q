@@ -258,8 +258,10 @@
   #page-penjadwalan .jdw-print-sub{text-align:center;font-weight:600;font-size:11px;color:#334155;margin:2px 0 8px;padding-bottom:6px;border-bottom:2px solid #0f172a}
   #page-penjadwalan .jdw-print-info{width:100%!important;font-size:10.5px!important;border-collapse:collapse}
   #page-penjadwalan .jdw-print-info td{border:none!important;padding:1px 4px!important;white-space:nowrap}
-  #page-penjadwalan .jdw-print-card{padding:0!important;margin:0!important;page-break-inside:avoid}
+  #page-penjadwalan .jdw-print-card{padding:0!important;margin:0!important;page-break-inside:auto!important;break-inside:auto!important;border-radius:0!important;overflow:visible!important;box-shadow:none!important;border:none!important}
+  #page-penjadwalan .jdw-print-card .table-wrap{overflow:visible!important;border-radius:0!important;border:none!important}
   #page-penjadwalan .jdw-table{width:100%!important;table-layout:fixed;border-collapse:collapse!important;font-size:10px!important}
+  #page-penjadwalan .jdw-table thead{display:table-header-group!important}
   #page-penjadwalan .jdw-table th,#page-penjadwalan .jdw-table td{border:1px solid #334155!important;padding:0!important;text-align:center!important;vertical-align:middle!important}
   #page-penjadwalan .jdw-table thead th{background:#dbe7e0!important;color:#0f172a!important;padding:5px 3px!important;min-width:0!important;font-size:10.5px!important}
   #page-penjadwalan .jdw-table tbody tr>td:first-child{background:#f1f5f9!important;padding:3px 4px!important;font-size:10px!important}
@@ -272,6 +274,9 @@
   #page-penjadwalan .jdw-table .slot-empty{background:#fff!important}
   #page-penjadwalan .jdw-table .slot-title{font-size:10.5px!important;padding-right:0!important}
   #page-penjadwalan .jdw-table .slot-sub{display:block!important;font-size:8.5px!important}
+  #page-penjadwalan .jdw-table .slot-sub svg{display:none!important}
+  #page-penjadwalan .jdw-table .slot-paralel-prog{display:none!important}
+  #page-penjadwalan .jdw-table .slot-chip{padding:0!important;background:transparent!important;color:inherit!important}
   #page-penjadwalan .jdw-table .slot-paralel-tag,#page-penjadwalan .jdw-table .slot-locked-tag{margin-left:3px}
   #page-penjadwalan .jdw-table .slot-istirahat{background:#e2e8e0!important;border-radius:0!important;padding:4px!important;letter-spacing:1px;text-transform:uppercase;font-size:9.5px!important}
   #page-penjadwalan .jdw-table tr{page-break-inside:avoid}
@@ -393,8 +398,3 @@
 .sek-fields{grid-template-columns:1fr}
 }
 @media print{.sek-file{display:none}}
-
-/* ===== v5.8.3: RPM font & select seragam dengan app ===== */
-#page-rpm .card h2{font-size:15.5px;font-weight:700;color:var(--text-heading)}
-#page-rpm .form-label{display:block;font-size:11.5px;font-weight:700;color:#475569;margin-bottom:6px}
-#page-rpm .form-input{width:100%;padding:9px 12px;border:1px solid var(--border-light);border-radius:10px;font-size:13px;background:#fff;color:var(--text-heading)}

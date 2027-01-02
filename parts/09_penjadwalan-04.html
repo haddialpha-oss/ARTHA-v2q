@@ -1,3 +1,11 @@
+    document.body.appendChild(modal);
+    hydrateIcons(modal);
+  }).catch(e => toast('Gagal memuat murid: ' + e.message, 'error'));
+}
+function jdwSetDist(key, muridId, field, val) {
+  const c = jadwalState.grid[key]; if (!c) return;
+  if (!c.distribusi) c.distribusi = {};
+  if (!c.distribusi[muridId]) c.distribusi[muridId] = {};
   c.distribusi[muridId][field] = String(val || '');
   jadwalDirty();
   jdwRefreshCellIndicator_(key);

@@ -70,6 +70,13 @@ function jdSebutan_(){
   const p = String(((jadwalData&&jadwalData.settings)||{}).Penugasan || 'Guru Kelas').trim();
   return /wali/i.test(p) ? 'Wali Kelas' : p;
 }
+function jdwLabelPenandatangan_(rm){
+  const sebutan = jdSebutan_();
+  const nama = String((rm && rm.namaKelas) || '').trim();
+  if (!nama) return sebutan;
+  if (/kelas$/i.test(sebutan) && /^kelas\b/i.test(nama)) return sebutan + ' ' + nama.replace(/^kelas\b\s*/i, '');
+  return sebutan + ' ' + nama;
+}
 function jdwKonteksKey_(){
   return String(jadwalState.kelasId || '') + '|' + (jdwNormTA_(jadwalState.tahunAjaran) || '') + '|' +
     String(jadwalState.semester || 'Ganjil');
@@ -111,7 +118,8 @@ function jdwSlotInfo_(cell, targetMap){
   if (cell && cell.paralel && !isOrphan) {
     cls += ' cell-paralel';
     const prog = jdwParalelProgressText_(cell);
-    parts.push('<span class="slot-paralel-tag">' + icon('layers', 9) + '<span>Paralel' + (prog ? ' • ' + esc(prog) : '') + '</span></span>');
+    parts.push('<span class="slot-paralel-tag">' + icon('layers', 9) + '<span>Paralel</span>' +
+      (prog ? '<span class="slot-paralel-prog"> • ' + esc(prog) + '</span>' : '') + '</span>');
   }
   if (cell && cell.locked) {
     parts.push('<span class="slot-locked-tag">' + icon('lock', 9) + '<span>Terkunci</span></span>');
@@ -954,7 +962,7 @@ function renderPenjadwalanWorkspace(){
     (recapRowsHtml || '<tr><td colspan="7" style="text-align:center;padding:18px;color:var(--text-muted)">Belum ada target JP — isi & simpan Pengorganisasian dulu.</td></tr>') + '</tbody></table></div></div>' +
     '<div class="print-only-signatures"><div><div>Mengetahui,</div><div>Kepala Sekolah</div><div style="height:55px;"></div>' +
     '<div><strong><u>' + esc(s.NamaKepsek || '....................................') + '</u></strong></div><div>NIP. ' + esc(s.NIPKepsek || '-') + '</div></div>' +
-    '<div><div>' + esc(kota ? kota + (tglTTD ? ', ' + tglTTD : '') : '.......................... 20....') + '</div><div>' + jdSebutan_() + ' ' + esc(rm.namaKelas) + '</div><div style="height:55px;"></div>' +
+    '<div><div>' + esc(kota ? kota + (tglTTD ? ', ' + tglTTD : '') : '.......................... 20....') + '</div><div>' + esc(jdwLabelPenandatangan_(rm)) + '</div><div style="height:55px;"></div>' +
     '<div><strong><u>' + esc(rm.waliKelas || s.NamaGuru || '....................................') + '</u></strong></div><div>NIP. ' + esc(s.NIP || '-') + '</div></div></div>';
   hydrateIcons(container);
 }

@@ -1,3 +1,4 @@
+
   // 4. Durasi JP dari jenis sekolah
   const shSek = ss.getSheetByName('Sekolah');
   let namaSek='', kepsek='', nipKep='', jenisSek='';
@@ -397,4 +398,3 @@ function raporNilaiField_(header, v) {
   if (header === 'CatatanWali') return s.slice(0, 1000);
   if (header === 'DeskripsiKoku') return s.slice(0, 5000);
   return s.slice(0, 300);
-}

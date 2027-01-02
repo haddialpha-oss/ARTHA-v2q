@@ -1,3 +1,4 @@
+    settings.SemesterAktif = sem;
     saveSettingsMap_(ss, settings);
     return { semesterAktif: sem, tahunAjaranAktif: _taTahunNorm_(settings.TahunAjaranAktif) };
   });
@@ -397,4 +398,3 @@ function getMuridListMapped_(ss, skipFoto, rombelList) {
       fotoFileId: fotoFileId,
       catatan: String(r.Catatan || '')
     };
-  });

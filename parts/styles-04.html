@@ -1,3 +1,8 @@
+
+/* Kop & TTD khusus cetak Kalender Pendidikan */
+.kal-print-kop,.kal-print-sign,.kal-print-legend{display:none}
+@media print{
+  .kal-print-kop{display:block;text-align:center;margin-bottom:12px;border-bottom:2px solid #1e293b;padding-bottom:8px}
   .kal-pk-inst{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
   .kal-pk-title{font-size:16px;font-weight:800;margin:2px 0}
   .kal-pk-sub{font-size:11px;color:#475569}
@@ -393,8 +398,3 @@
 .kpar-seed-empty b{display:block;color:var(--text-main);font-size:13px;margin-bottom:4px}
 @media (min-width:768px){
   .kpar-right-head{flex-direction:row;align-items:center;justify-content:space-between}
-  .kpar-student-row{flex-direction:row;align-items:center;justify-content:space-between}
-}
-@media (min-width:1024px){
-  .kpar-context{flex-direction:row;align-items:center;justify-content:space-between}
-  .kpar-split{grid-template-columns:minmax(0,4fr) minmax(0,8fr)}

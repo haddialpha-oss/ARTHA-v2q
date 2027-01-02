@@ -2,6 +2,7 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.9.65 02-01-2027: PERAPIAN CETAK PDF PENJADWALAN - penanda versi dinaikkan mengikuti perapian tampilan cetak Penjadwalan (tabel bersudut tegas, header berulang, sub-sel cetak bersih, label penandatangan tanpa duplikasi 'Kelas'); tidak ada perubahan perilaku backend; sinkron mirror & regen parts.
  * v5.9.64 02-01-2027: PENYEMPURNAAN UI/UX PENJADWALAN PAKET 1-3 - penanda versi dinaikkan mengikuti penyempurnaan frontend Penjadwalan (pengaturan collapsible, legenda, KPI Slot Paralel, badge status/progres, modal paralel dengan mapel ter-enroll + indikator sel live); tidak ada perubahan perilaku backend; sinkron mirror & regen parts.
  * v5.9.63 02-01-2027: P0-P2 AUDIT PENJADWALAN & KONSUMEN - getPenjadwalanListMapped_ kanonik (normalisasi semester/pola, dedupe per kelas+TA+semester+pola berdasar UpdatedAt terbaru, filter kelas/TA), savePenjadwalan sanitasi ketat config/grid + validasi kunci slot + batas distribusi + metadata sumber server-side, bersihkan baris duplikat fisik, clear cache Dashboard; getPenjadwalanData payload ringkas tanpa kurikulerItems dan filter konteks kelas/TA; getJurnalData filter jadwal TA+semester aktif; deleteTahunAjaran cek relasi Pengorganisasian/Penjadwalan; pindai & bersihkan relasi kurikuler mendukung kunci duplikat ID# dan ID_; sinkron mirror & regen parts.
  * v5.9.62 02-01-2027: KONTRAK RELASI PENJADWALAN - savePenjadwalan memvalidasi rombel/TA (_normTAStr_)/semester/pola/config/grid dan mewajibkan Pengorganisasian rombel+TA tersimpan berisi mapel, menyimpan sourceOrgId/sourceOrgUpdatedAt/sourceTargetSig di config, menulis berbasis header, batas ukuran JSON & ID unik; getPenjadwalanListMapped_ menormalisasi TA & objek JSON aman; getKalenderData/saveKalenderData menormalisasi TA & lookup baris lama; sinkron mirror & regen parts.
@@ -26,7 +27,7 @@
  * v5.9.14 31-12-2026: Penilaian per SekolahID — baca Nilai Intra/Koku/Ekskul terfilter sekolah aktif, batchAssign & simpan nilai stempel SekolahID (edit preservasi pemilik), enrollment MapelMurid di getPenilaianData terfilter sekolah.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID — PerencanaanCP/TP/ATP/Prota/Promes/KKTPPerTP terfilter per sekolah aktif, stempel SekolahID saat simpan & preservasi saat edit, ambilTPDariAnalisis menulis SekolahID ke TPIntrakurikuler, migrasi v2 (flag MigrasiSekolahIDv2) untuk data lama, RaporMurid siap SekolahID.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.9.64 · 02-01-2027';
+const STAMP_ANGULACORE = 'ANGULACORE v5.9.65 · 02-01-2027';
 
 /* ================= MIGRASI ROMBEL TAHUNAN ================= */
 function migrasiRombelTahunan() {

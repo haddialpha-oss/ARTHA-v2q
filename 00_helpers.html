@@ -1,6 +1,6 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.9.64 · 02-01-2027'; // LOG: PENYEMPURNAAN UI/UX PENJADWALAN PAKET 1-3 (v5.9.64) - Paket 1: pengaturan collapsible + ringkasan konfigurasi, legenda warna matriks, KPI Slot Paralel + format selisih, badge status recap Lengkap/Kurang/Lebih, badge progres sel paralel, context bar ringkas + badge TA Aktif. Paket 2: modal paralel menampilkan mapel ter-enroll per murid (enrollment/mapelKelompok/muridList), subjudul konteks modal, indikator sel terbarui langsung (jdwRefreshCellIndicator_) saat perubahan, footer/catatan konsisten. Paket 3: header/subjudul modul, microcopy panduan matriks, chip kategori kegiatan, penataan KPI berikon; tanpa perubahan kontrak backend; sinkron mirror & regen parts.
+window.ARTHA_UI_VERSION = '5.9.65 · 02-01-2027'; // LOG: PERAPIAN CETAK PDF PENJADWALAN (v5.9.65) - tabel cetak bersudut tegas tanpa radius kartu (border-radius 0, overflow visible, border/box-shadow hilang), izinkan pindah halaman aman dengan header tabel berulang (page-break-inside auto + thead table-header-group), sembunyikan ikon & progres 'terisi' pada sub-sel cetak (slot-paralel-prog/svg), chip kegiatan jadi teks polos, dan perbaiki label penandatangan ganda 'Guru Kelas Kelas IV-A' menjadi 'Guru Kelas IV-A'; sinkron mirror & regen parts.
 function el(id){ return document.getElementById(id); }
 function setText(id,v){ const n=el(id); if(n) n.textContent=(v===undefined||v===null)?'':String(v); }
 function setHTML(id,v){ const n=el(id); if(n) n.innerHTML=v; }

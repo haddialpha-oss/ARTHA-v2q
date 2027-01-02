@@ -1,3 +1,4 @@
+      scan.forEach(x => {
         const shRel = ss.getSheetByName(x.sheet);
         if (!shRel) return;
         if (x.sheet === SHEET_NAMES.PENGORGANISASIAN) {
@@ -397,4 +398,3 @@ function saveDPLKokurikuler(payload) {
     };
 
     const rowDpl = _findRowById_(sh, id);
-    _writeRowObjByHeader_(sh, rowDpl > 1 ? rowDpl : 0, rowObj, headers);

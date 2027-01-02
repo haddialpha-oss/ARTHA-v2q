@@ -1,3 +1,4 @@
+  return _withLock_(() => {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
     const current = getSettingsMap_(ss);
@@ -397,4 +398,3 @@ function deleteKurikuler(id, force) {
       const namaRaw = String((raw && raw.NamaKurikuler) || '').trim();
       const namaLow = namaRaw.toLowerCase();
       const isEks = /ekstra/i.test(String((raw && raw.Jenis) || ''));
-      scan.forEach(x => {

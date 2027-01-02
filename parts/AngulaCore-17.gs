@@ -1,3 +1,4 @@
+    sekolahInfo: sekolahInfo
   };
 }
 

@@ -187,50 +187,46 @@ function rencTabATP() {
   }
   const atpByTp = {}; (rencState.atp || []).forEach(a => { atpByTp[a.tpId] = a; });
   const cnt = {}; tps.forEach((t) => { const k = t.cpId; cnt[k] = (cnt[k] || 0) + 1; t._noTP = cnt[k]; });
-  // Petakan tiap TP ke baris CP-nya, lalu urutkan baris mengikuti alur ATP
-  // yang sama dengan ATP Grafis/Prota (rencAlokasiRows_ terurut a.urut).
-  const rowByTp = {}, naturalRows = [];
+  // Baris tabel tetap urutan alami Elemen/CP (tidak diurutkan ulang).
+  const allRows = [];
   cps.forEach((c, ci) => {
     const ct = tps.filter(t => t.cpId === c.id);
-    ct.forEach((t, ti) => {
-      const r = { t: t, c: c, ci: ci, ti: ti + 1, label: rencKodeTP(t, ci, ti + 1) };
-      naturalRows.push(r);
-      if (t.id) rowByTp[t.id] = r;
-    });
+    ct.forEach((t, ti) => { allRows.push({ t: t, c: c, ci: ci, ti: ti + 1, label: rencKodeTP(t, ci, ti + 1) }); });
   });
-  const alokRows = (typeof rencAlokasiRows_ === 'function' ? rencAlokasiRows_() : [])
-    .slice().sort((a, b) => (Number(a.urut) || 0) - (Number(b.urut) || 0));
-  const orderedRows = [], seenTp = {};
-  alokRows.forEach(a => {
-    const r = (a && a.tpId) ? rowByTp[a.tpId] : null;
-    if (!r || seenTp[a.tpId]) return;
-    seenTp[a.tpId] = true; orderedRows.push(r);
-  });
-  naturalRows.slice().sort((a, b) => {
+  // Kolom ATP menampilkan alur terurut berdasarkan urutTP (tie-breaker kodeTP),
+  // disandingkan per baris dengan badge nomor/kode/tingkat agar tidak tertukar dengan kolom TP.
+  const seq = allRows.slice().sort((a, b) => {
     const ua = Number(a.t.urutTP) || 9999, ub = Number(b.t.urutTP) || 9999;
     if (ua !== ub) return ua - ub;
     return String(a.label).localeCompare(String(b.label));
-  }).forEach(r => {
-    if (r.t.id && seenTp[r.t.id]) return;
-    if (r.t.id) seenTp[r.t.id] = true;
-    orderedRows.push(r);
   });
 
   let rows = '';
-  orderedRows.forEach((r, idx) => {
+  allRows.forEach((r, idx) => {
     const no = idx + 1;
     const a = atpByTp[r.t.id] || {};
     const col = rencElemPalette(r.ci);
     const label = rencKodeTP(r.t, r.ci, r.ti);
     const tpText = r.t.deskripsiTP || r.t.kodeTP || '-';
-    const tingkat = a.tingkat || r.t.tingkat || '';
+    const sqRow = seq[idx] || {};
+    const sqT = sqRow.t || null;
+    const sqLabel = sqT ? (sqRow.label || rencKodeTP(sqT, sqRow.ci, sqRow.ti)) : '';
+    const sqText = sqT ? (sqT.deskripsiTP || sqT.kodeTP || '-') : '-';
+    const sqTingkat = sqT ? ((atpByTp[sqT.id] && atpByTp[sqT.id].tingkat) || sqT.tingkat || '') : '';
+    const sqCol = sqRow.ci !== undefined ? rencElemPalette(sqRow.ci) : col;
+    const sqDot = /\.$/.test(sqLabel) ? '' : '.';
+    const atpCell = sqT
+      ? '<span class="prm-atp-seq" title="Urutan ATP" aria-label="Urutan ATP ' + no + '">' + no + '</span> ' +
+        '<span class="prm-kode-badge" style="background:' + sqCol.bg + ';color:' + sqCol.text + ';border-color:' + sqCol.border + '">' + esc(sqLabel) + '</span> ' +
+        '<span class="prm-atp-text"><strong>' + esc(sqLabel) + esc(sqDot) + '</strong> ' + esc(sqText) + '</span> ' +
+        '<span class="prm-ting-chip">Tingkat ' + esc(sqTingkat || '-') + '</span>'
+      : '-';
     rows += '<tr' + (idx % 2 ? ' class="prm-row-alt"' : '') + '>' +
       '<td class="prm-center prm-muted"><strong>' + no + '</strong></td>' +
       '<td style="vertical-align:top"><span class="prm-elem-tag"><span class="prm-elem-dot" style="background:' + col.solid + '"></span>' + esc(r.c.elemen || '-') + '</span></td>' +
       '<td class="prm-cell-text" style="vertical-align:top">' + esc(r.c.capaian || '-') + '</td>' +
       '<td class="prm-cell-text" style="vertical-align:top"><span class="prm-kode-badge" style="background:' + col.bg + ';color:' + col.text + ';border-color:' + col.border + '">' + esc(label) + '</span> ' + esc(tpText) + '</td>' +
-      '<td class="prm-cell-text" style="vertical-align:top"><strong>' + esc(label) + '</strong> ' + esc(tpText) +
-        ' <span class="prm-ting-chip">Kelas ' + esc(tingkat || '-') + '</span></td>' +
+      '<td class="prm-cell-text" style="vertical-align:top">' + atpCell + '</td>' +
       '<td><input class="prm-input" style="padding:5px 8px;font-size:11px" value="' + esc(a.ket || '') + '" placeholder="Catatan" aria-label="Catatan ATP baris ' + no + '" onchange="rencATPSetKet(' + rencArg_(r.t.id) + ',this.value)"></td>' +
       '</tr>';
   });

@@ -1,3 +1,4 @@
+        _writeRowObjByHeader_(sh, 0, rowObj, headers);
       }
     });
     const curLast = sh.getLastRow();
@@ -397,4 +398,3 @@ function _prmBarisProtaDariAlokasi_(alokasi, elemenMap, tpById) {
     const tp = (tpById && tpById[a.tpId]) || {};
     return {
       urut: i + 1, tpId: a.tpId,
-      elemenIdx: elemenMap[String(tp.cpId || '')] || -1,

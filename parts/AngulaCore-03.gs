@@ -1,3 +1,4 @@
+    if (fotoFileId && !skipFoto) {
       const fresh = driveFileToDataUrl_(fotoFileId, 'image/jpeg');
       if (fresh) fotoUrl = fresh;
     }
@@ -397,4 +398,3 @@ function ensureSheetsInitialized_() {
       if (hdrs.indexOf('Kelompok') === -1) {
         const catIdx = hdrs.indexOf('Catatan');
         const insertAt = catIdx >= 0 ? (catIdx + 1) : (hdrs.length + 1);
-        shK.insertColumnBefore(insertAt);

@@ -1,3 +1,4 @@
+function setSemesterAktif(semester) {
   return _withLock_(() => {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
@@ -397,4 +398,3 @@ function getMuridListMapped_(ss, skipFoto, rombelList) {
     let fotoUrl = String(r.FotoUrl || '');
     if (fotoUrl.indexOf('data:') === 0 && skipFoto) fotoUrl = '';
     const fotoFileId = String(r.FotoFileId || '');
-    if (fotoFileId && !skipFoto) {

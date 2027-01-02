@@ -1,3 +1,4 @@
+      if (!nama) throw new Error('Baris matriks ke-' + (idx + 1) + ' belum memiliki nama mapel.');
       const nonNeg = (v, label) => {
         const n = Number(v === undefined || v === null || v === '' ? 0 : v);
         if (!isFinite(n) || n < 0) throw new Error(label + ' pada baris "' + nama + '" tidak valid.');
@@ -397,4 +398,3 @@ function getMapelTersediaUntukFase(fase) {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
   const f = String(fase || '').trim().toUpperCase();
-  const items = getKurikulerItemsMapped_(ss, getRombelList());

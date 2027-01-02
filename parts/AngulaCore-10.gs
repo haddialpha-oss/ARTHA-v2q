@@ -1,3 +1,4 @@
+  const items = getKurikulerItemsMapped_(ss, getRombelList());
   const kelBy = {}; getMapelKelompokLangsung_(ss).forEach(k => { kelBy[k.id] = k.kelompok; });
   return items.filter(it => {
     if (_normStr_(it.jenis) !== 'intrakurikuler') return false;
@@ -397,4 +398,3 @@ function saveMapelMurid(payload) {
       if (existing[key]) {
         _writeRowObjByHeader_(sh, existing[key], rowObj, headers);
       } else {
-        _writeRowObjByHeader_(sh, 0, rowObj, headers);

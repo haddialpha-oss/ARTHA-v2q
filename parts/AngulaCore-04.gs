@@ -1,3 +1,4 @@
+        shK.insertColumnBefore(insertAt);
         shK.getRange(1, insertAt).setValue('Kelompok');
       }
     }
@@ -397,4 +398,3 @@ function saveSettings(payload) {
 }
 
 function uploadFile(payload) {
-  return _withLock_(() => {

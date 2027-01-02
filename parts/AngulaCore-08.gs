@@ -1,3 +1,4 @@
+];
 
 const KAIH_HEADERS_ = [
   'ID', 'KelasID', 'TahunAjaran', 'Semester', 'Tanggal', 'MuridID',
@@ -397,4 +398,3 @@ function savePengorganisasian(payload) {
     const matrixRows = p.matrixRows.map((r, idx) => {
       if (!r || typeof r !== 'object' || Array.isArray(r)) throw new Error('Baris matriks ke-' + (idx + 1) + ' tidak valid.');
       const nama = String(r.nama || '').trim();
-      if (!nama) throw new Error('Baris matriks ke-' + (idx + 1) + ' belum memiliki nama mapel.');

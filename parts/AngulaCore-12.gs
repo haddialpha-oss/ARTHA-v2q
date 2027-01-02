@@ -1,3 +1,4 @@
+      elemenIdx: elemenMap[String(tp.cpId || '')] || -1,
       semester: _prmSemUpper_(a.semester),
       minggu: _prmInt_(a.minggu, 0, 40, 0),
       tingkat: String(a.tingkat || '').trim().toUpperCase(),
@@ -397,4 +398,3 @@ function savePerencanaanPromes(payload) {
     }, [_prmNilaiBaris_(hdrs, obj)]);
     _applySekolahAktifSync_(ss);
     _dashCacheClear_();
-    return { success: true, id: id, tahunAjaran: ta, semester: sem };

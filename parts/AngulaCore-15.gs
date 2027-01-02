@@ -1,3 +1,4 @@
+  const ss = _getSpreadsheet_();
   const st = getSettingsMap_(ss);
   const sekolahAktif = String(st.SekolahAktif || 'SCH-001');
   const tahunAjaran = String(st.TahunAjaranAktif || '2026/2027');
@@ -397,4 +398,3 @@ function saveRaporMurid(payload) {
         row[col('Semester')] = semester;
         row[col('MuridID')] = muridId;
         if (col('SekolahID') >= 0) row[col('SekolahID')] = aktif;
-        index[id] = data.length;

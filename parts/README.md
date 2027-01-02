@@ -15,7 +15,7 @@ Daftar bagian:
 - `09_penjadwalan.html` (1226 baris) -> 4 bagian
 - `10_presensi.html` (423 baris) -> 2 bagian
 - `13_penilaian.html` (962 baris) -> 3 bagian
-- `14_perencanaan.html` (1198 baris) -> 3 bagian
+- `14_perencanaan.html` (1194 baris) -> 3 bagian
 - `15_perencanaan2.html` (1001 baris) -> 3 bagian
 - `17_rpm.html` (793 baris) -> 2 bagian
 - `19_slb.html` (3440 baris) -> 9 bagian
@@ -23,8 +23,8 @@ Daftar bagian:
 - `21_kalender.html` (1283 baris) -> 4 bagian
 - `22_pembimbingan.html` (436 baris) -> 2 bagian
 - `23_dokumen.html` (416 baris) -> 2 bagian
-- `AngulaCore.gs` (6551 baris) -> 17 bagian
+- `AngulaCore.gs` (6552 baris) -> 17 bagian
 - `ArundaModules.gs` (1138 baris) -> 3 bagian
 - `Dashboard.gs` (610 baris) -> 2 bagian
 - `Index.html` (1412 baris) -> 4 bagian
-- `styles.html` (2070 baris) -> 6 bagian
+- `styles.html` (2072 baris) -> 6 bagian

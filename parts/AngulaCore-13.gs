@@ -1,3 +1,4 @@
+    return { success: true, id: id, tahunAjaran: ta, semester: sem };
   });
 }
 /* ================= R4.4 KKTP DUAL-MODE ================= */
@@ -397,4 +398,3 @@ function deleteSekolah(id) {
     if (idCol === -1) throw new Error('Header ID tidak ditemukan.');
     const shR = ss.getSheetByName(SHEET_NAMES.ROMBEL);
     if (shR && shR.getLastRow() > 1) {
-      const hR = shR.getRange(1, 1, 1, shR.getLastColumn()).getValues()[0].map(x => String(x == null ? '' : x).trim());

@@ -1,3 +1,4 @@
+}
 
 /* ================= RPM DATA ================= */
 function getRPMData(mapel, fase, tpVal, tingkat, semester, rombel) {
@@ -397,4 +398,3 @@ function getRaporListMapped_(ss, kelasId) {
   return _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.RAPOR_MURID, RAPOR_HEADERS_))
     .filter(r => String(r.KelasID || '') === String(kelasId))
     .map(r => ({
-      muridId: String(r.MuridID || ''),

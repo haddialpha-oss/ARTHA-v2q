@@ -2,7 +2,7 @@
 'use strict';
 
 let kurikulerData = { items: [], masterMapel: [], rombelList: [] };
-let kurikulerState = { jenis: 'Intrakurikuler', fase: '', tingkat: '', search: '', page: 1, perPage: 10 };
+let kurikulerState = { jenis: 'Intrakurikuler', fase: '', tingkat: '', search: '', page: 1, perPage: 15 };
 
 function loadKurikuler() {
   setHTML('kurikulerStatus', '<div class="loading"><span class="spinner"></span>Memuat data...</div>');
@@ -31,6 +31,8 @@ function updateKurikulerCounts() {
   const cKoku  = items.filter(x => String(x.jenis || '').toLowerCase() === 'kokurikuler').length;
   const cEks   = items.filter(x => String(x.jenis || '').toLowerCase() === 'ekstrakurikuler').length;
   setText('countIntra', cIntra); setText('countKoku', cKoku); setText('countEkskul', cEks);
+  const jmlRombel = (kurikulerData.rombelList || []).length;
+  setText('countParalel', jmlRombel ? (jmlRombel + ' Kelas') : '—');
   renderFaseFilter(); renderTingkatPills(); renderKurikuler();
 }
 
@@ -146,7 +148,7 @@ function renderKurikuler() {
     setDisplay('kurikulerFooter', false);
     hydrateIcons(el('kurikulerStatus')); return;
   }
-  const perPage = Math.max(1, Number(kurikulerState.perPage) || 10);
+  const perPage = Math.max(1, Number(kurikulerState.perPage) || 15);
   const total = rows.length;
   const totalPages = Math.max(1, Math.ceil(total / perPage));
   if (kurikulerState.page > totalPages) kurikulerState.page = totalPages;
@@ -186,7 +188,9 @@ function renderKurikuler() {
   setDisplay('kurikulerStatus', false); setDisplay('kurikulerTableWrap', true);
   setDisplay('kurikulerFooter', true);
   setText('kurikulerFooterInfo', 'Menampilkan ' + (start + 1) + '–' + Math.min(start + perPage, total) + ' dari ' + total + ' data');
-  renderKurikulerPager_(kurikulerState.page, totalPages);
+  const pager = el('kurikulerPager');
+  if (pager) pager.style.display = totalPages > 1 ? '' : 'none';
+  if (totalPages > 1) renderKurikulerPager_(kurikulerState.page, totalPages);
 }
 
 function renderKurikulerPager_(page, totalPages) {
@@ -207,7 +211,7 @@ function renderKurikulerPager_(page, totalPages) {
 
 function kurikulerGoPage(n) {
   const rows = kurikulerFilteredRows();
-  const perPage = Math.max(1, Number(kurikulerState.perPage) || 10);
+  const perPage = Math.max(1, Number(kurikulerState.perPage) || 15);
   const totalPages = Math.max(1, Math.ceil(rows.length / perPage));
   const target = Math.min(Math.max(1, Number(n) || 1), totalPages);
   if (target === kurikulerState.page) return;
@@ -394,7 +398,3 @@ function simpanKurikuler() {
   rpc('saveKurikuler', p).then(res => {
     closeModal('modal-kurikuler');
     toast('Data kurikuler disimpan', 'success');
-    if (res && Array.isArray(res.items)) kurikulerData.items = res.items;
-    if (res && Array.isArray(res.masterMapel)) kurikulerData.masterMapel = res.masterMapel;
-    kurikulerState.fase = '';
-    kurikulerState.tingkat = '';

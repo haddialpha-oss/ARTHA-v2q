@@ -199,18 +199,49 @@
     <!-- Navigasi jenis kurikuler (segmented control) -->
     <nav class="kur-seg-nav" aria-label="Navigasi Data Kurikuler">
       <div class="kur-seg" id="kurikulerTabs" role="tablist">
-        <button type="button" class="tab-btn kur-seg-tab active" role="tab" aria-selected="true" data-jenis="Intrakurikuler" onclick="setKurikulerJenis('Intrakurikuler', this)">
-          <span data-icon="book"></span><span class="kur-seg-lbl">Intrakurikuler</span><span class="tab-count" id="countIntra">0</span>
+        <button type="button" class="tab-btn kur-seg-tab active" role="tab" aria-selected="true" data-jenis="Intrakurikuler" data-tab-key="Intrakurikuler" onclick="setKurikulerJenis('Intrakurikuler', this)">
+          <span class="kur-tab-bar" aria-hidden="true"></span>
+          <span class="kur-tab-body">
+            <span class="kur-tab-text">
+              <span class="kur-tab-label">Intrakurikuler</span>
+              <span class="kur-tab-value" id="countIntra">0</span>
+              <span class="kur-tab-sub">Mata Pelajaran</span>
+            </span>
+            <span class="kur-tab-icon"><span data-icon="book" data-size="20"></span></span>
+          </span>
         </button>
-        <button type="button" class="tab-btn kur-seg-tab" role="tab" aria-selected="false" data-jenis="Kokurikuler" onclick="setKurikulerJenis('Kokurikuler', this)">
-          <span data-icon="layers"></span><span class="kur-seg-lbl">Kokurikuler</span><span class="tab-count" id="countKoku">0</span>
+        <button type="button" class="tab-btn kur-seg-tab" role="tab" aria-selected="false" data-jenis="Kokurikuler" data-tab-key="Kokurikuler" onclick="setKurikulerJenis('Kokurikuler', this)">
+          <span class="kur-tab-bar" aria-hidden="true"></span>
+          <span class="kur-tab-body">
+            <span class="kur-tab-text">
+              <span class="kur-tab-label">Kokurikuler</span>
+              <span class="kur-tab-value" id="countKoku">0</span>
+              <span class="kur-tab-sub">Kegiatan Kokurikuler</span>
+            </span>
+            <span class="kur-tab-icon"><span data-icon="layers" data-size="20"></span></span>
+          </span>
         </button>
-        <button type="button" class="tab-btn kur-seg-tab" role="tab" aria-selected="false" data-jenis="Ekstrakurikuler" onclick="setKurikulerJenis('Ekstrakurikuler', this)">
-          <span data-icon="award"></span><span class="kur-seg-lbl">Ekstrakurikuler</span><span class="tab-count" id="countEkskul">0</span>
+        <button type="button" class="tab-btn kur-seg-tab" role="tab" aria-selected="false" data-jenis="Ekstrakurikuler" data-tab-key="Ekstrakurikuler" onclick="setKurikulerJenis('Ekstrakurikuler', this)">
+          <span class="kur-tab-bar" aria-hidden="true"></span>
+          <span class="kur-tab-body">
+            <span class="kur-tab-text">
+              <span class="kur-tab-label">Ekstrakurikuler</span>
+              <span class="kur-tab-value" id="countEkskul">0</span>
+              <span class="kur-tab-sub">Kegiatan Ekskul</span>
+            </span>
+            <span class="kur-tab-icon"><span data-icon="award" data-size="20"></span></span>
+          </span>
         </button>
-        <span class="kur-seg-sep" aria-hidden="true"></span>
-        <button type="button" class="tab-btn kur-seg-tab" role="tab" aria-selected="false" data-tab="paralel" title="Pemetaan Mapel per Murid" onclick="kparTab(this)">
-          <span data-icon="users"></span><span class="kur-seg-lbl">Kelompok Paralel</span>
+        <button type="button" class="tab-btn kur-seg-tab" role="tab" aria-selected="false" data-tab="paralel" data-tab-key="Kelompok Paralel" title="Pemetaan Mapel per Murid" onclick="kparTab(this)">
+          <span class="kur-tab-bar" aria-hidden="true"></span>
+          <span class="kur-tab-body">
+            <span class="kur-tab-text">
+              <span class="kur-tab-label">Kelompok Paralel</span>
+              <span class="kur-tab-value" id="countParalel">—</span>
+              <span class="kur-tab-sub">Mapel per Murid</span>
+            </span>
+            <span class="kur-tab-icon"><span data-icon="users" data-size="20"></span></span>
+          </span>
         </button>
       </div>
     </nav>
@@ -367,34 +398,3 @@
 
   <!-- Kop cetak (hanya tampil saat print) -->
   <div class="print-only-header" style="display:none">
-    <div style="text-align:center;font-weight:800;font-size:15px;margin-bottom:8px">PENGORGANISASIAN PEMBELAJARAN</div>
-    <table style="width:100%;font-size:11px;border:none">
-      <tr>
-        <td style="border:none;padding:2px 4px;width:150px">Satuan Pendidikan</td>
-        <td style="border:none;padding:2px 4px">: <strong id="printSatuan">-</strong></td>
-        <td style="border:none;padding:2px 4px;width:130px">Kelas / Fase</td>
-        <td style="border:none;padding:2px 4px">: <strong id="printKelas">-</strong></td>
-      </tr>
-      <tr>
-        <td style="border:none;padding:2px 4px">Nama Guru / Wali</td>
-        <td style="border:none;padding:2px 4px">: <span id="printGuru">-</span></td>
-        <td style="border:none;padding:2px 4px">Tahun Ajaran</td>
-        <td style="border:none;padding:2px 4px">: <span id="printTA">-</span></td>
-      </tr>
-      <tr>
-        <td style="border:none;padding:2px 4px">NIP</td>
-        <td style="border:none;padding:2px 4px">: <span id="printNIP">-</span></td>
-        <td style="border:none;padding:2px 4px">Minggu Efektif</td>
-        <td style="border:none;padding:2px 4px">: <span id="printMinggu">-</span></td>
-      </tr>
-    </table>
-  </div>
-
-  <div class="card no-print" style="padding:16px 20px">
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin-bottom:14px">
-      <div class="form-group" style="margin:0">
-        <label class="form-label">Rombel / Kelas</label>
-        <select class="form-input" id="orgKelas" onchange="onChangeOrgRombel(this.value)"><option value="">-- Pilih --</option></select>
-      </div>
-      <div class="form-group" style="margin:0">
-        <label class="form-label">Tahun Ajaran</label>

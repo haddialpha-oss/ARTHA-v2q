@@ -1,3 +1,4 @@
+function getParalelContext(kelasId) {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
   const st = getSettingsMap_(ss);
@@ -397,4 +398,3 @@ function _getProfilSekolah_(ss, sekolahAktif, st) {
   return { namaSekolah:namaSek, namaGuru:String(st.NamaGuru||''), nipGuru:String(st.NIP||''),
            namaKepalaSekolah:kepsek, nipKepalaSekolah:nipKep, tempatTTD:String(st.TempatTTD||st.KotaTTD||''),
            jenisSekolah:jenisSek };
-}

@@ -1,3 +1,4 @@
+      muridId: String(r.MuridID || ''),
       tahunAjaran: String(r.TahunAjaran || ''),
       semester: String(r.Semester || 'Ganjil'),
       catatanWali: String(r.CatatanWali || ''),
@@ -397,4 +398,3 @@ function savePembimbinganItem(payload) {
       sekolahId,
       j,
       String(p.tahunAjaran || settings.TahunAjaranAktif || ''),
-      String(p.semester || settings.SemesterAktif || 'Ganjil'),

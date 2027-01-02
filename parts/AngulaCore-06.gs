@@ -1,3 +1,4 @@
+            if (rn < 2 || rn > vals.length) return;
             const obj = parseJsonSafe_(vals[rn - 1][iNilai], {});
             if (!obj || typeof obj !== 'object') return;
             let berubah = false;
@@ -397,4 +398,3 @@ function saveKompetensiEkskul(payload) {
 
     if (tambahan.length > 0) {
       const start = sh.getLastRow() + 1;
-      sh.getRange(start, 1, tambahan.length, hdrs.length).setValues(tambahan);

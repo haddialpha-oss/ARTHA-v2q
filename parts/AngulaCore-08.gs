@@ -1,3 +1,4 @@
+      const values = hdrs.map(h => (rowObj[h] === undefined ? '' : String(rowObj[h])));
       tersimpan++;
       const lama = periodeRows[id];
       if (lama) {
@@ -397,4 +398,3 @@ function getMapelKelompokLangsung_(ss) {
 
 /** Daftar mapel untuk rombel: reguler (Kurikuler) + khusus (dari baris nilai) + flag isPilihan. */
 function getMapelTersediaUntukRombel(kelasId) {
-  return _withLock_(function() {

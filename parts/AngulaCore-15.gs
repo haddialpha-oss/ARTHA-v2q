@@ -1,3 +1,4 @@
+      String(p.semester || settings.SemesterAktif || 'Ganjil'),
       String(p.kelasId || ''),
       String(p.muridId || ''),
       String(p.tanggal || '').slice(0, 10),

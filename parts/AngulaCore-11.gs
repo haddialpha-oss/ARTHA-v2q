@@ -1,3 +1,4 @@
+/** Baca ATP untuk satu mapel di satu fase. */
 function getPerencanaanATP(fase, kurikulerId) {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
@@ -397,4 +398,3 @@ function ambilTPDariAnalisis(kelasId, semester) {
 }
 
 /** Konteks tab Kelompok Paralel utk halaman Data Kurikuler (mandiri, tanpa kelengkapanData). */
-function getParalelContext(kelasId) {

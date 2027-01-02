@@ -1,3 +1,4 @@
+      sh.getRange(start, 1, tambahan.length, hdrs.length).setValues(tambahan);
     }
 
     return { success: true, ekskulKompList: getEkskulKompListMapped_(ss) };
@@ -397,4 +398,3 @@ function saveKaihHarian(payload) {
         K1: k[0], K2: k[1], K3: k[2], K4: k[3], K5: k[4], K6: k[5], K7: k[6],
         Catatan: catatan, UpdatedAt: nowIso
       };
-      const values = hdrs.map(h => (rowObj[h] === undefined ? '' : String(rowObj[h])));

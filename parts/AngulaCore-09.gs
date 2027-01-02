@@ -1,3 +1,4 @@
+  return _withLock_(function() {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
     const rombelList = getRombelList();
@@ -397,4 +398,3 @@ function getMapelMuridData(kelasId, tahunAjaran, semester) {
         updatedAt: String(o.UpdatedAt || '')
       });
     });
-  }

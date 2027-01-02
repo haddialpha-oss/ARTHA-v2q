@@ -1,3 +1,4 @@
+    'Pendidikan Pancasila',
     'Bahasa Indonesia',
     'Matematika',
     'Matematika (Wajib)',
@@ -397,4 +398,3 @@ function deleteKurikuler(id, force) {
           const iNilai = hdrs.indexOf('NilaiJson');
           if (iNilai < 0 || !namaLow) return;
           x.rowNumbers.slice().sort((a, b) => b - a).forEach(rn => {
-            if (rn < 2 || rn > vals.length) return;

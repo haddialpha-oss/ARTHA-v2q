@@ -1,3 +1,7 @@
+    if (res && Array.isArray(res.items)) kurikulerData.items = res.items;
+    if (res && Array.isArray(res.masterMapel)) kurikulerData.masterMapel = res.masterMapel;
+    kurikulerState.fase = '';
+    kurikulerState.tingkat = '';
     kurikulerState.search = '';
     kurikulerState.page = 1;
     const s = el('kurikulerSearch'); if (s) s.value = '';
@@ -394,7 +398,3 @@ const DPL_DB_ = [
 'Menjalankan peran kepemimpinan dalam konteks pembelajaran secara otonom.',
 'Memimpin dan menginspirasi teman sebaya dalam kegiatan pembelajaran dengan mengambil inisiatif dan membuat keputusan yang tepat.',
 'Menjalankan peran kepemimpinan dalam konteks pembelajaran secara otonom.',
-'Memimpin dan menginspirasi teman sebaya dalam kegiatan pembelajaran dengan mengambil inisiatif dan membuat keputusan yang tepat.',
-'Memimpin tim atau proyek secara mandiri, mendelegasikan tugas, dan bertanggung jawab penuh atas keberhasilan kolektif.',
-'Menjalankan peran kepemimpinan dalam konteks proyek kejuruan secara otonom.',
-'Memimpin dan menginspirasi rekan kerja dalam proyek dengan mengambil inisiatif dan membuat keputusan yang tepat.',

@@ -1,3 +1,19 @@
+.kur-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--border-light)}
+.kur-filter-pills{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1;min-width:0}
+.kur-pill-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.kur-pill-group:empty{display:none}
+.kur-pill-group + .kur-pill-group{padding-left:10px;border-left:1px dashed var(--border-light)}
+#page-kurikuler .pill-btn{padding:6px 12px;font-size:11.5px;border:1px solid var(--border-light);background:#faf9fd;color:var(--text-muted);box-shadow:none}
+#page-kurikuler .pill-btn:hover{background:#f1edf9;color:var(--brand-dark)}
+#page-kurikuler .pill-btn.active{background:var(--brand-soft);color:var(--brand-dark);border-color:#d7ccef;box-shadow:0 1px 2px rgba(107,82,168,.08)}
+#page-kurikuler .pill-btn .pill-count{background:rgba(35,27,56,.07);padding:1px 7px;border-radius:20px;font-size:10px;font-weight:800}
+#page-kurikuler .pill-btn.active .pill-count{background:#fff;color:var(--brand-dark)}
+.kur-toolbar-right{display:flex;align-items:center;gap:8px;margin-left:auto;min-width:220px;justify-content:flex-end}
+.kur-search{width:260px;background:#faf9fd;border-radius:12px;padding:8px 12px;transition:border-color .18s,box-shadow .18s,background .18s}
+.kur-search:focus-within{border-color:var(--brand-frame);background:#fff;box-shadow:0 0 0 3px var(--brand-soft)}
+.kur-search input{font-size:12.5px}
+.kur-icon-btn{width:38px;height:38px;padding:0;justify-content:center;border-radius:12px;color:var(--text-muted)}
+.kur-icon-btn:hover{color:var(--brand-dark)}
 #page-kurikuler .kur-table-wrap{border:none;border-radius:0;max-height:calc(100vh - 390px)}
 #page-kurikuler .kur-table-wrap::-webkit-scrollbar,.kur-seg-nav::-webkit-scrollbar{height:6px;width:6px}
 #page-kurikuler .kur-table-wrap::-webkit-scrollbar-track,.kur-seg-nav::-webkit-scrollbar-track{background:#f1edf9;border-radius:999px}
@@ -44,6 +60,13 @@
 .kur-empty h3{font-size:14px;font-weight:800;color:var(--text-main);margin:10px 0 4px}
 .kur-empty p{font-size:12.5px;margin:0}
 .kur-empty-actions{margin-top:14px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+@media (max-width:992px){
+  .kur-seg{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:560px){
+  .kur-seg{grid-template-columns:1fr}
+  #page-kurikuler .kur-seg-tab{padding:12px 12px 13px}
+}
 @media (max-width:768px){
   .kur-toolbar{padding:12px 14px}
   .kur-filter-pills{flex-direction:column;align-items:flex-start;width:100%}

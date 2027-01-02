@@ -1,3 +1,4 @@
+}
 function tambahTahunAjaranBerikutnya() {
   const list = getTahunAjaranList();
   let maks = 0;
@@ -397,4 +398,3 @@ function getMuridData() {
     success: true,
     muridList: getMuridListMapped_(ss, false, rombelList),
     riwayatList: getRiwayatMuridMapped_(ss),
-    rombelList: rombelList

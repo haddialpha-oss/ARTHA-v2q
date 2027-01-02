@@ -1,6 +1,6 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.9.52 · 02-01-2027'; // LOG: PRIORITAS 1 + UI Data Kurikuler (v5.9.52) — backend: normalisasi field per jenis, validasi nama, guard duplikat, guard hapus berelasi (cekRelasiKurikuler/deleteKurikuler force), dedupe Rombel Terkait, addMasterMapel beri tanda duplikat; frontend: modal adaptif + Database Mapel refresh langsung & label 93 mapel, segmented control 4 tab, kartu utama + filter pills + pencarian luas, badge kode, pagination, ekspor CSV, empty state terpisah, Kelompok Paralel muat ulang dari server; sinkron semester aktif ke halaman turunan (07/09/10/13/20).
+window.ARTHA_UI_VERSION = '5.9.53 · 02-01-2027'; // LOG: PENYEMPURNAAN UI Data Kurikuler (v5.9.53) — tab diubah menjadi segmented stat-cards (label, jumlah, subjudul, ikon) adaptasi referensi ke palet ARTHA; jumlah baris tabel 15 per halaman, tombol pagination hanya tampil bila lebih dari 1 halaman; kunci tab tersimpan memakai data-tab-key agar tetap pulih walau angka berubah.
 function el(id){ return document.getElementById(id); }
 function setText(id,v){ const n=el(id); if(n) n.textContent=(v===undefined||v===null)?'':String(v); }
 function setHTML(id,v){ const n=el(id); if(n) n.innerHTML=v; }
@@ -187,6 +187,10 @@ function sinkronPeriodeAktif_(state, serverSemester){
 /* ===== v5.4.48: tab terakhir per halaman — kunci normal + retry + batalkan bila user klik ===== */
 let _kkTabBusy = 0;
 function kkTabNorm(t) { return String(t || '').replace(/\s*\d+\s*$/, '').trim().slice(0, 40); }
+function kkTabKey(b) {
+  if (b && b.getAttribute) { const k = b.getAttribute('data-tab-key'); if (k) return k; }
+  return kkTabNorm(b && b.textContent);
+}
 try {
   document.addEventListener('click', function(ev) {
     const b = ev.target && ev.target.closest ? ev.target.closest('.tab-btn') : null;
@@ -195,7 +199,7 @@ try {
     window.__kkUserTab = Date.now();
     const pg = b.closest('.page');
     if (!pg || !pg.id) return;
-    try { localStorage.setItem('artha_tab_' + pg.id.replace(/^page-/, ''), kkTabNorm(b.textContent)); } catch (e) { /* localStorage diblokir: abaikan */ }
+    try { localStorage.setItem('artha_tab_' + pg.id.replace(/^page-/, ''), kkTabKey(b)); } catch (e) { /* localStorage diblokir: abaikan */ }
   }, true);
 } catch (e) { /* addEventListener gagal: abaikan */ }
 function kkRestoreTab(pageId) {
@@ -210,10 +214,10 @@ function kkRestoreTab(pageId) {
       const host = el('page-' + pid); if (!host) return;
       const btns = host.querySelectorAll('.tab-btn');
       let cur = '';
-      for (let i = 0; i < btns.length; i++) if (btns[i].classList.contains('active')) { cur = kkTabNorm(btns[i].textContent); break; }
+      for (let i = 0; i < btns.length; i++) if (btns[i].classList.contains('active')) { cur = kkTabKey(btns[i]); break; }
       if (cur === want) return;
       for (let i = 0; i < btns.length; i++) {
-        if (kkTabNorm(btns[i].textContent) === want) {
+        if (kkTabKey(btns[i]) === want) {
           _kkTabBusy = 1;
           try { btns[i].click(); } finally { setTimeout(function() { _kkTabBusy = 0; }, 120); }
           return;

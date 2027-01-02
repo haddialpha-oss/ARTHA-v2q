@@ -1,3 +1,34 @@
+    <div style="text-align:center;font-weight:800;font-size:15px;margin-bottom:8px">PENGORGANISASIAN PEMBELAJARAN</div>
+    <table style="width:100%;font-size:11px;border:none">
+      <tr>
+        <td style="border:none;padding:2px 4px;width:150px">Satuan Pendidikan</td>
+        <td style="border:none;padding:2px 4px">: <strong id="printSatuan">-</strong></td>
+        <td style="border:none;padding:2px 4px;width:130px">Kelas / Fase</td>
+        <td style="border:none;padding:2px 4px">: <strong id="printKelas">-</strong></td>
+      </tr>
+      <tr>
+        <td style="border:none;padding:2px 4px">Nama Guru / Wali</td>
+        <td style="border:none;padding:2px 4px">: <span id="printGuru">-</span></td>
+        <td style="border:none;padding:2px 4px">Tahun Ajaran</td>
+        <td style="border:none;padding:2px 4px">: <span id="printTA">-</span></td>
+      </tr>
+      <tr>
+        <td style="border:none;padding:2px 4px">NIP</td>
+        <td style="border:none;padding:2px 4px">: <span id="printNIP">-</span></td>
+        <td style="border:none;padding:2px 4px">Minggu Efektif</td>
+        <td style="border:none;padding:2px 4px">: <span id="printMinggu">-</span></td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="card no-print" style="padding:16px 20px">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin-bottom:14px">
+      <div class="form-group" style="margin:0">
+        <label class="form-label">Rombel / Kelas</label>
+        <select class="form-input" id="orgKelas" onchange="onChangeOrgRombel(this.value)"><option value="">-- Pilih --</option></select>
+      </div>
+      <div class="form-group" style="margin:0">
+        <label class="form-label">Tahun Ajaran</label>
         <input class="form-input" id="orgTA" placeholder="2026/2027" onchange="orgState.tahunAjaran=this.value">
       </div>
       <div class="form-group" style="margin:0">
@@ -367,34 +398,3 @@
       </div>
       <div class="modal-body">
         <form id="form-kurikuler" onsubmit="return false">
-          <input type="hidden" name="id">
-          <input type="hidden" name="sekolahId">
-          <div class="form-group">
-            <label class="form-label">Sekolah</label>
-            <input class="form-input" id="kurikulerSekolahNama" readonly disabled>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Jenis Kurikuler *</label>
-            <select class="form-input" name="jenis" onchange="kurikulerJenisChange()">
-              <option>Intrakurikuler</option>
-              <option>Kokurikuler</option>
-              <option>Ekstrakurikuler</option>
-            </select>
-          </div>
-          <div class="form-group" id="grpNamaSelect">
-            <label class="form-label">Nama Mata Pelajaran *</label>
-            <select class="form-input" name="namaKurikuler" id="kurikulerNamaSelect" onchange="autoKodeKurikuler()">
-              <option value="">-- Pilih dari Database --</option>
-            </select>
-          </div>
-          <div class="form-group" id="grpNamaManual" style="display:none">
-            <label class="form-label" id="lblNamaManual">Nama Kurikuler *</label>
-            <input class="form-input" name="namaKurikulerManual" placeholder="Contoh: P5 Gaya Hidup Berkelanjutan / Pramuka">
-          </div>
-          <div class="form-row">
-            <div class="form-group" id="grpFase"><label class="form-label">Fase</label>
-              <select class="form-input" name="fase" onchange="autoTingkatKurikuler(this)"><option value="">-- Pilih --</option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select></div>
-            <div class="form-group" id="grpTingkat"><label class="form-label">Tingkat</label>
-              <select class="form-input" name="tingkat" id="kurikulerTingkatSelect" onchange="autoKodeKurikuler()"><option value="">-- Pilih Fase Dulu --</option></select></div>
-          </div>
-          <div class="form-row">

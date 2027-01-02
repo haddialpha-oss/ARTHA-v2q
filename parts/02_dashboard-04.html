@@ -1,3 +1,18 @@
+    const meta='<div class="build-item"><b>Aplikasi</b><code>'+esc(b.app||'ARTHA')+'</code></div>'+
+               '<div class="build-item"><b>Dicek pada</b><code>'+esc(b.dicekPada||'-')+'</code></div>';
+    setHTML('buildGridSet',meta+html);
+  }).catch(()=>{
+    setHTML('buildGridSet','<div class="build-item"><code>getBuildInfo belum terpasang</code></div>');
+  });
+}
+function loadWorkspaceInfo(){
+  rpc('getSetupStatus').then(st=>{
+    setHTML('workspaceInfo',
+      '<div class="detail-row"><span class="k">Status</span><span class="v">'+(st.isSetup?'<span class="badge badge-ok">Aktif</span>':'<span class="badge badge-warm">Belum aktif</span>')+'</span></div>'+
+      '<div class="detail-row"><span class="k">Akun Google</span><span class="v">'+esc(st.email||'-')+'</span></div>'+
+      '<div class="detail-row"><span class="k">Penyimpanan</span><span class="v">Google Drive pribadi Anda</span></div>');
+  }).catch(e=>setHTML('workspaceInfo','<p style="color:var(--danger);font-size:13px">'+esc(e.message)+'</p>'));
+}
 
 /* ============================================================
    PROFIL SEKOLAH & GURU — pola ANGULA (2 tab, simpan terpisah)

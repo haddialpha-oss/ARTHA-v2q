@@ -1,3 +1,31 @@
+  'ID', 'KelasID', 'TahunAjaran', 'Semester', 'Tanggal', 'MuridID',
+  'K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'Catatan', 'UpdatedAt'
+];
+
+function jurnalCleanEntries_(arr) {
+  const src = Array.isArray(arr) ? arr : [];
+  const out = [];
+  src.forEach((e, i) => {
+    if (!e || out.length >= 15) return;
+    const x = {
+      id: String(e.id || ('e' + Date.now() + '_' + i)).slice(0, 40),
+      jam: String(e.jam || '').trim().slice(0, 20),
+      mapel: String(e.mapel || '').trim().slice(0, 100),
+      materi: String(e.materi || '').trim().slice(0, 400),
+      kegiatan: String(e.kegiatan || '').trim().slice(0, 1000),
+      catatan: String(e.catatan || '').trim().slice(0, 400)
+    };
+    if (x.jam || x.mapel || x.materi || x.kegiatan || x.catatan) out.push(x);
+  });
+  return out;
+}
+
+function getJurnalRowsMapped_(ss, kelasId) {
+  const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.JURNAL, JURNAL_HEADERS_));
+  const out = [];
+  rows.forEach(r => {
+    if (kelasId && String(r.KelasID || '') !== String(kelasId)) return;
+    out.push({
       id: String(r.ID || ''),
       kelasId: String(r.KelasID || ''),
       tahunAjaran: String(r.TahunAjaran || ''),
@@ -370,31 +398,3 @@ function savePengorganisasian(payload) {
       if (!nama) throw new Error('Baris matriks ke-' + (idx + 1) + ' belum memiliki nama mapel.');
       const nonNeg = (v, label) => {
         const n = Number(v === undefined || v === null || v === '' ? 0 : v);
-        if (!isFinite(n) || n < 0) throw new Error(label + ' pada baris "' + nama + '" tidak valid.');
-        return Math.round(n);
-      };
-      const weekArr = (arr, label) => {
-        if (arr === undefined || arr === null) return Array(20).fill(0);
-        if (!Array.isArray(arr)) throw new Error('Sebaran ' + label + ' pada baris "' + nama + '" tidak valid.');
-        if (arr.length > 20) throw new Error('Sebaran ' + label + ' pada baris "' + nama + '" melebihi 20 minggu.');
-        const out = Array(20).fill(0);
-        for (let i = 0; i < 20; i++) out[i] = nonNeg(arr[i], 'Minggu ke-' + (i + 1) + ' ' + label);
-        return out;
-      };
-      return Object.assign({}, r, {
-        kurikulerId: String(r.kurikulerId || '').trim(),
-        jenis: String(r.jenis || 'Intrakurikuler'),
-        nama: nama,
-        kode: String(r.kode || ''),
-        jpIntraTahun: nonNeg(r.jpIntraTahun, 'JP Intra'),
-        jpKoTahun: nonNeg(r.jpKoTahun, 'JP Koku'),
-        w1: weekArr(r.w1, 'Semester 1'),
-        w2: weekArr(r.w2, 'Semester 2')
-      });
-    });
-
-    if (!Array.isArray(p.ekskulRows)) throw new Error('Data ekstrakurikuler tidak valid.');
-    if (p.ekskulRows.length > 200) throw new Error('Jumlah baris ekstrakurikuler melebihi batas.');
-    const _orgNormEks_ = v => String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
-    const eksById = {};
-    const eksByName = {};

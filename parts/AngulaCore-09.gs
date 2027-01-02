@@ -1,3 +1,31 @@
+        if (!isFinite(n) || n < 0) throw new Error(label + ' pada baris "' + nama + '" tidak valid.');
+        return Math.round(n);
+      };
+      const weekArr = (arr, label) => {
+        if (arr === undefined || arr === null) return Array(20).fill(0);
+        if (!Array.isArray(arr)) throw new Error('Sebaran ' + label + ' pada baris "' + nama + '" tidak valid.');
+        if (arr.length > 20) throw new Error('Sebaran ' + label + ' pada baris "' + nama + '" melebihi 20 minggu.');
+        const out = Array(20).fill(0);
+        for (let i = 0; i < 20; i++) out[i] = nonNeg(arr[i], 'Minggu ke-' + (i + 1) + ' ' + label);
+        return out;
+      };
+      return Object.assign({}, r, {
+        kurikulerId: String(r.kurikulerId || '').trim(),
+        jenis: String(r.jenis || 'Intrakurikuler'),
+        nama: nama,
+        kode: String(r.kode || ''),
+        jpIntraTahun: nonNeg(r.jpIntraTahun, 'JP Intra'),
+        jpKoTahun: nonNeg(r.jpKoTahun, 'JP Koku'),
+        w1: weekArr(r.w1, 'Semester 1'),
+        w2: weekArr(r.w2, 'Semester 2')
+      });
+    });
+
+    if (!Array.isArray(p.ekskulRows)) throw new Error('Data ekstrakurikuler tidak valid.');
+    if (p.ekskulRows.length > 200) throw new Error('Jumlah baris ekstrakurikuler melebihi batas.');
+    const _orgNormEks_ = v => String(v == null ? '' : v).trim().toLowerCase().replace(/\s+/g, ' ');
+    const eksById = {};
+    const eksByName = {};
     getKurikulerItemsMapped_(ss).forEach(it => {
       const kid = String((it && it.id) || '').trim();
       if (!kid) return;
@@ -370,31 +398,3 @@ function getMapelTersediaUntukFase(fase) {
   const items = getKurikulerItemsMapped_(ss, getRombelList());
   const kelBy = {}; getMapelKelompokLangsung_(ss).forEach(k => { kelBy[k.id] = k.kelompok; });
   return items.filter(it => {
-    if (_normStr_(it.jenis) !== 'intrakurikuler') return false;
-    const itF = String(it.fase || '').trim().toUpperCase();
-    return !f || !itF || itF === f;
-  }).map(m => Object.assign({}, m, {
-    kelompok: kelBy[m.id] || '',
-    isPilihan: /agama|seni|keterampilan|muatan lokal|mulok|pilihan|khusus/i.test(String(m.namaKurikuler || ''))
-  }));
-}
-
-/** Batch assign mapel ke semua murid aktif di rombel (baris baru hanya yang belum ada). */
-function batchAssignMapelKeMurid(payload) {
-  return _withLock_(function() {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const kelasId = String(payload.kelasId || '').trim();
-    const tahunAjaran = String(payload.tahunAjaran || '').trim();
-    const semester = String(payload.semester || 'Ganjil').trim();
-    const kurikulerIds = Array.isArray(payload.kurikulerIds) ? payload.kurikulerIds : [];
-    if (!kelasId) throw new Error('Rombel belum dipilih.');
-    if (!kurikulerIds.length) throw new Error('Tidak ada mapel yang dipilih.');
-    const muridList = getMuridListMapped_(ss, true).filter(m =>
-      String(m.kelasId) === kelasId && (m.statusMurid || 'Aktif') === 'Aktif'
-    );
-    if (!muridList.length) throw new Error('Tidak ada murid aktif di rombel ini.');
-    const existing = getNilaiIntraRows_(ss, kelasId, tahunAjaran, semester);
-    const existingMap = {};
-    existing.forEach(r => { existingMap[r.muridId + '|' + r.kurikulerId] = true; });
-    const reqHeaders = NILAI_HEADERS_INTRA_;

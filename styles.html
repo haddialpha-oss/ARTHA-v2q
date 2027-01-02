@@ -741,9 +741,13 @@ textarea.form-input{resize:vertical}
 .prm-table th,.prm-table td{border:1px solid var(--border-light);padding:3px 4px;text-align:center;vertical-align:middle}
 .prm-table thead th{background:#f3f0f9;font-size:9.5px;font-weight:800}
 .prm-wk{min-width:26px}
-.prm-cell{cursor:pointer;min-width:26px;height:26px;background:#fff}
+.prm-cell{cursor:pointer;min-width:30px;height:30px;background:#fff;padding:6px 4px}
 .prm-cell:hover{background:var(--brand-soft)}
 .prm-cell.on{border-color:#334155}
+@media (pointer:coarse){
+  .prm-cell{min-width:38px;height:38px;padding:8px 4px}
+  .btn-icon{min-width:38px;min-height:38px}
+}
 @media print{
   .prm-table{font-size:8.5px!important}
   .prm-cell{height:20px!important}
@@ -752,6 +756,7 @@ textarea.form-input{resize:vertical}
 /* ===== v5.4.16: Prota filter/print + Promes aktivitas ===== */
 .prm-sem{font-weight:800}
 #protaPrintHost tr.prm-row{page-break-inside:avoid}
+@media screen{ #protaPrintHost tr.prm-row.prm-hide{display:none!important} }
 @media print{
   body.prm-print-only #protaPrintHost tr.prm-row.prm-off{display:none!important}
   #protaPrintHost thead{display:table-header-group}

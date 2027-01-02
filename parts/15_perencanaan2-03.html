@@ -1,0 +1,64 @@
+  });
+  if (!valid || skala[3][1] !== 100) { toast('Skala harus urut, tidak tumpang tindih, dan dalam rentang 1-100.', 'error'); return; }
+  rencState.saving = true;
+  rpc('saveKKTPSkala', { skala: skala }).then(r => {
+    const ns = (r && Array.isArray(r.skala) && r.skala.length === 4) ? r.skala : skala;
+    if (!rencState.kktp) rencState.kktp = { overrides: {}, skala: ns };
+    if (!rencState.kktp.overrides) rencState.kktp.overrides = {};
+    rencState.kktp.skala = ns;
+    // reset semua skala custom per TP → ikut default baru
+    let adaReset = false;
+    Object.keys(rencState.kktp.overrides).forEach(tpId => {
+      const o = rencState.kktp.overrides[tpId];
+      if (o && Array.isArray(o.skala)) { adaReset = true; delete o.skala; }
+    });
+    rencState.saving = false;
+    closeModal('modal-kktp-skala');
+    renderPerencanaan();
+    if (adaReset && rencState.kktpLoaded && rencState.kurikulerId) {
+      const kid = rencState.kurikulerId, fase = rencData.fase, ta = rencData.tahunAjaran;
+      rpc('saveKKTP', { fase: fase, tahunAjaran: ta, kurikulerId: kid,
+        mapel: rencState.kktp.mapel || '', overrides: rencKktpOverridesPayload_() })
+        .then(() => toast('Skala default disimpan — semua TP kembali ke skala default.', 'success'))
+        .catch(e => toast('Skala tersimpan, namun gagal memperbarui KKTP: ' + ((e && e.message) || e), 'warn'));
+    } else {
+      toast('Skala default disimpan — semua TP kembali ke skala default.', 'success');
+    }
+  }).catch(e => {
+    rencState.saving = false;
+    toast('Gagal: ' + ((e && e.message) || e), 'error');
+  });
+}
+function prmBersihkan() {
+  if (rencState.saving) { toast('Sedang menyimpan... tunggu hingga selesai.', 'info'); return; }
+  if (!rencState.promesLoaded) { toast('Promes belum termuat. Muat ulang tab ini.', 'warn'); return; }
+  confirmDialog('Bersihkan Tabel Promes',
+    'Hapus SEMUA centang TP, STS, dan SAS sekaligus? Baris kegiatan ungu tetap dipertahankan.').then(ok => {
+    if (!ok) return;
+    rencState.promesMap = {}; rencState.promesSts = 0; rencState.promesSas = 0;
+    rencMarkDirty('promes'); renderPerencanaan();
+    toast('Tabel Promes dibersihkan — isi manual atau klik Auto-distribusi.', 'warn');
+  });
+}
+function simpanKKTP() {
+  if (rencState.saving) { toast('Sedang menyimpan... tunggu hingga selesai.', 'info'); return; }
+  if (!rencState.kurikulerId) { toast('Pilih mata pelajaran terlebih dahulu.', 'warn'); return; }
+  if (!rencState.kktpLoaded || !rencState.kktp) { toast('Data KKTP belum termuat. Tunggu selesai memuat lalu coba lagi.', 'warn'); return; }
+  const kid = rencState.kurikulerId, fase = rencData.fase, ta = rencData.tahunAjaran, ctx = rencState._ctxSeq;
+  const k = rencState.kktp;
+  const overrides = rencKktpOverridesPayload_();
+  rencState.saving = true; renderPerencanaan();
+  rpc('saveKKTP', { fase: fase, tahunAjaran: ta, kurikulerId: kid, mapel: k.mapel || '', overrides: overrides })
+    .then(r => {
+      if (ctx !== rencState._ctxSeq || kid !== rencState.kurikulerId) return;
+      rencState.saving = false;
+      rencTandaiBersihTab_('kktp');
+      toast('KKTP tersimpan (' + ((r && r.count) || overrides.length) + ' TP).', 'success');
+      renderPerencanaan();
+    })
+    .catch(e => {
+      if (ctx === rencState._ctxSeq) { rencState.saving = false; renderPerencanaan(); }
+      toast('Gagal: ' + ((e && e.message) || e), 'error');
+    });
+}
+</script>

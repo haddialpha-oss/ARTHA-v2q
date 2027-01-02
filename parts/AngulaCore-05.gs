@@ -1,3 +1,31 @@
+    const current = getSettingsMap_(ss);
+    const m = MEDIA_TARGETS_[payload && payload.target];
+    if (!m) throw new Error('Target unggahan tidak valid.');
+    if (!payload.dataBase64) throw new Error('File kosong.');
+    const saved = saveBase64Media_(ss, payload.target, payload.fileName,
+      payload.mimeType, payload.dataBase64, current[m.id]);
+    current[m.id] = saved.fileId;
+    current[m.url] = '';
+    saveSettingsMap_(ss, current);
+    return { url: saved.url, fileId: saved.fileId };
+  });
+}
+
+function hapusFile(target) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const current = getSettingsMap_(ss);
+    const m = MEDIA_TARGETS_[target];
+    if (m) {
+      deleteDriveFileSafe_(current[m.id]);
+      current[m.id] = '';
+      current[m.url] = '';
+    }
+    saveSettingsMap_(ss, current);
+    return hydrateSettingsMedia_(current);
+  });
+}
 
 function driveFileToDataUrl_(fileId, fallbackMime) {
   if (!fileId) return '';
@@ -370,31 +398,3 @@ function deleteKurikuler(id, force) {
       scan.forEach(x => {
         const shRel = ss.getSheetByName(x.sheet);
         if (!shRel) return;
-        if (x.sheet === SHEET_NAMES.PENGORGANISASIAN) {
-          // Jangan hapus baris (satu baris = matriks 1 kelas); cukup bersihkan mapel dari JSON.
-          const vals = shRel.getRange(1, 1, shRel.getLastRow(), Math.max(1, shRel.getLastColumn())).getValues();
-          const hdrs = vals[0].map(v => String(v == null ? '' : v).trim());
-          const iMat = hdrs.indexOf('MatrixJson');
-          const iEks = hdrs.indexOf('EkskulJson');
-          x.rowNumbers.forEach(rn => {
-            if (rn < 2 || rn > vals.length) return;
-            let berubah = false;
-            if (iMat >= 0) {
-              const arr = parseJsonSafe_(vals[rn - 1][iMat], []);
-              if (Array.isArray(arr)) {
-                const next = arr.filter(it => !(it && String(it.kurikulerId || '').trim() === idN2));
-                if (next.length !== arr.length) {
-                  shRel.getRange(rn, iMat + 1).setValue(JSON.stringify(next));
-                  berubah = true;
-                }
-              }
-            }
-            if (iEks >= 0) {
-              const arr = parseJsonSafe_(vals[rn - 1][iEks], []);
-              if (Array.isArray(arr)) {
-                const next = arr.filter(it => {
-                  if (!it) return true;
-                  if (String(it.kurikulerId || '').trim() === idN2) return false;
-                  if (isEks && namaLow && String(it.nama || '').trim().toLowerCase() === namaLow) return false;
-                  return true;
-                });

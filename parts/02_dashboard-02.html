@@ -1,3 +1,18 @@
+    }
+    const mati = (cls === 'depan' || cls === 'off' || cls === 'libur');
+    let ket = tgl;
+    if (infoLibur[tgl]) ket = tgl + ' — ' + infoLibur[tgl];
+    else if (agenda[tgl] && agenda[tgl].label) ket = tgl + ' — ' + agenda[tgl].label;
+    sel += '<button type="button" class="dsh-cal c-' + cls + (tgl === hari ? ' today' : '') + '"' +
+      (mati ? ' disabled' : '') + ' onclick="dashKalKlik_(\'' + tgl + '\')" title="' + esc(ket) + '">' + d + '</button>';
+  }
+  const namaBulan = dashBulanNama_(M) + ' ' + Y;
+  const liburList = Object.keys(infoLibur).filter(d => d.slice(0, 7) === r.bulan).sort();
+  let liburLine = '';
+  if (liburList.length) {
+    const teksLibur = liburList.map(d => String(Number(d.slice(8))) + ' ' + dashBulanNama_(M) + ': ' + infoLibur[d]);
+    liburLine = '<div class="dsh-meta" style="margin-top:8px" title="' + esc(teksLibur.join(' • ')) + '">Libur: ' +
+      esc(teksLibur.slice(0, 2).join(' • ')) + (teksLibur.length > 2 ? ' • +' + (teksLibur.length - 2) + ' lagi' : '') + '</div>';
   }
   const info = bolong > 0
     ? 'Ketuk tanggal merah untuk melengkapi presensi atau jurnal.'
@@ -383,18 +398,3 @@ function dashPesanUltah_(u){
     ' ananda berulang tahun. Selamat ulang tahun! Semoga selalu sehat, bahagia, dan semangat belajar. Terima kasih atas dukungan Bapak/Ibu.';
 }
 function dashUltahHtml_(){
-  const r = dashHome;
-  if (!r || !r.ulangTahun || !r.ulangTahun.length) return '';
-  return '<div class="card"><div class="dsh-title"><span>Ulang Tahun Pekan Ini</span><span class="dsh-sub">' + r.ulangTahun.length + ' murid</span></div>' +
-    r.ulangTahun.map(u => {
-      const tautanWa = 'https://wa.me/' + encodeURIComponent(u.hp) + '?text=' + encodeURIComponent(dashPesanUltah_(u));
-      const aksi = u.hp
-        ? '<a class="dsh-mini" style="margin-left:0;text-decoration:none;display:inline-block" href="' + esc(tautanWa) + '" target="_blank" rel="noopener">Kirim ucapan via WhatsApp</a>'
-        : '<span class="dsh-meta">Nomor HP orangtua belum diisi</span>';
-      return '<div class="dsh-mp">' +
-        '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">' +
-          '<span><b style="font-size:13px">' + esc(u.nama) + '</b><div class="dsh-meta">' + esc(u.kelas) + '</div></span>' +
-          '<span class="dsh-pill ' + (u.selisih === 0 ? 'ok' : 'mute') + '">' + (u.selisih === 0 ? 'Hari ini' : esc(u.tgl)) + '</span>' +
-        '</div>' +
-        '<div style="margin-top:7px">' + aksi + '</div></div>';
-    }).join('') + '</div>';

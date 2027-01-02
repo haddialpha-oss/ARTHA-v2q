@@ -39,6 +39,21 @@ function showPage(id,btn){
     });
     return;
   }
+  if (prevPage === 'perencanaan' && id !== 'perencanaan') {
+    if (typeof rencState !== 'undefined' && rencState && rencState.saving) {
+      toast('Sedang menyimpan Perencanaan Pembelajaran... tunggu hingga selesai sebelum meninggalkan halaman.', 'info');
+      return;
+    }
+    if (typeof perencanaanAdaPerubahan_ === 'function' && perencanaanAdaPerubahan_()) {
+      confirmDialog('Perubahan belum disimpan', 'Ada perubahan pada Perencanaan Pembelajaran yang belum disimpan. Tinggalkan halaman ini?', 'Tinggalkan').then(ok => {
+        if (ok) {
+          if (typeof perencanaanTandaiBersih_ === 'function') perencanaanTandaiBersih_();
+          showPage(id, btn);
+        }
+      });
+      return;
+    }
+  }
   try { localStorage.setItem('ARTHA_PAGE', id); } catch (e) { /* localStorage tidak tersedia */ }
   if (prevPage && prevPage !== id && typeof dashCatatKerja_ === 'function') {
     try { dashCatatKerja_(prevPage); } catch (e) { /* abaikan */ }
@@ -383,18 +398,3 @@ function dashKalenderHtml_(tampil){
         if (tgl === hari) { cls = 'hari'; hariKurang = true; }
         else { cls = 'bolong'; bolong++; }
       } else { cls = 'sebagian'; sebagian++; }
-    }
-    const mati = (cls === 'depan' || cls === 'off' || cls === 'libur');
-    let ket = tgl;
-    if (infoLibur[tgl]) ket = tgl + ' — ' + infoLibur[tgl];
-    else if (agenda[tgl] && agenda[tgl].label) ket = tgl + ' — ' + agenda[tgl].label;
-    sel += '<button type="button" class="dsh-cal c-' + cls + (tgl === hari ? ' today' : '') + '"' +
-      (mati ? ' disabled' : '') + ' onclick="dashKalKlik_(\'' + tgl + '\')" title="' + esc(ket) + '">' + d + '</button>';
-  }
-  const namaBulan = dashBulanNama_(M) + ' ' + Y;
-  const liburList = Object.keys(infoLibur).filter(d => d.slice(0, 7) === r.bulan).sort();
-  let liburLine = '';
-  if (liburList.length) {
-    const teksLibur = liburList.map(d => String(Number(d.slice(8))) + ' ' + dashBulanNama_(M) + ': ' + infoLibur[d]);
-    liburLine = '<div class="dsh-meta" style="margin-top:8px" title="' + esc(teksLibur.join(' • ')) + '">Libur: ' +
-      esc(teksLibur.slice(0, 2).join(' • ')) + (teksLibur.length > 2 ? ' • +' + (teksLibur.length - 2) + ' lagi' : '') + '</div>';

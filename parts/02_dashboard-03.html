@@ -1,3 +1,18 @@
+  const r = dashHome;
+  if (!r || !r.ulangTahun || !r.ulangTahun.length) return '';
+  return '<div class="card"><div class="dsh-title"><span>Ulang Tahun Pekan Ini</span><span class="dsh-sub">' + r.ulangTahun.length + ' murid</span></div>' +
+    r.ulangTahun.map(u => {
+      const tautanWa = 'https://wa.me/' + encodeURIComponent(u.hp) + '?text=' + encodeURIComponent(dashPesanUltah_(u));
+      const aksi = u.hp
+        ? '<a class="dsh-mini" style="margin-left:0;text-decoration:none;display:inline-block" href="' + esc(tautanWa) + '" target="_blank" rel="noopener">Kirim ucapan via WhatsApp</a>'
+        : '<span class="dsh-meta">Nomor HP orangtua belum diisi</span>';
+      return '<div class="dsh-mp">' +
+        '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">' +
+          '<span><b style="font-size:13px">' + esc(u.nama) + '</b><div class="dsh-meta">' + esc(u.kelas) + '</div></span>' +
+          '<span class="dsh-pill ' + (u.selisih === 0 ? 'ok' : 'mute') + '">' + (u.selisih === 0 ? 'Hari ini' : esc(u.tgl)) + '</span>' +
+        '</div>' +
+        '<div style="margin-top:7px">' + aksi + '</div></div>';
+    }).join('') + '</div>';
 }
 
 /* ---------- Tips harian ---------- */
@@ -383,18 +398,3 @@ function loadBuildInfo(){
   rpc('getBuildInfo').then(b=>{
     const html=Object.keys(b).filter(k=>k!=='app'&&k!=='dicekPada')
       .map(k=>'<div class="build-item"><b>'+esc(k)+'</b><code>'+esc(b[k])+'</code></div>').join('');
-    const meta='<div class="build-item"><b>Aplikasi</b><code>'+esc(b.app||'ARTHA')+'</code></div>'+
-               '<div class="build-item"><b>Dicek pada</b><code>'+esc(b.dicekPada||'-')+'</code></div>';
-    setHTML('buildGridSet',meta+html);
-  }).catch(()=>{
-    setHTML('buildGridSet','<div class="build-item"><code>getBuildInfo belum terpasang</code></div>');
-  });
-}
-function loadWorkspaceInfo(){
-  rpc('getSetupStatus').then(st=>{
-    setHTML('workspaceInfo',
-      '<div class="detail-row"><span class="k">Status</span><span class="v">'+(st.isSetup?'<span class="badge badge-ok">Aktif</span>':'<span class="badge badge-warm">Belum aktif</span>')+'</span></div>'+
-      '<div class="detail-row"><span class="k">Akun Google</span><span class="v">'+esc(st.email||'-')+'</span></div>'+
-      '<div class="detail-row"><span class="k">Penyimpanan</span><span class="v">Google Drive pribadi Anda</span></div>');
-  }).catch(e=>setHTML('workspaceInfo','<p style="color:var(--danger);font-size:13px">'+esc(e.message)+'</p>'));
-}

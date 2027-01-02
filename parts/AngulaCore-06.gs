@@ -1,3 +1,31 @@
+        if (x.sheet === SHEET_NAMES.PENGORGANISASIAN) {
+          // Jangan hapus baris (satu baris = matriks 1 kelas); cukup bersihkan mapel dari JSON.
+          const vals = shRel.getRange(1, 1, shRel.getLastRow(), Math.max(1, shRel.getLastColumn())).getValues();
+          const hdrs = vals[0].map(v => String(v == null ? '' : v).trim());
+          const iMat = hdrs.indexOf('MatrixJson');
+          const iEks = hdrs.indexOf('EkskulJson');
+          x.rowNumbers.forEach(rn => {
+            if (rn < 2 || rn > vals.length) return;
+            let berubah = false;
+            if (iMat >= 0) {
+              const arr = parseJsonSafe_(vals[rn - 1][iMat], []);
+              if (Array.isArray(arr)) {
+                const next = arr.filter(it => !(it && String(it.kurikulerId || '').trim() === idN2));
+                if (next.length !== arr.length) {
+                  shRel.getRange(rn, iMat + 1).setValue(JSON.stringify(next));
+                  berubah = true;
+                }
+              }
+            }
+            if (iEks >= 0) {
+              const arr = parseJsonSafe_(vals[rn - 1][iEks], []);
+              if (Array.isArray(arr)) {
+                const next = arr.filter(it => {
+                  if (!it) return true;
+                  if (String(it.kurikulerId || '').trim() === idN2) return false;
+                  if (isEks && namaLow && String(it.nama || '').trim().toLowerCase() === namaLow) return false;
+                  return true;
+                });
                 if (next.length !== arr.length) {
                   shRel.getRange(rn, iEks + 1).setValue(JSON.stringify(next));
                   berubah = true;
@@ -370,31 +398,3 @@ function saveDPLKokurikuler(payload) {
     _writeRowObjByHeader_(sh, rowDpl > 1 ? rowDpl : 0, rowObj, headers);
 
     return { success: true, dplList: getDPLListMapped_(ss) };
-  });
-}
-
-function saveKompetensiEkskul(payload) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const sekolahId = _sekolahAktif_(ss);
-    const headers = [
-      'ID', 'KelasID', 'TahunAjaran', 'Semester', 'NamaEkskul',
-      'KompetensiJson', 'UpdatedAt', 'SekolahID'
-    ];
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.KOMP_EKSKUL, headers);
-    const hdrs = _ensureSheetHeaders_(sh, headers, headers);
-    const col = n => hdrs.indexOf(n);
-    const iId = col('ID'), iKelas = col('KelasID'), iTa = col('TahunAjaran'), iSem = col('Semester'), iNama = col('NamaEkskul');
-    const kelasId = String(payload.kelasId || '').trim();
-    const tahunAjaran = String(payload.tahunAjaran || '').trim();
-    const semester = String(payload.semester || 'Ganjil').trim();
-    const groups = Array.isArray(payload.ekskulGroups) ? payload.ekskulGroups : [];
-    const nowIso = new Date().toISOString();
-
-    const lastRow = sh.getLastRow();
-    const periodeRows = {};
-    const perNama = {};
-    if (lastRow > 1) {
-      sh.getRange(2, 1, lastRow - 1, hdrs.length).getValues().forEach((row, i) => {
-        if (row.every(c => String(c === null || c === undefined ? '' : c).trim() === '')) return;

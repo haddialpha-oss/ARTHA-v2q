@@ -1,6 +1,6 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.9.68 · 02-01-2027'; // LOG: TAB KALENDER PENDIDIKAN MODEL STAT-CARD (v5.9.68) - navigasi tab Kalender, Matriks, Minggu Efektif diubah menjadi segmented stat-card seperti Data Kurikuler (label + nilai ringkas + subjudul + ikon + garis aktif; nilai dinamis jumlah kegiatan, mode matriks, minggu efektif; role tab/aria-selected; responsif 2/1 kolom; tersembunyi saat cetak); sinkron mirror & regen parts.
+window.ARTHA_UI_VERSION = '5.9.69 · 02-01-2027'; // LOG: TINDAK LANJUT AUDIT PERENCANAAN PEMBELAJARAN P0-P2 (v5.9.69) - State per konteks bertoken/seq (fase/mapel/tab), guard loading-error-retry & konfirmasi dirty, cascade hapus CP->TP + bersih referensi ATP/Prota/KKTP, batch tulis backend + respons rows, Prota/ATP satu sumber + alokasiCustom persisten, filter tingkat Prota tanpa render ulang + cetak bersih, Promes auto-distribusi terkonfirmasi & normalisasi payload, KKTP interval tervalidasi + skala default tersimpan per sekolah, target sentuh/a11y + guard navigasi & ganti sekolah.
 function el(id){ return document.getElementById(id); }
 function setText(id,v){ const n=el(id); if(n) n.textContent=(v===undefined||v===null)?'':String(v); }
 function setHTML(id,v){ const n=el(id); if(n) n.innerHTML=v; }
@@ -292,11 +292,16 @@ function pilihSekolah(id) {
     toast('Sedang menyimpan Kalender Pendidikan... tunggu hingga selesai sebelum mengganti sekolah.', 'info');
     return;
   }
+  if (typeof rencState !== 'undefined' && rencState && rencState.saving) {
+    toast('Sedang menyimpan Perencanaan Pembelajaran... tunggu hingga selesai sebelum mengganti sekolah.', 'info');
+    return;
+  }
   const doSwitch = function () {
     rpc('setSekolahAktif', id).then(res => {
       closeModal('modal-pilih-sekolah');
       toast('Sekolah aktif: ' + id, 'success');
       try { if (typeof kalResetState_ === 'function') kalResetState_(); } catch (e) { /* reset opsional */ }
+      try { if (typeof rencResetState_ === 'function') rencResetState_(); } catch (e) { /* reset opsional */ }
       try { refreshSekolahBrand(); } catch (e) { /* brand opsional */ }
       try { if (typeof bootData === 'function') bootData(); } catch (e) { /* boot opsional */ }
       let cur = 'dashboard';
@@ -304,11 +309,15 @@ function pilihSekolah(id) {
       try { if (typeof showPage === 'function') showPage(cur); } catch (e) { /* halaman opsional */ }
     }).catch(e => toast('Gagal: ' + e.message, 'error'));
   };
-  if (typeof kalAdaPerubahan_ === 'function' && kalAdaPerubahan_()) {
-    confirmDialog('Perubahan belum disimpan', 'Ada perubahan pada Kalender Pendidikan yang belum disimpan. Ganti sekolah dan buang perubahan?', 'Ganti Sekolah')
+  const kalDirty = typeof kalAdaPerubahan_ === 'function' && kalAdaPerubahan_();
+  const rencDirty = typeof perencanaanAdaPerubahan_ === 'function' && perencanaanAdaPerubahan_();
+  if (kalDirty || rencDirty) {
+    const apa = [kalDirty ? 'Kalender Pendidikan' : '', rencDirty ? 'Perencanaan Pembelajaran' : ''].filter(Boolean).join(' dan ');
+    confirmDialog('Perubahan belum disimpan', 'Ada perubahan pada ' + apa + ' yang belum disimpan. Ganti sekolah dan buang perubahan?', 'Ganti Sekolah')
       .then(ok => {
         if (!ok) return;
-        if (typeof kalTandaiBersih_ === 'function') kalTandaiBersih_();
+        if (kalDirty && typeof kalTandaiBersih_ === 'function') kalTandaiBersih_();
+        if (rencDirty && typeof perencanaanTandaiBersih_ === 'function') perencanaanTandaiBersih_();
         doSwitch();
       });
     return;

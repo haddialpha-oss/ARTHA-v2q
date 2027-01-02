@@ -1,3 +1,31 @@
+  });
+}
+
+function saveKompetensiEkskul(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const sekolahId = _sekolahAktif_(ss);
+    const headers = [
+      'ID', 'KelasID', 'TahunAjaran', 'Semester', 'NamaEkskul',
+      'KompetensiJson', 'UpdatedAt', 'SekolahID'
+    ];
+    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.KOMP_EKSKUL, headers);
+    const hdrs = _ensureSheetHeaders_(sh, headers, headers);
+    const col = n => hdrs.indexOf(n);
+    const iId = col('ID'), iKelas = col('KelasID'), iTa = col('TahunAjaran'), iSem = col('Semester'), iNama = col('NamaEkskul');
+    const kelasId = String(payload.kelasId || '').trim();
+    const tahunAjaran = String(payload.tahunAjaran || '').trim();
+    const semester = String(payload.semester || 'Ganjil').trim();
+    const groups = Array.isArray(payload.ekskulGroups) ? payload.ekskulGroups : [];
+    const nowIso = new Date().toISOString();
+
+    const lastRow = sh.getLastRow();
+    const periodeRows = {};
+    const perNama = {};
+    if (lastRow > 1) {
+      sh.getRange(2, 1, lastRow - 1, hdrs.length).getValues().forEach((row, i) => {
+        if (row.every(c => String(c === null || c === undefined ? '' : c).trim() === '')) return;
         if (String(row[iKelas]) !== kelasId) return;
         if (String(row[iTa]) !== tahunAjaran) return;
         if (String(row[iSem]) !== semester) return;
@@ -370,31 +398,3 @@ const JURNAL_HEADERS_ = [
 ];
 
 const KAIH_HEADERS_ = [
-  'ID', 'KelasID', 'TahunAjaran', 'Semester', 'Tanggal', 'MuridID',
-  'K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'Catatan', 'UpdatedAt'
-];
-
-function jurnalCleanEntries_(arr) {
-  const src = Array.isArray(arr) ? arr : [];
-  const out = [];
-  src.forEach((e, i) => {
-    if (!e || out.length >= 15) return;
-    const x = {
-      id: String(e.id || ('e' + Date.now() + '_' + i)).slice(0, 40),
-      jam: String(e.jam || '').trim().slice(0, 20),
-      mapel: String(e.mapel || '').trim().slice(0, 100),
-      materi: String(e.materi || '').trim().slice(0, 400),
-      kegiatan: String(e.kegiatan || '').trim().slice(0, 1000),
-      catatan: String(e.catatan || '').trim().slice(0, 400)
-    };
-    if (x.jam || x.mapel || x.materi || x.kegiatan || x.catatan) out.push(x);
-  });
-  return out;
-}
-
-function getJurnalRowsMapped_(ss, kelasId) {
-  const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.JURNAL, JURNAL_HEADERS_));
-  const out = [];
-  rows.forEach(r => {
-    if (kelasId && String(r.KelasID || '') !== String(kelasId)) return;
-    out.push({

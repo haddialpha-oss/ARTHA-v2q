@@ -1,3 +1,31 @@
+    }
+    return {
+      id: String(r.ID || ''),
+      sekolahId: String(r.SekolahID || '').trim() || SEKOLAH_DEFAULT_,
+      namaPesertaDidik: String(r.NamaPesertaDidik || ''),
+      nipd: String(r.NIPD || ''),
+      nisn: String(r.NISN || ''),
+      jenisKelamin: String(r.JenisKelamin || ''),
+      agama: String(r.Agama || ''),
+      tempatLahir: String(r.TempatLahir || ''),
+      tanggalLahir: formatDateYMD_(r.TanggalLahir),
+      jenisKebutuhanKhusus: String(r.JenisKebutuhanKhusus || 'Tidak Ada'),
+      pendidikanSebelumnya: String(r.PendidikanSebelumnya || ''),
+      alamatPesertaDidik: String(r.AlamatPesertaDidik || ''),
+      kelasId: kelasId,
+      namaKelas: rombelMap[kelasId] || '',
+      statusMurid: String(r.StatusMurid || 'Aktif'),
+      tahunAjaran: String(r.TahunAjaran || ''),
+      semester: String(r.Semester || 'Ganjil'),
+      namaAyah: String(r.NamaAyah || ''),
+      pekerjaanAyah: String(r.PekerjaanAyah || ''),
+      noHPAyah: String(r.NoHPAyah || ''),
+      namaIbu: String(r.NamaIbu || ''),
+      pekerjaanIbu: String(r.PekerjaanIbu || ''),
+      noHPIbu: String(r.NoHPIbu || ''),
+      alamatOrangTua: String(r.AlamatOrangTua || ''),
+      namaWali: String(r.NamaWali || ''),
+      pekerjaanWali: String(r.PekerjaanWali || ''),
       noHPWali: String(r.NoHPWali || ''),
       alamatWali: String(r.AlamatWali || ''),
       fotoUrl: fotoUrl,
@@ -370,31 +398,3 @@ function ensureSheetsInitialized_() {
         shK.insertColumnBefore(insertAt);
         shK.getRange(1, insertAt).setValue('Kelompok');
       }
-    }
-  } catch (e) { Logger.log('⚠ migrasi kolom Kelompok: ' + e.message); }
-  const shMapel = _getOrCreateSheet_(ss, SHEET_NAMES.MASTER_MAPEL, [
-    'ID', 'NamaMapel', 'Kategori', 'Sumber'
-  ]);
-  const seedMap = getSettingsMap_(ss);
-  if (Number(seedMap.MapelSeedVersi || 0) < MAPEL_SEED_VERSION_) {
-    const last = shMapel.getLastRow();
-    if (last > 1) {
-      const rows = shMapel.getRange(2, 1, last - 1, 4).getValues();
-      const del = [];
-      rows.forEach((r, i) => { if (String(r[3]) === 'Sistem') del.push(i + 2); });
-      del.sort((a, b) => b - a).forEach(rr => shMapel.deleteRow(rr));
-    }
-    const fresh = getDefaultMapelList_().map((nama, i) => {
-      const isML = /muatan lokal|keminangkabauan/i.test(nama);
-      const isKtr = /kelompok keterampilan/i.test(nama);
-      const isPem = /peminatan|kelompok mipa|kelompok ips|kelompok bahasa/i.test(nama);
-      const isKhs = /program kebutuhan khusus|pengembangan (orientasi|komunikasi|diri)/i.test(nama);
-      const isSmk = /konsentrasi keahlian|praktik kerja|kreativitas/i.test(nama);
-      const kategori = isML ? 'Muatan Lokal' : isKtr ? 'Pilihan Keterampilan SLB' : isPem ? 'Peminatan SMA' : isKhs ? 'Kebutuhan Khusus' : isSmk ? 'SMK' : 'Standar';
-      return ['MP-FR-' + String(i + 1).padStart(3, '0'), String(nama).replace(/\s+/g, ' ').trim(), kategori, 'Sistem'];
-    });
-    if (fresh.length) shMapel.getRange(shMapel.getLastRow() + 1, 1, fresh.length, 4).setValues(fresh);
-    seedMap.MapelSeedVersi = String(MAPEL_SEED_VERSION_);
-    saveSettingsMap_(ss, seedMap);
-  }
-  _getOrCreateSheet_(ss, SHEET_NAMES.PENGORGANISASIAN, [

@@ -9,22 +9,22 @@ Regenerate dari root:
 
 Daftar bagian:
 
-- `02_dashboard.html` (1224 baris) -> 4 bagian
+- `02_dashboard.html` (1239 baris) -> 4 bagian
 - `06_kurikuler.html` (1431 baris) -> 4 bagian
 - `08_pengorganisasian.html` (1562 baris) -> 4 bagian
 - `09_penjadwalan.html` (1226 baris) -> 4 bagian
 - `10_presensi.html` (423 baris) -> 2 bagian
 - `13_penilaian.html` (962 baris) -> 3 bagian
-- `14_perencanaan.html` (451 baris) -> 2 bagian
-- `15_perencanaan2.html` (654 baris) -> 2 bagian
+- `14_perencanaan.html` (841 baris) -> 3 bagian
+- `15_perencanaan2.html` (864 baris) -> 3 bagian
 - `17_rpm.html` (793 baris) -> 2 bagian
 - `19_slb.html` (3440 baris) -> 9 bagian
 - `20_rapor.html` (946 baris) -> 3 bagian
 - `21_kalender.html` (1283 baris) -> 4 bagian
 - `22_pembimbingan.html` (436 baris) -> 2 bagian
 - `23_dokumen.html` (416 baris) -> 2 bagian
-- `AngulaCore.gs` (6221 baris) -> 16 bagian
+- `AngulaCore.gs` (6549 baris) -> 17 bagian
 - `ArundaModules.gs` (1138 baris) -> 3 bagian
 - `Dashboard.gs` (610 baris) -> 2 bagian
 - `Index.html` (1412 baris) -> 4 bagian
-- `styles.html` (1673 baris) -> 5 bagian
+- `styles.html` (1678 baris) -> 5 bagian

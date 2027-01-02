@@ -1,3 +1,31 @@
+    if (_normStr_(it.jenis) !== 'intrakurikuler') return false;
+    const itF = String(it.fase || '').trim().toUpperCase();
+    return !f || !itF || itF === f;
+  }).map(m => Object.assign({}, m, {
+    kelompok: kelBy[m.id] || '',
+    isPilihan: /agama|seni|keterampilan|muatan lokal|mulok|pilihan|khusus/i.test(String(m.namaKurikuler || ''))
+  }));
+}
+
+/** Batch assign mapel ke semua murid aktif di rombel (baris baru hanya yang belum ada). */
+function batchAssignMapelKeMurid(payload) {
+  return _withLock_(function() {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const kelasId = String(payload.kelasId || '').trim();
+    const tahunAjaran = String(payload.tahunAjaran || '').trim();
+    const semester = String(payload.semester || 'Ganjil').trim();
+    const kurikulerIds = Array.isArray(payload.kurikulerIds) ? payload.kurikulerIds : [];
+    if (!kelasId) throw new Error('Rombel belum dipilih.');
+    if (!kurikulerIds.length) throw new Error('Tidak ada mapel yang dipilih.');
+    const muridList = getMuridListMapped_(ss, true).filter(m =>
+      String(m.kelasId) === kelasId && (m.statusMurid || 'Aktif') === 'Aktif'
+    );
+    if (!muridList.length) throw new Error('Tidak ada murid aktif di rombel ini.');
+    const existing = getNilaiIntraRows_(ss, kelasId, tahunAjaran, semester);
+    const existingMap = {};
+    existing.forEach(r => { existingMap[r.muridId + '|' + r.kurikulerId] = true; });
+    const reqHeaders = NILAI_HEADERS_INTRA_;
     const sh = _getOrCreateSheet_(ss, SHEET_NAMES.NILAI_INTRA, reqHeaders);
     const headers = _ensureSheetHeaders_(sh, reqHeaders, reqHeaders);
     const sekolahAktif = _sekolahAktif_(ss);
@@ -370,31 +398,3 @@ function saveMapelMurid(payload) {
         _writeRowObjByHeader_(sh, 0, rowObj, headers);
       }
     });
-    const curLast = sh.getLastRow();
-    if (curLast > 1) {
-      const toDelete = [];
-      sh.getRange(2, 1, curLast - 1, headers.length).getValues().forEach((r, i) => {
-        if (String(r[iKelas]) !== kelasId || String(r[iTa]) !== ta || String(r[iSem]) !== sem) return;
-        const key = String(r[iMurid]) + '|' + String(r[iKur]);
-        if (!incomingKeys[key]) toDelete.push(i + 2);
-      });
-      toDelete.sort((a, b) => b - a).forEach(rr => sh.deleteRow(rr));
-    }
-    return { success: true, saved: rows.length };
-  });
-}
-
-/** Auto-seed enrollment from Murid.Agama & jenisKebutuhanKhusus. Supports dryRun. */
-function autoSeedMapelMurid(payload) {
-  return _withLock_(function() {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const kelasId = String(payload && payload.kelasId || '').trim();
-    const ta = String(payload && payload.tahunAjaran || '').trim();
-    const sem = String(payload && payload.semester || 'Ganjil').trim();
-    const dryRun = !!(payload && payload.dryRun);
-    if (!kelasId) throw new Error('Rombel belum dipilih.');
-    const rombelList = getRombelList();
-    const rm = rombelList.find(r => r.id === kelasId);
-    const rmName = rm ? _normStr_(rm.namaKelas) : '';
-    const muridList = getMuridListMapped_(ss, true, rombelList).filter(m =>

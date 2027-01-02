@@ -57,6 +57,33 @@ function deleteTahunAjaran(id) {
       rows.some(r => _taTahunNorm_(r.Tahun) === tahun && String(r.Status || '') === 'Aktif');
     // Bersihkan baris Kalender Pendidikan yatim untuk TA yang dihapus.
     try { _kalHapusBaris_(ss, rec => rec.TahunAjaran === tahun); } catch (e) { /* opsional */ }
+    // Bersihkan baris Perencanaan (CP/TP/ATP/Prota/Promes/KKTP) + alokasi custom untuk TA yang dihapus.
+    [SHEET_NAMES.PERENCANAAN_CP, SHEET_NAMES.PERENCANAAN_TP, SHEET_NAMES.PERENCANAAN_ATP,
+     SHEET_NAMES.PERENCANAAN_PROTA, SHEET_NAMES.PERENCANAAN_PROMES, SHEET_NAMES.KKTP_PER_TP].forEach(nm => {
+      try {
+        const shx = ss.getSheetByName(nm);
+        if (!shx || shx.getLastRow() < 2) return;
+        const hx = shx.getRange(1, 1, 1, shx.getLastColumn()).getValues()[0].map(x => String(x == null ? '' : x).trim());
+        const iTa = hx.indexOf('TahunAjaran');
+        if (iTa < 0) return;
+        const vals = shx.getRange(2, 1, shx.getLastRow() - 1, hx.length).getValues();
+        const del = [];
+        vals.forEach((r, i) => { if (_prmTaPersis_(r[iTa], tahun)) del.push(i + 2); });
+        del.sort((a, b) => b - a).forEach(rr => shx.deleteRow(rr));
+      } catch (e) { /* opsional */ }
+    });
+    try {
+      const stx = getSettingsMap_(ss);
+      if (stx.PerencanaanAlokasi) {
+        const mapA = JSON.parse(stx.PerencanaanAlokasi) || {};
+        let berubah = false;
+        Object.keys(mapA).forEach(k => {
+          const bagian = String(k).split('|');
+          if (_prmTaNorm_(bagian[2]) === _prmTaNorm_(tahun)) { delete mapA[k]; berubah = true; }
+        });
+        if (berubah) { stx.PerencanaanAlokasi = JSON.stringify(mapA); saveSettingsMap_(ss, stx); }
+      }
+    } catch (e) { /* opsional */ }
     rows.filter(r => _taTahunNorm_(r.Tahun) === tahun)
       .sort((a, b) => b._row - a._row)
       .forEach(r => sh.deleteRow(r._row));
@@ -215,6 +242,7 @@ function deleteRombel(id) {
       hitung(SHEET_NAMES.PENJADWALAN, 'penjadwalan');
       hitung(SHEET_NAMES.PENGORGANISASIAN, 'pengorganisasian');
       hitung(SHEET_NAMES.TP_INTRA, 'tujuan pembelajaran');
+      hitung(SHEET_NAMES.PERENCANAAN_PROMES, 'promes');
       if (bagian.length > 0) {
         throw new Error('Rombel ini masih memiliki data terikat: ' + bagian.join(', ') +
           '. Pindahkan atau hapus data tersebut terlebih dahulu.');
@@ -370,31 +398,3 @@ function getMuridListMapped_(ss, skipFoto, rombelList) {
     if (fotoFileId && !skipFoto) {
       const fresh = driveFileToDataUrl_(fotoFileId, 'image/jpeg');
       if (fresh) fotoUrl = fresh;
-    }
-    return {
-      id: String(r.ID || ''),
-      sekolahId: String(r.SekolahID || '').trim() || SEKOLAH_DEFAULT_,
-      namaPesertaDidik: String(r.NamaPesertaDidik || ''),
-      nipd: String(r.NIPD || ''),
-      nisn: String(r.NISN || ''),
-      jenisKelamin: String(r.JenisKelamin || ''),
-      agama: String(r.Agama || ''),
-      tempatLahir: String(r.TempatLahir || ''),
-      tanggalLahir: formatDateYMD_(r.TanggalLahir),
-      jenisKebutuhanKhusus: String(r.JenisKebutuhanKhusus || 'Tidak Ada'),
-      pendidikanSebelumnya: String(r.PendidikanSebelumnya || ''),
-      alamatPesertaDidik: String(r.AlamatPesertaDidik || ''),
-      kelasId: kelasId,
-      namaKelas: rombelMap[kelasId] || '',
-      statusMurid: String(r.StatusMurid || 'Aktif'),
-      tahunAjaran: String(r.TahunAjaran || ''),
-      semester: String(r.Semester || 'Ganjil'),
-      namaAyah: String(r.NamaAyah || ''),
-      pekerjaanAyah: String(r.PekerjaanAyah || ''),
-      noHPAyah: String(r.NoHPAyah || ''),
-      namaIbu: String(r.NamaIbu || ''),
-      pekerjaanIbu: String(r.PekerjaanIbu || ''),
-      noHPIbu: String(r.NoHPIbu || ''),
-      alamatOrangTua: String(r.AlamatOrangTua || ''),
-      namaWali: String(r.NamaWali || ''),
-      pekerjaanWali: String(r.PekerjaanWali || ''),

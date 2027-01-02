@@ -1,3 +1,7 @@
+  if (!fileId) return '';
+  try {
+    const file = DriveApp.getFileById(fileId);
+    const blob = file.getBlob();
     const mime = blob.getContentType() || fallbackMime || 'image/png';
     return 'data:' + mime + ';base64,' + Utilities.base64Encode(blob.getBytes());
   } catch (e) {
@@ -394,7 +398,3 @@ function deleteKurikuler(id, force) {
                 });
                 if (next.length !== arr.length) {
                   shRel.getRange(rn, iEks + 1).setValue(JSON.stringify(next));
-                  berubah = true;
-                }
-              }
-            }

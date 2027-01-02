@@ -1,3 +1,7 @@
+      '<div class="table-wrap" style="max-height:360px"><table class="jdw-paralel-table"><thead><tr><th>Murid &amp; Mapel Ter-enroll</th><th style="width:145px;">Ruang</th><th style="width:195px;">Guru Pengampu</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
+      '</div>' +
+      '<div class="modal-footer jdw-modal-footer"><span class="jdw-modal-hint">' + icon('info', 12) + '<span>Perubahan langsung memperbarui indikator pada sel matriks utama.</span></span>' +
+      '<button type="button" class="btn btn-slate" onclick="this.closest(\'.modal-backdrop\').remove()">' + icon('check', 13) + '<span>Selesai</span></button></div></div>';
     document.body.appendChild(modal);
     hydrateIcons(modal);
   }).catch(e => toast('Gagal memuat murid: ' + e.message, 'error'));

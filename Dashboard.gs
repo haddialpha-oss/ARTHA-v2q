@@ -2,12 +2,12 @@
  * DASHBOARD — statistik halaman utama ARTHA v.2
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir)
+ * v3.9 02-01-2027: INTEGRITAS KALENDER PENDIDIKAN — definisi nonEfektif diselaraskan dengan KAL_KAT (termasuk asesmen & rapor), cacheKey Dashboard memuat DASH_CACHE_VER agar _dashCacheClear_ langsung membatalkan cache.
  * v3.8 01-01-2027: Tahap C Backup — ringkasan backup (terakhir, jumlah, otomatis) untuk kartu Backup di dashboard.
  * v3.7 01-01-2027: Tahap B Dashboard Pintar — tren kehadiran 6 minggu, murid perlu perhatian (alpa berulang/beruntun, kehadiran rendah, nilai di bawah KKTP), kesiapan rapor (koku/ekskul/catatan/keputusan/serah), ulang tahun pekan ini + WhatsApp.
- * v3.6 01-01-2027: Tahap A Dashboard Hidup — getDashboardRingkasan() 1 panggilan (multi-sekolah + cache): kelas, hari ini (jadwal/presensi/jurnal), bulan, nilai intra, perhatian, libur Kalender Pendidikan.
  * ════════════════════════════════════════════════════
  */
-const STAMP_DASHBOARD = 'DASHBOARD v3.8 · 01-01-2027';
+const STAMP_DASHBOARD = 'DASHBOARD v3.9 · 02-01-2027';
 
 function getDashboardData() {
   try {
@@ -106,7 +106,9 @@ function getDashboardRingkasan(force) {
   const todayNum = _dashDayNum_(hariIni);
   const mondayNum = todayNum - (dow - 1);
 
-  const cacheKey = ['dsh3', sekolahAktif, taAktif || '-', smt, hariIni].join('|');
+  let cacheVer = '0';
+  try { cacheVer = PropertiesService.getScriptProperties().getProperty('DASH_CACHE_VER') || '0'; } catch (e) { /* opsional */ }
+  const cacheKey = ['dsh3', cacheVer, sekolahAktif, taAktif || '-', smt, hariIni].join('|');
   let cache = null;
   try { cache = CacheService.getUserCache(); } catch (e) { cache = null; }
   if (!force && cache) {
@@ -128,7 +130,7 @@ function getDashboardRingkasan(force) {
     const kal = getKalenderData(taAktif);
     kalHariKerja = Number(kal && kal.hariKerja) === 6 ? 6 : 5;
     const events = (kal && Array.isArray(kal.events)) ? kal.events : [];
-    const nonEfektif = { libur_nasional: 1, libur_semester: 1, tidak_efektif: 1 };
+    const nonEfektif = { libur_nasional: 1, libur_semester: 1, asesmen: 1, rapor: 1, tidak_efektif: 1 };
     events.forEach(ev => {
       if (!ev) return;
       const a = _dashParseYmdUtc_(ev.start);

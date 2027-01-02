@@ -98,6 +98,63 @@ function rencAlokasiTingkat(lv) {
   return [20, 16]; // default
 }
 
+/** Saran minggu efektif Kalender Pendidikan untuk TA aktif (hanya saran, tidak mengikat). */
+function rencMuatSaranKalender_(ta) {
+  const taNorm = rencNormTA_(ta || (rencData && rencData.tahunAjaran) || '');
+  const seq = ++rencState._kalSeq;
+  rencState.kalSaran = null;
+  if (!taNorm || typeof kalHitungMingguEfektif_ !== 'function') return;
+  rpc('getKalenderData', taNorm).then(kal => {
+    if (seq !== rencState._kalSeq) return;
+    const kalTa = rencNormTA_(kal && kal.tahunAjaran);
+    if (!kal || kalTa !== taNorm) { rencState.kalSaran = null; return; }
+    const events = Array.isArray(kal.events) ? kal.events : [];
+    if (!kal.updatedAt && !events.length) { rencState.kalSaran = null; return; }
+    let sum = null;
+    try { sum = kalHitungMingguEfektif_(kalTa, kal.hariKerja, events); } catch (e) { sum = null; }
+    if (!sum) { rencState.kalSaran = null; return; }
+    const raw1 = Number(sum.ganjil && sum.ganjil.mingguEfektif) || 0;
+    const raw2 = Number(sum.genap && sum.genap.mingguEfektif) || 0;
+    const s1raw = Number(sum.saran && sum.saran.ganjil) || raw1;
+    const s2raw = Number(sum.saran && sum.saran.genap) || raw2;
+    const s1 = s1raw ? Math.max(1, Math.min(20, Math.round(s1raw))) : 0;
+    const s2 = s2raw ? Math.max(1, Math.min(20, Math.round(s2raw))) : 0;
+    rencState.kalSaran = (s1 || s2)
+      ? { tahunAjaran: kalTa, mingguSem1: s1, mingguSem2: s2, rawSem1: raw1, rawSem2: raw2, updatedAt: String(kal.updatedAt || '') }
+      : null;
+    if (rencState.tab === 'prota' || rencState.tab === 'promes') renderPerencanaan();
+  }).catch(() => { if (seq === rencState._kalSeq) rencState.kalSaran = null; });
+}
+/** Peringatan non-mengikat bila saran Kalender Pendidikan berbeda dari alokasi Prota/Promes. */
+function prmKalNoticeHtml_(mode, cur) {
+  const ks = rencState.kalSaran;
+  if (!ks) return '';
+  const s1 = Number(ks.mingguSem1) || 0, s2 = Number(ks.mingguSem2) || 0;
+  let detail = '', beda = false;
+  if (mode === 'prota') {
+    const bedaLevels = [];
+    rencTingkatArr().forEach(lv => {
+      const av = rencAlokasiTingkat(lv);
+      if ((s1 && av[0] !== s1) || (s2 && av[1] !== s2)) bedaLevels.push(lv + ' (' + av[0] + '/' + av[1] + ')');
+    });
+    beda = bedaLevels.length > 0;
+    if (beda) detail = 'Alokasi Prota saat ini: ' + bedaLevels.join(', ') + ' minggu.';
+  } else {
+    const sem = String(rencState.promesSem || 'Ganjil');
+    const target = sem === 'Genap' ? s2 : s1;
+    const n = Number(cur) || 0;
+    beda = !!(target && n !== target);
+    if (beda) detail = 'Promes semester ' + sem + ' memakai ' + n + ' minggu (mengikuti Pengorganisasian/default).';
+  }
+  const clampNote = (Number(ks.rawSem1) > 20 || Number(ks.rawSem2) > 20)
+    ? ' Hitungan Kalender ' + (Number(ks.rawSem1) || 0) + '/' + (Number(ks.rawSem2) || 0) + ' minggu dibatasi maks. 20.'
+    : '';
+  if (!beda && !clampNote) return '';
+  return '<div class="no-print" style="border:1px solid #fcd34d;background:#fffbeb;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:12px;color:#92400e">' +
+    '<strong>Kalender Pendidikan TA ' + esc(ks.tahunAjaran) + '</strong> menyarankan minggu efektif Ganjil ' + s1 +
+    ' / Genap ' + s2 + ' (hanya saran, tidak mengikat).' + (detail ? ' ' + esc(detail) : '') + esc(clampNote) + '</div>';
+}
+
 // Alokasi intrakurikuler (hanya SLB; catatan di card Prota)
 function rencAlokasiIntrakurikuler(lv) {
   const slb = /luar biasa/i.test(String((rencData && rencData.settings || {}).JenisSekolah || ''));
@@ -189,6 +246,7 @@ function rencTabProta() {
     '<th style="width:100px">Intra SLB</th>' +
     '</tr></thead><tbody>' + alokRows + '</tbody></table>' +
     '<p style="font-size:10px;color:var(--text-muted);margin-top:6px">Angka minggu mengikuti <b>Pengorganisasian Pembelajaran</b> bila sudah disimpan untuk rombel se-tingkat. Jika belum, dipakai default Permen dan angka dapat diedit. Klik "Hitung Ulang Minggu" untuk mendistribusi ulang TP.</p></div>' +
+    prmKalNoticeHtml_('prota') +
 
     '<div class="no-print" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px">' +
     '<div class="form-group" style="margin:0;min-width:150px"><label class="form-label">Tingkat</label>' +
@@ -354,6 +412,7 @@ function rencTabPromes() {
     '<td>Tingkat</td><td>: <strong>' + esc(lv) + '</strong></td></tr>' +
     '<tr><td>NIP</td><td>: <strong>' + esc(s.NIP || '-') + '</strong></td>' +
     '<td>Semester</td><td>: <strong>' + esc(sem.toUpperCase()) + ' (' + n + ' Minggu Efektif)</strong></td></tr></table>' +
+    prmKalNoticeHtml_('promes', n) +
     '<div class="no-print" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px">' +
     '<div class="form-group" style="margin:0;min-width:150px"><label class="form-label">Rombel</label>' +
     '<select class="form-input" onchange="prmKelas(this.value)">' + rombels.map(r => '<option value="' + esc(r.id) + '"' + (r.id === rm.id ? ' selected' : '') + '>' + esc(r.namaKelas) + '</option>').join('') + '</select></div>' +

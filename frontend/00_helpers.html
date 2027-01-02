@@ -1,6 +1,6 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.9.65 · 02-01-2027'; // LOG: PERAPIAN CETAK PDF PENJADWALAN (v5.9.65) - tabel cetak bersudut tegas tanpa radius kartu (border-radius 0, overflow visible, border/box-shadow hilang), izinkan pindah halaman aman dengan header tabel berulang (page-break-inside auto + thead table-header-group), sembunyikan ikon & progres 'terisi' pada sub-sel cetak (slot-paralel-prog/svg), chip kegiatan jadi teks polos, dan perbaiki label penandatangan ganda 'Guru Kelas Kelas IV-A' menjadi 'Guru Kelas IV-A'; sinkron mirror & regen parts.
+window.ARTHA_UI_VERSION = '5.9.66 · 02-01-2027'; // LOG: TINDAK LANJUT AUDIT KALENDER PENDIDIKAN P0-P2 (v5.9.66) - setSekolahAktif (hapus blok id liar yang memicu ReferenceError), race simpan Kalender (tombol Simpan nonaktif+spinner, guard revisi/TA, guard req catch load), konfirmasi optimistic concurrency baseUpdatedAt + muat ulang, validasi tanggal nyata/rentang TA/ukuran/jumlah/ID/maxlength + dedupe baris, TTD/kop membaca KepalaSekolah/NIPKepsek, minggu efektif 52/53 + saran clamp 20 + warning selaras, dirty guard showPage/beforeunload + reset ganti sekolah, UX ringan (context bar, satu aksi primer, cari/filter daftar, indikator multi-event, legenda, ejaan Matriks, aksi hapus konfirmasi+undo), aksesibilitas modal/keyboard/ARIA, cetak lengkap tab Kalender + kop/TTD/legenda, memoize date map, integrasi peringatan basi Prota/Promes, cache Dashboard berversi, cleanup orphan Kalender saat hapus TA/sekolah; sinkron mirror & regen parts.
 function el(id){ return document.getElementById(id); }
 function setText(id,v){ const n=el(id); if(n) n.textContent=(v===undefined||v===null)?'':String(v); }
 function setHTML(id,v){ const n=el(id); if(n) n.innerHTML=v; }
@@ -288,15 +288,32 @@ function modalPilihSekolah() {
 }
 
 function pilihSekolah(id) {
-  rpc('setSekolahAktif', id).then(res => {
-    closeModal('modal-pilih-sekolah');
-    toast('Sekolah aktif: ' + id, 'success');
-    try { refreshSekolahBrand(); } catch (e) { /* brand opsional */ }
-    try { if (typeof bootData === 'function') bootData(); } catch (e) { /* boot opsional */ }
-    let cur = 'dashboard';
-    try { cur = localStorage.getItem('ARTHA_PAGE') || 'dashboard'; } catch (e) { /* localStorage tidak tersedia */ }
-    try { if (typeof showPage === 'function') showPage(cur); } catch (e) { /* halaman opsional */ }
-  }).catch(e => toast('Gagal: ' + e.message, 'error'));
+  if (typeof kalState !== 'undefined' && kalState && kalState.saving) {
+    toast('Sedang menyimpan Kalender Pendidikan... tunggu hingga selesai sebelum mengganti sekolah.', 'info');
+    return;
+  }
+  const doSwitch = function () {
+    rpc('setSekolahAktif', id).then(res => {
+      closeModal('modal-pilih-sekolah');
+      toast('Sekolah aktif: ' + id, 'success');
+      try { if (typeof kalResetState_ === 'function') kalResetState_(); } catch (e) { /* reset opsional */ }
+      try { refreshSekolahBrand(); } catch (e) { /* brand opsional */ }
+      try { if (typeof bootData === 'function') bootData(); } catch (e) { /* boot opsional */ }
+      let cur = 'dashboard';
+      try { cur = localStorage.getItem('ARTHA_PAGE') || 'dashboard'; } catch (e) { /* localStorage tidak tersedia */ }
+      try { if (typeof showPage === 'function') showPage(cur); } catch (e) { /* halaman opsional */ }
+    }).catch(e => toast('Gagal: ' + e.message, 'error'));
+  };
+  if (typeof kalAdaPerubahan_ === 'function' && kalAdaPerubahan_()) {
+    confirmDialog('Perubahan belum disimpan', 'Ada perubahan pada Kalender Pendidikan yang belum disimpan. Ganti sekolah dan buang perubahan?', 'Ganti Sekolah')
+      .then(ok => {
+        if (!ok) return;
+        if (typeof kalTandaiBersih_ === 'function') kalTandaiBersih_();
+        doSwitch();
+      });
+    return;
+  }
+  doSwitch();
 }
 
 function modalTambahSekolah() {

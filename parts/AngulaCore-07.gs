@@ -1,3 +1,7 @@
+        if (String(row[iSem]) !== semester) return;
+        const id = String(row[iId]);
+        periodeRows[id] = { row: i + 2, values: row };
+        perNama[String(row[iNama] || '').toLowerCase().trim()] = id;
       });
     }
 
@@ -394,7 +398,3 @@ function getJurnalRowsMapped_(ss, kelasId) {
     out.push({
       id: String(r.ID || ''),
       kelasId: String(r.KelasID || ''),
-      tahunAjaran: String(r.TahunAjaran || ''),
-      semester: String(r.Semester || 'Ganjil'),
-      tanggal: formatDateYMD_(r.Tanggal),
-      entries: jurnalCleanEntries_(parseJsonSafe_(r.EntriesJson, [])),

@@ -1,3 +1,5 @@
+  const cps = rencCPs().filter(c => String(c.elemen || '').trim() || String(c.capaian || '').trim());
+  if (!cps.length) return 'Belum ada elemen & CP. Isi Elemen dan Capaian Pembelajaran di Bagian CP atas, lalu klik "Buat Ulang Prompt".';
   const s = rencData.settings || {};
   const slb = /luar biasa/i.test(String(s.JenisSekolah || ''));
   const levels = rencTingkatArr().join(', ');

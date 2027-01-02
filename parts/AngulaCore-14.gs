@@ -1,3 +1,16 @@
+    const perData = getPerencanaanData(fase);
+    const perTP = (perData.tpList || []).find(t =>
+      _normTP_(t.deskripsiTP) === _normTP_(tpVal) && _normTP_(t.kurikulerId) === _normTP_(tpObj.kurikulerId)
+    ) || (perData.tpList || []).find(t => _normTP_(t.deskripsiTP) === _normTP_(tpVal));
+    if (perTP) {
+      lingkupMateri = perTP.lingkupMateri || '';
+      const pr = getProtaData(fase, tpObj.kurikulerId);
+      const protaRows = (pr && pr.prota) || [];
+      const hit = protaRows.find(p => String(p.tpId) === String(perTP.id) &&
+        (semNorm === 'semua' || _normTP_(p.semester) === semNorm));
+      if (hit && hit.minggu) { jumlahMinggu = Number(hit.minggu); sumber = 'Prota'; }
+    }
+  } catch (e) { /* fallback TP */ }
 
   // 4. Durasi JP dari jenis sekolah
   const shSek = ss.getSheetByName('Sekolah');
@@ -385,16 +398,3 @@ function getRaporFoto(kelasId) {
       const fresh = driveFileToDataUrl_(fid, 'image/jpeg');
       if (fresh) url = fresh;
     }
-    if (url) out[String(r.ID || '')] = url;
-  });
-  return out;
-}
-
-function raporNilaiField_(header, v) {
-  const s = String(v === undefined || v === null ? '' : v).trim();
-  if (header === 'Keputusan') return RAPOR_KEPUTUSAN_.indexOf(s) !== -1 ? s : '';
-  if (header === 'Hubungan') return RAPOR_HUBUNGAN_.indexOf(s) !== -1 ? s : '';
-  if (header === 'TglSerah') return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
-  if (header === 'CatatanWali') return s.slice(0, 1000);
-  if (header === 'DeskripsiKoku') return s.slice(0, 5000);
-  return s.slice(0, 300);

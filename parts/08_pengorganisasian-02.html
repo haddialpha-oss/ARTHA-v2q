@@ -347,10 +347,12 @@ function orgLoadKalenderSaran_(rm, ta, seq) {
     let sum;
     try { sum = kalHitungMingguEfektif_(kalTa, kal.hariKerja, events); } catch (e) { sum = null; }
     if (!sum) { orgState.kalSaran = null; orgRenderKalSaran_(); return; }
-    const s1 = orgClampInt_(sum.ganjil && sum.ganjil.mingguEfektif, 1, 20, 0);
-    const s2 = orgClampInt_(sum.genap && sum.genap.mingguEfektif, 1, 20, 0);
+    const raw1 = Number(sum.ganjil && sum.ganjil.mingguEfektif) || 0;
+    const raw2 = Number(sum.genap && sum.genap.mingguEfektif) || 0;
+    const s1 = orgClampInt_(sum.saran && sum.saran.ganjil, 1, 20, orgClampInt_(raw1, 1, 20, 0));
+    const s2 = orgClampInt_(sum.saran && sum.saran.genap, 1, 20, orgClampInt_(raw2, 1, 20, 0));
     if (!s1 || !s2) { orgState.kalSaran = null; orgRenderKalSaran_(); return; }
-    orgState.kalSaran = { tahunAjaran: kalTa, mingguSem1: s1, mingguSem2: s2, updatedAt: kal.updatedAt || '' };
+    orgState.kalSaran = { tahunAjaran: kalTa, mingguSem1: s1, mingguSem2: s2, rawSem1: raw1, rawSem2: raw2, updatedAt: kal.updatedAt || '' };
     orgRenderKalSaran_();
   }).catch(() => {
     if (seq !== orgLoadSeq_) return;
@@ -367,6 +369,10 @@ function orgRenderKalSaran_() {
   const beda = s.mingguSem1 !== orgState.mingguSem1 || s.mingguSem2 !== orgState.mingguSem2;
   let msg = 'Kalender Pendidikan TA ' + s.tahunAjaran + ' menyarankan Semester 1: ' + s.mingguSem1 +
     ' minggu efektif, Semester 2: ' + s.mingguSem2 + ' minggu efektif.';
+  if ((Number(s.rawSem1) > 20) || (Number(s.rawSem2) > 20)) {
+    msg += ' (Hitungan Kalender ' + (Number(s.rawSem1) || 0) + '/' + (Number(s.rawSem2) || 0) +
+      ' minggu dibatasi maksimal 20 minggu per semester mengikuti ketentuan beban kurikulum.)';
+  }
   if (beda) msg += ' Saat ini S1: ' + orgState.mingguSem1 + ' minggu, S2: ' + orgState.mingguSem2 + ' minggu.';
   else msg += ' Nilai saat ini sudah sesuai saran.';
   if (textEl) textEl.textContent = msg;
@@ -392,9 +398,3 @@ function orgTerapkanSaranKalender_() {
 }
 
 /* ---------- sinkron & pola SLB ---------- */
-function orgRowMatchKey_(r) {
-  return String((r && r.kurikulerId) || '').trim() || ('NAME:' + orgNormKey_(r && r.nama));
-}
-function syncMatrixWithKurikuler() {
-  const rm = orgFindRombel_(orgState.kelasId);
-  if (!rm) {

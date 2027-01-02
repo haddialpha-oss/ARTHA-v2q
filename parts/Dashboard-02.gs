@@ -1,3 +1,5 @@
+      const p = key.split('|');
+      if (ids[p[1]]) terisi++;
     });
     const target = k.murid * itemKelas.length;
     k.nilai = {

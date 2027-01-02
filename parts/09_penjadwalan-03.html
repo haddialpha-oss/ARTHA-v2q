@@ -257,9 +257,13 @@ function jdwMuatSaranKalender_(){
     let sum = null;
     try { sum = kalHitungMingguEfektif_(kalTa, kal.hariKerja, events); } catch (e) { sum = null; }
     if (!sum){ jadwalState.kalSaran = null; return; }
-    const s1 = Number(sum.ganjil && sum.ganjil.mingguEfektif) || 0;
-    const s2 = Number(sum.genap && sum.genap.mingguEfektif) || 0;
-    jadwalState.kalSaran = (s1 || s2) ? { tahunAjaran: kalTa, mingguSem1: s1, mingguSem2: s2 } : null;
+    const raw1 = Number(sum.ganjil && sum.ganjil.mingguEfektif) || 0;
+    const raw2 = Number(sum.genap && sum.genap.mingguEfektif) || 0;
+    const s1raw = Number(sum.saran && sum.saran.ganjil) || raw1;
+    const s2raw = Number(sum.saran && sum.saran.genap) || raw2;
+    const s1 = s1raw ? Math.max(1, Math.min(20, Math.round(s1raw))) : 0;
+    const s2 = s2raw ? Math.max(1, Math.min(20, Math.round(s2raw))) : 0;
+    jadwalState.kalSaran = (s1 || s2) ? { tahunAjaran: kalTa, mingguSem1: s1, mingguSem2: s2, rawSem1: raw1, rawSem2: raw2 } : null;
     if (el('jdwWorkspace')) renderPenjadwalanWorkspace();
   }).catch(() => { if (seq === jadwalState._kalSeq) jadwalState.kalSaran = null; });
 }
@@ -394,7 +398,3 @@ function openSlotParalelModal(day, jpNum, cell, item) {
       '<div class="jdw-modal-sub">' + esc(item.nama) + ' — kelompok <strong>' + esc(item.kelompok) + '</strong> • ' + muridList.length + ' murid • atur Ruang &amp; Guru pengampu per murid</div></div></div>' +
       '<button type="button" class="modal-close" aria-label="Tutup" onclick="this.closest(\'.modal-backdrop\').remove()" data-icon="x"></button></div>' +
       '<div class="modal-body">' +
-      '<div class="table-wrap" style="max-height:360px"><table class="jdw-paralel-table"><thead><tr><th>Murid &amp; Mapel Ter-enroll</th><th style="width:145px;">Ruang</th><th style="width:195px;">Guru Pengampu</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div>' +
-      '</div>' +
-      '<div class="modal-footer jdw-modal-footer"><span class="jdw-modal-hint">' + icon('info', 12) + '<span>Perubahan langsung memperbarui indikator pada sel matriks utama.</span></span>' +
-      '<button type="button" class="btn btn-slate" onclick="this.closest(\'.modal-backdrop\').remove()">' + icon('check', 13) + '<span>Selesai</span></button></div></div>';

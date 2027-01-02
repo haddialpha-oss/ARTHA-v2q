@@ -1,3 +1,7 @@
+    const obj = { ID: id, KelasID: '', TahunAjaran: ta, KurikulerID: kid,
+      ProtaJson: JSON.stringify(payload.rows || []), UpdatedAt: new Date().toISOString(), Fase: fase,
+      SekolahID: existingSid || aktif };
+    const vals = hdrs.map(h => (obj[h] === undefined ? '' : String(obj[h])));
     if (target > 0) { const r = sh.getRange(target, 1, 1, nCol); r.setNumberFormat('@'); r.setValues([vals]); }
     else sh.appendRow(vals);
     return { success: true, count: (payload.rows || []).length };
@@ -350,6 +354,11 @@ function getParalelContext(kelasId) {
 /* ================= MULTI-SEKOLAH TAHAP 1 ================= */
 function _dashCacheClear_() {
   try { CacheService.getUserCache().remove('artha_dsh_bk_' + _getSpreadsheet_().getId()); } catch (e) { /* cache opsional */ }
+  try {
+    const sp = PropertiesService.getScriptProperties();
+    const cur = Number(sp.getProperty('DASH_CACHE_VER') || '0') || 0;
+    sp.setProperty('DASH_CACHE_VER', String(cur + 1));
+  } catch (e2) { /* cache opsional */ }
 }
 function _jenisToJenjang_(jenis) {
   const j = String(jenis || '').trim().toLowerCase();
@@ -389,12 +398,3 @@ function _applySekolahAktifSync_(ss, optSt) {
 }
 function getSekolahList() {
   ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  const st = _autoMigrasiSekolahID_(ss);
-  const rows = readSheetObjects_(ss, 'Sekolah')
-    .filter(r => String(r.Aktif || '').toUpperCase() !== 'FALSE')
-    .sort((a, b) => String(a.Nama).localeCompare(String(b.Nama)));
-  return { success: true, sekolahList: rows, sekolahAktif: String(st.SekolahAktif || 'SCH-001') };
-}
-
-function saveSekolah(payload) {

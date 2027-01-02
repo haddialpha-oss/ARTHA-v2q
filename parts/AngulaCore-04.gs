@@ -1,4 +1,8 @@
   ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.PENJADWALAN, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'PolaJadwal',
+    'ConfigJson', 'GridJson', 'UpdatedAt'
+  ]);
   _getOrCreateSheet_(ss, SHEET_NAMES.PRESENSI, [
     'ID', 'KelasID', 'TahunAjaran', 'Semester', 'SesiID',
     'Tanggal', 'Label', 'MuridID', 'Status', 'Catatan', 'UpdatedAt'
@@ -394,7 +398,3 @@ function hapusFile(target) {
 }
 
 function driveFileToDataUrl_(fileId, fallbackMime) {
-  if (!fileId) return '';
-  try {
-    const file = DriveApp.getFileById(fileId);
-    const blob = file.getBlob();

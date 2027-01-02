@@ -1,3 +1,12 @@
+  const ss = _getSpreadsheet_();
+  const st = _autoMigrasiSekolahID_(ss);
+  const rows = readSheetObjects_(ss, 'Sekolah')
+    .filter(r => String(r.Aktif || '').toUpperCase() !== 'FALSE')
+    .sort((a, b) => String(a.Nama).localeCompare(String(b.Nama)));
+  return { success: true, sekolahList: rows, sekolahAktif: String(st.SekolahAktif || 'SCH-001') };
+}
+
+function saveSekolah(payload) {
   return _withLock_(() => {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
@@ -66,10 +75,16 @@ function deleteSekolah(id) {
     const stDel = getSettingsMap_(ss);
     if (String(stDel.SekolahAktif || 'SCH-001') === String(id))
       throw new Error('Tidak bisa hapus sekolah yang sedang aktif. Jadikan sekolah lain aktif terlebih dahulu.');
+    // Bersihkan baris Kalender Pendidikan yatim milik sekolah yang dihapus.
+    try {
+      _kalHapusBaris_(ss, rec => rec.SekolahID === String(id) ||
+        (rec.SekolahID === '' && String(id) === SEKOLAH_DEFAULT_));
+    } catch (e) { /* opsional */ }
     const rows = sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(1, idCol + 1)).getValues();
     for (let i = rows.length - 1; i >= 0; i--) {
       if (String(rows[i][idCol]) === String(id)) sh.deleteRow(i + 2);
     }
+    _dashCacheClear_();
     return { success: true };
   });
 }
@@ -80,20 +95,18 @@ function setSekolahAktif(sekolahId) {
     const ss = _getSpreadsheet_();
     const st = getSettingsMap_(ss);
     const sh = ss.getSheetByName('Sekolah');
+    const targetId = String(sekolahId || SEKOLAH_DEFAULT_).trim() || SEKOLAH_DEFAULT_;
     if (sh && sh.getLastRow() > 1) {
       const hdrs = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(x => String(x == null ? '' : x).trim());
       const idCol = hdrs.indexOf('ID');
       if (idCol >= 0) {
-        const stDel = getSettingsMap_(ss);
-    if (String(stDel.SekolahAktif || 'SCH-001') === String(id))
-      throw new Error('Tidak bisa hapus sekolah yang sedang aktif. Jadikan sekolah lain aktif terlebih dahulu.');
-    const rows = sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(1, idCol + 1)).getValues();
+        const rows = sh.getRange(2, 1, sh.getLastRow() - 1, Math.max(1, idCol + 1)).getValues();
         let found = false;
-        for (let i = 0; i < rows.length; i++) if (String(rows[i][idCol]) === String(sekolahId)) { found = true; break; }
-        if (!found) throw new Error('Sekolah ' + sekolahId + ' tidak ditemukan.');
+        for (let i = 0; i < rows.length; i++) if (String(rows[i][idCol]) === targetId) { found = true; break; }
+        if (!found) throw new Error('Sekolah ' + targetId + ' tidak ditemukan.');
       }
     }
-    st.SekolahAktif = String(sekolahId || 'SCH-001');
+    st.SekolahAktif = targetId;
     _applySekolahAktifSync_(ss, st);
     saveSettingsMap_(ss, st);
     _dashCacheClear_();
@@ -385,16 +398,3 @@ function getRPMData(mapel, fase, tpVal, tingkat, semester, rombel) {
   let jumlahMinggu = tpObj.jumlahMinggu || 2, sumber = 'TP';
   let lingkupMateri = '';
   try {
-    const perData = getPerencanaanData(fase);
-    const perTP = (perData.tpList || []).find(t =>
-      _normTP_(t.deskripsiTP) === _normTP_(tpVal) && _normTP_(t.kurikulerId) === _normTP_(tpObj.kurikulerId)
-    ) || (perData.tpList || []).find(t => _normTP_(t.deskripsiTP) === _normTP_(tpVal));
-    if (perTP) {
-      lingkupMateri = perTP.lingkupMateri || '';
-      const pr = getProtaData(fase, tpObj.kurikulerId);
-      const protaRows = (pr && pr.prota) || [];
-      const hit = protaRows.find(p => String(p.tpId) === String(perTP.id) &&
-        (semNorm === 'semua' || _normTP_(p.semester) === semNorm));
-      if (hit && hit.minggu) { jumlahMinggu = Number(hit.minggu); sumber = 'Prota'; }
-    }
-  } catch (e) { /* fallback TP */ }

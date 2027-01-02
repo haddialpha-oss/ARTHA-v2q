@@ -2,6 +2,7 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.9.66 02-01-2027: TINDAK LANJUT AUDIT KALENDER PENDIDIKAN P0-P2 — backend: setSekolahAktif (bug id), getKalenderData/saveKalenderData diperketat (validasi tanggal nyata/rentang TA/ukuran/jumlah/ID, optimistic concurrency baseUpdatedAt, payload ringkas, dedupe baris, bersihkan orphan saat hapus TA/sekolah), _dashCacheClear_ berversi (DASH_CACHE_VER), Dashboard nonEfektif diselaraskan; frontend: race simpan Kalender, dirty guard + reset multi-sekolah, validasi/keamanan event, UX/a11y ringan, cetak lengkap kop/TTD/legenda, ketepatan TTD/kop, minggu efektif 52/53 + saran clamp 20 + peringatan non-mengikat Prota/Promes/Penjadwalan; sinkron mirror & regen parts.
  * v5.9.65 02-01-2027: PERAPIAN CETAK PDF PENJADWALAN - frontend saja (09_penjadwalan.html + styles.html): tabel cetak bersudut tegas tanpa radius/border kartu, izinkan halaman lanjut dengan header tabel berulang, sembunyikan ikon & progres terisi pada sub-sel cetak, chip kegiatan jadi teks polos, perbaiki label penandatangan ganda 'Guru Kelas Kelas X'; penanda versi dinaikkan; sinkron mirror & regen parts.
  * v5.9.64 02-01-2027: PENYEMPURNAAN UI/UX PENJADWALAN PAKET 1-3 - frontend saja (09_penjadwalan.html + styles.html) tanpa perubahan perilaku/kontrak backend: pengaturan collapsible + ringkasan, legenda warna, KPI Slot Paralel & selisih, badge status recap/progres paralel, badge TA Aktif, modal paralel dengan mapel ter-enroll per murid + indikator sel live, header/subjudul & microcopy matriks berikon; penanda versi dinaikkan; sinkron mirror & regen parts.
  * v5.9.63 02-01-2027: P0-P2 AUDIT PENJADWALAN & KONSUMEN - integritas data jadwal (sanitasi config/grid + kunci slot, dedupe baris kanonik & pembersihan duplikat saat simpan, cache Dashboard dibersihkan), payload Penjadwalan per kelas/TA, filter jadwal TA+semester di Jurnal & Dashboard, aksesibilitas slot/modal, cetak Penjadwalan A4 landscape (named page jdw-schedule), hapus TA/Kurikuler memeriksa seluruh relasi; sinkron mirror & regen parts.
@@ -44,7 +45,7 @@
  * v5.9.15 31-12-2026: Sprint C Suite SLB — backend Asesmen Identifikasi Disabilitas, Asesmen Perkembangan, Asesmen Gaya Belajar, Rekap Asesmen (Kesiapan), Indikator TP, PPI, RPM SLB.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID (CP/TP/ATP/Prota/Promes/KKTP).
  */
-const STAMP_CODE = 'CODE v5.9.65 · 02-01-2027';
+const STAMP_CODE = 'CODE v5.9.66 · 02-01-2027';
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
 // Nama folder lama yang terlanjur ter-mojibake (v3.0–v5.8.9); dipakai sebagai fallback agar data pengguna lama tidak terpecah.

@@ -30,6 +30,15 @@ function showPage(id,btn){
     });
     return;
   }
+  if (prevPage === 'kalender' && id !== 'kalender' && typeof kalAdaPerubahan_ === 'function' && kalAdaPerubahan_()) {
+    confirmDialog('Perubahan belum disimpan', 'Ada perubahan pada Kalender Pendidikan yang belum disimpan. Tinggalkan halaman ini?', 'Tinggalkan').then(ok => {
+      if (ok) {
+        if (typeof kalTandaiBersih_ === 'function') kalTandaiBersih_();
+        showPage(id, btn);
+      }
+    });
+    return;
+  }
   try { localStorage.setItem('ARTHA_PAGE', id); } catch (e) { /* localStorage tidak tersedia */ }
   if (prevPage && prevPage !== id && typeof dashCatatKerja_ === 'function') {
     try { dashCatatKerja_(prevPage); } catch (e) { /* abaikan */ }

@@ -1,3 +1,12 @@
+  }
+  const info = bolong > 0
+    ? 'Ketuk tanggal merah untuk melengkapi presensi atau jurnal.'
+    : (hariKurang ? 'Hari ini belum lengkap. Ketuk tanggal hari ini untuk mengisi.' : 'Presensi & jurnal bulan ini sudah lengkap.');
+  return '<div class="card">' +
+    '<div class="dsh-title"><span>Kelengkapan ' + esc(namaBulan) + '</span><span class="dsh-sub">' +
+    (dashKelasFilter ? 'kelas terpilih' : aktif.length + ' kelas') + '</span></div>' +
+    '<div class="dsh-cal-head">' + ['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(x => '<span>' + x + '</span>').join('') + '</div>' +
+    '<div class="dsh-cal-grid">' + sel + '</div>' +
     '<div class="dsh-cal-leg"><span><i style="background:var(--brand-frame)"></i>Lengkap ' + ok + '</span>' +
     '<span><i style="background:#f3c66b"></i>Sebagian ' + sebagian + '</span>' +
     '<span><i style="background:var(--danger)"></i>Terlewat ' + bolong + '</span>' +
@@ -389,12 +398,3 @@ function dashUltahHtml_(){
         '</div>' +
         '<div style="margin-top:7px">' + aksi + '</div></div>';
     }).join('') + '</div>';
-}
-
-/* ---------- Tips harian ---------- */
-const DASH_TIPS_ = [
-  'Ketuk tanggal merah pada kalender untuk langsung mengisi presensi atau jurnal yang terlewat.',
-  'Libur nasional atau libur sekolah diambil otomatis dari menu Kalender Pendidikan.',
-  'Pilih "Semua Kelas" di bagian atas dashboard untuk melihat presensi dan jurnal seluruh kelas sekaligus.',
-  'Tombol "Lanjutkan pekerjaan" membawa Anda kembali ke menu dan kelas yang terakhir dikerjakan.',
-  'Murid yang sering alpa atau nilainya di bawah KKTP muncul di kartu Murid Perlu Perhatian, lengkap dengan pintasan Panggilan Orangtua dan Bimbingan.',

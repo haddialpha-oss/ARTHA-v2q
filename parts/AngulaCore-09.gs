@@ -1,3 +1,7 @@
+      if (!kid) return;
+      if (_orgNormEks_(it.jenis) === 'ekstrakurikuler') {
+        eksById[kid] = it;
+        const nk = _orgNormEks_(it.namaKurikuler);
         if (nk && !eksByName[nk]) eksByName[nk] = it;
       }
     });
@@ -394,7 +398,3 @@ function batchAssignMapelKeMurid(payload) {
     const reqHeaders = NILAI_HEADERS_INTRA_;
     const sh = _getOrCreateSheet_(ss, SHEET_NAMES.NILAI_INTRA, reqHeaders);
     const headers = _ensureSheetHeaders_(sh, reqHeaders, reqHeaders);
-    const sekolahAktif = _sekolahAktif_(ss);
-    const nowIso = new Date().toISOString();
-    const tambahan = [];
-    let count = 0;

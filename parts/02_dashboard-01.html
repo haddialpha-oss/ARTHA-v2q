@@ -30,6 +30,15 @@ function showPage(id,btn){
     });
     return;
   }
+  if (prevPage === 'kalender' && id !== 'kalender' && typeof kalAdaPerubahan_ === 'function' && kalAdaPerubahan_()) {
+    confirmDialog('Perubahan belum disimpan', 'Ada perubahan pada Kalender Pendidikan yang belum disimpan. Tinggalkan halaman ini?', 'Tinggalkan').then(ok => {
+      if (ok) {
+        if (typeof kalTandaiBersih_ === 'function') kalTandaiBersih_();
+        showPage(id, btn);
+      }
+    });
+    return;
+  }
   try { localStorage.setItem('ARTHA_PAGE', id); } catch (e) { /* localStorage tidak tersedia */ }
   if (prevPage && prevPage !== id && typeof dashCatatKerja_ === 'function') {
     try { dashCatatKerja_(prevPage); } catch (e) { /* abaikan */ }
@@ -389,12 +398,3 @@ function dashKalenderHtml_(tampil){
     const teksLibur = liburList.map(d => String(Number(d.slice(8))) + ' ' + dashBulanNama_(M) + ': ' + infoLibur[d]);
     liburLine = '<div class="dsh-meta" style="margin-top:8px" title="' + esc(teksLibur.join(' • ')) + '">Libur: ' +
       esc(teksLibur.slice(0, 2).join(' • ')) + (teksLibur.length > 2 ? ' • +' + (teksLibur.length - 2) + ' lagi' : '') + '</div>';
-  }
-  const info = bolong > 0
-    ? 'Ketuk tanggal merah untuk melengkapi presensi atau jurnal.'
-    : (hariKurang ? 'Hari ini belum lengkap. Ketuk tanggal hari ini untuk mengisi.' : 'Presensi & jurnal bulan ini sudah lengkap.');
-  return '<div class="card">' +
-    '<div class="dsh-title"><span>Kelengkapan ' + esc(namaBulan) + '</span><span class="dsh-sub">' +
-    (dashKelasFilter ? 'kelas terpilih' : aktif.length + ' kelas') + '</span></div>' +
-    '<div class="dsh-cal-head">' + ['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(x => '<span>' + x + '</span>').join('') + '</div>' +
-    '<div class="dsh-cal-grid">' + sel + '</div>' +

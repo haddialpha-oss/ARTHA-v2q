@@ -31,7 +31,11 @@ window.addEventListener('load',function(){
     setDisplay('setupScreen',true); setDisplay('dashContent',false);
   });
   document.addEventListener('keydown',e=>{
-    if(e.key==='Escape'){ ['modal-ta','modal-rombel','modal-murid','modal-mutasi'].forEach(closeModal); confirmResolve(false); closeDrawer(); toggleSidebar(false); }
+    if(e.key==='Escape'){
+      if (el('modal-kal-event') && el('modal-kal-event').classList.contains('active') && typeof kalCloseModal_ === 'function') { kalCloseModal_(); return; }
+      ['modal-ta','modal-rombel','modal-murid','modal-mutasi','modal-kal-event'].forEach(closeModal);
+      confirmResolve(false); closeDrawer(); toggleSidebar(false);
+    }
   });
 });
 

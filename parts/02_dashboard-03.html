@@ -1,3 +1,12 @@
+}
+
+/* ---------- Tips harian ---------- */
+const DASH_TIPS_ = [
+  'Ketuk tanggal merah pada kalender untuk langsung mengisi presensi atau jurnal yang terlewat.',
+  'Libur nasional atau libur sekolah diambil otomatis dari menu Kalender Pendidikan.',
+  'Pilih "Semua Kelas" di bagian atas dashboard untuk melihat presensi dan jurnal seluruh kelas sekaligus.',
+  'Tombol "Lanjutkan pekerjaan" membawa Anda kembali ke menu dan kelas yang terakhir dikerjakan.',
+  'Murid yang sering alpa atau nilainya di bawah KKTP muncul di kartu Murid Perlu Perhatian, lengkap dengan pintasan Panggilan Orangtua dan Bimbingan.',
   'Foto murid yang lengkap membuat dokumen rapor identitas lebih rapi saat dicetak.',
   'Isi nomor HP orang tua di Data Murid agar ucapan ulang tahun bisa dikirim lewat WhatsApp dari dashboard.',
   'Mengisi presensi dan jurnal di hari yang sama menjaga kalender tetap hijau dan data rapor akurat.',
@@ -389,12 +398,3 @@ function loadWorkspaceInfo(){
       '<div class="detail-row"><span class="k">Penyimpanan</span><span class="v">Google Drive pribadi Anda</span></div>');
   }).catch(e=>setHTML('workspaceInfo','<p style="color:var(--danger);font-size:13px">'+esc(e.message)+'</p>'));
 }
-
-/* ============================================================
-   PROFIL SEKOLAH & GURU — pola ANGULA (2 tab, simpan terpisah)
-   ============================================================ */
-const PROFIL_MEDIA = [
-  { t: 'logo',        label: 'Logo Sekolah',              ph: 'L', round: false },
-  { t: 'logoDinas',   label: 'Logo Dinas Pendidikan',     ph: 'D', round: false },
-  { t: 'logoTutWuri', label: 'Logo Tut Wuri Handayani',   ph: 'T', round: false },
-  { t: 'fotoGuru',    label: 'Foto Profil Guru',          ph: 'G', round: true  },

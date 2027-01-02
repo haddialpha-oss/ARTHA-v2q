@@ -1,3 +1,62 @@
+      '<td style="text-align:left"><div style="display:flex;gap:4px;align-items:center">' +
+      '<input class="form-input" style="padding:3px 6px;font-size:11px" value="' + esc(act.name || '') + '" placeholder="Nama kegiatan (mis. PTS, Libur, Remedial)" onchange="prmActSet(' + ai + ',this.value)">' +
+      '<button class="btn btn-sm btn-danger btn-icon" onclick="prmActDel(' + ai + ')"><span data-icon="trash" data-size="11"></span></button></div></td>' +
+      '<td style="text-align:center;font-weight:700">' + (act.weeks || []).length + '</td>' + cells + '</tr>';
+  });
+  return '<div class="card"><div class="jdw-print-head" style="text-align:center;margin-bottom:12px">' +
+    '<div class="jdw-print-title">PROGRAM SEMESTER (PROMES)</div></div>' +
+    '<table class="jdw-print-info" style="width:100%;font-size:11.5px;border-collapse:collapse;margin-bottom:12px"><tr>' +
+    '<td>Satuan Pendidikan</td><td>: <strong>' + esc(s.NamaSekolah || '-') + '</strong></td>' +
+    '<td>Mata Pelajaran</td><td>: <strong>' + esc(m.namaKurikuler) + '</strong></td></tr>' +
+    '<tr><td>Nama Guru</td><td>: <strong>' + esc(s.NamaGuru || '-') + '</strong></td>' +
+    '<td>Tingkat</td><td>: <strong>' + esc(lv) + '</strong></td></tr>' +
+    '<tr><td>NIP</td><td>: <strong>' + esc(s.NIP || '-') + '</strong></td>' +
+    '<td>Semester</td><td>: <strong>' + esc(sem.toUpperCase()) + ' (' + n + ' Minggu Efektif)</strong></td></tr></table>' +
+    prmKalNoticeHtml_('promes', n) +
+    '<div class="no-print" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px">' +
+    '<div class="form-group" style="margin:0;min-width:150px"><label class="form-label">Rombel</label>' +
+    '<select class="form-input" onchange="prmKelas(this.value)">' + rombels.map(r => '<option value="' + esc(r.id) + '"' + (r.id === rm.id ? ' selected' : '') + '>' + esc(r.namaKelas) + '</option>').join('') + '</select></div>' +
+    '<div class="form-group" style="margin:0;min-width:130px"><label class="form-label">Semester</label>' +
+    '<select class="form-input" onchange="prmSemester(this.value)"><option' + (sem === 'Ganjil' ? ' selected' : '') + '>Ganjil</option><option' + (sem === 'Genap' ? ' selected' : '') + '>Genap</option></select></div>' +
+    '<button class="btn btn-white btn-sm" onclick="prmAuto()"><span data-icon="layers"></span> Auto-distribusi</button>' +
+    '<button class="btn btn-white btn-sm" onclick="prmBersihkan()"><span data-icon="trash"></span> Bersihkan Tabel</button>' +
+    '<button class="btn btn-white btn-sm" onclick="prmActAdd()"><span data-icon="plus"></span> Tambah Kegiatan</button>' +
+    '<button class="btn btn-slate btn-sm" onclick="simpanPromes()"><span data-icon="save"></span> Simpan Promes</button>' +
+    '<button class="btn btn-primary btn-sm" onclick="window.print()"><span data-icon="printer"></span> Cetak / PDF</button></div>' +
+    '<div class="table-wrap" style="max-height:none;overflow-x:auto"><table class="prm-table"><thead><tr>' + head1 + '</tr><tr>' + head2 + '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<p style="font-size:11px;color:var(--text-muted);margin-top:8px">Klik sel untuk menaruh/melepas TP pada minggu. Baris ungu = kegiatan tambahan (PTS, libur, remedial, dll).</p>' +
+    rencSignHtml() + '</div>';
+}
+function prmActAdd() {
+  if (!rencState.promesActs) rencState.promesActs = [];
+  rencState.promesActs.push({ id: 'act' + Date.now() + Math.floor(Math.random() * 1000), name: '', weeks: [] });
+  rencMarkDirty(); renderPerencanaan();
+}
+function prmActDel(ai) {
+  rencState.promesActs = (rencState.promesActs || []).filter((a, i) => i !== ai);
+  rencMarkDirty(); renderPerencanaan();
+}
+function prmActSet(ai, v) {
+  const a = (rencState.promesActs || [])[ai];
+  if (!a) return;
+  a.name = v;
+  rencMarkDirty(); renderPerencanaan();
+}
+function prmActToggle(ai, w) {
+  const a = (rencState.promesActs || [])[ai];
+  if (!a) return;
+  a.weeks = a.weeks || [];
+  const i = a.weeks.indexOf(w); if (i === -1) a.weeks.push(w); else a.weeks.splice(i, 1);
+  rencMarkDirty(); renderPerencanaan();
+}
+function prmKelas(v) {
+  rencState.promesKelas = v;
+  rencState.promesMap = {}; rencState.promesActs = []; rencState.promesSts = 0; rencState.promesSas = 0;
+  rencState.promesMingguTotal = 0;
+  rpc('getPromesData', v, rencState.promesSem, rencState.kurikulerId, rencData.tahunAjaran).then(r => {
+    if (r) { rencState.promesMap = r.map || {}; rencState.promesActs = r.acts || [];
+      rencState.promesSts = Number(r.stsWeek) || 0; rencState.promesSas = Number(r.sasWeek) || 0;
+      rencState.promesMingguTotal = Number(r.mingguTotal) || 0; }
     renderPerencanaan();
   }).catch(() => renderPerencanaan());
 }

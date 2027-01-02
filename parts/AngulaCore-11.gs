@@ -1,3 +1,7 @@
+      if (!it.rombelTerkait) return true;
+      return _normStr_(it.rombelTerkait).indexOf(rmName) !== -1;
+    });
+    const existing = {};
     const sh = ss.getSheetByName(SHEET_NAMES.MAPEL_MURID);
     if (sh && sh.getLastRow() > 1) {
       const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]
@@ -394,7 +398,3 @@ function savePerencanaanProta(payload) {
         target = i + 2; existingSid = sid; break;
       }
     }
-    const obj = { ID: id, KelasID: '', TahunAjaran: ta, KurikulerID: kid,
-      ProtaJson: JSON.stringify(payload.rows || []), UpdatedAt: new Date().toISOString(), Fase: fase,
-      SekolahID: existingSid || aktif };
-    const vals = hdrs.map(h => (obj[h] === undefined ? '' : String(obj[h])));

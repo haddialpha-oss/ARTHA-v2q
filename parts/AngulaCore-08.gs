@@ -1,3 +1,7 @@
+      tahunAjaran: String(r.TahunAjaran || ''),
+      semester: String(r.Semester || 'Ganjil'),
+      tanggal: formatDateYMD_(r.Tanggal),
+      entries: jurnalCleanEntries_(parseJsonSafe_(r.EntriesJson, [])),
       catatanUmum: String(r.CatatanUmum || ''),
       tindakLanjut: String(r.TindakLanjut || '')
     });
@@ -394,7 +398,3 @@ function savePengorganisasian(payload) {
     const eksByName = {};
     getKurikulerItemsMapped_(ss).forEach(it => {
       const kid = String((it && it.id) || '').trim();
-      if (!kid) return;
-      if (_orgNormEks_(it.jenis) === 'ekstrakurikuler') {
-        eksById[kid] = it;
-        const nk = _orgNormEks_(it.namaKurikuler);

@@ -1,3 +1,4 @@
+    const sem = _taSemNorm_(semester);
     settings.SemesterAktif = sem;
     saveSettingsMap_(ss, settings);
     return { semesterAktif: sem, tahunAjaranAktif: _taTahunNorm_(settings.TahunAjaranAktif) };
@@ -52,6 +53,8 @@ function deleteTahunAjaran(id) {
     const settings = getSettingsMap_(ss);
     const aktifTerhapus = _eqNorm_(settings.TahunAjaranAktif, tahun) ||
       rows.some(r => _taTahunNorm_(r.Tahun) === tahun && String(r.Status || '') === 'Aktif');
+    // Bersihkan baris Kalender Pendidikan yatim untuk TA yang dihapus.
+    try { _kalHapusBaris_(ss, rec => rec.TahunAjaran === tahun); } catch (e) { /* opsional */ }
     rows.filter(r => _taTahunNorm_(r.Tahun) === tahun)
       .sort((a, b) => b._row - a._row)
       .forEach(r => sh.deleteRow(r._row));
@@ -75,6 +78,7 @@ function deleteTahunAjaran(id) {
       }
       saveSettingsMap_(ss, settings);
     }
+    _dashCacheClear_();
     return getTahunAjaranList();
   });
 }
@@ -394,7 +398,3 @@ function getMuridListMapped_(ss, skipFoto, rombelList) {
       pekerjaanWali: String(r.PekerjaanWali || ''),
       noHPWali: String(r.NoHPWali || ''),
       alamatWali: String(r.AlamatWali || ''),
-      fotoUrl: fotoUrl,
-      fotoFileId: fotoFileId,
-      catatan: String(r.Catatan || '')
-    };

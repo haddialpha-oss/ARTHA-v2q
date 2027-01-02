@@ -1,3 +1,7 @@
+    const sekolahAktif = _sekolahAktif_(ss);
+    const nowIso = new Date().toISOString();
+    const tambahan = [];
+    let count = 0;
     muridList.forEach(m => {
       kurikulerIds.forEach(kid => {
         const key = m.id + '|' + kid;
@@ -394,7 +398,3 @@ function autoSeedMapelMurid(payload) {
     const muridList = getMuridListMapped_(ss, true, rombelList).filter(m =>
       String(m.kelasId) === kelasId && (m.statusMurid || 'Aktif') === 'Aktif');
     const mapelKelompok = getMapelKelompokLangsung_(ss).filter(it => {
-      if (!it.rombelTerkait) return true;
-      return _normStr_(it.rombelTerkait).indexOf(rmName) !== -1;
-    });
-    const existing = {};

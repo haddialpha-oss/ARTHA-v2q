@@ -1,3 +1,9 @@
+    setText('orgSem2Badge', 'Semester 2');
+    syncOrgWeekInputs_();
+    fillOrgPrintFields_();
+    orgUpdateSaveUI_();
+    return;
+  }
   const meta = orgNormalizeWeekState_(getSLBMetaByTingkat(orgJenisSekolah_(rm), rm.tingkat));
   const m1 = orgState.mingguSem1, m2 = orgState.mingguSem2;
   const rows = orderRowsKokuLast(orgState.matrixRows || []);

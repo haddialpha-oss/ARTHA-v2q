@@ -1,3 +1,7 @@
+                  berubah = true;
+                }
+              }
+            }
             if (berubah) dihapusTerkait++;
           });
         } else if (x.sheet === SHEET_NAMES.PENJADWALAN) {
@@ -394,7 +398,3 @@ function saveKompetensiEkskul(payload) {
         if (row.every(c => String(c === null || c === undefined ? '' : c).trim() === '')) return;
         if (String(row[iKelas]) !== kelasId) return;
         if (String(row[iTa]) !== tahunAjaran) return;
-        if (String(row[iSem]) !== semester) return;
-        const id = String(row[iId]);
-        periodeRows[id] = { row: i + 2, values: row };
-        perNama[String(row[iNama] || '').toLowerCase().trim()] = id;

@@ -1,3 +1,7 @@
+      fotoUrl: fotoUrl,
+      fotoFileId: fotoFileId,
+      catatan: String(r.Catatan || '')
+    };
   });
 }
 
@@ -394,7 +398,3 @@ function ensureSheetsInitialized_() {
   _getOrCreateSheet_(ss, SHEET_NAMES.PENGORGANISASIAN, [
     'ID', 'KelasID', 'TahunAjaran', 'MingguSem1', 'MingguSem2',
     'IntraSem1', 'IntraSem2', 'MatrixJson', 'EkskulJson', 'Catatan', 'UpdatedAt'
-  ]);
-  _getOrCreateSheet_(ss, SHEET_NAMES.PENJADWALAN, [
-    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'PolaJadwal',
-    'ConfigJson', 'GridJson', 'UpdatedAt'

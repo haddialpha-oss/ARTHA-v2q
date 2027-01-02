@@ -1,3 +1,9 @@
+function orgRowMatchKey_(r) {
+  return String((r && r.kurikulerId) || '').trim() || ('NAME:' + orgNormKey_(r && r.nama));
+}
+function syncMatrixWithKurikuler() {
+  const rm = orgFindRombel_(orgState.kelasId);
+  if (!rm) {
     toast((orgData && orgData.rombelList && orgData.rombelList.length)
       ? 'Pilih rombel terlebih dahulu.' : 'Belum ada rombel. Tambahkan dulu di menu Data Rombel.', 'error');
     return;
@@ -392,9 +398,3 @@ function renderOrgMatriks() {
     setDisplay('orgKpiGrid', false);
     setText('orgInfoPill', '-');
     setText('orgSem1Badge', 'Semester 1');
-    setText('orgSem2Badge', 'Semester 2');
-    syncOrgWeekInputs_();
-    fillOrgPrintFields_();
-    orgUpdateSaveUI_();
-    return;
-  }

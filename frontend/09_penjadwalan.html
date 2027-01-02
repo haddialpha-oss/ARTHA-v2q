@@ -1057,9 +1057,13 @@ function jdwMuatSaranKalender_(){
     let sum = null;
     try { sum = kalHitungMingguEfektif_(kalTa, kal.hariKerja, events); } catch (e) { sum = null; }
     if (!sum){ jadwalState.kalSaran = null; return; }
-    const s1 = Number(sum.ganjil && sum.ganjil.mingguEfektif) || 0;
-    const s2 = Number(sum.genap && sum.genap.mingguEfektif) || 0;
-    jadwalState.kalSaran = (s1 || s2) ? { tahunAjaran: kalTa, mingguSem1: s1, mingguSem2: s2 } : null;
+    const raw1 = Number(sum.ganjil && sum.ganjil.mingguEfektif) || 0;
+    const raw2 = Number(sum.genap && sum.genap.mingguEfektif) || 0;
+    const s1raw = Number(sum.saran && sum.saran.ganjil) || raw1;
+    const s2raw = Number(sum.saran && sum.saran.genap) || raw2;
+    const s1 = s1raw ? Math.max(1, Math.min(20, Math.round(s1raw))) : 0;
+    const s2 = s2raw ? Math.max(1, Math.min(20, Math.round(s2raw))) : 0;
+    jadwalState.kalSaran = (s1 || s2) ? { tahunAjaran: kalTa, mingguSem1: s1, mingguSem2: s2, rawSem1: raw1, rawSem2: raw2 } : null;
     if (el('jdwWorkspace')) renderPenjadwalanWorkspace();
   }).catch(() => { if (seq === jadwalState._kalSeq) jadwalState.kalSaran = null; });
 }

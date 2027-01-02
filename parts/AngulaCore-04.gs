@@ -1,3 +1,5 @@
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'NamaEkskul',
+    'KompetensiJson', 'UpdatedAt'
   ]);
   _getOrCreateSheet_(ss, SHEET_NAMES.RAPOR_MURID, [
     'ID', 'KelasID', 'TahunAjaran', 'Semester', 'MuridID',
@@ -396,5 +398,3 @@ function getDefaultMapelList_() {
   return [
     // === AGAMA & BUDI PEKERTI ===
     'Pendidikan Agama Islam dan Budi Pekerti',
-    'Pendidikan Agama Kristen dan Budi Pekerti',
-    'Pendidikan Agama Katolik dan Budi Pekerti',

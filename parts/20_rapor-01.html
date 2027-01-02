@@ -104,6 +104,7 @@ function rpTA_() {
   const rm = rpRombel_();
   return String((rm && rm.tahunAjaran) || ((raporData && raporData.settings) || {}).TahunAjaranAktif || '');
 }
+function rpNormTA_(v) { return String(v == null ? '' : v).trim().replace(/\s+/g, '').replace(/-/g, '/'); }
 function rpSem_() { return raporState.menu === 'rekap-kenaikan' ? 'Genap' : raporState.semester; }
 function rpPer_(x, sem) {
   return String(x.tahunAjaran || '') === String(rpTA_()) && String(x.semester || '') === String(sem);
@@ -205,7 +206,7 @@ function rpEkskul_(sem) {
     if (komp && komp.length) map.get(key).kompetensi = komp.filter(Boolean);
   };
   (((raporData && raporData.ekskulKompList) || []).filter(function (x) { return rpPer_(x, sem); })).forEach(function (e) { tambah(e.namaEkskul, e.kompetensiList); });
-  (((raporData && raporData.orgList) || []).filter(function (o) { return String(o.tahunAjaran || '') === String(rpTA_()); })).forEach(function (o) { (o.ekskulRows || []).forEach(function (r) { tambah(r && r.nama); }); });
+  (((raporData && raporData.orgList) || []).filter(function (o) { return rpNormTA_(o.tahunAjaran) === rpNormTA_(rpTA_()); })).forEach(function (o) { (o.ekskulRows || []).forEach(function (r) { tambah(r && r.nama); }); });
   if (!map.size && rm) {
     (((raporData && raporData.kurikulerItems) || []).forEach(function (it) {
       if (String(it.jenis || '').toLowerCase().trim() !== 'ekstrakurikuler') return;
@@ -397,4 +398,3 @@ function rpKopRapor_(judul) {
   return '<div class="rp-head"><div class="rp-head-t"><b>' + esc(judul) + '</b></div></div>';
 }
 function rpIdentSekolahPage_() {
-  const s = rpS_();

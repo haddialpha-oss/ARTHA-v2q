@@ -1,5 +1,5 @@
   @page{size:A4 landscape;margin:8mm}
-  .main-shell{zoom:0.62!important}
+  body:has(#page-pengorganisasian.active) .main-shell{zoom:0.62!important}
   #page-pengorganisasian .print-only-header{display:block!important;margin-bottom:8px}
   #page-pengorganisasian .print-only-signatures{display:flex!important;justify-content:space-between;gap:40px;margin-top:16px;font-size:11px;page-break-inside:avoid}
   #page-pengorganisasian .print-only-signatures > div{text-align:center;width:44%}
@@ -19,6 +19,8 @@
 @media screen{
   #orgMatrixTable{min-width:2000px}
   #orgMatrixTable th,#orgMatrixTable td{white-space:nowrap}
+  #orgMatrixTable thead th{background:#f3f0f9;color:var(--text-heading);font-weight:800;text-align:center;vertical-align:middle;padding:7px 5px;border-bottom:1px solid var(--border-light)}
+  #orgMatrixTable thead th.sticky-col{text-align:left;min-width:190px}
   #orgMatrixTable input[type="number"]{width:38px;min-width:38px}
   #orgMatrixTable .print-wk-val{display:none}
 }
@@ -396,5 +398,3 @@
   #page-slb_perangkat .pr-info-grid,#page-slb_perangkat .pr-strength-grid{grid-template-columns:1fr}
   #page-slb_perangkat .pr-legend-head{display:none}
   #page-slb_perangkat .pr-legend-row{grid-template-columns:44px 64px 1fr;row-gap:6px}
-  #page-slb_perangkat .pr-legend-row > div:nth-child(4),
-  #page-slb_perangkat .pr-legend-row > div:nth-child(5){grid-column:1 / -1;text-align:left}

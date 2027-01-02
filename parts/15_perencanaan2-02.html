@@ -1,3 +1,59 @@
+}
+function prmAuto() {
+  const sem = (rencState.promesSem || 'Ganjil').toUpperCase();
+  const lv = prmTingkatNow() || 'XII';
+  const n = prmMingguEfektif();
+  const byId = {}; rencTPs().forEach(t => { byId[t.id] = t; });
+  const list = (rencState.atp || []).filter(a => (a.semester || 'GANJIL') === sem &&
+      String(a.tingkat || '').toUpperCase() === lv && byId[a.tpId])
+    .sort((a, b) => (Number(a.urut) || 0) - (Number(b.urut) || 0));
+  if (!list.length) { toast('Tidak ada TP untuk Tingkat ' + lv + ' ' + sem + ' — cek kolom Tingkat/Semester di Prota.', 'warn'); return; }
+  const sts = Math.max(1, Math.round(n * 0.5)), sas = n;
+  const reserved = {}; reserved[sts] = 1; if (sas !== sts) reserved[sas] = 1;
+  const free = []; for (let w = 1; w <= n; w++) if (!reserved[w]) free.push(w);
+  const map = {}; let idx = 0, placed = 0, unplaced = 0;
+  list.forEach(a => {
+    const arr = [];
+    for (let c = 0; c < (Number(a.minggu) || 1) && idx < free.length; c++) arr.push(free[idx++]);
+    map[a.tpId] = arr; placed += arr.length;
+    if (arr.length < (Number(a.minggu) || 1)) unplaced += (Number(a.minggu) || 1) - arr.length;
+  });
+  rencState.promesMap = map; rencState.promesSts = sts; rencState.promesSas = sas;
+  rencMarkDirty(); renderPerencanaan();
+  if (unplaced > 0) toast('Perhatian: ' + unplaced + ' minggu TP tidak muat (total minggu Prota > ' + free.length + ' minggu belajar). Kurangi minggu di Prota atau geser TP.', 'warn');
+  else toast('Distribusi: ' + list.length + ' TP, ' + placed + ' minggu terisi (STS M' + sts + ', SAS M' + sas + ').', 'success');
+}
+function simpanPromes() {
+  rpc('savePerencanaanPromes', { kelasId: rencState.promesKelas, tahunAjaran: rencData.tahunAjaran,
+    semester: rencState.promesSem, kurikulerId: rencState.kurikulerId,
+    map: rencState.promesMap || {}, stsWeek: rencState.promesSts, sasWeek: rencState.promesSas,
+    acts: rencState.promesActs || [] })
+    .then(() => { rencState.dirty = false; toast('Promes tersimpan.', 'success'); })
+    .catch(e => toast('Gagal: ' + e.message, 'error'));
+}
+/* ================= TAB 6: KKTP DUAL-MODE ================= */
+const KKTP_LABEL_ = [
+  'Belum mencapai, remedial di seluruh bagian',
+  'Belum mencapai ketuntasan, remedial di bagian yang diperlukan',
+  'Sudah mencapai ketuntasan, tidak perlu remedial',
+  'Sudah mencapai ketuntasan, perlu pengayaan'];
+const KKTP_WARNA_ = ['#fde68a','#fed7aa','#bbf7d0','#86efac'];
+function rencTabKKTP() {
+  const m = rencMapel();
+  const tps = rencTPs().filter(t => t.kodeTP || t.deskripsiTP);
+  if (!tps.length) return '<div class="card"><div class="empty-state"><p>Belum ada TP. Isi tab <b>2. Analisis CP→TP</b> dulu.</p></div></div>';
+  const k = rencState.kktp || { overrides: {}, skala: [[1,70],[71,74],[75,85],[86,100]] };
+  const defSkala = k.skala || [[1,70],[71,74],[75,85],[86,100]];
+  const cps = rencCPs().filter(c => c.id && (c.elemen || c.capaian));
+  const cnt = {}; tps.forEach(t => { const x = t.cpId; cnt[x] = (cnt[x] || 0) + 1; t._noTP = cnt[x]; });
+  const s = rencData.settings || {};
+  let rows = '', no = 0;
+  cps.forEach((c) => {
+    const ct = tps.filter(t => t.cpId === c.id);
+    if (!ct.length) return;
+    ct.forEach((t, ti) => {
+      no++;
+      const o = (k.overrides && k.overrides[t.id]) || {};
       const sk = Array.isArray(o.skala) && o.skala.length === 3 ? o.skala.map(Number)
         : [Number(defSkala[0][1]), Number(defSkala[1][1]), Number(defSkala[2][1])];
       const ket = String(o.ket || '');

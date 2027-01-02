@@ -1,3 +1,18 @@
+  jadwalState.dirty = true;
+  renderPenjadwalanWorkspace();
+}
+
+/* ---- modal slot ---- */
+function openSlotJadwalModal(day, jpNum){
+  const cfg = jadwalState.config;
+  const slots = buildTimeSlots(cfg);
+  const slotInfo = slots.find(s => s.type === 'JP' && s.jpNumber === jpNum);
+  const key = day + '_' + jpNum;
+  const cell = jadwalState.grid[key] || null;
+  if (cell && cell.tipe === 'MAPEL') {
+    const targetMap = getTargetJPMapForActiveSchedule();
+    const item = targetMap[cell.itemKey];
+    if (item && item.kelompok) {
       openSlotParalelModal(day, jpNum, cell, item);
       return;
     }

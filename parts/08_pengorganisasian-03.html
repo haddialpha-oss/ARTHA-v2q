@@ -1,0 +1,23 @@
+  rpc('savePengorganisasian', payload).then(res => {
+    if (res && Array.isArray(res.savedList)) orgData.savedList = res.savedList;
+    if (res && res.tahunAjaran) orgState.tahunAjaran = res.tahunAjaran;
+    orgState.dirty = false;
+    orgState.saving = false;
+    const btn2 = el('btnSimpanOrg'); if (btn2) btn2.disabled = false;
+    syncOrgWeekInputs_();
+    toast('Pengorganisasian tersimpan', 'success');
+  }).catch(e => {
+    orgState.saving = false;
+    const btn2 = el('btnSimpanOrg'); if (btn2) btn2.disabled = false;
+    toast('Gagal: ' + e.message, 'error');
+  });
+}
+function savePengorganisasianForm() { simpanPengorganisasian(); }
+window.addEventListener('beforeunload', function(e) {
+  if (orgAdaPerubahan_()) {
+    e.preventDefault();
+    e.returnValue = 'Perubahan Pengorganisasian belum disimpan.';
+    return e.returnValue;
+  }
+});
+</script>

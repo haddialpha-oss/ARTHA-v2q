@@ -9,21 +9,34 @@ const JDW_ALL_DAYS = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 
 /* ---- distribusi JP ke dalam array mingguan (min 2 JP per minggu aktif) ---- */
 function distributeMin2JPAligned(total, active1, active2){
-  const totalMinggu = Math.max(1, Math.round(Number(active1 || 0)) + Math.round(Number(active2 || 0)));
-  const arr = [];
-  for (let i = 0; i < totalMinggu; i++) arr.push(0);
-  let t = Math.max(0, Math.round(Number(total || 0)));
-  if (t === 0) return arr;
-  const n = totalMinggu;
-  const base = Math.floor(t / n);
-  let sisa = t - base * n;
-  for (let i = 0; i < n; i++){
-    let v = base;
-    if (sisa > 0){ v++; sisa--; }
-    if (v < 2 && t >= 2 * n) v = 2;
-    arr[i] = v;
+  const w1 = Array(20).fill(0);
+  const w2 = Array(20).fill(0);
+  const target = Math.max(0, Math.round(Number(total || 0)));
+  const a1 = Math.max(0, Math.min(20, Math.round(Number(active1 || 0))));
+  const a2 = Math.max(0, Math.min(20, Math.round(Number(active2 || 0))));
+  const totW = a1 + a2;
+  if (target <= 0 || totW <= 0) return { w1: w1, w2: w2 };
+  if (target < 2 * totW){
+    const slotsNeeded = Math.max(1, Math.round(target / 2));
+    const s1Slots = Math.min(a1, Math.round(slotsNeeded * (a1 / totW)));
+    const s2Slots = Math.min(a2, Math.max(0, slotsNeeded - s1Slots));
+    for (let w = 0; w < s1Slots; w++) w1[w] = 2;
+    for (let w = 0; w < s2Slots; w++) w2[w] = 2;
+    return { w1: w1, w2: w2 };
   }
-  return arr;
+  const rawPerWeek = target / totW;
+  const evenBase = Math.max(2, Math.floor(rawPerWeek / 2) * 2);
+  for (let w = 0; w < a1; w++) w1[w] = evenBase;
+  for (let w = 0; w < a2; w++) w2[w] = evenBase;
+  let sisa = target - (evenBase * totW);
+  const extraPairs = Math.floor(sisa / 2);
+  if (extraPairs > 0){
+    const extra1 = Math.min(a1, Math.round(extraPairs * (a1 / totW)));
+    const extra2 = Math.min(a2, Math.max(0, extraPairs - extra1));
+    for (let w = 0; w < extra1; w++) w1[w] += 2;
+    for (let w = 0; w < extra2; w++) w2[w] += 2;
+  }
+  return { w1: w1, w2: w2 };
 }
 
 /* ---- migrasi bentuk grid lama (intra/koku/nonjp + kunci) ---- */
@@ -126,12 +139,14 @@ function getTargetJPMapForActiveSchedule(){
   const targets = {};
   if (!rm) return targets;
   const meta = getSLBMetaByTingkat(rm.jenisSekolah, rm.tingkat);
-  const savedForKelas = (jadwalData.orgList || []).filter(x => x.kelasId === rm.id);
+  const savedForKelas = (jadwalData.orgList || []).filter(x => String(x.kelasId || '').trim() === String(rm.id || '').trim());
+  const normTA = v => (typeof orgNormalizeTA_ === 'function')
+    ? orgNormalizeTA_(v)
+    : String(v || '').trim().replace(/\s+/g, '').replace(/-/g, '/');
+  const taAktif = normTA(jadwalState.tahunAjaran || rm.tahunAjaran || '');
   let savedOrg = null;
-  if (savedForKelas.length > 0){
-    if (jadwalState.tahunAjaran) savedOrg = savedForKelas.find(x => x.tahunAjaran === jadwalState.tahunAjaran);
-    if (!savedOrg) savedOrg = savedForKelas.find(x => x.tahunAjaran === rm.tahunAjaran);
-    if (!savedOrg) savedOrg = savedForKelas.reduce((a,b) => ((b.updatedAt||'') > (a.updatedAt||'') ? b : a));
+  if (taAktif && savedForKelas.length > 0){
+    savedOrg = savedForKelas.find(x => normTA(x.tahunAjaran) === taAktif) || null;
   }
   const m1 = savedOrg ? Number(savedOrg.mingguSem1 || meta.mingguSem1) : meta.mingguSem1;
   const m2 = savedOrg ? Number(savedOrg.mingguSem2 || meta.mingguSem2) : meta.mingguSem2;
@@ -145,7 +160,7 @@ function getTargetJPMapForActiveSchedule(){
   if (savedOrg && Array.isArray(savedOrg.matrixRows) && savedOrg.matrixRows.length > 0){
     rows = savedOrg.matrixRows;
   } else {
-    const init = buildInitialMatrixForRombel(rm);
+    const init = buildInitialMatrixForRombel(rm, jadwalData);
     rows = init.rows;
     rows.filter(r => r.jenis !== 'Kokurikuler').forEach(row => {
       const useFull = !meta.isSLB || !meta.isTingkatAtas || isSLBKelompokPenuh(row.nama);

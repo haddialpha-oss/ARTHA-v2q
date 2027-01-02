@@ -399,7 +399,7 @@ textarea.form-input{resize:vertical}
 /* ====== PRINT: Pengorganisasian — pola ANGULA (HANYA saat cetak) ====== */
 @media print{
   @page{size:A4 landscape;margin:8mm}
-  .main-shell{zoom:0.62!important}
+  body:has(#page-pengorganisasian.active) .main-shell{zoom:0.62!important}
   #page-pengorganisasian .print-only-header{display:block!important;margin-bottom:8px}
   #page-pengorganisasian .print-only-signatures{display:flex!important;justify-content:space-between;gap:40px;margin-top:16px;font-size:11px;page-break-inside:avoid}
   #page-pengorganisasian .print-only-signatures > div{text-align:center;width:44%}
@@ -419,6 +419,8 @@ textarea.form-input{resize:vertical}
 @media screen{
   #orgMatrixTable{min-width:2000px}
   #orgMatrixTable th,#orgMatrixTable td{white-space:nowrap}
+  #orgMatrixTable thead th{background:#f3f0f9;color:var(--text-heading);font-weight:800;text-align:center;vertical-align:middle;padding:7px 5px;border-bottom:1px solid var(--border-light)}
+  #orgMatrixTable thead th.sticky-col{text-align:left;min-width:190px}
   #orgMatrixTable input[type="number"]{width:38px;min-width:38px}
   #orgMatrixTable .print-wk-val{display:none}
 }

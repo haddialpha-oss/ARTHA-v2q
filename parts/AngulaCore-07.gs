@@ -1,3 +1,8 @@
+
+    Object.keys(periodeRows)
+      .filter(id => !dipakai[id])
+      .map(id => periodeRows[id].row)
+      .sort((a, b) => b - a)
       .forEach(r => { if (r > 1 && r <= sh.getLastRow()) sh.deleteRow(r); });
 
     if (tambahan.length > 0) {
@@ -393,8 +398,3 @@ function saveKaihHarian(payload) {
       const k = [];
       for (let i = 0; i < 7; i++) k.push(kaihNormCell_(src[i]));
       const catatan = String(e.catatan || '').trim().slice(0, 500);
-      if (k.every(v => v === '') && !catatan) return;
-      const id = 'KAIH-' + kelasId + '-' + tanggal + '-' + muridId;
-      const rowObj = {
-        ID: id, KelasID: kelasId, TahunAjaran: tahunAjaran, Semester: semester,
-        Tanggal: tanggal, MuridID: muridId,

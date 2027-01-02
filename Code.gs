@@ -2,6 +2,7 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.9.58 02-01-2027: P0 PENGORGANISASIAN + SINKRON KONSUMEN - render header matriks #orgMatrixThead, hidrasi input minggu/TA, simpan baca state (bukan DOM basi), ganti TA memuat data TA terpilih + guard dirty (pindah rombel/TA/halaman/beforeunload), filter Rombel Terkait untuk Intra/Koku/Ekskul, distribusi koku ke semua baris & kelompok paralel dihitung sekali, validasi savePengorganisasian (rombel/TA/rentang/array) + tulis berbasis header (_ensureSheetHeaders_/_writeRowObjByHeader_, ID unik), bersihkan UI saat rombel kosong, deleteRombel cek relasi Pengorganisasian; Prota/Promes/Penjadwalan membaca minggu efektif Pengorganisasian, kelengkapan ekskul baca orgList, hitungMatriksPengorganisasian pakai data tersimpan, zoom cetak hanya untuk Pengorganisasian; sinkron mirror & regen parts.
  * v5.9.57 02-01-2027: PERBAIKAN PADDING LUAR Kelompok Paralel — konten diberi jarak dari tepi kartu utama (judul, context bar, panel kiri/kanan) agar tidak mepet/terpotong; sinkron mirror & regen parts.
  * v5.9.56 02-01-2027: PERAPIAN SPASI UI Kelompok Paralel — pemisah header, padding card/grup/baris murid, jarak panel & tombol, badge jumlah mapel jadi warna brand, judul panel kanan diringkas; sinkron mirror & regen parts.
  * v5.9.55 02-01-2027: PERBAIKAN UI Kelompok Paralel — teks header tidak terpotong (reset scroll saat tab dibuka + line-height/wrapping aman), badge ARTHA v2 dihapus; sinkron mirror & regen parts.
@@ -36,7 +37,7 @@
  * v5.9.15 31-12-2026: Sprint C Suite SLB — backend Asesmen Identifikasi Disabilitas, Asesmen Perkembangan, Asesmen Gaya Belajar, Rekap Asesmen (Kesiapan), Indikator TP, PPI, RPM SLB.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID (CP/TP/ATP/Prota/Promes/KKTP).
  */
-const STAMP_CODE = 'CODE v5.9.57 · 02-01-2027';
+const STAMP_CODE = 'CODE v5.9.58 · 02-01-2027';
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
 // Nama folder lama yang terlanjur ter-mojibake (v3.0–v5.8.9); dipakai sebagai fallback agar data pengguna lama tidak terpecah.

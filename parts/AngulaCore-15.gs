@@ -1,4 +1,155 @@
 
+function saveKalenderData(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const p = payload || {};
+    const sekolahId = _sekolahAktif_(ss);
+    const settings = getSettingsMap_(ss);
+    const ta = String(p.tahunAjaran || settings.TahunAjaranAktif || '').trim();
+    if (!ta) throw new Error('Tahun Ajaran wajib dipilih.');
+    const hariKerja = Number(p.hariKerja) === 6 ? 6 : 5;
+    const allowedKat = {
+      libur_nasional: 1, libur_semester: 1, asesmen: 1,
+      kegiatan: 1, rapor: 1, efektif: 1, tidak_efektif: 1
+    };
+    const rawEvents = Array.isArray(p.events) ? p.events : [];
+    const cleanEvents = rawEvents.map((e, i) => {
+      if (!e) return null;
+      const start = String(e.start || '').trim().slice(0, 10);
+      const end = String(e.end || start).trim().slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end)) return null;
+      const s = start <= end ? start : end;
+      const t = start <= end ? end : start;
+      const kat = allowedKat[e.kategori] ? e.kategori : 'kegiatan';
+      const label = String(e.label || '').trim().slice(0, 120);
+      if (!label) return null;
+      return {
+        id: String(e.id || ('ev_' + Date.now() + '_' + i)),
+        start: s,
+        end: t,
+        label: label,
+        kategori: kat
+      };
+    }).filter(Boolean).sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
+
+    const sh = kalGetSheet_(ss);
+    const id = ['KAL', sekolahId, ta].join('|');
+    const nowIso = new Date().toISOString();
+    const rowValues = [id, sekolahId, ta, String(hariKerja), JSON.stringify(cleanEvents), nowIso];
+
+    const rowIdx = _findRowById_(sh, id);
+    if (rowIdx > 0) {
+      const rng = sh.getRange(rowIdx, 1, 1, KAL_HEADERS_.length);
+      rng.setNumberFormat('@');
+      rng.setValues([rowValues]);
+    } else {
+      const nextRow = sh.getLastRow() + 1;
+      if (sh.getMaxRows() < nextRow) sh.insertRowsAfter(sh.getMaxRows(), 10);
+      const rng = sh.getRange(nextRow, 1, 1, KAL_HEADERS_.length);
+      rng.setNumberFormat('@');
+      rng.setValues([rowValues]);
+    }
+    return {
+      success: true,
+      id: id,
+      sekolahId: sekolahId,
+      tahunAjaran: ta,
+      hariKerja: hariKerja,
+      events: cleanEvents,
+      updatedAt: nowIso
+    };
+  });
+}
+
+/* ============================================================
+   PEMBIMBINGAN (v5.9.34) — Prestasi, Bimbingan, Panggilan Ortu, Home Visit
+   Sheet: Pembimbingan (satu tabel terpadu per Sekolah aktif)
+   ============================================================ */
+const PMB_HEADERS_ = [
+  'ID', 'SekolahID', 'Jenis', 'TahunAjaran', 'Semester',
+  'KelasID', 'MuridID', 'Tanggal', 'Judul', 'Kategori',
+  'Tingkat', 'Status', 'Deskripsi', 'TindakLanjut',
+  'PihakTerkait', 'Lokasi', 'UpdatedAt'
+];
+const PMB_JENIS_ALLOWED_ = { prestasi: 1, bimbingan: 1, panggilan: 1, homevisit: 1, mutasi: 1 };
+
+function pmbGetSheet_(ss) {
+  const name = (typeof SHEET_NAMES !== 'undefined' && SHEET_NAMES.PEMBIMBINGAN)
+    ? SHEET_NAMES.PEMBIMBINGAN : 'Pembimbingan';
+  return _getOrCreateSheet_(ss, name, PMB_HEADERS_);
+}
+
+function getPembimbinganData(jenis, kelasId) {
+  ensureSheetsInitialized_();
+  const ss = _getSpreadsheet_();
+  const j = PMB_JENIS_ALLOWED_[jenis] ? jenis : 'prestasi';
+  const settings = getSettingsMap_(ss);
+  const sekolahId = _sekolahAktif_(ss);
+  const rombelList = getRombelList() || [];
+  const muridList = getMuridListMapped_(ss, true, rombelList) || [];
+  const kId = String(kelasId || '').trim();
+
+  let sekolahInfo = {};
+  try {
+    const sRows = readSheetObjects_(ss, SHEET_NAMES.SEKOLAH) || [];
+    const found = sRows.find(r => String(r.ID || r.SekolahID || '') === sekolahId);
+    if (found) sekolahInfo = found;
+  } catch (e) { /* opsional */ }
+
+  const sh = pmbGetSheet_(ss);
+  const raw = readSheetObjects_(ss, sh.getName()) || [];
+  const items = raw
+    .filter(r => String(r.SekolahID || '') === sekolahId || !r.SekolahID)
+    .filter(r => String(r.Jenis || '').toLowerCase() === j)
+    .filter(r => !kId || String(r.KelasID || '') === kId)
+    .map(r => ({
+      id: String(r.ID || ''),
+      sekolahId: String(r.SekolahID || sekolahId),
+      jenis: String(r.Jenis || j),
+      tahunAjaran: String(r.TahunAjaran || ''),
+      semester: String(r.Semester || ''),
+      kelasId: String(r.KelasID || ''),
+      muridId: String(r.MuridID || ''),
+      tanggal: formatDateYMD_(r.Tanggal),
+      judul: String(r.Judul || ''),
+      kategori: String(r.Kategori || ''),
+      tingkat: String(r.Tingkat || ''),
+      status: String(r.Status || ''),
+      deskripsi: String(r.Deskripsi || ''),
+      tindakLanjut: String(r.TindakLanjut || ''),
+      pihakTerkait: String(r.PihakTerkait || ''),
+      lokasi: String(r.Lokasi || ''),
+      updatedAt: String(r.UpdatedAt || '')
+    }))
+    .sort((a, b) => (b.tanggal || '').localeCompare(a.tanggal || '') || (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+
+  return {
+    jenis: j,
+    kelasId: kId,
+    sekolahId: sekolahId,
+    tahunAjaranAktif: String(settings.TahunAjaranAktif || ''),
+    semesterAktif: String(settings.SemesterAktif || 'Ganjil'),
+    rombelList: rombelList,
+    muridList: muridList,
+    items: items,
+    settings: settings,
+    sekolahInfo: sekolahInfo
+  };
+}
+
+function savePembimbinganItem(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const p = payload || {};
+    const j = PMB_JENIS_ALLOWED_[p.jenis] ? p.jenis : '';
+    if (!j) throw new Error('Jenis pembimbingan tidak valid.');
+    const judul = String(p.judul || '').trim();
+    if (!judul) throw new Error('Judul / topik wajib diisi.');
+    if (!p.muridId) throw new Error('Murid wajib dipilih.');
+    if (!p.tanggal) throw new Error('Tanggal wajib diisi.');
+
     const sekolahId = _sekolahAktif_(ss);
     const settings = getSettingsMap_(ss);
     const sh = pmbGetSheet_(ss);

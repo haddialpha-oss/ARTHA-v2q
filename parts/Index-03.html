@@ -29,7 +29,7 @@
       </div>
       <div class="form-group" style="margin:0">
         <label class="form-label">Tahun Ajaran</label>
-        <input class="form-input" id="orgTA" placeholder="2026/2027" onchange="orgState.tahunAjaran=this.value">
+        <input class="form-input" id="orgTA" placeholder="2026/2027" onchange="orgTAChange(this.value)">
       </div>
       <div class="form-group" style="margin:0">
         <label class="form-label">Minggu Efektif Sem 1</label>
@@ -51,7 +51,7 @@
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       <span class="badge badge-aktif" id="orgInfoPill" style="padding:6px 12px">-</span>
       <button class="btn btn-white btn-sm" onclick="syncMatrixWithKurikuler()"><span data-icon="refresh"></span> Sinkron Mapel Kurikuler</button>
-      <button class="btn btn-white btn-sm" onclick="autoDistributeJP(false)"><span data-icon="layers"></span> Ratakan Otomatis (Min 2 JP)</button>
+      <button class="btn btn-white btn-sm" onclick="orgRatakanOtomatis()"><span data-icon="layers"></span> Ratakan Otomatis</button>
       <button class="btn btn-primary btn-sm" onclick="applySLBPattern()"><span data-icon="check"></span> Terapkan Pola SLB</button>
     </div>
   </div>

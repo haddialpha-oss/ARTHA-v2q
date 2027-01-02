@@ -1,3 +1,12 @@
+  if (!r) return;
+  const t = String(tgl || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return;
+  const kls = dashTampilKelas_().filter(k => (k.murid || 0) > 0);
+  const dow = dashHariKe_(t);
+  const kerja = kls.filter(k => (k.hariKerja || [1,2,3,4,5]).indexOf(dow) !== -1);
+  const punya = (k, bit) => (((k.kalender || {})[t] || 0) & bit) !== 0;
+  const tanpaP = kerja.find(k => !punya(k, 1));
+  if (tanpaP) { dashBuka_('presensi', tanpaP.id, '', t); return; }
   const tanpaJ = kerja.find(k => !punya(k, 2));
   if (tanpaJ) { dashBuka_('jurnal', tanpaJ.id, '', t); return; }
   const k0 = kerja[0] || kls[0];
@@ -389,12 +398,3 @@ const DASH_TIPS_ = [
 ];
 function dashTipsHtml_(){
   const d = new Date();
-  const hariKe = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 86400000);
-  return '<div class="dsh-tip"><b>Tahukah Anda?</b>' + esc(DASH_TIPS_[hariKe % DASH_TIPS_.length]) + '</div>';
-}
-
-function dashTren_(list){
-  if (!list.length) return [];
-  const first = list.find(k => Array.isArray(k.tren) && k.tren.length) || list[0];
-  const base = (first && first.tren) || [];
-  if (!base.length) return [];

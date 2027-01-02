@@ -88,17 +88,24 @@ function showKelengkapanTab(tab, btn) {
 function kkCurrentRombel() {
   return (kelengkapanData.rombelList || []).find(r => r.id === kkState.kelasId) || null;
 }
+function kkRombelTerkaitOk_(item, rm) {
+  if (!rm) return false;
+  const raw = String((item && item.rombelTerkait) || '').trim();
+  if (!raw) return true;
+  const tokens = raw.split(/[,;]+/).map(kkNorm).filter(Boolean);
+  if (!tokens.length) return true;
+  const nama = kkNorm(rm.namaKelas), id = kkNorm(rm.id);
+  return tokens.some(t => t === nama || t === id);
+}
 function kkMapelIntraForRombel(rm) {
   if (!rm) return [];
-  const kelasNorm = kkNorm(rm.namaKelas), idNorm = kkNorm(rm.id);
   const tNorm = kkNorm(rm.tingkat), fNorm = kkNorm(rm.fase);
   return (kelengkapanData.kurikulerItems || []).filter(it => {
     if (kkNorm(it.jenis) !== 'intrakurikuler') return false;
-    const rt = kkNorm(it.rombelTerkait);
-    const rombelOk = !it.rombelTerkait || rt.indexOf(kelasNorm) !== -1 || rt.indexOf(idNorm) !== -1;
+    if (!kkRombelTerkaitOk_(it, rm)) return false;
     const tingkatOk = !it.tingkat || kkNorm(it.tingkat) === tNorm;
     const faseOk = !it.fase || kkNorm(it.fase) === fNorm;
-    return rombelOk && (tingkatOk || faseOk);
+    return tingkatOk || faseOk;
   });
 }
 
@@ -114,7 +121,9 @@ function buildKKDrafts() {
   (kelengkapanData.ekskulKompList || []).filter(e => e.kelasId === kid && e.tahunAjaran === ta && e.semester === smt)
     .forEach(e => { eksNames[e.namaEkskul] = (e.kompetensiList || []).map(k => k.kompetensi || '').filter(x => x); });
   (kelengkapanData.kurikulerItems || []).filter(it => kkNorm(it.jenis) === 'ekstrakurikuler').forEach(it => { if (!(it.namaKurikuler in eksNames)) eksNames[it.namaKurikuler] = []; });
-  (kelengkapanData.orgList || []).filter(o => o.kelasId === kid && o.tahunAjaran === ta)
+  const normTA = v => String(v == null ? '' : v).trim().replace(/\s+/g, '').replace(/-/g, '/');
+  const taNorm = normTA(ta);
+  (kelengkapanData.orgList || []).filter(o => String(o.kelasId || '').trim() === String(kid || '').trim() && normTA(o.tahunAjaran) === taNorm)
     .forEach(o => (o.ekskulRows || []).forEach(x => { if (x && x.nama && !(x.nama in eksNames)) eksNames[x.nama] = []; }));
   Object.keys(eksNames).forEach(n => { kkEkskulDraft[n] = eksNames[n].slice(); });
 }

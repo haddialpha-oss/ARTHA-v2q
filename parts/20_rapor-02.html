@@ -1,3 +1,4 @@
+  const s = rpS_();
   return '<section class="rapor-page rp-fixed">'
     + rpKopRapor_('IDENTITAS SEKOLAH')
     + rpIdent_([
@@ -397,4 +398,3 @@ function onRaporField(el) {
       const m = rpMurid_().find(function (x) { return x.id === id; }) || {};
       const nama = { 'Ayah': m.namaAyah, 'Ibu': m.namaIbu, 'Wali': m.namaWali, 'Murid': m.namaPesertaDidik }[el.value] || '';
       if (nama) {
-        d.penerima = nama;

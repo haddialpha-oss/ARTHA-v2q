@@ -1,3 +1,5 @@
+  const ss = _getSpreadsheet_();
+  const rombelList = getRombelList();
   return {
     success: true,
     muridList: getMuridListMapped_(ss, false, rombelList),
@@ -396,5 +398,3 @@ function ensureSheetsInitialized_() {
     'ID', 'KelasID', 'TahunAjaran', 'Semester', 'DplJson', 'UpdatedAt'
   ]);
   _getOrCreateSheet_(ss, SHEET_NAMES.KOMP_EKSKUL, [
-    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'NamaEkskul',
-    'KompetensiJson', 'UpdatedAt'

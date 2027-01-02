@@ -1,3 +1,5 @@
+          // Satu baris = nilai semua ekskul 1 murid; hapus hanya kunci ekskul yang dihapus.
+          const vals = shRel.getRange(1, 1, shRel.getLastRow(), Math.max(1, shRel.getLastColumn())).getValues();
           const hdrs = vals[0].map(v => String(v == null ? '' : v).trim());
           const iNilai = hdrs.indexOf('NilaiJson');
           if (iNilai < 0 || !namaLow) return;
@@ -214,7 +216,10 @@ function getKelengkapanKurikulerData() {
     kurikulerItems: getKurikulerItemsMapped_(ss, rombelList),
     tpList: getTPListMapped_(ss),
     dplList: getDPLListMapped_(ss),
-    ekskulKompList: getEkskulKompListMapped_(ss)
+    ekskulKompList: getEkskulKompListMapped_(ss),
+    orgList: getPengorganisasianListMapped_(ss).map(o => ({
+      kelasId: o.kelasId, tahunAjaran: o.tahunAjaran, ekskulRows: o.ekskulRows
+    }))
   };
 }
 
@@ -393,8 +398,3 @@ function saveKompetensiEkskul(payload) {
         tambahan.push(hdrs.map(h => rowObj[h] !== undefined ? rowObj[h] : ''));
       }
     });
-
-    Object.keys(periodeRows)
-      .filter(id => !dipakai[id])
-      .map(id => periodeRows[id].row)
-      .sort((a, b) => b - a)

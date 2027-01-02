@@ -5,6 +5,17 @@ function prmTingkatNow() {
   const rm = (rencData.rombelList || []).find(r => r.id === rencState.promesKelas) || {};
   return String(rm.tingkat || '').trim().toUpperCase();
 }
+/** Minggu efektif Promes: Pengorganisasian rombel ini -> respons backend -> default tingkatan. */
+function prmMingguEfektif() {
+  const sem = rencState.promesSem || 'Ganjil';
+  const rombels = rencData.rombelList || [];
+  const rm = rombels.find(r => String(r.id) === String(rencState.promesKelas || '')) || rombels[0] || {};
+  const org = rencOrgForRombel_(rm);
+  if (org) return sem === 'Genap' ? org.minggu2 : org.minggu1;
+  if (Number(rencState.promesMingguTotal) > 0) return Number(rencState.promesMingguTotal);
+  const av = rencAlokasiTingkat(prmTingkatNow() || String(rm.tingkat || '').toUpperCase() || 'XII');
+  return sem === 'Genap' ? av[1] : av[0];
+}
 function prmBulanDist(sem, n) {
   const names = sem === 'Genap' ? ['Januari','Februari','Maret','April','Mei','Juni']
                                  : ['Juli','Agustus','September','Oktober','November','Desember'];
@@ -23,8 +34,48 @@ function rencAlokasiSet(lv, sem, v) {
   rencMarkDirty();
 }
 
-// Override rencAlokasiTingkat: pakai custom jika ada
+function rencNormTA_(v) {
+  return String(v == null ? '' : v).trim().replace(/\s+/g, '').replace(/-/g, '/');
+}
+/** Data minggu efektif Pengorganisasian untuk satu rombel (TA aktif), null bila belum disimpan. */
+function rencOrgForRombel_(rm) {
+  if (!rm || !rencData || !Array.isArray(rencData.orgList)) return null;
+  const rid = String(rm.id || '').trim();
+  const ta = rencNormTA_(rencData.tahunAjaran);
+  if (!ta) return null;
+  const list = rencData.orgList.filter(o => o && String(o.kelasId || '').trim() === rid);
+  const org = list.find(o => rencNormTA_(o.tahunAjaran) === ta) || null;
+  if (!org) return null;
+  const m1 = Math.max(1, Math.min(20, Math.round(Number(org.mingguSem1) || 20)));
+  const m2 = Math.max(1, Math.min(20, Math.round(Number(org.mingguSem2) || 16)));
+  const i1 = Math.max(1, Math.min(m1, Math.round(Number(org.intraSem1) || m1)));
+  const i2 = Math.max(1, Math.min(m2, Math.round(Number(org.intraSem2) || m2)));
+  return { minggu1: m1, minggu2: m2, intra1: i1, intra2: i2,
+    rombelId: rid, namaKelas: String(rm.namaKelas || ''), tahunAjaran: String(org.tahunAjaran || '') };
+}
+/** Data Pengorganisasian untuk tingkat lv; utamakan rombel terpilih/aktif, fallback rombel pertama se-tingkat. */
+function rencOrgWeeksForLevel_(lv) {
+  if (!rencData) return null;
+  const L = String(lv || '').trim().toUpperCase();
+  if (!L) return null;
+  const preferId = String(rencState.promesKelas || '').trim();
+  const aktifName = String((rencData.settings || {}).KelasAktif || '').trim().toLowerCase();
+  const list = (rencData.rombelList || []).filter(r => String(r.tingkat || '').trim().toUpperCase() === L);
+  const ordered = list.slice().sort((a, b) => {
+    const score = r => String(r.id) === preferId ? 0
+      : (String(r.namaKelas || '').trim().toLowerCase() === aktifName ? 1 : 2);
+    return score(a) - score(b);
+  });
+  for (let i = 0; i < ordered.length; i++) {
+    const org = rencOrgForRombel_(ordered[i]);
+    if (org) return org;
+  }
+  return null;
+}
+// Override rencAlokasiTingkat: Pengorganisasian (bila ada) -> custom -> default Permen
 function rencAlokasiTingkat(lv) {
+  const org = rencOrgWeeksForLevel_(lv);
+  if (org) return [org.minggu1, org.minggu2];
   if (rencState.alokasiCustom && rencState.alokasiCustom[lv]) return rencState.alokasiCustom[lv];
   const slb = /luar biasa/i.test(String((rencData && rencData.settings || {}).JenisSekolah || ''));
   const L = String(lv || '').toUpperCase();
@@ -40,6 +91,8 @@ function rencAlokasiTingkat(lv) {
 function rencAlokasiIntrakurikuler(lv) {
   const slb = /luar biasa/i.test(String((rencData && rencData.settings || {}).JenisSekolah || ''));
   if (!slb) return null;
+  const org = rencOrgWeeksForLevel_(lv);
+  if (org) return [org.intra1, org.intra2];
   const L = String(lv || '').toUpperCase();
   if (L === 'VII' || L === 'VIII' || L === 'X' || L === 'XI') return [15, 12];
   if (L === 'IX' || L === 'XII') return [15, 9];
@@ -64,16 +117,19 @@ function rencTabProta() {
   let alokRows = '';
   levels.forEach(lv => {
     const av = rencAlokasiTingkat(lv);
+    const org = rencOrgWeeksForLevel_(lv);
     const intra = rencAlokasiIntrakurikuler(lv);
     const u = rencState.atp.filter(a => String(a.tingkat || '').toUpperCase() === lv);
     const d = [0, 0];
     u.forEach(a => { if (a.semester === 'GENAP') d[1] += Number(a.minggu) || 0; else d[0] += Number(a.minggu) || 0; });
     const okG = d[0] <= av[0], okE = d[1] <= av[1];
     const sisaG = av[0] - d[0], sisaE = av[1] - d[1];
+    const roAttr = org ? ' readonly title="Mengikuti Pengorganisasian Pembelajaran ' + esc(org.namaKelas) + '" style="width:70px;padding:4px 6px;text-align:center;background:#f8fafc;font-weight:700"' : ' onchange="rencAlokasiSet(\'' + lv + '\',0,this.value)" style="width:70px;padding:4px 6px;text-align:center"';
+    const roAttr2 = org ? ' readonly title="Mengikuti Pengorganisasian Pembelajaran ' + esc(org.namaKelas) + '" style="width:70px;padding:4px 6px;text-align:center;background:#f8fafc;font-weight:700"' : ' onchange="rencAlokasiSet(\'' + lv + '\',1,this.value)" style="width:70px;padding:4px 6px;text-align:center"';
     alokRows += '<tr>' +
       '<td style="text-align:center;font-weight:700">' + lv + '</td>' +
-      '<td style="text-align:center"><input type="number" min="1" max="40" class="form-input" style="width:70px;padding:4px 6px;text-align:center" value="' + av[0] + '" onchange="rencAlokasiSet(\'' + lv + '\',0,this.value)"></td>' +
-      '<td style="text-align:center"><input type="number" min="1" max="40" class="form-input" style="width:70px;padding:4px 6px;text-align:center" value="' + av[1] + '" onchange="rencAlokasiSet(\'' + lv + '\',1,this.value)"></td>' +
+      '<td style="text-align:center"><input type="number" min="1" max="40" class="form-input"' + roAttr + ' value="' + av[0] + '"></td>' +
+      '<td style="text-align:center"><input type="number" min="1" max="40" class="form-input"' + roAttr2 + ' value="' + av[1] + '"></td>' +
       '<td style="text-align:center;font-weight:700;color:' + (okG ? 'var(--success)' : 'var(--danger)') + '">' + d[0] + (sisaG > 0 ? ' <span style="font-weight:600;color:var(--text-muted);font-size:10px">(sisa ' + sisaG + ')</span>' : '') + '</td>' +
       '<td style="text-align:center;font-weight:700;color:' + (okE ? 'var(--success)' : 'var(--danger)') + '">' + d[1] + (sisaE > 0 ? ' <span style="font-weight:600;color:var(--text-muted);font-size:10px">(sisa ' + sisaE + ')</span>' : '') + '</td>' +
       '<td style="text-align:center">' + (okG && okE ? '<span style="color:var(--success);font-weight:800">OK</span>' : '<span style="color:var(--danger);font-weight:800">!</span>') + '</td>' +
@@ -121,7 +177,7 @@ function rencTabProta() {
     '<th style="width:120px">Terjadwal G</th><th style="width:120px">Terjadwal E</th><th style="width:60px">Status</th>' +
     '<th style="width:100px">Intra SLB</th>' +
     '</tr></thead><tbody>' + alokRows + '</tbody></table>' +
-    '<p style="font-size:10px;color:var(--text-muted);margin-top:6px">Edit minggu Ganjil/Genap sesuai kebutuhan sekolah. Klik "Hitung Ulang Minggu" untuk mendistribusi ulang TP.</p></div>' +
+    '<p style="font-size:10px;color:var(--text-muted);margin-top:6px">Angka minggu mengikuti <b>Pengorganisasian Pembelajaran</b> bila sudah disimpan untuk rombel se-tingkat. Jika belum, dipakai default Permen dan angka dapat diedit. Klik "Hitung Ulang Minggu" untuk mendistribusi ulang TP.</p></div>' +
 
     '<div class="no-print" style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px">' +
     '<div class="form-group" style="margin:0;min-width:150px"><label class="form-label">Tingkat</label>' +
@@ -229,9 +285,8 @@ function rencTabPromes() {
   const cpById = {}; cps.forEach((c, i) => { cpById[c.id] = i; });
   const byId = {}; tps.forEach(t => { byId[t.id] = t; });
   const cnt = {}; tps.forEach(t => { const k = t.cpId; cnt[k] = (cnt[k] || 0) + 1; t._noTP = cnt[k]; });
-  // n = minggu efektif Prota utk tingkat+semester ini (sinkron card Prota, termasuk edit custom)
-  const av = rencAlokasiTingkat(lv);
-  const n = sem === 'Genap' ? av[1] : av[0];
+  // n = minggu efektif Pengorganisasian rombel ini (fallback default tingkatan)
+  const n = prmMingguEfektif();
   if (!rencState.promesMap) rencState.promesMap = {};
   if (!rencState.promesActs) rencState.promesActs = [];
   const map = rencState.promesMap;
@@ -327,9 +382,11 @@ function prmActToggle(ai, w) {
 function prmKelas(v) {
   rencState.promesKelas = v;
   rencState.promesMap = {}; rencState.promesActs = []; rencState.promesSts = 0; rencState.promesSas = 0;
+  rencState.promesMingguTotal = 0;
   rpc('getPromesData', v, rencState.promesSem, rencState.kurikulerId).then(r => {
     if (r) { rencState.promesMap = r.map || {}; rencState.promesActs = r.acts || [];
-      rencState.promesSts = Number(r.stsWeek) || 0; rencState.promesSas = Number(r.sasWeek) || 0; }
+      rencState.promesSts = Number(r.stsWeek) || 0; rencState.promesSas = Number(r.sasWeek) || 0;
+      rencState.promesMingguTotal = Number(r.mingguTotal) || 0; }
     renderPerencanaan();
   }).catch(() => renderPerencanaan());
 }
@@ -341,60 +398,3 @@ function prmToggle(tpId, w) {
   const arr = map[tpId] || (map[tpId] = []);
   const i = arr.indexOf(w); if (i === -1) arr.push(w); else arr.splice(i, 1);
   rencMarkDirty(); renderPerencanaan();
-}
-function prmAuto() {
-  const sem = (rencState.promesSem || 'Ganjil').toUpperCase();
-  const lv = prmTingkatNow() || 'XII';
-  const av = rencAlokasiTingkat(lv);
-  const n = sem === 'GENAP' ? av[1] : av[0];
-  const byId = {}; rencTPs().forEach(t => { byId[t.id] = t; });
-  const list = (rencState.atp || []).filter(a => (a.semester || 'GANJIL') === sem &&
-      String(a.tingkat || '').toUpperCase() === lv && byId[a.tpId])
-    .sort((a, b) => (Number(a.urut) || 0) - (Number(b.urut) || 0));
-  if (!list.length) { toast('Tidak ada TP untuk Tingkat ' + lv + ' ' + sem + ' — cek kolom Tingkat/Semester di Prota.', 'warn'); return; }
-  const sts = Math.max(1, Math.round(n * 0.5)), sas = n;
-  const reserved = {}; reserved[sts] = 1; if (sas !== sts) reserved[sas] = 1;
-  const free = []; for (let w = 1; w <= n; w++) if (!reserved[w]) free.push(w);
-  const map = {}; let idx = 0, placed = 0, unplaced = 0;
-  list.forEach(a => {
-    const arr = [];
-    for (let c = 0; c < (Number(a.minggu) || 1) && idx < free.length; c++) arr.push(free[idx++]);
-    map[a.tpId] = arr; placed += arr.length;
-    if (arr.length < (Number(a.minggu) || 1)) unplaced += (Number(a.minggu) || 1) - arr.length;
-  });
-  rencState.promesMap = map; rencState.promesSts = sts; rencState.promesSas = sas;
-  rencMarkDirty(); renderPerencanaan();
-  if (unplaced > 0) toast('Perhatian: ' + unplaced + ' minggu TP tidak muat (total minggu Prota > ' + free.length + ' minggu belajar). Kurangi minggu di Prota atau geser TP.', 'warn');
-  else toast('Distribusi: ' + list.length + ' TP, ' + placed + ' minggu terisi (STS M' + sts + ', SAS M' + sas + ').', 'success');
-}
-function simpanPromes() {
-  rpc('savePerencanaanPromes', { kelasId: rencState.promesKelas, tahunAjaran: rencData.tahunAjaran,
-    semester: rencState.promesSem, kurikulerId: rencState.kurikulerId,
-    map: rencState.promesMap || {}, stsWeek: rencState.promesSts, sasWeek: rencState.promesSas,
-    acts: rencState.promesActs || [] })
-    .then(() => { rencState.dirty = false; toast('Promes tersimpan.', 'success'); })
-    .catch(e => toast('Gagal: ' + e.message, 'error'));
-}
-/* ================= TAB 6: KKTP DUAL-MODE ================= */
-const KKTP_LABEL_ = [
-  'Belum mencapai, remedial di seluruh bagian',
-  'Belum mencapai ketuntasan, remedial di bagian yang diperlukan',
-  'Sudah mencapai ketuntasan, tidak perlu remedial',
-  'Sudah mencapai ketuntasan, perlu pengayaan'];
-const KKTP_WARNA_ = ['#fde68a','#fed7aa','#bbf7d0','#86efac'];
-function rencTabKKTP() {
-  const m = rencMapel();
-  const tps = rencTPs().filter(t => t.kodeTP || t.deskripsiTP);
-  if (!tps.length) return '<div class="card"><div class="empty-state"><p>Belum ada TP. Isi tab <b>2. Analisis CP→TP</b> dulu.</p></div></div>';
-  const k = rencState.kktp || { overrides: {}, skala: [[1,70],[71,74],[75,85],[86,100]] };
-  const defSkala = k.skala || [[1,70],[71,74],[75,85],[86,100]];
-  const cps = rencCPs().filter(c => c.id && (c.elemen || c.capaian));
-  const cnt = {}; tps.forEach(t => { const x = t.cpId; cnt[x] = (cnt[x] || 0) + 1; t._noTP = cnt[x]; });
-  const s = rencData.settings || {};
-  let rows = '', no = 0;
-  cps.forEach((c) => {
-    const ct = tps.filter(t => t.cpId === c.id);
-    if (!ct.length) return;
-    ct.forEach((t, ti) => {
-      no++;
-      const o = (k.overrides && k.overrides[t.id]) || {};

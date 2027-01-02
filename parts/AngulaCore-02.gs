@@ -1,3 +1,4 @@
+function gandakanSemesterTA(id) {
   const list = getTahunAjaranList();
   const x = list.find(t => String(t.id) === String(id));
   if (!x) throw new Error('Tahun ajaran tidak ditemukan.');
@@ -185,6 +186,7 @@ function deleteRombel(id) {
       hitung(SHEET_NAMES.PRESENSI, 'presensi');
       hitung(SHEET_NAMES.JURNAL, 'jurnal');
       hitung(SHEET_NAMES.PENJADWALAN, 'penjadwalan');
+      hitung(SHEET_NAMES.PENGORGANISASIAN, 'pengorganisasian');
       hitung(SHEET_NAMES.TP_INTRA, 'tujuan pembelajaran');
       if (bagian.length > 0) {
         throw new Error('Rombel ini masih memiliki data terikat: ' + bagian.join(', ') +
@@ -396,5 +398,3 @@ function getRiwayatMuridMapped_(ss) {
 
 function getMuridData() {
   ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  const rombelList = getRombelList();

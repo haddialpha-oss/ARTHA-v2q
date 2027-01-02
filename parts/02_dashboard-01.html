@@ -12,6 +12,15 @@ function showPage(id,btn){
     });
     return;
   }
+  if (prevPage === 'pengorganisasian' && id !== 'pengorganisasian' && typeof orgAdaPerubahan_ === 'function' && orgAdaPerubahan_()) {
+    confirmDialog('Perubahan belum disimpan', 'Ada perubahan pada Pengorganisasian Pembelajaran yang belum disimpan. Tinggalkan halaman ini?', 'Tinggalkan').then(ok => {
+      if (ok) {
+        if (typeof orgTandaiBersih_ === 'function') orgTandaiBersih_();
+        showPage(id, btn);
+      }
+    });
+    return;
+  }
   try { localStorage.setItem('ARTHA_PAGE', id); } catch (e) { /* localStorage tidak tersedia */ }
   if (prevPage && prevPage !== id && typeof dashCatatKerja_ === 'function') {
     try { dashCatatKerja_(prevPage); } catch (e) { /* abaikan */ }
@@ -389,12 +398,3 @@ function dashKalenderHtml_(tampil){
 
 function dashKalKlik_(tgl){
   const r = dashHome;
-  if (!r) return;
-  const t = String(tgl || '');
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return;
-  const kls = dashTampilKelas_().filter(k => (k.murid || 0) > 0);
-  const dow = dashHariKe_(t);
-  const kerja = kls.filter(k => (k.hariKerja || [1,2,3,4,5]).indexOf(dow) !== -1);
-  const punya = (k, bit) => (((k.kalender || {})[t] || 0) & bit) !== 0;
-  const tanpaP = kerja.find(k => !punya(k, 1));
-  if (tanpaP) { dashBuka_('presensi', tanpaP.id, '', t); return; }

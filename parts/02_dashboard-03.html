@@ -1,3 +1,12 @@
+  const hariKe = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 86400000);
+  return '<div class="dsh-tip"><b>Tahukah Anda?</b>' + esc(DASH_TIPS_[hariKe % DASH_TIPS_.length]) + '</div>';
+}
+
+function dashTren_(list){
+  if (!list.length) return [];
+  const first = list.find(k => Array.isArray(k.tren) && k.tren.length) || list[0];
+  const base = (first && first.tren) || [];
+  if (!base.length) return [];
   return base.map((t, i) => {
     const v = list.map(k => (k.tren && k.tren[i]) ? k.tren[i].pct : null).filter(p => typeof p === 'number' && !isNaN(p));
     return { label: t.label, pct: v.length ? Math.round(v.reduce((x, y) => x + y, 0) / v.length) : null };
@@ -389,9 +398,3 @@ const MEDIA_URL_KEY = {
 const KELENGKAPAN_KEYS = [
   'NamaSekolah','NPSN','Jenjang','AlamatSekolah','Kabupaten','Provinsi',
   'NamaKepsek','NamaGuru','NIP','Penugasan',
-  'LogoFileId','FotoGuruFileId','TtdGuruFileId',
-  'TahunAjaranAktif','SemesterAktif'
-];
-
-setTimeout(refreshSekolahBrand, 500);
-</script>

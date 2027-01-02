@@ -1,3 +1,4 @@
+    tpAll.slice().sort((a, b) => String(a.KurikulerID || '').localeCompare(String(b.KurikulerID || '')) ||
         (Number(a.Urutan) || 0) - (Number(b.Urutan) || 0))
       .forEach(t => {
         const k = String(t.CP_ID || '');
@@ -397,4 +398,3 @@ function getTPIntraData(kelasId, tahunAjaran, semester) {
       semester: t.semester,
       kurikulerId: t.kurikulerId,
       kodeTP: kode,
-      deskripsiTP: t.deskripsiTP,

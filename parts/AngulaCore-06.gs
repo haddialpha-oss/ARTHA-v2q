@@ -1,3 +1,4 @@
+              shRel.getRange(rn, iGrid + 1).setValue(JSON.stringify(grid));
               dihapusTerkait++;
             }
           });
@@ -397,4 +398,3 @@ function saveKompetensiEkskul(payload) {
       const lama = id ? periodeRows[id] : null;
       if (lama) {
         dipakai[id] = true;
-        _writeRowObjByHeader_(sh, lama.row, rowObj, hdrs);

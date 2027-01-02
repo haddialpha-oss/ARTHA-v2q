@@ -1,3 +1,4 @@
+      const row = dataRows.findIndex(r => {
         if (String(r[idIdx] || '').trim() !== id) return false;
         const sid = sidIdx >= 0 ? String(r[sidIdx] || '').trim() : '';
         return !sid || sid === aktif;
@@ -397,4 +398,3 @@ function savePerencanaanTP(payload) {
         if (sid && sid !== aktif) return;
         const id = String(r[col('ID')] || '').trim(); if (id) { lama[id] = i + 2; lamaSid[id] = sid; }
       });
-    }

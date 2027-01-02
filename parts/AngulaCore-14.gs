@@ -1,3 +1,4 @@
+        kodeTP: String(r.KodeTP || '').trim(),
         kurikulerId: String(r.KurikulerID || '').trim(),
         fase: String(r.Fase || '').trim().toUpperCase(),
         tahunAjaran: String(r.TahunAjaran || '').trim()
@@ -397,4 +398,3 @@ function getPembimbinganData(jenis, kelasId) {
   try {
     const sRows = readSheetObjects_(ss, SHEET_NAMES.SEKOLAH) || [];
     const found = sRows.find(r => String(r.ID || r.SekolahID || '') === sekolahId);
-    if (found) sekolahInfo = found;

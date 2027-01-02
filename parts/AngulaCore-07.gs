@@ -1,3 +1,4 @@
+        _writeRowObjByHeader_(sh, lama.row, rowObj, hdrs);
       } else {
         tambahan.push(hdrs.map(h => rowObj[h] !== undefined ? rowObj[h] : ''));
       }
@@ -397,4 +398,3 @@ function saveKaihHarian(payload) {
     const tambahan = [];
     let tersimpan = 0;
     Object.keys(entries).forEach(muridId => {
-      const e = entries[muridId] || {};

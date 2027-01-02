@@ -1,3 +1,4 @@
+  'KKTP', 'NilaiTPJson', 'STS', 'SAS', 'DeskripsiTP', 'NilaiMapel', 'DeskripsiMapel', 'UpdatedAt',
   'SekolahID'
 ];
 
@@ -397,4 +398,3 @@ function saveKelompokMapel(payload) {
     items.forEach(it => {
       const id = String(it.id || '').trim();
       const kel = String(it.kelompok || '').trim();
-      const row = dataRows.findIndex(r => {

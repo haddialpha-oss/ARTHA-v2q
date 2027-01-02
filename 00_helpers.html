@@ -1,6 +1,6 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.9.60 · 02-01-2027'; // LOG: Perbaikan cetak Pengorganisasian (v5.9.60) - hapus named page org-matrix yang memicu halaman kosong pertama; orientasi A4 landscape hanya diinjeksi via beforeprint saat modul aktif dan dibersihkan setelah afterprint; sinkron mirror & regen parts.
+window.ARTHA_UI_VERSION = '5.9.61 · 02-01-2027'; // LOG: Perbaikan orientasi cetak Pengorganisasian (v5.9.61) - pindahkan named page org-matrix ke body agar A4 landscape berlaku tanpa halaman kosong pertama; hapus injeksi @page dinamis; sinkron mirror & regen parts.
 function el(id){ return document.getElementById(id); }
 function setText(id,v){ const n=el(id); if(n) n.textContent=(v===undefined||v===null)?'':String(v); }
 function setHTML(id,v){ const n=el(id); if(n) n.innerHTML=v; }

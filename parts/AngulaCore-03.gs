@@ -1,3 +1,4 @@
+
 function getMuridData() {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
@@ -397,4 +398,3 @@ function ensureSheetsInitialized_() {
     'KodeTP', 'DeskripsiTP', 'Urutan', 'UpdatedAt'
   ]);
   _getOrCreateSheet_(ss, SHEET_NAMES.DPL_KOKU, [
-    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'DplJson', 'UpdatedAt'

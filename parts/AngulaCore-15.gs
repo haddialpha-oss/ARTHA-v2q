@@ -1,3 +1,4 @@
+    if (found) sekolahInfo = found;
   } catch (e) { /* opsional */ }
 
   const sh = pmbGetSheet_(ss);

@@ -80,7 +80,7 @@
 /* =====================================================================
    v5.9.70 â€” Perencanaan Pembelajaran: redesign UI/UX (scoped #page-perencanaan)
    ===================================================================== */
-#page-perencanaan .prm-topbar{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border:1px solid var(--border-light);border-radius:18px;box-shadow:0 8px 26px rgba(35,27,56,.08);padding:14px 18px;margin-bottom:16px}
+#page-perencanaan .prm-topbar{position:relative;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border:1px solid var(--border-light);border-radius:18px;box-shadow:0 8px 26px rgba(35,27,56,.08);padding:14px 18px;margin-bottom:16px}
 #page-perencanaan .prm-topbar-main{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
 #page-perencanaan .prm-brand{display:flex;align-items:center;gap:12px;min-width:220px;flex:1 1 240px}
 #page-perencanaan .prm-brand-ic{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--brand-frame),var(--brand-dark));color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 6px 14px rgba(107,82,168,.28)}
@@ -114,7 +114,7 @@
 #page-perencanaan .prm-btn-danger{background:var(--danger-bg);border-color:#fecaca;color:#b91c1c}
 #page-perencanaan .prm-btn-danger:hover{background:#fee2e2}
 #page-perencanaan .prm-page-body{display:flex;flex-direction:column;gap:16px}
-#page-perencanaan .prm-seg-nav{position:sticky;top:96px;z-index:20}
+#page-perencanaan .prm-seg-nav{position:relative}
 #page-perencanaan .prm-seg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
 #page-perencanaan .prm-seg-tab{position:relative;display:flex;flex-direction:column;text-align:left;background:#fff;border:1px solid var(--border-light);border-radius:15px;padding:12px 12px 14px;cursor:pointer;transition:all .2s;overflow:hidden;box-shadow:0 2px 8px rgba(35,27,56,.04)}
 #page-perencanaan .prm-seg-tab:hover{border-color:#d7cbf0;box-shadow:0 6px 18px rgba(107,82,168,.1);transform:translateY(-1px)}
@@ -155,8 +155,8 @@
 #page-perencanaan .prm-field-label{display:block;font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px}
 #page-perencanaan .prm-input,#page-perencanaan .prm-select{width:100%;border:1px solid #d8d2e6;border-radius:9px;background:#fff;padding:7px 9px;font-size:12px;color:var(--text-heading);outline:none;transition:border-color .18s,box-shadow .18s}
 #page-perencanaan .prm-input:focus,#page-perencanaan .prm-select:focus{border-color:var(--brand-frame);box-shadow:0 0 0 3px rgba(140,116,200,.18)}
-#page-perencanaan .prm-textarea{resize:vertical;line-height:1.55;min-height:64px}
-#page-perencanaan .prm-autogrow{overflow:hidden}
+#page-perencanaan .prm-textarea{width:100%;display:block;resize:vertical;line-height:1.55;min-height:64px;max-height:240px}
+#page-perencanaan .prm-autogrow{overflow-y:hidden}
 #page-perencanaan .prm-center{text-align:center!important}
 #page-perencanaan .prm-muted{color:var(--text-muted)}
 
@@ -202,7 +202,7 @@
 #page-perencanaan .prm-cp-name::placeholder{color:#a5a0b8;font-weight:600}
 #page-perencanaan .prm-cp-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
 #page-perencanaan .prm-cp-body{padding:0 16px 16px 61px}
-#page-perencanaan .prm-cp-body .prm-textarea{font-size:12.5px;min-height:74px}
+#page-perencanaan .prm-cp-body .prm-textarea{font-size:12.5px;min-height:84px;max-height:200px}
 @media (max-width:640px){#page-perencanaan .prm-cp-body{padding-left:16px}}
 
 /* ---------- TP accordion + banner ---------- */
@@ -393,8 +393,8 @@
 
 /* ---------- Responsive ---------- */
 @media (max-width:1200px){
-  #page-perencanaan .prm-seg-nav{position:static}
   #page-perencanaan .prm-seg{grid-template-columns:repeat(3,minmax(0,1fr))}
   #page-perencanaan .prm-topbar-main{gap:12px}
 }
 @media (max-width:860px){
+  #page-perencanaan .prm-topbar{padding:12px 14px}

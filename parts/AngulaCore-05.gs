@@ -1,3 +1,4 @@
+    ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
     const current = getSettingsMap_(ss);
     const m = MEDIA_TARGETS_[payload && payload.target];
@@ -397,4 +398,3 @@ function deleteKurikuler(id, force) {
       const namaLow = namaRaw.toLowerCase();
       const isEks = /ekstra/i.test(String((raw && raw.Jenis) || ''));
       scan.forEach(x => {
-        const shRel = ss.getSheetByName(x.sheet);

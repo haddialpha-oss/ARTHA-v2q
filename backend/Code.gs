@@ -2,6 +2,7 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.9.71 02-01-2027: PERBAIKAN UI/UX PERENCANAAN PEMBELAJARAN - frontend saja (14_perencanaan.html + 15_perencanaan2.html + styles.html): topbar & segmented tab ikut terscroll (tidak sticky sehingga tidak saling menimpa), textarea CP/TP proporsional (width 100%, autogrow dibatasi min/max + scroll internal), urutan baris ATP Tabel mengikuti alur ATP/Prota (a.urut) seperti ATP Grafis dengan fallback urutTP, jumlah pekan per bulan Promes sinkron Kalender Pendidikan (4/5 pekan per bulan; fallback 5 pekan) + auto-distribusi memakai total pekan grid; penanda versi dinaikkan; sinkron mirror & regen parts.
  * v5.9.70 02-01-2027: REDESIGN UI/UX PERENCANAAN PEMBELAJARAN - frontend saja (14_perencanaan.html + 15_perencanaan2.html + styles.html), tanpa perubahan perilaku backend: topbar sticky (Fase/Mapel/TA, status simpan, AI Prompt, Cetak, Simpan global berurutan CP-TP-ATP/Prota-Promes-KKTP), 6 tab segmented stat-card live, floating dirty bar + drawer prompt, CP kartu per elemen, TP accordion elemen + banner duplikat, ATP satu tab dengan toggle Info Tabel/Info Grafis (timeline vertikal; legenda elemen clickable sebagai filter; cetak selalu semua elemen), Prota kartu alokasi + filter tingkat + tabel bergaya, Promes toolbar + grid berwarna + legenda, KKTP ringkasan interval berwarna + modal skala kartu, CSS .prm-* dan .atp-* scoped #page-perencanaan + aturan cetak/aksesibilitas; sinkron mirror & regen parts.
  * v5.9.69 02-01-2027: TINDAK LANJUT AUDIT PERENCANAAN PEMBELAJARAN P0-P2 — backend: ID deterministik per SekolahID untuk CP/TP/ATP/Prota/Promes/KKTP + migrasi baris legacy, tulis batch via _tulisUlangScope_, validasi/clamp payload (alokasi, urut TP duplikat, CP_ID scope, minggu 0-40, 500 TP), Prota/ATP satu sumber, alokasiCustom persisten di Settings, skala KKTP per sekolah, cascade hapus CP->TP + bersih referensi, cleanup Perencanaan saat hapus TA/Rombel; frontend: state per konteks bertoken, guard loading/error/dirty, sinkron state pasca-simpan tanpa load penuh, Prota filter/cetak & Promes/KKTP divalidasi, guard navigasi/ganti sekolah, a11y & target sentuh; sinkron mirror & regen parts.
  * v5.9.68 02-01-2027: TAB KALENDER PENDIDIKAN MODEL STAT-CARD - frontend saja (21_kalender.html + styles.html): tab Kalender, Matriks, Minggu Efektif memakai segmented stat-card seperti Data Kurikuler (label + nilai + subjudul + ikon + garis aktif, role tab/aria-selected, responsif, tersembunyi saat cetak); penanda versi dinaikkan; sinkron mirror & regen parts.
@@ -48,7 +49,7 @@
  * v5.9.15 31-12-2026: Sprint C Suite SLB — backend Asesmen Identifikasi Disabilitas, Asesmen Perkembangan, Asesmen Gaya Belajar, Rekap Asesmen (Kesiapan), Indikator TP, PPI, RPM SLB.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID (CP/TP/ATP/Prota/Promes/KKTP).
  */
-const STAMP_CODE = 'CODE v5.9.70 · 02-01-2027';
+const STAMP_CODE = 'CODE v5.9.71 · 02-01-2027';
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
 // Nama folder lama yang terlanjur ter-mojibake (v3.0–v5.8.9); dipakai sebagai fallback agar data pengguna lama tidak terpecah.

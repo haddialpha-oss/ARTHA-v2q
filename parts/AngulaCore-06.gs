@@ -1,3 +1,4 @@
+        const shRel = ss.getSheetByName(x.sheet);
         if (!shRel) return;
         if (x.sheet === SHEET_NAMES.PENGORGANISASIAN) {
           // Jangan hapus baris (satu baris = matriks 1 kelas); cukup bersihkan mapel dari JSON.
@@ -397,4 +398,3 @@ function saveDPLKokurikuler(payload) {
 
     const rowDpl = _findRowById_(sh, id);
     _writeRowObjByHeader_(sh, rowDpl > 1 ? rowDpl : 0, rowObj, headers);
-

@@ -1,3 +1,13 @@
+function rencTabsMarkup_(stats) {
+  const defs = [
+    { id: 'cp',     label: 'Capaian (CP)', icon: 'book',     dirtyKey: 'cp' },
+    { id: 'tp',     label: 'Analisis TP',  icon: 'layers',   dirtyKey: 'tp' },
+    { id: 'atp',    label: 'ATP',          icon: 'file',     dirtyKey: 'atp' },
+    { id: 'prota',  label: 'Prota',        icon: 'calendar', dirtyKey: 'atp' },
+    { id: 'promes', label: 'Promes',       icon: 'grid',     dirtyKey: 'promes' },
+    { id: 'kktp',   label: 'KKTP',         icon: 'target',   dirtyKey: 'kktp' }
+  ];
+  const active = rencAktifTab_();
   const buttons = defs.map((d, idx) => {
     const st = stats[d.id] || { value: 0, sub: '' };
     const isActive = active === d.id;
@@ -388,13 +398,3 @@ function rencTabAnalisis() {
     const col = rencElemPalette(ci);
     const key = c.id || ('__idx' + ci);
     const collapsed = !!(rencState.collapsedCp && rencState.collapsedCp[key]);
-    const tps = tpsAll.filter(t => t.cpId === c.id);
-    const rows = tps.map(t => {
-      const gi = rencData.tpList.indexOf(t);
-      const n = Number(t.urutTP) || 0;
-      const dup = n > 0 && cnt[n] > 1;
-      return '<tr' + (dup ? ' class="prm-row-dup"' : '') + '>' +
-        '<td><input class="prm-input prm-kode-input" style="background:' + col.bg + ';border-color:' + col.border + ';color:' + col.text + '" value="' + esc(t.kodeTP) + '" placeholder="TP-' + (ci + 1) + '.1" aria-label="Kode TP baris ' + (gi + 1) + '" oninput="rencTPSet(' + gi + ',\'kodeTP\',this.value)"></td>' +
-        '<td><textarea class="prm-input prm-textarea prm-autogrow" rows="2" placeholder="Tujuan Pembelajaran (kata kerja operasional...)" aria-label="Deskripsi TP baris ' + (gi + 1) + '" oninput="rencTPSet(' + gi + ',\'deskripsiTP\',this.value); rencAutoGrow(this)">' + esc(t.deskripsiTP) + '</textarea></td>' +
-        '<td><input class="prm-input" value="' + esc(t.lingkupMateri || '') + '" placeholder="Lingkup materi" aria-label="Lingkup materi TP baris ' + (gi + 1) + '" oninput="rencTPSet(' + gi + ',\'lingkupMateri\',this.value)"></td>' +
-        '<td class="prm-center"><div class="prm-urut-wrap"><input type="number" min="1" max="99" class="prm-input prm-urut-tp' + (dup ? ' is-dup' : '') + '" value="' + (t.urutTP || '') + '" aria-label="No urut TP baris ' + (gi + 1) + '" oninput="rencTPSet(' + gi + ',\'urutTP\',this.value,this)">' + (dup ? '<span class="prm-dup-flag">Duplikat!</span>' : '') + '</div></td>' +

@@ -361,7 +361,17 @@ function rencAutoGrow(ta) {
   if (!ta) return;
   try {
     ta.style.height = 'auto';
-    ta.style.height = Math.max(ta.scrollHeight, 64) + 'px';
+    let minH = 64, maxH = 0;
+    if (typeof getComputedStyle === 'function') {
+      const cs = getComputedStyle(ta);
+      minH = Math.max(64, parseFloat(cs && cs.minHeight) || 0);
+      maxH = parseFloat(cs && cs.maxHeight) || 0;
+    }
+    let h = Math.max(ta.scrollHeight, minH);
+    const clamped = maxH > 0 && h > maxH;
+    if (clamped) h = maxH;
+    ta.style.height = h + 'px';
+    ta.style.overflowY = clamped ? 'auto' : 'hidden';
   } catch (e) { /* abaikan */ }
 }
 function rencAutoGrowAll_(root) {
@@ -388,13 +398,3 @@ function rencTabStats_() {
     kktp: { value: tpsFilled.length, sub: 'TP dinilai' }
   };
 }
-function rencTabsMarkup_(stats) {
-  const defs = [
-    { id: 'cp',     label: 'Capaian (CP)', icon: 'book',     dirtyKey: 'cp' },
-    { id: 'tp',     label: 'Analisis TP',  icon: 'layers',   dirtyKey: 'tp' },
-    { id: 'atp',    label: 'ATP',          icon: 'file',     dirtyKey: 'atp' },
-    { id: 'prota',  label: 'Prota',        icon: 'calendar', dirtyKey: 'atp' },
-    { id: 'promes', label: 'Promes',       icon: 'grid',     dirtyKey: 'promes' },
-    { id: 'kktp',   label: 'KKTP',         icon: 'target',   dirtyKey: 'kktp' }
-  ];
-  const active = rencAktifTab_();

@@ -1,3 +1,4 @@
+      const sCol = hR.indexOf('SekolahID');
       if (sCol >= 0) {
         const rows = shR.getRange(2, 1, shR.getLastRow() - 1, Math.max(1, sCol + 1)).getValues();
         for (let i = 0; i < rows.length; i++) {
@@ -397,4 +398,3 @@ function getRPMData(mapel, fase, tpVal, tingkat, semester, rombel) {
 function getRPMBundleData(mapel, fase, tingkat, semester, rombel) {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
-  const st = getSettingsMap_(ss);

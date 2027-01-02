@@ -1,3 +1,21 @@
+      '<td class="prm-center prm-muted"><strong>' + no + '</strong></td>' +
+      '<td class="prm-kktp-elem">' + (c ? '<span class="prm-elem-tag"><span class="prm-elem-dot" style="background:' + col.solid + '"></span>' + esc(c.elemen || '-') + '</span>' : '<span class="prm-muted">-</span>') + '</td>' +
+      '<td class="prm-kktp-tp"><span class="prm-kode-badge" style="background:' + col.bg + ';color:' + col.text + ';border-color:' + col.border + '">' + esc(rencKodeTP(t, ci === undefined ? 0 : ci, t._noTP)) + '</span> ' + esc(t.deskripsiTP || t.kodeTP || '-') + '</td>' +
+      cell('<span class="prm-kktp-range">1 – ' + inp(0, 1, 97) + '</span>', 0) +
+      cell('<span class="prm-kktp-range">' + (sk[0] + 1) + ' – ' + inp(1, 2, 98) + '</span>', 1) +
+      cell('<span class="prm-kktp-range">' + (sk[1] + 1) + ' – ' + inp(2, 3, 99) + '</span>', 2) +
+      cell('<span class="prm-kktp-range">' + (sk[2] + 1) + ' – 100</span>', 3) +
+      '<td class="prm-kktp-ket"><input class="prm-input prm-kktp-ket-input" value="' + esc(ket) + '" placeholder="Catatan / keterangan KKTP" aria-label="Catatan KKTP TP ' + esc(t.kodeTP || t.id) + '" onchange="rencKKTPKet(' + rencArg_(t.id) + ',this.value)"></td>' +
+      '</tr>';
+  });
+  const intervalHead = KKTP_LABEL_.map((lb, i) =>
+    '<th class="prm-kktp-interval-head" style="background:' + KKTP_WARNA_[i] + ';color:' + txtWarna[i] + '">' +
+      '<span class="prm-kktp-int-title">Interval ' + (i + 1) + '</span>' +
+      '<span class="prm-kktp-int-sub">' + esc(lb) + '</span>' +
+    '</th>').join('');
+  const skalaPills = defSkala.map((x, i) =>
+    '<span class="prm-scale-pill" style="background:' + KKTP_WARNA_[i] + ';color:' + txtWarna[i] + '">' + x[0] + '–' + x[1] + '</span>').join('<span class="prm-scale-sep">•</span>');
+  return '<div class="prm-view">' +
     '<div class="prm-page-head no-print">' +
       '<div><h2>Kriteria Ketercapaian Tujuan Pembelajaran (KKTP)</h2>' +
       '<p>Skala interval nilai default: <span class="prm-scale-inline">' + skalaPills + '</span></p></div>' +

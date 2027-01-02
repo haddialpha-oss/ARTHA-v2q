@@ -1,3 +1,4 @@
+        data.push(row);
       } else {
         row = data[index[id]];
       }
@@ -397,4 +398,3 @@ function getPembimbinganData(jenis, kelasId) {
     items: items,
     settings: settings,
     sekolahInfo: sekolahInfo
-  };

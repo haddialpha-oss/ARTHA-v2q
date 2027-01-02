@@ -17,18 +17,22 @@ function prmMingguEfektif() {
   return sem === 'Genap' ? av[1] : av[0];
 }
 function prmBulanDist(sem, n) {
-  const names = sem === 'Genap' ? ['Januari','Februari','Maret','April','Mei','Juni']
-                                 : ['Juli','Agustus','September','Oktober','November','Desember'];
-  const total = Math.max(1, Math.min(30, Math.round(Number(n) || 20)));
-  const counts = [0, 0, 0, 0, 0, 0];
-  let sisa = total;
-  while (sisa > 0) {
-    let lanjut = false;
-    for (let i = 0; i < 6 && sisa > 0; i++) {
-      if (counts[i] < 5) { counts[i]++; sisa--; lanjut = true; }
-    }
-    if (!lanjut) break;
-  }
+  const semNorm = String(sem || '').toLowerCase() === 'genap' ? 'Genap' : 'Ganjil';
+  const names = semNorm === 'Genap' ? ['Januari','Februari','Maret','April','Mei','Juni']
+                                     : ['Juli','Agustus','September','Oktober','November','Desember'];
+  // Sinkron jumlah pekan per bulan dengan Kalender Pendidikan (umumnya 4/5 pekan);
+  // fallback 5 minggu untuk setiap bulan bila data Kalender belum tersedia.
+  const kalBulan = (rencState && rencState.kalSaran && rencState.kalSaran.bulan &&
+    Array.isArray(rencState.kalSaran.bulan[semNorm])) ? rencState.kalSaran.bulan[semNorm] : [];
+  const counts = names.map((nm, mi) => {
+    if (!kalBulan.length) return 5;
+    const m = kalBulan.find(x => x && x.nama === nm) || kalBulan[mi];
+    if (!m) return 5;
+    const c = Math.round(Number(m.totalMinggu) || 0);
+    if (c > 0) return Math.max(1, Math.min(5, c));
+    const e = Math.round(Number(m.mingguEfektif) || 0);
+    return e > 0 ? Math.max(1, Math.min(5, e)) : 5;
+  });
   let no = 0;
   return names.map((nm, mi) => {
     const weeks = [];
@@ -129,8 +133,21 @@ function rencMuatSaranKalender_(ta) {
     const s2raw = Number(sum.saran && sum.saran.genap) || raw2;
     const s1 = s1raw ? Math.max(1, Math.min(20, Math.round(s1raw))) : 0;
     const s2 = s2raw ? Math.max(1, Math.min(20, Math.round(s2raw))) : 0;
-    rencState.kalSaran = (s1 || s2)
-      ? { tahunAjaran: kalTa, mingguSem1: s1, mingguSem2: s2, rawSem1: raw1, rawSem2: raw2, updatedAt: String(kal.updatedAt || '') }
+    const bulanKal = { Ganjil: [], Genap: [] };
+    (Array.isArray(sum.months) ? sum.months : []).forEach(mo => {
+      if (!mo || !mo.nama) return;
+      const sk = mo.sem === 'Genap' ? 'Genap' : 'Ganjil';
+      bulanKal[sk].push({
+        nama: String(mo.nama),
+        sem: sk,
+        totalMinggu: Math.max(0, Math.round(Number(mo.totalMinggu) || 0)),
+        mingguEfektif: Math.max(0, Math.round(Number(mo.mingguEfektif) || 0))
+      });
+    });
+    const adaBulan = bulanKal.Ganjil.length > 0 || bulanKal.Genap.length > 0;
+    rencState.kalSaran = (s1 || s2 || adaBulan)
+      ? { tahunAjaran: kalTa, mingguSem1: s1, mingguSem2: s2, rawSem1: raw1, rawSem2: raw2,
+          bulan: bulanKal, updatedAt: String(kal.updatedAt || '') }
       : null;
     if (rencState.tab === 'prota' || rencState.tab === 'promes') renderPerencanaan();
   }).catch(() => { if (seq === rencState._kalSeq) rencState.kalSaran = null; });
@@ -678,9 +695,10 @@ function prmAuto() {
         String(a.tingkat || '').toUpperCase() === lv && byId[a.tpId])
       .sort((a, b) => (Number(a.urut) || 0) - (Number(b.urut) || 0));
     if (!list.length) { toast('Tidak ada TP untuk Tingkat ' + lv + ' ' + sem + ' — cek kolom Tingkat/Semester di Prota.', 'warn'); return; }
-    const sts = Math.max(1, Math.round(n * 0.5)), sas = n;
+    const totalWeeks = Math.max(1, prmBulanDist(sem, n).reduce((s, b) => s + (b.weeks || []).length, 0));
+    const sts = Math.max(1, Math.round(totalWeeks * 0.5)), sas = totalWeeks;
     const reserved = {}; reserved[sts] = 1; if (sas !== sts) reserved[sas] = 1;
-    const free = []; for (let w = 1; w <= n; w++) if (!reserved[w]) free.push(w);
+    const free = []; for (let w = 1; w <= totalWeeks; w++) if (!reserved[w]) free.push(w);
     const map = {}; let idx = 0, placed = 0, unplaced = 0;
     list.forEach(a => {
       const arr = [];

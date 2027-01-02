@@ -1,3 +1,4 @@
+  return _withLock_(() => {
     ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
     const settings = getSettingsMap_(ss);
@@ -397,4 +398,3 @@ function getMuridListMapped_(ss, skipFoto, rombelList) {
     if (fotoUrl.indexOf('data:') === 0 && skipFoto) fotoUrl = '';
     const fotoFileId = String(r.FotoFileId || '');
     if (fotoFileId && !skipFoto) {
-      const fresh = driveFileToDataUrl_(fotoFileId, 'image/jpeg');

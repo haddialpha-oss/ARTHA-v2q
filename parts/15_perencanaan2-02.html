@@ -1,3 +1,20 @@
+  const m = rencMapel();
+  if (!m) return '<div class="empty-state"><p>Pilih mata pelajaran terlebih dahulu.</p></div>';
+  const guard = rencAtpGuardHtml_();
+  if (guard) return guard;
+  const tps = rencTPs().filter(t => t.kodeTP || t.deskripsiTP || t.lingkupMateri);
+  if (!tps.length) return '<div class="card"><div class="empty-state"><p>Belum ada TP. Isi dulu di tab <b>2. Analisis CP→TP</b>.</p></div></div>';
+  rencPastikanAtpDraft_();
+  const s = rencData.settings || {};
+  const cps = rencCPs().filter(c => c.id && (c.elemen || c.capaian));
+  const cpIdx = {}; cps.forEach((c, i) => { cpIdx[c.id] = i; });
+  const byId = {}; tps.forEach(t => { byId[t.id] = t; });
+  const cnt = {}; tps.forEach(t => { const k = t.cpId; cnt[k] = (cnt[k] || 0) + 1; t._noTP = cnt[k]; });
+  const ordered = rencAlokasiRows_().slice().sort((a, b) => (Number(a.urut) || 0) - (Number(b.urut) || 0));
+  const atpByTp = {}; (rencState.atp || []).forEach(a => { atpByTp[a.tpId] = a; });
+  let filterId = String(rencState.atpFilterElemen || '');
+  if (filterId && !cps.some(c => String(c.id) === filterId)) { filterId = ''; rencState.atpFilterElemen = ''; }
+  const filterCi = filterId ? cpIdx[filterId] : undefined;
   const filterActive = filterCi !== undefined;
 
   const legend = cps.map((c, i) => {
@@ -278,9 +295,10 @@ function prmAuto() {
         String(a.tingkat || '').toUpperCase() === lv && byId[a.tpId])
       .sort((a, b) => (Number(a.urut) || 0) - (Number(b.urut) || 0));
     if (!list.length) { toast('Tidak ada TP untuk Tingkat ' + lv + ' ' + sem + ' — cek kolom Tingkat/Semester di Prota.', 'warn'); return; }
-    const sts = Math.max(1, Math.round(n * 0.5)), sas = n;
+    const totalWeeks = Math.max(1, prmBulanDist(sem, n).reduce((s, b) => s + (b.weeks || []).length, 0));
+    const sts = Math.max(1, Math.round(totalWeeks * 0.5)), sas = totalWeeks;
     const reserved = {}; reserved[sts] = 1; if (sas !== sts) reserved[sas] = 1;
-    const free = []; for (let w = 1; w <= n; w++) if (!reserved[w]) free.push(w);
+    const free = []; for (let w = 1; w <= totalWeeks; w++) if (!reserved[w]) free.push(w);
     const map = {}; let idx = 0, placed = 0, unplaced = 0;
     list.forEach(a => {
       const arr = [];
@@ -380,21 +398,3 @@ function rencTabKKTP() {
     const inp = (idx, min, max) => '<input type="number" min="' + min + '" max="' + max + '" aria-label="Batas atas interval ' + (idx + 1) + ' untuk TP ' + esc(t.kodeTP || t.id) + '" class="prm-kktp-input" value="' + sk[idx] + '" onchange="rencKKTPSkala(' + rencArg_(t.id) + ',' + idx + ',this.value)">';
     no++;
     rows += '<tr class="prm-kktp-row">' +
-      '<td class="prm-center prm-muted"><strong>' + no + '</strong></td>' +
-      '<td class="prm-kktp-elem">' + (c ? '<span class="prm-elem-tag"><span class="prm-elem-dot" style="background:' + col.solid + '"></span>' + esc(c.elemen || '-') + '</span>' : '<span class="prm-muted">-</span>') + '</td>' +
-      '<td class="prm-kktp-tp"><span class="prm-kode-badge" style="background:' + col.bg + ';color:' + col.text + ';border-color:' + col.border + '">' + esc(rencKodeTP(t, ci === undefined ? 0 : ci, t._noTP)) + '</span> ' + esc(t.deskripsiTP || t.kodeTP || '-') + '</td>' +
-      cell('<span class="prm-kktp-range">1 – ' + inp(0, 1, 97) + '</span>', 0) +
-      cell('<span class="prm-kktp-range">' + (sk[0] + 1) + ' – ' + inp(1, 2, 98) + '</span>', 1) +
-      cell('<span class="prm-kktp-range">' + (sk[1] + 1) + ' – ' + inp(2, 3, 99) + '</span>', 2) +
-      cell('<span class="prm-kktp-range">' + (sk[2] + 1) + ' – 100</span>', 3) +
-      '<td class="prm-kktp-ket"><input class="prm-input prm-kktp-ket-input" value="' + esc(ket) + '" placeholder="Catatan / keterangan KKTP" aria-label="Catatan KKTP TP ' + esc(t.kodeTP || t.id) + '" onchange="rencKKTPKet(' + rencArg_(t.id) + ',this.value)"></td>' +
-      '</tr>';
-  });
-  const intervalHead = KKTP_LABEL_.map((lb, i) =>
-    '<th class="prm-kktp-interval-head" style="background:' + KKTP_WARNA_[i] + ';color:' + txtWarna[i] + '">' +
-      '<span class="prm-kktp-int-title">Interval ' + (i + 1) + '</span>' +
-      '<span class="prm-kktp-int-sub">' + esc(lb) + '</span>' +
-    '</th>').join('');
-  const skalaPills = defSkala.map((x, i) =>
-    '<span class="prm-scale-pill" style="background:' + KKTP_WARNA_[i] + ';color:' + txtWarna[i] + '">' + x[0] + '–' + x[1] + '</span>').join('<span class="prm-scale-sep">•</span>');
-  return '<div class="prm-view">' +

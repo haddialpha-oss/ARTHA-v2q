@@ -1,3 +1,4 @@
+        shK.getRange(1, insertAt).setValue('Kelompok');
       }
     }
   } catch (e) { Logger.log('⚠ migrasi kolom Kelompok: ' + e.message); }
@@ -397,4 +398,3 @@ function saveSettings(payload) {
 
 function uploadFile(payload) {
   return _withLock_(() => {
-    ensureSheetsInitialized_();

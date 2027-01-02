@@ -1,3 +1,4 @@
+              dihapusTerkait++;
             }
           });
         } else if (x.sheet === SHEET_NAMES.NILAI_EKSKUL) {
@@ -397,4 +398,3 @@ function saveKompetensiEkskul(payload) {
       if (lama) {
         dipakai[id] = true;
         _writeRowObjByHeader_(sh, lama.row, rowObj, hdrs);
-      } else {

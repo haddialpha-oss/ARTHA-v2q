@@ -1,3 +1,4 @@
+    const dipakai = {}; const tambahan = [];
     (payload.rows || []).forEach((row, idx) => {
       const id = String(row.id || '').trim() || ['TP', fase, ta, kid, idx + 1].join('|');
       dipakai[id] = true;
@@ -397,4 +398,3 @@ function ambilTPDariAnalisis(kelasId, semester) {
     const cpNo = {}; cpRows.forEach((c, i) => { cpNo[String(c.ID || '')] = i + 1; });
     const seqCounter = {};
     tpAll.slice().sort((a, b) => String(a.KurikulerID || '').localeCompare(String(b.KurikulerID || '')) ||
-        (Number(a.Urutan) || 0) - (Number(b.Urutan) || 0))

@@ -1,3 +1,4 @@
+      urutan: t.urutan,
       namaMapel: it.namaKurikuler || '',
       fase: it.fase || '',
       alokasiJP: it.alokasiIntra || 0,
@@ -397,4 +398,3 @@ function getKKTPIntervalInfo_(ss) {
       if (!id) return;
       perTP[id] = {
         kodeTP: String(r.KodeTP || '').trim(),
-        kurikulerId: String(r.KurikulerID || '').trim(),

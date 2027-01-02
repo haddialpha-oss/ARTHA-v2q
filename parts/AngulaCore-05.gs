@@ -1,3 +1,4 @@
+    // === AGAMA & BUDI PEKERTI ===
     'Pendidikan Agama Islam dan Budi Pekerti',
     'Pendidikan Agama Kristen dan Budi Pekerti',
     'Pendidikan Agama Katolik dan Budi Pekerti',
@@ -397,4 +398,3 @@ function deleteKurikuler(id, force) {
             });
             if (berubah) {
               shRel.getRange(rn, iGrid + 1).setValue(JSON.stringify(grid));
-              dihapusTerkait++;

@@ -1,6 +1,6 @@
 <script>
 /* ============================================================
-   PENGORGANISASIAN (kanonik v5.9.59)
+   PENGORGANISASIAN (kanonik v5.9.60)
    - Sumber tunggal sebaran JP: orgDistributeRows_() dipakai
      Pengorganisasian & fallback Penjadwalan.
    - Mapel tanpa tingkat ikut selama fase cocok.
@@ -1266,6 +1266,20 @@ function renderOrgEkskul() {
   const root = el('orgEkskulCard');
   if (root && typeof hydrateIcons === 'function') hydrateIcons(root);
 }
+function orgApplyPrintPage_() {
+  const pg = el('page-pengorganisasian');
+  let st = document.getElementById('orgPageStyle');
+  if (!pg || !pg.classList.contains('active')) {
+    if (st) st.remove();
+    return;
+  }
+  if (!st) { st = document.createElement('style'); st.id = 'orgPageStyle'; document.head.appendChild(st); }
+  st.textContent = '@media print { @page { size: A4 landscape; margin: 8mm; } }';
+}
+function orgClearPrintPage_() {
+  const st = document.getElementById('orgPageStyle');
+  if (st) st.remove();
+}
 function fillOrgPrintFields_() {
   if (!orgData) return;
   const rm = orgFindRombel_(orgState.kelasId);
@@ -1287,7 +1301,11 @@ function fillOrgPrintFields_() {
   setText('printKota', (kota ? kota + ', ' : '') + tgl);
   setText('printLabel', /wali/i.test(String(st.Penugasan || '')) ? 'Wali Kelas,' : String(st.Penugasan || 'Guru Kelas') + ',');
 }
-document.addEventListener('beforeprint', fillOrgPrintFields_);
+window.addEventListener('beforeprint', function () {
+  orgApplyPrintPage_();
+  fillOrgPrintFields_();
+});
+window.addEventListener('afterprint', orgClearPrintPage_);
 
 function selectOrgRombel_(id) {
   orgState.kelasId = String(id || '');

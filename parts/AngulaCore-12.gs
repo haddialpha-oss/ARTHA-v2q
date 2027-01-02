@@ -1,3 +1,4 @@
+        (Number(a.Urutan) || 0) - (Number(b.Urutan) || 0))
       .forEach(t => {
         const k = String(t.CP_ID || '');
         seqCounter[k] = (seqCounter[k] || 0) + 1;
@@ -397,4 +398,3 @@ function getTPIntraData(kelasId, tahunAjaran, semester) {
       kurikulerId: t.kurikulerId,
       kodeTP: kode,
       deskripsiTP: t.deskripsiTP,
-      urutan: t.urutan,

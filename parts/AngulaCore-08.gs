@@ -1,3 +1,4 @@
+      const src = Array.isArray(e.k) ? e.k : [];
       const k = [];
       for (let i = 0; i < 7; i++) k.push(kaihNormCell_(src[i]));
       const catatan = String(e.catatan || '').trim().slice(0, 500);
@@ -397,4 +398,3 @@ function isiUlangDatabaseMapelDariApp() {
 const NILAI_HEADERS_INTRA_ = [
   'ID', 'KelasID', 'TahunAjaran', 'Semester', 'MuridID', 'KurikulerID',
   'KKTP', 'NilaiTPJson', 'STS', 'SAS', 'DeskripsiTP', 'NilaiMapel', 'DeskripsiMapel', 'UpdatedAt',
-  'SekolahID'

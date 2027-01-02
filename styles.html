@@ -400,10 +400,9 @@ textarea.form-input{resize:vertical}
 .jad-slot-kosong{color:#c4bdd6;font-size:16px;font-weight:700}
 .jad-slot-lock{position:absolute;top:3px;right:6px;font-size:10px}
 
-/* ====== PENGORGANISASIAN (v5.9.59): named page + komponen + matriks responsif ====== */
-@page org-matrix{size:A4 landscape;margin:8mm}
+/* ====== PENGORGANISASIAN (v5.9.60): komponen + matriks responsif ====== */
+/* Orientasi A4 landscape hanya diinjeksi saat cetak dari modul aktif (lihat orgApplyPrintPage_) agar tidak memicu halaman kosong. */
 @media print{
-  #page-pengorganisasian.active{page:org-matrix}
   body:has(#page-pengorganisasian.active) .main-shell{zoom:0.62!important}
   #page-pengorganisasian .print-only-header{display:block!important;margin-bottom:8px}
   #page-pengorganisasian .print-only-signatures{display:flex!important;justify-content:space-between;gap:40px;margin-top:16px;font-size:11px;page-break-inside:avoid}

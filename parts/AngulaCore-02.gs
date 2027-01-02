@@ -1,3 +1,4 @@
+
 /* ===== ROLLOVER TA ===== */
 function gandakanSemesterTA(id) {
   const list = getTahunAjaranList();
@@ -397,4 +398,3 @@ function getRiwayatMuridMapped_(ss) {
   }));
 }
 
-function getMuridData() {

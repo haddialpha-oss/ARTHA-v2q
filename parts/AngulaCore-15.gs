@@ -1,3 +1,4 @@
+  } catch (e) { /* opsional */ }
 
   const sh = pmbGetSheet_(ss);
   const raw = readSheetObjects_(ss, sh.getName()) || [];

@@ -1,3 +1,4 @@
+  ]);
   _getOrCreateSheet_(ss, SHEET_NAMES.KOMP_EKSKUL, [
     'ID', 'KelasID', 'TahunAjaran', 'Semester', 'NamaEkskul',
     'KompetensiJson', 'UpdatedAt'
@@ -397,4 +398,3 @@ const MAPEL_SEED_VERSION_ = 1;
 /** Database mapel fresh ARTHA (bukan dari ARUNDA). Dipakai untuk seed awal. */
 function getDefaultMapelList_() {
   return [
-    // === AGAMA & BUDI PEKERTI ===

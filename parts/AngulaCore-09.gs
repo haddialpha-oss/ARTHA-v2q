@@ -1,3 +1,4 @@
+  'SekolahID'
 ];
 
 function getNilaiIntraRows_(ss, kelasId, tahunAjaran, semester) {
@@ -397,4 +398,3 @@ function saveKelompokMapel(payload) {
       const id = String(it.id || '').trim();
       const kel = String(it.kelompok || '').trim();
       const row = dataRows.findIndex(r => {
-        if (String(r[idIdx] || '').trim() !== id) return false;

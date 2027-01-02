@@ -1,3 +1,4 @@
+      } else {
         tambahan.push(hdrs.map(h => rowObj[h] !== undefined ? rowObj[h] : ''));
       }
     });
@@ -397,4 +398,3 @@ function saveKaihHarian(payload) {
     let tersimpan = 0;
     Object.keys(entries).forEach(muridId => {
       const e = entries[muridId] || {};
-      const src = Array.isArray(e.k) ? e.k : [];

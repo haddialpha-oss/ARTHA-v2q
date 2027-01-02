@@ -1,3 +1,4 @@
+        if (String(row[iTa]) !== tahunAjaran) return;
         if (String(row[iSem]) !== semester) return;
         const id = String(row[iId]);
         periodeRows[id] = { row: i + 2, values: row };
@@ -397,4 +398,3 @@ function getJurnalRowsMapped_(ss, kelasId) {
     if (kelasId && String(r.KelasID || '') !== String(kelasId)) return;
     out.push({
       id: String(r.ID || ''),
-      kelasId: String(r.KelasID || ''),

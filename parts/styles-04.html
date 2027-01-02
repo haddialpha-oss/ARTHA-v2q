@@ -1,10 +1,22 @@
+.kal-day.kal-empty{cursor:default;pointer-events:none;background:transparent}
+.kal-day.kal-wknd{background:#fef2f2;color:#dc2626}
+.kal-day.kal-has-ev{font-weight:800;border-width:1px}
+.kal-day-num{line-height:1}
+.kal-code{font-size:8px;font-weight:800;line-height:1;letter-spacing:.02em;opacity:.92}
+.kal-dot{position:absolute;bottom:2px;width:4px;height:4px;border-radius:50%}
+.kal-evmore{position:absolute;top:1px;right:2px;font-size:8px;font-weight:800;line-height:1;padding:1px 3px;border-radius:6px;background:#1e293b;color:#fff}
+.kal-day.kal-dim,.kal-mx-table .kal-dim{opacity:.22}
+
+/* Matrix */
+.kal-mx-wrap{max-height:none;overflow-x:auto}
+.kal-mx-table{border-collapse:collapse;width:100%;font-size:11px}
 .kal-mx-table th,.kal-mx-table td{border:1px solid var(--border-light);padding:4px 3px;text-align:center}
 .kal-mx-month{text-align:left!important;white-space:nowrap;padding:4px 8px!important;min-width:120px}
 .kal-mx-d{min-width:24px;width:24px;font-size:10px}
 .kal-mx-sum{min-width:34px;font-weight:700}
 .kal-mx-cell{cursor:pointer;font-size:9px;font-weight:800;height:26px}
 .kal-mx-ok{background:#f8fafc}
-.kal-mx-wknd{background:#e2e8f0}
+.kal-mx-wknd{background:#e2e8f0;cursor:pointer}
 .kal-mx-na{background:#f1f5f9;color:#94a3b8}
 .kal-mx-wk{min-width:96px;padding:6px 4px!important;vertical-align:middle}
 
@@ -16,14 +28,18 @@
   .kal-pk-title{font-size:16px;font-weight:800;margin:2px 0}
   .kal-pk-sub{font-size:11px;color:#475569}
   .kal-print-legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:9.5px;margin-top:8px}
-  .kal-print-sign{display:flex;justify-content:space-between;margin-top:22px;page-break-inside:avoid;font-size:11.5px}
+  .kal-print-sign{display:flex;justify-content:space-between;margin-top:22px;page-break-inside:avoid;break-inside:avoid;font-size:11.5px}
+  .kal-print-kop,.kal-print-sign{break-inside:avoid!important;page-break-inside:avoid!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
   .kal-sig-box{width:240px;text-align:center}
   .kal-sig-space{height:58px}
   .kal-sig-name{font-weight:800;text-decoration:underline}
   .kal-sig-nip{font-size:10.5px}
   .kal-year-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px}
-  .kal-month-card{padding:6px;page-break-inside:avoid}
+  .kal-month-card{padding:6px;page-break-inside:avoid;break-inside:avoid}
   .kal-day{min-height:18px;font-size:9px}
+  .kal-day .kal-code{font-size:6.5px}
+  .kal-day.kal-dim,.kal-mx-table .kal-dim{opacity:1!important}
+  .kal-day,.kal-mx-cell,.kal-mx-wk,.kal-mx-wknd,.badge,.kal-leg-item i,.kal-print-legend i{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
   .kal-evmore{display:none}
   .kal-mx-table{font-size:9px}
   .kal-mx-d{min-width:16px;width:16px;padding:2px 1px!important}
@@ -382,19 +398,3 @@
 .kpar-drawer-search input{width:100%}
 .kpar-drawer-list{flex:1;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:10px}
 .kpar-drawer-item{display:flex;flex-direction:column;gap:10px;padding:13px 14px;border-radius:13px;border:1px solid var(--border-light);background:#fff;transition:all .16s}
-.kpar-drawer-item.paralel{border-color:var(--brand-pill);background:#faf8ff}
-.kpar-drawer-item-name{font-size:12.5px;font-weight:700;color:var(--text-main)}
-.kpar-drawer-item-kode{font-size:11px;color:var(--text-muted);margin-top:2px}
-.kpar-drawer-item select{padding:8px 10px;font-size:11.5px;font-weight:600;border-radius:10px;border:1px solid var(--border-light);background:#fff;color:var(--text-muted);outline:none;max-width:220px;font-family:inherit}
-.kpar-drawer-item select.paralel{border-color:var(--brand-light);color:var(--brand-dark);background:var(--brand-soft)}
-.kpar-drawer-item select:focus{border-color:var(--brand-frame);box-shadow:0 0 0 3px var(--brand-soft)}
-.kpar-drawer-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:14px 20px;border-top:1px solid var(--border-light);background:#faf9fd}
-.kpar-modal-backdrop{position:fixed;inset:0;background:rgba(35,27,56,.4);backdrop-filter:blur(2px);z-index:190;display:none;align-items:center;justify-content:center;padding:16px}
-.kpar-modal-backdrop.active{display:flex}
-.kpar-modal{width:100%;max-width:520px;background:#fff;border-radius:18px;border:1px solid var(--border-light);box-shadow:0 24px 60px rgba(0,0,0,.2);overflow:hidden;display:flex;flex-direction:column;max-height:90vh}
-.kpar-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--border-light)}
-.kpar-modal-title-row{display:flex;align-items:center;gap:10px}
-.kpar-modal-icon{width:34px;height:34px;border-radius:11px;background:var(--brand-soft);color:var(--brand-dark);display:inline-flex;align-items:center;justify-content:center;flex:none}
-.kpar-modal-title{font-size:14px;font-weight:800;color:var(--text-heading)}
-.kpar-modal-body{padding:18px 20px;overflow-y:auto}
-.kpar-seed-note{font-size:12px;color:var(--text-muted);margin-bottom:12px;line-height:1.5}

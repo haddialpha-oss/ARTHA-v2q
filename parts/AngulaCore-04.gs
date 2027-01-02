@@ -1,3 +1,4 @@
+    'IntraSem1', 'IntraSem2', 'MatrixJson', 'EkskulJson', 'Catatan', 'UpdatedAt'
   ]);
   _getOrCreateSheet_(ss, SHEET_NAMES.PENJADWALAN, [
     'ID', 'KelasID', 'TahunAjaran', 'Semester', 'PolaJadwal',
@@ -397,4 +398,3 @@ function hapusFile(target) {
   });
 }
 
-function driveFileToDataUrl_(fileId, fallbackMime) {

@@ -1,0 +1,65 @@
+    renderSemTable('Semester Genap (Januari – Juni)', summary.months.slice(6, 12), summary.genap) +
+    alasanHtml +
+    kalSignHtml_(s, sk) +
+  '</div>';
+}
+
+/* ---------- delegasi event & keyboard (hindari inline onclick berisi ID) ---------- */
+function kalInitDelegation_() {
+  if (window.__kalDelegated) return;
+  window.__kalDelegated = true;
+  document.addEventListener('click', function (ev) {
+    const t = ev.target && ev.target.closest ? ev.target.closest('[data-kal-act]') : null;
+    if (!t) return;
+    const act = t.getAttribute('data-kal-act');
+    if (!act) return;
+    if (act === 'day') {
+      ev.preventDefault();
+      const ymd = t.getAttribute('data-ymd') || '';
+      if (ymd) kalOpenModal(ymd, '');
+    } else if (act === 'edit') {
+      ev.preventDefault();
+      kalOpenModal('', t.getAttribute('data-id') || '');
+    } else if (act === 'del') {
+      ev.preventDefault();
+      kalHapusEventById(t.getAttribute('data-id') || '');
+    } else if (act === 'close-modal') {
+      ev.preventDefault();
+      kalCloseModal_();
+    } else if (act === 'simpan-modal') {
+      ev.preventDefault();
+      kalSimpanEventModal();
+    } else if (act === 'hapus-modal') {
+      ev.preventDefault();
+      kalHapusEventModal();
+    } else if (act === 'highlight') {
+      ev.preventDefault();
+      kalToggleHighlight(t.getAttribute('data-kat') || '');
+    } else if (act === 'highlight-reset') {
+      ev.preventDefault();
+      kalResetHighlight();
+    } else if (act === 'retry') {
+      ev.preventDefault();
+      kalMuatUlang_();
+    }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    const t = ev.target && ev.target.closest ? ev.target.closest('[data-kal-act="day"]') : null;
+    if (!t) return;
+    if (t.tagName === 'BUTTON' || t.tagName === 'A') return;
+    ev.preventDefault();
+    t.click();
+  });
+}
+
+window.addEventListener('beforeunload', function (e) {
+  if (kalAdaPerubahan_()) {
+    e.preventDefault();
+    e.returnValue = 'Perubahan Kalender Pendidikan belum disimpan.';
+    return e.returnValue;
+  }
+});
+
+kalInitDelegation_();
+</script>

@@ -1,3 +1,4 @@
+    const mapelKelompok = getMapelKelompokLangsung_(ss).filter(it => {
       if (!it.rombelTerkait) return true;
       return _normStr_(it.rombelTerkait).indexOf(rmName) !== -1;
     });
@@ -397,4 +398,3 @@ function savePerencanaanProta(payload) {
         if (sid && sid !== aktif) continue;
         target = i + 2; existingSid = sid; break;
       }
-    }

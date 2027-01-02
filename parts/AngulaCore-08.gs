@@ -1,3 +1,4 @@
+      kelasId: String(r.KelasID || ''),
       tahunAjaran: String(r.TahunAjaran || ''),
       semester: String(r.Semester || 'Ganjil'),
       tanggal: formatDateYMD_(r.Tanggal),
@@ -397,4 +398,3 @@ function savePengorganisasian(payload) {
     const eksById = {};
     const eksByName = {};
     getKurikulerItemsMapped_(ss).forEach(it => {
-      const kid = String((it && it.id) || '').trim();

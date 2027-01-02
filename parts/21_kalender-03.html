@@ -1,6 +1,56 @@
+    return '<div class="empty-state" style="padding:20px"><p>Belum ada kegiatan/libur. Klik tanggal di atas atau tekan <b>Muat Preset</b>.</p></div>';
+  }
+  const q = String(kalState.search || '').trim().toLowerCase();
+  const kf = kalState.katFilter || 'all';
+  const list = kalState.events.filter(ev => {
+    if (!ev) return false;
+    if (kf !== 'all' && ev.kategori !== kf) return false;
+    if (!q) return true;
+    const kc = KAL_KAT[ev.kategori] || KAL_KAT.kegiatan;
+    const hay = [ev.label, ev.start, ev.end, kc.label, kc.kode, kalFmtIndo_(ev.start), kalFmtIndo_(ev.end)].join(' ').toLowerCase();
+    return hay.indexOf(q) !== -1;
+  });
+  if (!list.length) {
+    return '<div class="empty-state" style="padding:20px"><p>Tidak ada kegiatan yang cocok dengan filter.</p>' +
+      '<button type="button" class="btn btn-white btn-sm" style="margin-top:8px" onclick="kalClearFilter_()">Reset Filter</button></div>';
+  }
+  return '<div style="font-size:11.5px;color:var(--text-muted);margin-bottom:6px">Menampilkan ' + list.length + ' dari ' + total + ' kegiatan</div>' +
+    '<div class="table-wrap" style="max-height:360px"><table><thead><tr>' +
+      '<th style="width:180px">Tanggal</th><th style="width:190px">Kategori</th><th>Keterangan</th><th style="width:120px">Aksi</th>' +
+      '</tr></thead><tbody>' +
+      list.map(ev => {
+        const kc = KAL_KAT[ev.kategori] || KAL_KAT.kegiatan;
+        const tgl = ev.start === ev.end ? kalFmtIndo_(ev.start) : (kalFmtIndo_(ev.start) + ' – ' + kalFmtIndo_(ev.end));
+        return '<tr>' +
+          '<td style="white-space:nowrap;font-weight:600">' + esc(tgl) + '</td>' +
+          '<td><span class="badge" style="background:' + kc.bg + ';color:' + kc.text + '">' + kc.kode + ' · ' + esc(kc.label) + '</span></td>' +
+          '<td>' + esc(ev.label) + '</td>' +
+          '<td><button type="button" class="btn btn-sm btn-white" data-kal-act="edit" data-id="' + esc(ev.id) + '">Edit</button> ' +
+          '<button type="button" class="btn btn-sm btn-danger" data-kal-act="del" data-id="' + esc(ev.id) + '">Hapus</button></td>' +
+        '</tr>';
+      }).join('') +
+      '</tbody></table></div>';
+}
+
+/* ---------- render utama ---------- */
+function renderKalender() {
+  const s = (kalData && kalData.settings) || {};
+  const sk = (kalData && kalData.sekolahInfo) || {};
+  const namaSekolah = sk.Nama || sk.NamaSekolah || s.NamaSekolah || 'Sekolah';
+  const taList = (kalData && Array.isArray(kalData.tahunAjaranList) && kalData.tahunAjaranList.length)
+    ? kalData.tahunAjaranList.slice() : [kalState.tahunAjaran || ''].filter(Boolean);
+  if (kalState.tahunAjaran && taList.indexOf(kalState.tahunAjaran) === -1) taList.push(kalState.tahunAjaran);
+  const taOpts = taList.map(t => '<option value="' + esc(t) + '"' + (t === kalState.tahunAjaran ? ' selected' : '') + '>' + esc(t) + '</option>').join('');
+  const summary = kalHitungMingguEfektif_(kalState.tahunAjaran, kalState.hariKerja, kalState.events);
+  const saving = !!kalState.saving;
+
+  const head =
+    '<div class="header no-print">' +
+      '<div><h1>Kalender Pendidikan</h1><p>Kelola jadwal libur, asesmen, kegiatan sekolah, matriks, dan perhitungan minggu efektif.</p></div>' +
       '<div class="header-actions">' +
         '<button type="button" class="btn btn-white" onclick="kalMuatPreset()"' + (saving ? ' disabled' : '') + '><span data-icon="calendar"></span> Muat Preset</button>' +
         '<button type="button" class="btn btn-white" onclick="kalOpenModal(\'\',\'\')"' + (saving ? ' disabled' : '') + '><span data-icon="plus"></span> Tambah Kegiatan</button>' +
+        '<button type="button" class="btn btn-white" onclick="window.print()"><span data-icon="printer"></span> Cetak / PDF</button>' +
         '<button type="button" class="btn btn-primary" id="kalBtnSimpan" onclick="kalSimpan()"' + (saving ? ' disabled' : '') + '>' +
           (saving ? '<span class="spinner"></span> Menyimpan...' : '<span data-icon="save"></span> Simpan') +
         '</button>' +
@@ -42,12 +92,18 @@
         '<span class="badge badge-aktif" style="padding:8px 12px;font-size:12px">' + esc(namaSekolah) + ' • ' + summary.total.mingguEfektif + ' Minggu Efektif / thn</span>' +
         (kalState.dirty ? '<span class="badge badge-warm" style="padding:8px 12px;font-size:12px">• Belum disimpan</span>' : '') +
       '</div>' +
-      '<div class="kal-legend" style="margin-top:12px">' +
+      '<div class="kal-legend" style="margin-top:12px" role="group" aria-label="Legenda kategori: klik untuk menyorot">' +
         KAL_KAT_KEYS.map(k => {
           const c = KAL_KAT[k];
-          return '<span class="kal-leg-item"><i style="background:' + c.color + '"></i><b>' + c.kode + '</b> ' + esc(c.label) + '</span>';
+          const active = kalState.highlightKat === k;
+          return '<button type="button" class="kal-leg-btn' + (active ? ' active' : '') + '" data-kal-act="highlight" data-kat="' + k + '" aria-pressed="' + (active ? 'true' : 'false') + '" title="Klik untuk menyorot kategori ' + esc(c.label) + '">' +
+            '<i style="background:' + c.color + '"></i><b>' + c.kode + '</b> ' + esc(c.label) + '</button>';
         }).join('') +
+        (kalState.highlightKat
+          ? '<button type="button" class="kal-leg-reset" data-kal-act="highlight-reset" title="Batalkan sorotan kategori">Reset sorotan</button>'
+          : '') +
       '</div>' +
+      '<div class="kal-legend-hint">Klik legenda kategori untuk menyorot tanggal pada Kalender &amp; Matriks • Klik tanggal untuk menambah/mengubah kegiatan.</div>' +
     '</div>';
 
   const tabs =
@@ -90,11 +146,14 @@ function kalRenderTabKalender_(summary, namaSekolah, s, sk) {
         const kc = top ? KAL_KAT[top.kategori] : null;
         const title = evs.length ? evs.map(x => '[' + (KAL_KAT[x.kategori] ? KAL_KAT[x.kategori].kode : '') + '] ' + x.label).join(' | ') : (isOff ? 'Libur akhir pekan' : 'Klik untuk tambah kegiatan');
         const aria = kalFmtIndo_(ymd) + ' — ' + (evs.length ? evs.map(x => x.label).join(', ') : (isOff ? 'libur akhir pekan' : 'tambah kegiatan'));
+        const hi = kalState.highlightKat;
+        const cocok = hi ? evs.some(x => x && x.kategori === hi) : false;
+        const dim = !!(hi && !cocok);
         const style = kc ? ('background:' + kc.bg + ';color:' + kc.text + ';border-color:' + kc.color + ';') : '';
-        const cls = 'kal-day' + (isOff && !kc ? ' kal-wknd' : '') + (kc ? ' kal-has-ev' : '');
+        const cls = 'kal-day' + (isOff && !kc ? ' kal-wknd' : '') + (kc ? ' kal-has-ev' : '') + (dim ? ' kal-dim' : '');
         cells += '<div class="' + cls + '" style="' + style + '" title="' + esc(title) + '" data-kal-act="day" data-ymd="' + ymd + '" role="button" tabindex="0" aria-label="' + esc(aria) + '">' +
-          '<span>' + d + '</span>' +
-          (kc ? '<b class="kal-dot" style="background:' + kc.color + '"></b>' : '') +
+          '<span class="kal-day-num">' + d + '</span>' +
+          (kc ? '<b class="kal-code">' + esc(kc.kode) + '</b>' : '') +
           (evs.length > 1 ? '<span class="kal-evmore" aria-hidden="true">' + evs.length + '</span>' : '') +
         '</div>';
       }
@@ -124,7 +183,12 @@ function kalRenderTabKalender_(summary, namaSekolah, s, sk) {
     '<div class="card no-print">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px;flex-wrap:wrap">' +
         '<h2 style="margin:0"><span data-icon="layers"></span> Daftar Kegiatan &amp; Hari Libur (' + kalState.events.length + ')</h2>' +
-        '<button type="button" class="btn btn-white btn-sm" onclick="kalOpenModal(\'\',\'\')"' + (kalState.saving ? ' disabled' : '') + '><span data-icon="plus"></span> Tambah</button>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
+          (kalState.events.length
+            ? '<button type="button" class="btn btn-white btn-sm kal-btn-clear" onclick="kalKosongkanSemua()" title="Kosongkan semua kegiatan TA ' + esc(kalState.tahunAjaran) + '" aria-label="Kosongkan semua ' + kalState.events.length + ' kegiatan pada TA ' + esc(kalState.tahunAjaran) + '"' + (kalState.saving ? ' disabled' : '') + '><span data-icon="trash"></span> Kosongkan Semua</button>'
+            : '') +
+          '<button type="button" class="btn btn-white btn-sm" onclick="kalOpenModal(\'\',\'\')"' + (kalState.saving ? ' disabled' : '') + '><span data-icon="plus"></span> Tambah</button>' +
+        '</div>' +
       '</div>' +
       '<div class="kal-filter-row">' +
         '<input type="search" id="kalSearch" class="form-input" placeholder="Cari kegiatan, tanggal, kategori..." value="' + esc(kalState.search || '') + '" oninput="kalSetSearch(this.value)" aria-label="Cari kegiatan">' +
@@ -198,14 +262,17 @@ function kalRenderTabMatrix_(summary, namaSekolah, s, sk) {
         const evs = dateMap[ymd] || [];
         const top = evs[0];
         const kc = top ? KAL_KAT[top.kategori] : null;
+        const hiKat = kalState.highlightKat;
+        const dimCls = (hiKat && !evs.some(x => x && x.kategori === hiKat)) ? ' kal-dim' : '';
         if (kc) {
           const ttl = evs.map(x => '[' + (KAL_KAT[x.kategori] ? KAL_KAT[x.kategori].kode : '') + '] ' + x.label).join(' | ');
-          tds += '<td class="kal-mx-cell" style="background:' + kc.bg + ';color:' + kc.text + '" title="' + esc(kalFmtIndo_(ymd) + ' — ' + ttl) + '" data-kal-act="day" data-ymd="' + ymd + '" role="button" tabindex="0" aria-label="' + esc(kalFmtIndo_(ymd) + ' — ' + ttl) + '">' +
+          tds += '<td class="kal-mx-cell' + dimCls + '" style="background:' + kc.bg + ';color:' + kc.text + '" title="' + esc(kalFmtIndo_(ymd) + ' — ' + ttl) + '" data-kal-act="day" data-ymd="' + ymd + '" role="button" tabindex="0" aria-label="' + esc(kalFmtIndo_(ymd) + ' — ' + ttl) + '">' +
             kc.kode + (evs.length > 1 ? '<sup>+' + (evs.length - 1) + '</sup>' : '') + '</td>';
         } else if (isOff) {
-          tds += '<td class="kal-mx-wknd" title="' + esc(kalFmtIndo_(ymd) + ' — Akhir pekan') + '"></td>';
+          const ttlOff = kalFmtIndo_(ymd) + ' — Akhir pekan (klik untuk tambah kegiatan)';
+          tds += '<td class="kal-mx-wknd' + dimCls + '" title="' + esc(ttlOff) + '" data-kal-act="day" data-ymd="' + ymd + '" role="button" tabindex="0" aria-label="' + esc(ttlOff) + '"></td>';
         } else {
-          tds += '<td class="kal-mx-cell kal-mx-ok" title="' + esc(kalFmtIndo_(ymd) + ' — Hari efektif') + '" data-kal-act="day" data-ymd="' + ymd + '" role="button" tabindex="0" aria-label="' + esc(kalFmtIndo_(ymd) + ' — Hari efektif') + '"></td>';
+          tds += '<td class="kal-mx-cell kal-mx-ok' + dimCls + '" title="' + esc(kalFmtIndo_(ymd) + ' — Hari efektif') + '" data-kal-act="day" data-ymd="' + ymd + '" role="button" tabindex="0" aria-label="' + esc(kalFmtIndo_(ymd) + ' — Hari efektif') + '"></td>';
         }
       }
       tds += '<td class="kal-mx-sum" style="color:var(--success)">' + mo.hariEfektif + '</td>' +
@@ -225,7 +292,10 @@ function kalRenderTabMatrix_(summary, namaSekolah, s, sk) {
         if (!w) { tds += '<td class="kal-mx-na">—</td>'; continue; }
         const kc = KAL_KAT[w.kategori] || KAL_KAT.efektif;
         const lbl = w.tidakEfektif ? (kc.kode + ' · ' + (w.label || kc.label)) : (w.kategori === 'kegiatan' ? 'KG · ' + (w.label || 'Kegiatan') : 'Efektif');
-        tds += '<td class="kal-mx-wk" style="background:' + (w.tidakEfektif || w.kategori === 'kegiatan' ? kc.bg : '#f0fdf4') + ';color:' + (w.tidakEfektif || w.kategori === 'kegiatan' ? kc.text : '#166534') + '">' +
+        const wTitle = 'Pekan ' + kalFmtIndo_(w.start) + ' – ' + kalFmtIndo_(w.end) + ' · ' + lbl +
+          (w.tidakEfektif ? ' (' + (kc.label || 'Tidak Efektif') + ')' : '');
+        const wDim = (kalState.highlightKat && w.kategori !== kalState.highlightKat) ? ' kal-dim' : '';
+        tds += '<td class="kal-mx-wk' + wDim + '" style="background:' + (w.tidakEfektif || w.kategori === 'kegiatan' ? kc.bg : '#f0fdf4') + ';color:' + (w.tidakEfektif || w.kategori === 'kegiatan' ? kc.text : '#166534') + '" title="' + esc(wTitle) + '" aria-label="' + esc(wTitle) + '">' +
           '<div style="font-weight:700;font-size:11px">' + esc(lbl) + '</div>' +
           '<div style="font-size:9.5px;opacity:.8">' + w.start.slice(8) + '–' + w.end.slice(8) + '</div>' +
         '</td>';
@@ -328,62 +398,3 @@ function kalRenderTabEfektif_(summary, namaSekolah, s, sk) {
     kalKopHtml_('RINCIAN PERHITUNGAN MINGGU EFEKTIF', namaSekolah, s, sk) +
     ctrl + kpi +
     renderSemTable('Semester Ganjil (Juli – Desember)', summary.months.slice(0, 6), summary.ganjil) +
-    renderSemTable('Semester Genap (Januari – Juni)', summary.months.slice(6, 12), summary.genap) +
-    alasanHtml +
-    kalSignHtml_(s, sk) +
-  '</div>';
-}
-
-/* ---------- delegasi event & keyboard (hindari inline onclick berisi ID) ---------- */
-function kalInitDelegation_() {
-  if (window.__kalDelegated) return;
-  window.__kalDelegated = true;
-  document.addEventListener('click', function (ev) {
-    const t = ev.target && ev.target.closest ? ev.target.closest('[data-kal-act]') : null;
-    if (!t) return;
-    const act = t.getAttribute('data-kal-act');
-    if (!act) return;
-    if (act === 'day') {
-      ev.preventDefault();
-      const ymd = t.getAttribute('data-ymd') || '';
-      if (ymd) kalOpenModal(ymd, '');
-    } else if (act === 'edit') {
-      ev.preventDefault();
-      kalOpenModal('', t.getAttribute('data-id') || '');
-    } else if (act === 'del') {
-      ev.preventDefault();
-      kalHapusEventById(t.getAttribute('data-id') || '');
-    } else if (act === 'close-modal') {
-      ev.preventDefault();
-      kalCloseModal_();
-    } else if (act === 'simpan-modal') {
-      ev.preventDefault();
-      kalSimpanEventModal();
-    } else if (act === 'hapus-modal') {
-      ev.preventDefault();
-      kalHapusEventModal();
-    } else if (act === 'retry') {
-      ev.preventDefault();
-      kalMuatUlang_();
-    }
-  });
-  document.addEventListener('keydown', function (ev) {
-    if (ev.key !== 'Enter' && ev.key !== ' ') return;
-    const t = ev.target && ev.target.closest ? ev.target.closest('[data-kal-act="day"]') : null;
-    if (!t) return;
-    if (t.tagName === 'BUTTON' || t.tagName === 'A') return;
-    ev.preventDefault();
-    t.click();
-  });
-}
-
-window.addEventListener('beforeunload', function (e) {
-  if (kalAdaPerubahan_()) {
-    e.preventDefault();
-    e.returnValue = 'Perubahan Kalender Pendidikan belum disimpan.';
-    return e.returnValue;
-  }
-});
-
-kalInitDelegation_();
-</script>

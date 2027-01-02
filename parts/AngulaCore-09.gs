@@ -1,3 +1,4 @@
+      const kid = String((it && it.id) || '').trim();
       if (!kid) return;
       if (_orgNormEks_(it.jenis) === 'ekstrakurikuler') {
         eksById[kid] = it;
@@ -397,4 +398,3 @@ function batchAssignMapelKeMurid(payload) {
     existing.forEach(r => { existingMap[r.muridId + '|' + r.kurikulerId] = true; });
     const reqHeaders = NILAI_HEADERS_INTRA_;
     const sh = _getOrCreateSheet_(ss, SHEET_NAMES.NILAI_INTRA, reqHeaders);
-    const headers = _ensureSheetHeaders_(sh, reqHeaders, reqHeaders);

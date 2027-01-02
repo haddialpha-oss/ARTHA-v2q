@@ -1,3 +1,4 @@
+function driveFileToDataUrl_(fileId, fallbackMime) {
   if (!fileId) return '';
   try {
     const file = DriveApp.getFileById(fileId);
@@ -397,4 +398,3 @@ function deleteKurikuler(id, force) {
                   return true;
                 });
                 if (next.length !== arr.length) {
-                  shRel.getRange(rn, iEks + 1).setValue(JSON.stringify(next));

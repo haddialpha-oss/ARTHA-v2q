@@ -1,3 +1,4 @@
+    const settings = getSettingsMap_(ss);
     const sem = _taSemNorm_(semester);
     settings.SemesterAktif = sem;
     saveSettingsMap_(ss, settings);
@@ -397,4 +398,3 @@ function getMuridListMapped_(ss, skipFoto, rombelList) {
       namaWali: String(r.NamaWali || ''),
       pekerjaanWali: String(r.PekerjaanWali || ''),
       noHPWali: String(r.NoHPWali || ''),
-      alamatWali: String(r.AlamatWali || ''),

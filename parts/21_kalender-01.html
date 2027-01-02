@@ -1,7 +1,7 @@
 <script>
 'use strict';
 /* ============================================================
-   KALENDER PENDIDIKAN (v5.9.66)
+   KALENDER PENDIDIKAN (v5.9.67)
    Menu: Perencanaan -> Kalender Pendidikan
    3 Tab: Kalender (12 bulan Jul–Jun), Matriks (Tanggal 1–31 & Minggu M1–M5), Minggu Efektif
    Disiapkan stand-alone; dibaca Prota/Promes, Pengorganisasian & Penjadwalan via ARTHA_KALENDER_API.
@@ -24,6 +24,7 @@ let kalState = {
   updatedAt: '',
   search: '',
   katFilter: 'all',
+  highlightKat: '',
   _lastFocus: null
 };
 const KAL_MAX_EVENTS = 400;
@@ -341,7 +342,7 @@ function kalBuildPresetEvents_(ta) {
     { start: y1 + '-12-21', end: y1 + '-12-31', label: 'Libur Semester Ganjil', kategori: 'libur_semester' },
     { start: y1 + '-12-25', end: y1 + '-12-25', label: 'Hari Raya Natal', kategori: 'libur_nasional' },
     { start: y2 + '-01-01', end: y2 + '-01-01', label: 'Tahun Baru Masehi', kategori: 'libur_nasional' },
-    { start: y2 + '-01-02', end: y2 + '-01-02', label: 'Libur Awal Tahun / Semester Ganjil', kategori: 'libur_semester' },
+    { start: y2 + '-01-02', end: y2 + '-01-02', label: 'Libur Awal Tahun / Semester Genap', kategori: 'libur_semester' },
     { start: y2 + '-03-22', end: y2 + '-03-27', label: 'Asesmen Sumatif Tengah Semester (ASTS) Genap', kategori: 'asesmen' },
     { start: y2 + '-05-01', end: y2 + '-05-01', label: 'Hari Buruh Internasional', kategori: 'libur_nasional' },
     { start: y2 + '-06-01', end: y2 + '-06-01', label: 'Hari Lahir Pancasila', kategori: 'libur_nasional' },
@@ -375,6 +376,7 @@ function kalResetState_() {
   kalState.updatedAt = '';
   kalState.search = '';
   kalState.katFilter = 'all';
+  kalState.highlightKat = '';
   kalState._lastFocus = null;
   kalData = null;
   _kalDateMapCache = { ref: null, rev: -1, map: null };
@@ -396,5 +398,3 @@ function loadKalender(taOverride) {
     kalData = res || {};
     const list = Array.isArray(kalData.tahunAjaranList) ? kalData.tahunAjaranList.slice() : [];
     kalState.tahunAjaran = String(kalData.tahunAjaran || list[0] || targetTA || '');
-    kalState.hariKerja = Number(kalData.hariKerja) === 6 ? 6 : 5;
-    kalState.events = Array.isArray(kalData.events) ? kalData.events.slice() : [];

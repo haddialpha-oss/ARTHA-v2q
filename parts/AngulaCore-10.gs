@@ -1,3 +1,4 @@
+    const headers = _ensureSheetHeaders_(sh, reqHeaders, reqHeaders);
     const sekolahAktif = _sekolahAktif_(ss);
     const nowIso = new Date().toISOString();
     const tambahan = [];
@@ -397,4 +398,3 @@ function autoSeedMapelMurid(payload) {
     const rmName = rm ? _normStr_(rm.namaKelas) : '';
     const muridList = getMuridListMapped_(ss, true, rombelList).filter(m =>
       String(m.kelasId) === kelasId && (m.statusMurid || 'Aktif') === 'Aktif');
-    const mapelKelompok = getMapelKelompokLangsung_(ss).filter(it => {

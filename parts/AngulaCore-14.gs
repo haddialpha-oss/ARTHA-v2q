@@ -1,3 +1,4 @@
+  try {
     const perData = getPerencanaanData(fase);
     const perTP = (perData.tpList || []).find(t =>
       _normTP_(t.deskripsiTP) === _normTP_(tpVal) && _normTP_(t.kurikulerId) === _normTP_(tpObj.kurikulerId)
@@ -397,4 +398,3 @@ function getRaporFoto(kelasId) {
     if (fid) {
       const fresh = driveFileToDataUrl_(fid, 'image/jpeg');
       if (fresh) url = fresh;
-    }

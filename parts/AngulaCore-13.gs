@@ -1,3 +1,4 @@
+    const rows=sh.getRange(2,1,sh.getLastRow()-1,Math.max(1,hs.length)).getValues();
     for (let i=0;i<rows.length;i++) if (String(rows[i][iId])===sekolahAktif) {
       namaSek=String(rows[i][iN]||''); kepsek=iK>=0?String(rows[i][iK]||''):'';
       nipKep=iNk>=0?String(rows[i][iNk]||''):''; jenisSek=iJ>=0?String(rows[i][iJ]||''):''; break;
@@ -397,4 +398,3 @@ const RAPOR_HEADERS_ = [
 const RAPOR_JENIS_ = {
   catatan: ['CatatanWali', 'DeskripsiKoku'],
   kenaikan: ['Keputusan', 'KelasTujuan', 'KeputusanCatatan'],
-  serah: ['TglSerah', 'Penerima', 'Hubungan', 'KetSerah']

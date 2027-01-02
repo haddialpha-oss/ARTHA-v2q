@@ -1,3 +1,4 @@
+    const settings = getSettingsMap_(ss);
     const sh = pmbGetSheet_(ss);
     const id = String(p.id || ('PMB-' + j.toUpperCase().slice(0, 3) + '-' + Date.now() + '-' + Math.floor(Math.random() * 900 + 100)));
     const nowIso = new Date().toISOString();

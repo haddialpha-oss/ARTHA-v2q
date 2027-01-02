@@ -1,3 +1,4 @@
+/** Daftar mapel untuk rombel: reguler (Kurikuler) + khusus (dari baris nilai) + flag isPilihan. */
 function getMapelTersediaUntukRombel(kelasId) {
   return _withLock_(function() {
     ensureSheetsInitialized_();
@@ -397,4 +398,3 @@ function getMapelMuridData(kelasId, tahunAjaran, semester) {
         kelompok: String(o.Kelompok || ''),
         sumber: String(o.Sumber || ''),
         updatedAt: String(o.UpdatedAt || '')
-      });

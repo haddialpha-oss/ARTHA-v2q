@@ -1,3 +1,4 @@
+          if (iNilai < 0 || !namaLow) return;
           x.rowNumbers.slice().sort((a, b) => b - a).forEach(rn => {
             if (rn < 2 || rn > vals.length) return;
             const obj = parseJsonSafe_(vals[rn - 1][iNilai], {});
@@ -397,4 +398,3 @@ function saveKompetensiEkskul(payload) {
       .sort((a, b) => b - a)
       .forEach(r => { if (r > 1 && r <= sh.getLastRow()) sh.deleteRow(r); });
 
-    if (tambahan.length > 0) {

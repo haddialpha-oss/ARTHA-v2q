@@ -1,3 +1,4 @@
+      });
     });
   }
   const muridList = getMuridListMapped_(ss, true, getRombelList()).filter(m =>
@@ -397,4 +398,3 @@ function savePerencanaanATP(payload) {
       }
     }
     const obj = { ID: id, KelasID: '', TahunAjaran: ta, Semester: '', KurikulerID: kid,
-      ATPJson: JSON.stringify(payload.atp || []), UpdatedAt: new Date().toISOString(), Fase: fase,

@@ -967,6 +967,8 @@ function kparShow() {
   const w = el('kparWrap'); if (!w) return;
   const p = el('kurDataPanel'); if (p) p.style.display = 'none';
   w.style.display = '';
+  const scroller = w.closest('.main-shell') || document.querySelector('.main-shell');
+  if (scroller) scroller.scrollTop = 0;
   kparLoad();
 }
 function kparTab(btn) {
@@ -1041,8 +1043,8 @@ function kparRender() {
   const ui = kparUi_();
   w.innerHTML =
     '<div class="kpar-shell">' +
-      '<header class="kpar-head"><div>' +
-        '<div class="kpar-title-row"><h1 class="kpar-title">Kelompok Paralel</h1><span class="kpar-version">ARTHA v2</span></div>' +
+      '<header class="kpar-head"><div class="kpar-head-text">' +
+        '<h1 class="kpar-title">Kelompok Paralel</h1>' +
         '<p class="kpar-subtitle">Workspace pemetaan mapel paralel per murid dengan pola Master-Detail.</p>' +
       '</div></header>' +
       '<section class="kpar-context">' +

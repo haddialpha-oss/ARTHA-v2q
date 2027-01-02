@@ -2,6 +2,7 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.9.55 02-01-2027: PERBAIKAN UI Kelompok Paralel — teks header tidak terpotong (reset scroll saat tab dibuka + line-height/wrapping aman), badge ARTHA v2 dihapus; sinkron mirror & regen parts.
  * v5.9.54 02-01-2027: UI/UX Kelompok Paralel — split-panel workspace Master-Detail mengikuti referensi (context bar rombel/semester/TA, daftar kelompok aktif, board enrollment per murid dengan pill mapel + filter Semua/Belum Masuk/Auto-seed + pencarian, drawer deklarasi kelompok mapel, modal preview auto-seed); istilah PKK diganti PROGSUS beserta dukungan auto-seed murid berkebutuhan khusus; sinkron mirror & regen parts.
  * v5.9.53 02-01-2027: PENYEMPURNAAN UI Data Kurikuler — tab navigasi jadi segmented stat-cards (label + jumlah + subjudul + ikon, status aktif kartu putih + garis bawah), tabel 15 baris per halaman, pagination tampil hanya saat >1 halaman; kunci tab tersimpan (data-tab-key) agar tab terakhir tetap tepat dipulihkan.
  * v5.9.52 02-01-2027: PRIORITAS 1 + UI Data Kurikuler — backend AngulaCore: saveKurikuler normalisasi field per jenis + validasi nama + guard duplikat; deleteKurikuler guarded (cekRelasiKurikuler, hapus berelasi dengan force); addMasterMapel tanda duplikat; getKurikulerItemsMapped_ dedupe Rombel Terkait (prioritas TA aktif); frontend: segmented control 4 tab + kartu utama, filter pills, pencarian luas, kode badge, Total JP, pagination, ekspor CSV, empty state terpisah, modal adaptif, Database Mapel refresh langsung (93 mapel), Kelompok Paralel muat ulang; sinkron semester aktif ke halaman turunan (07/09/10/13/20).
@@ -33,7 +34,7 @@
  * v5.9.15 31-12-2026: Sprint C Suite SLB — backend Asesmen Identifikasi Disabilitas, Asesmen Perkembangan, Asesmen Gaya Belajar, Rekap Asesmen (Kesiapan), Indikator TP, PPI, RPM SLB.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID (CP/TP/ATP/Prota/Promes/KKTP).
  */
-const STAMP_CODE = 'CODE v5.9.54 · 02-01-2027';
+const STAMP_CODE = 'CODE v5.9.55 · 02-01-2027';
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
 // Nama folder lama yang terlanjur ter-mojibake (v3.0–v5.8.9); dipakai sebagai fallback agar data pengguna lama tidak terpecah.

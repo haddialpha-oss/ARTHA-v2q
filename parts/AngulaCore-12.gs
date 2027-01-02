@@ -1,3 +1,4 @@
+      written++;
     });
     return { success: true, count: written, tingkat: tingkat, semester: sem,
       kolomKode: kodeIdx.map(i => hdrs[i]).join(','),
@@ -397,4 +398,3 @@ function _getProfilSekolah_(ss, sekolahAktif, st) {
   if (sh && sh.getLastRow() > 1) {
     const hs = sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(x=>String(x==null?'':x).trim());
     const iId=hs.indexOf('ID'),iN=hs.indexOf('Nama'),iK=hs.indexOf('KepalaSekolah'),iNk=hs.indexOf('NIPKepsek'),iJ=hs.indexOf('JenisSekolah');
-    const rows=sh.getRange(2,1,sh.getLastRow()-1,Math.max(1,hs.length)).getValues();

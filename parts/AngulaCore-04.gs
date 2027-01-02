@@ -1,3 +1,4 @@
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'MuridID',
     'CatatanWali', 'Keputusan', 'KelasTujuan', 'KeputusanCatatan',
     'TglSerah', 'Penerima', 'Hubungan', 'KetSerah', 'UpdatedAt', 'DeskripsiKoku', 'SekolahID'
   ]);
@@ -397,4 +398,3 @@ function getDefaultMapelList_() {
     'Pendidikan Agama Katolik dan Budi Pekerti',
     'Pendidikan Agama Buddha dan Budi Pekerti',
     'Pendidikan Agama Hindu dan Budi Pekerti',
-    'Pendidikan Agama Konghucu dan Budi Pekerti',

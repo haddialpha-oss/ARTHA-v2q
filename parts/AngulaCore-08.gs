@@ -1,3 +1,4 @@
+        Catatan: catatan, UpdatedAt: nowIso
       };
       const values = hdrs.map(h => (rowObj[h] === undefined ? '' : String(rowObj[h])));
       tersimpan++;
@@ -397,4 +398,3 @@ function getMapelKelompokLangsung_(ss) {
   return out;
 }
 
-/** Daftar mapel untuk rombel: reguler (Kurikuler) + khusus (dari baris nilai) + flag isPilihan. */

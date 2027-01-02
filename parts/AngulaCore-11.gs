@@ -1,3 +1,4 @@
+      ATPJson: JSON.stringify(payload.atp || []), UpdatedAt: new Date().toISOString(), Fase: fase,
       SekolahID: existingSid || aktif };
     const vals = hdrs.map(h => (obj[h] === undefined ? '' : String(obj[h])));
     if (target > 0) { const r = sh.getRange(target, 1, 1, nCol); r.setNumberFormat('@'); r.setValues([vals]); }
@@ -397,4 +398,3 @@ function ambilTPDariAnalisis(kelasId, semester) {
         return (o[h] === undefined ? '' : String(o[h]));
       });
       shTP.appendRow(vals);
-      written++;

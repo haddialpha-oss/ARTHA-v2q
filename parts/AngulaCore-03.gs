@@ -1,3 +1,4 @@
+    muridList: getMuridListMapped_(ss, false, rombelList),
     riwayatList: getRiwayatMuridMapped_(ss),
     rombelList: rombelList
   };
@@ -397,4 +398,3 @@ function ensureSheetsInitialized_() {
     'KompetensiJson', 'UpdatedAt'
   ]);
   _getOrCreateSheet_(ss, SHEET_NAMES.RAPOR_MURID, [
-    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'MuridID',

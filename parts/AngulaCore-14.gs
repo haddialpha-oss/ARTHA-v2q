@@ -1,3 +1,4 @@
+  serah: ['TglSerah', 'Penerima', 'Hubungan', 'KetSerah']
 };
 const RAPOR_KEPUTUSAN_ = ['Naik Kelas', 'Tidak Naik Kelas', 'Lulus', 'Tidak Lulus'];
 const RAPOR_HUBUNGAN_ = ['Ayah', 'Ibu', 'Wali', 'Murid', 'Peserta Didik', 'Lainnya'];
@@ -397,4 +398,3 @@ function savePembimbinganItem(payload) {
     if (!p.tanggal) throw new Error('Tanggal wajib diisi.');
 
     const sekolahId = _sekolahAktif_(ss);
-    const settings = getSettingsMap_(ss);

@@ -1,3 +1,4 @@
+  if (!x) throw new Error('Tahun ajaran tidak ditemukan.');
   return saveTahunAjaran({ id: x.id, tahun: x.tahun, tglMulai: x.tglMulai, tglSelesai: x.tglSelesai, catatan: x.catatan });
 }
 function tambahTahunAjaranBerikutnya() {
@@ -397,4 +398,3 @@ function getMuridData() {
   const rombelList = getRombelList();
   return {
     success: true,
-    muridList: getMuridListMapped_(ss, false, rombelList),

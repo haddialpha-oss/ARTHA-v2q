@@ -23,7 +23,7 @@ Daftar bagian:
 - `21_kalender.html` (824 baris) -> 3 bagian
 - `22_pembimbingan.html` (436 baris) -> 2 bagian
 - `23_dokumen.html` (416 baris) -> 2 bagian
-- `AngulaCore.gs` (5735 baris) -> 15 bagian
+- `AngulaCore.gs` (5736 baris) -> 15 bagian
 - `ArundaModules.gs` (1138 baris) -> 3 bagian
 - `Dashboard.gs` (608 baris) -> 2 bagian
 - `Index.html` (1399 baris) -> 4 bagian

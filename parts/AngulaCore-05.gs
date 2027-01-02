@@ -1,3 +1,4 @@
+    'Pendidikan Agama Hindu dan Budi Pekerti',
     'Pendidikan Agama Konghucu dan Budi Pekerti',
     'Pendidikan Agama dan Budi Pekerti',
     'Pendidikan Pancasila',
@@ -397,4 +398,3 @@ function deleteKurikuler(id, force) {
           // Satu baris = nilai semua ekskul 1 murid; hapus hanya kunci ekskul yang dihapus.
           const vals = shRel.getRange(1, 1, shRel.getLastRow(), Math.max(1, shRel.getLastColumn())).getValues();
           const hdrs = vals[0].map(v => String(v == null ? '' : v).trim());
-          const iNilai = hdrs.indexOf('NilaiJson');

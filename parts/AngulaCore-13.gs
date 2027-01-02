@@ -1,3 +1,4 @@
+    const iId=hs.indexOf('ID'),iN=hs.indexOf('Nama'),iK=hs.indexOf('KepalaSekolah'),iNk=hs.indexOf('NIPKepsek'),iJ=hs.indexOf('JenisSekolah');
     const rows=sh.getRange(2,1,sh.getLastRow()-1,Math.max(1,hs.length)).getValues();
     for (let i=0;i<rows.length;i++) if (String(rows[i][iId])===sekolahAktif) {
       namaSek=String(rows[i][iN]||''); kepsek=iK>=0?String(rows[i][iK]||''):'';
@@ -397,4 +398,3 @@ const RAPOR_HEADERS_ = [
 ];
 const RAPOR_JENIS_ = {
   catatan: ['CatatanWali', 'DeskripsiKoku'],
-  kenaikan: ['Keputusan', 'KelasTujuan', 'KeputusanCatatan'],

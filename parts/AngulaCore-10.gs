@@ -1,3 +1,4 @@
+        updatedAt: String(o.UpdatedAt || '')
       });
     });
   }
@@ -397,4 +398,3 @@ function savePerencanaanATP(payload) {
         target = i + 2; existingSid = sid; break;
       }
     }
-    const obj = { ID: id, KelasID: '', TahunAjaran: ta, Semester: '', KurikulerID: kid,

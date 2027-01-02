@@ -1,3 +1,4 @@
+  const x = list.find(t => String(t.id) === String(id));
   if (!x) throw new Error('Tahun ajaran tidak ditemukan.');
   return saveTahunAjaran({ id: x.id, tahun: x.tahun, tglMulai: x.tglMulai, tglSelesai: x.tglSelesai, catatan: x.catatan });
 }
@@ -397,4 +398,3 @@ function getMuridData() {
   const ss = _getSpreadsheet_();
   const rombelList = getRombelList();
   return {
-    success: true,

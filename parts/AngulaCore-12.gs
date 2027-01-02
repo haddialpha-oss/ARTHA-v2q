@@ -1,3 +1,4 @@
+      shTP.appendRow(vals);
       written++;
     });
     return { success: true, count: written, tingkat: tingkat, semester: sem,
@@ -397,4 +398,3 @@ function _getProfilSekolah_(ss, sekolahAktif, st) {
   let namaSek='', kepsek='', nipKep='', jenisSek='';
   if (sh && sh.getLastRow() > 1) {
     const hs = sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(x=>String(x==null?'':x).trim());
-    const iId=hs.indexOf('ID'),iN=hs.indexOf('Nama'),iK=hs.indexOf('KepalaSekolah'),iNk=hs.indexOf('NIPKepsek'),iJ=hs.indexOf('JenisSekolah');

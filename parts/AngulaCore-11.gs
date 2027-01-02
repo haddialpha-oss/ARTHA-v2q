@@ -1,3 +1,4 @@
+    const obj = { ID: id, KelasID: '', TahunAjaran: ta, Semester: '', KurikulerID: kid,
       ATPJson: JSON.stringify(payload.atp || []), UpdatedAt: new Date().toISOString(), Fase: fase,
       SekolahID: existingSid || aktif };
     const vals = hdrs.map(h => (obj[h] === undefined ? '' : String(obj[h])));
@@ -397,4 +398,3 @@ function ambilTPDariAnalisis(kelasId, semester) {
         if (kodeIdx.indexOf(i) !== -1) return kode;
         return (o[h] === undefined ? '' : String(o[h]));
       });
-      shTP.appendRow(vals);

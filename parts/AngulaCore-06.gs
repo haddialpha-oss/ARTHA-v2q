@@ -1,3 +1,4 @@
+          const iNilai = hdrs.indexOf('NilaiJson');
           if (iNilai < 0 || !namaLow) return;
           x.rowNumbers.slice().sort((a, b) => b - a).forEach(rn => {
             if (rn < 2 || rn > vals.length) return;
@@ -397,4 +398,3 @@ function saveKompetensiEkskul(payload) {
       .map(id => periodeRows[id].row)
       .sort((a, b) => b - a)
       .forEach(r => { if (r > 1 && r <= sh.getLastRow()) sh.deleteRow(r); });
-

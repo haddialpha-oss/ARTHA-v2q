@@ -358,7 +358,7 @@ function kparRenderBoard() {
   const k = ui.activeGroup;
   const items = groups.get(k) || [];
   const meta = kparKelMeta_(k);
-  setText('kparActiveTitle', k ? ('Workspace Enrollment — ' + meta.t) : 'Tidak ada kelompok aktif');
+  setText('kparActiveTitle', k ? ('Workspace Enrollment — ' + (meta.short || meta.t)) : 'Tidak ada kelompok aktif');
   const badge = el('kparActiveCode');
   if (badge) {
     if (k) { badge.style.display = 'inline-flex'; badge.textContent = items.length + ' Mapel'; }

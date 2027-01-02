@@ -1,3 +1,4 @@
+  kenaikan: ['Keputusan', 'KelasTujuan', 'KeputusanCatatan'],
   serah: ['TglSerah', 'Penerima', 'Hubungan', 'KetSerah']
 };
 const RAPOR_KEPUTUSAN_ = ['Naik Kelas', 'Tidak Naik Kelas', 'Lulus', 'Tidak Lulus'];
@@ -397,4 +398,3 @@ function savePembimbinganItem(payload) {
     if (!p.muridId) throw new Error('Murid wajib dipilih.');
     if (!p.tanggal) throw new Error('Tanggal wajib diisi.');
 
-    const sekolahId = _sekolahAktif_(ss);

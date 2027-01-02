@@ -1,3 +1,4 @@
+  _getOrCreateSheet_(ss, SHEET_NAMES.PRESENSI, [
     'ID', 'KelasID', 'TahunAjaran', 'Semester', 'SesiID',
     'Tanggal', 'Label', 'MuridID', 'Status', 'Catatan', 'UpdatedAt'
   ]);
@@ -397,4 +398,3 @@ function driveFileToDataUrl_(fileId, fallbackMime) {
     const file = DriveApp.getFileById(fileId);
     const blob = file.getBlob();
     const mime = blob.getContentType() || fallbackMime || 'image/png';
-    return 'data:' + mime + ';base64,' + Utilities.base64Encode(blob.getBytes());

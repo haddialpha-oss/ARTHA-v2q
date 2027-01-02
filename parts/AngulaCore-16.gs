@@ -1,3 +1,4 @@
+  ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
   const settings = getSettingsMap_(ss);
   const sekolahId = _sekolahAktif_(ss);

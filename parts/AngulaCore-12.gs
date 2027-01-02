@@ -1,3 +1,4 @@
+    else sh.appendRow(vals);
     return { success: true, count: (payload.rows || []).length };
   });
 }
@@ -397,4 +398,3 @@ function getSekolahList() {
 
 function saveSekolah(payload) {
   return _withLock_(() => {
-    ensureSheetsInitialized_();

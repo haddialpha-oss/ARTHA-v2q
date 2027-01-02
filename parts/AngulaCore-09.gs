@@ -1,3 +1,4 @@
+      }
     });
     const ekskulRows = p.ekskulRows.map((r, idx) => {
       if (!r || typeof r !== 'object' || Array.isArray(r)) throw new Error('Baris ekstrakurikuler ke-' + (idx + 1) + ' tidak valid.');
@@ -397,4 +398,3 @@ function batchAssignMapelKeMurid(payload) {
     const tambahan = [];
     let count = 0;
     muridList.forEach(m => {
-      kurikulerIds.forEach(kid => {

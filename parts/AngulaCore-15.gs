@@ -1,3 +1,4 @@
+
 /**
  * payload = { jenis: 'catatan'|'kenaikan'|'serah', kelasId, tahunAjaran, semester,
  *             rows: [{ muridId, ...field }] }
@@ -397,4 +398,3 @@ function dokGetSheet_(ss) {
 }
 
 function getDokumenKelasData(kelasId) {
-  ensureSheetsInitialized_();

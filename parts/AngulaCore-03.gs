@@ -1,3 +1,4 @@
+}
 
 function getRiwayatMuridMapped_(ss) {
   const rows = readSheetObjects_(ss, SHEET_NAMES.RIWAYAT_MURID);
@@ -397,4 +398,3 @@ function ensureSheetsInitialized_() {
     'ID', 'KelasID', 'TahunAjaran', 'Semester', 'PolaJadwal',
     'ConfigJson', 'GridJson', 'UpdatedAt'
   ]);
-  _getOrCreateSheet_(ss, SHEET_NAMES.PRESENSI, [

@@ -4,7 +4,7 @@
    (autoGenerateSchedule 600x, Pola 1/2 SLB, modal slot, istirahat, cetak)
    ============================================================ */
 let jadwalData = null;
-let jadwalState = { kelasId:'', tahunAjaran:'', semester:'Ganjil', pola:'POLA_1', config:{}, grid:{}, dirty:false, kalSaran:null, _kalSeq:0 };
+let jadwalState = { kelasId:'', tahunAjaran:'', semester:'Ganjil', pola:'POLA_1', config:{}, grid:{}, dirty:false, kalSaran:null, _kalSeq:0, cfgOpen:false, _muridCacheKey:'', _muridCount:0 };
 const JDW_ALL_DAYS = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 
 /* ---- kunci item stabil: kurikulerId; fallback deterministik tanpa indeks baris ---- */
@@ -69,6 +69,93 @@ function jdNormCell_(c){
 function jdSebutan_(){
   const p = String(((jadwalData&&jadwalData.settings)||{}).Penugasan || 'Guru Kelas').trim();
   return /wali/i.test(p) ? 'Wali Kelas' : p;
+}
+function jdwKonteksKey_(){
+  return String(jadwalState.kelasId || '') + '|' + (jdwNormTA_(jadwalState.tahunAjaran) || '') + '|' +
+    String(jadwalState.semester || 'Ganjil');
+}
+function jdwCountFilledDist_(cell){
+  const dist = (cell && cell.distribusi) || {};
+  let n = 0;
+  Object.keys(dist).forEach(id => {
+    const d = dist[id];
+    if (d && ((d.ruang && String(d.ruang).trim()) || (d.guru && String(d.guru).trim()))) n++;
+  });
+  return n;
+}
+function jdwParalelProgressText_(cell){
+  const filled = jdwCountFilledDist_(cell);
+  const total = (jadwalState._muridCacheKey === jdwKonteksKey_()) ? Number(jadwalState._muridCount || 0) : 0;
+  if (total > 0) return filled + '/' + total + ' terisi';
+  return filled > 0 ? filled + ' terisi' : '';
+}
+/* Info tampilan sel: kelas CSS + sub-HTML (kode, chip kegiatan, progres paralel, kunci). */
+function jdwSlotInfo_(cell, targetMap){
+  const isOrphan = !!(cell && cell.tipe === 'MAPEL' && !targetMap[cell.itemKey]);
+  let cls = isOrphan ? 'filled-orphan' : 'filled-mapel';
+  const parts = [];
+  if (isOrphan) {
+    parts.push('<span class="slot-sub-text">Tidak ditemukan di Pengorganisasian</span>');
+  } else if (cell && cell.tipe === 'KEGIATAN') {
+    cls = 'filled-kegiatan';
+    const kat = String(cell.kategori || '').trim();
+    const label = (/pembiasaan/i.test(kat) || /upacara|senam|literasi|kultum/i.test(String(cell.nama || '')))
+      ? 'Pembiasaan' : (/ekskul/i.test(kat) ? 'Ekskul' : 'Kegiatan');
+    parts.push('<span class="slot-chip slot-chip-kegiatan">' + icon('calendar', 9) + '<span>' + esc(label) + '</span></span>');
+  } else if (cell && cell.jenis === 'Kokurikuler') {
+    cls = 'filled-koku';
+    parts.push('<span class="slot-sub-text">Kokurikuler</span>');
+  } else {
+    parts.push('<span class="slot-sub-text">' + esc((cell && cell.kode) || 'MAPEL') + '</span>');
+  }
+  if (cell && cell.paralel && !isOrphan) {
+    cls += ' cell-paralel';
+    const prog = jdwParalelProgressText_(cell);
+    parts.push('<span class="slot-paralel-tag">' + icon('layers', 9) + '<span>Paralel' + (prog ? ' • ' + esc(prog) : '') + '</span></span>');
+  }
+  if (cell && cell.locked) {
+    parts.push('<span class="slot-locked-tag">' + icon('lock', 9) + '<span>Terkunci</span></span>');
+  }
+  return { isOrphan: isOrphan, cls: cls, subHtml: parts.join('') };
+}
+function jdwRefreshCellIndicator_(key){
+  const btn = document.querySelector('#jdwWorkspace [data-jdw-slot="' + key + '"]');
+  const cell = jadwalState.grid[key];
+  if (!btn || !cell) return;
+  const info = jdwSlotInfo_(cell, getTargetJPMapForActiveSchedule());
+  const sub = btn.querySelector('.slot-sub');
+  if (sub) sub.innerHTML = info.subHtml;
+  btn.classList.remove('filled-mapel', 'filled-koku', 'filled-kegiatan', 'filled-orphan', 'cell-paralel');
+  info.cls.split(/\s+/).filter(Boolean).forEach(c => btn.classList.add(c));
+}
+function jdwEnrollMapelChipsHtml_(muridId, res, targetKelompok){
+  const enroll = (res && Array.isArray(res.enrollment)) ? res.enrollment : [];
+  const refs = (res && Array.isArray(res.mapelKelompok)) ? res.mapelKelompok : [];
+  const byId = {};
+  refs.forEach(m => { if (m && m.id) byId[String(m.id)] = m; });
+  const tKel = String(targetKelompok || '').trim().toUpperCase();
+  const seen = {};
+  const items = [];
+  enroll.forEach(e => {
+    if (String(e.muridId) !== String(muridId)) return;
+    const m = byId[String(e.kurikulerId)];
+    if (!m) return;
+    const key = String(m.id || m.namaKurikuler || '');
+    if (!key || seen[key]) return;
+    seen[key] = true;
+    items.push({
+      nama: String(m.namaKurikuler || m.nama || m.kode || '-'),
+      kelompok: String(m.kelompok || '').trim().toUpperCase()
+    });
+  });
+  let show = items;
+  if (tKel) {
+    const same = items.filter(x => x.kelompok === tKel);
+    if (same.length) show = same;
+  }
+  if (!show.length)
+    return '<span class="jdw-mapel-chip jdw-mapel-chip-empty">' + icon('info', 10) + '<span>Belum ada mapel ter-enroll</span></span>';
+  return show.map(x => '<span class="jdw-mapel-chip">' + icon('book', 10) + '<span>' + esc(x.nama) + '</span></span>').join('');
 }
 
 /* ---- config default (menit/JP mengikuti jenjang SLB) ---- */
@@ -311,90 +398,3 @@ function applyDefaultRoutinesToGrid(grid, cfg, days, timeSlots){
   });
   return grid;
 }
-function loadJadwalForSelection(){
-  const rm = (jadwalData.rombelList || []).find(r => r.id === jadwalState.kelasId);
-  const ta = jdwNormTA_(jadwalState.tahunAjaran);
-  const found = ta ? (jadwalData.jadwalList || []).find(x =>
-    x.kelasId === jadwalState.kelasId &&
-    jdwNormTA_(x.tahunAjaran) === ta &&
-    x.semester === jadwalState.semester && (x.polaJadwal || 'POLA_1') === jadwalState.pola) : null;
-  const defCfg = getDefaultJadwalConfig(rm);
-  if (found){
-    jadwalState.config = normalizeJadwalConfig_(Object.assign({}, defCfg, found.config || {}), defCfg);
-    const g = {};
-    Object.keys(found.grid || {}).forEach(k => { const c = jdNormCell_(found.grid[k]); if (c) g[k] = c; });
-    jadwalState.grid = g;
-    const targetMap = getTargetJPMapForActiveSchedule();
-    const migrated = jdwMigrateGridKeys_(targetMap);
-    jadwalState.dirty = !!migrated;
-  } else {
-    jadwalState.config = normalizeJadwalConfig_(defCfg, defCfg);
-    const slots = buildTimeSlots(defCfg);
-    jadwalState.grid = applyDefaultRoutinesToGrid({}, defCfg, defCfg.days, slots);
-    jadwalState.dirty = false;
-  }
-}
-
-/* ---- SUSUN OTOMATIS v2 (600 percobaan, blok 2-3 JP, aturan lunak) ---- */
-function partitionJPBlocks(total){
-  let t = Math.max(0, Math.round(Number(total) || 0));
-  if (t === 0) return [];
-  if (t === 1) return [1];
-  const blocks = [];
-  if (t % 2 === 1){ blocks.push(3); t -= 3; }
-  else if (t >= 6 && Math.random() < 0.25){ blocks.push(3, 3); t -= 6; }
-  while (t >= 2){ blocks.push(2); t -= 2; }
-  return blocks;
-}
-function autoGenerateSchedule(){
-  if (!jdwOrgReady_()){ toast('Pengorganisasian rombel & TA ini belum tersedia. Lengkapi & simpan Pengorganisasian terlebih dahulu.', 'error'); return; }
-  const cfg = jadwalState.config;
-  const days = (Array.isArray(cfg.days) && cfg.days.length) ? cfg.days : ['Senin','Selasa','Rabu','Kamis','Jumat'];
-  const slots = buildTimeSlots(cfg);
-  const jpNumbers = slots.filter(s => s.type === 'JP').map(s => s.jpNumber);
-  const breakAfterSet = new Set(normalizeJadwalBreaks(cfg).map(b => Number(b.afterJp)));
-  const breakList = Array.from(breakAfterSet).sort((a,b) => a-b);
-  const firstBreakJp = breakList.length ? breakList[0] : Math.ceil(jpNumbers.length / 2);
-  const lastBreakJp = breakList.length ? breakList[breakList.length - 1] : firstBreakJp;
-
-  const baseGrid = {};
-  days.forEach(day => jpNumbers.forEach(jp => {
-    const k = day + '_' + jp;
-    if (jadwalState.grid[k] && jadwalState.grid[k].locked) baseGrid[k] = Object.assign({}, jadwalState.grid[k]);
-  }));
-  applyDefaultRoutinesToGrid(baseGrid, cfg, days, slots);
-
-  const targetMap = getTargetJPMapForActiveSchedule();
-  const remaining = {};
-  Object.keys(targetMap).forEach(k => { remaining[k] = Number(targetMap[k].targetMinggu || 0); });
-  Object.keys(baseGrid).forEach(k => {
-    const cell = baseGrid[k];
-    if (cell && cell.tipe === 'MAPEL' && remaining[cell.itemKey] !== undefined)
-      remaining[cell.itemKey] = Math.max(0, remaining[cell.itemKey] - 1);
-  });
-  Object.keys(remaining).forEach(key => {
-    if (remaining[key] !== 1) return;
-    const m = targetMap[key];
-    for (const day of days) for (const jp of jpNumbers){
-      const c = baseGrid[day + '_' + jp];
-      if (!c || c.itemKey !== key) continue;
-      for (const nb of [jp + 1, jp - 1]){
-        if (jpNumbers.indexOf(nb) === -1 || baseGrid[day + '_' + nb]) continue;
-        baseGrid[day + '_' + nb] = { tipe:'MAPEL', itemKey:key, nama:m.nama, kode:m.kode, jenis:m.jenis, paralel:!!m.kelompok, locked:false };
-        remaining[key] = 0; return;
-      }
-    }
-  });
-  let capacity = 0;
-  days.forEach(day => jpNumbers.forEach(jp => { if (!baseGrid[day + '_' + jp]) capacity++; }));
-  const demand = Object.keys(remaining).reduce((a,k) => a + remaining[k], 0);
-  if (demand === 0 && Object.keys(targetMap).length === 0){
-    toast('Target JP belum ada. Isi & simpan dulu di menu Pengorganisasian Pembelajaran.', 'error'); return;
-  }
-  const isPJOK = n => /jasmani|pjok|olahraga/i.test(n || '');
-  const isBerat = n => /matematika|bahasa indonesia|bahasa inggris|ilmu pengetahuan|ipas/i.test(n || '');
-  function buildDayRuns(day){
-    const runs = []; let cur = null;
-    jpNumbers.forEach(jp => {
-      if (!baseGrid[day + '_' + jp]){
-        if (cur && cur.start + cur.len === jp) cur.len++;

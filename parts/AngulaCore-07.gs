@@ -1,3 +1,4 @@
+    }
 
     const dipakai = {};
     const tambahan = [];
@@ -397,4 +398,3 @@ function getJurnalRowsMapped_(ss, kelasId) {
       tanggal: formatDateYMD_(r.Tanggal),
       entries: jurnalCleanEntries_(parseJsonSafe_(r.EntriesJson, [])),
       catatanUmum: String(r.CatatanUmum || ''),
-      tindakLanjut: String(r.TindakLanjut || '')

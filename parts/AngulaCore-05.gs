@@ -1,3 +1,4 @@
+    return 'data:' + mime + ';base64,' + Utilities.base64Encode(blob.getBytes());
   } catch (e) {
     return '';
   }
@@ -397,4 +398,3 @@ function deleteKurikuler(id, force) {
               }
             }
             if (berubah) dihapusTerkait++;
-          });

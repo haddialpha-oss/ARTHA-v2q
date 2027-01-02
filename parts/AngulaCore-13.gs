@@ -1,3 +1,4 @@
+    ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
     const headers = ['ID','Nama','NPSN','JenisSekolah','Alamat','KepalaSekolah','NIPKepsek','Aktif','UpdatedAt'];
     const sh = _getOrCreateSheet_(ss, 'Sekolah', headers);
@@ -397,4 +398,3 @@ function getRPMData(mapel, fase, tpVal, tingkat, semester, rombel) {
     }
   } catch (e) { /* fallback TP */ }
 
-  // 4. Durasi JP dari jenis sekolah

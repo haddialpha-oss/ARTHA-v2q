@@ -1,3 +1,4 @@
+      kurikulerIds.forEach(kid => {
         const key = m.id + '|' + kid;
         if (existingMap[key]) return;
         const rowObj = {
@@ -397,4 +398,3 @@ function autoSeedMapelMurid(payload) {
     });
     const existing = {};
     const sh = ss.getSheetByName(SHEET_NAMES.MAPEL_MURID);
-    if (sh && sh.getLastRow() > 1) {

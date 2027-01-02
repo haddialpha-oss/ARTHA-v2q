@@ -1,3 +1,4 @@
+      tindakLanjut: String(r.TindakLanjut || '')
     });
   });
   return out;
@@ -397,4 +398,3 @@ function savePengorganisasian(payload) {
         eksById[kid] = it;
         const nk = _orgNormEks_(it.namaKurikuler);
         if (nk && !eksByName[nk]) eksByName[nk] = it;
-      }

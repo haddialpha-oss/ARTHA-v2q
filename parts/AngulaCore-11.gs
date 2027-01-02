@@ -1,3 +1,4 @@
+    if (sh && sh.getLastRow() > 1) {
       const headers = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0]
         .map(x => String(x == null ? '' : x).trim());
       sh.getRange(2, 1, sh.getLastRow() - 1, headers.length).getValues().forEach(r => {
@@ -397,4 +398,3 @@ function savePerencanaanProta(payload) {
       SekolahID: existingSid || aktif };
     const vals = hdrs.map(h => (obj[h] === undefined ? '' : String(obj[h])));
     if (target > 0) { const r = sh.getRange(target, 1, 1, nCol); r.setNumberFormat('@'); r.setValues([vals]); }
-    else sh.appendRow(vals);

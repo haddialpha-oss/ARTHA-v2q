@@ -2,6 +2,7 @@
  * ARTHA v.2 — Code.gs (inti: doGet+favicon, setup, helper, getBuildInfo)
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.9.64 02-01-2027: PENYEMPURNAAN UI/UX PENJADWALAN PAKET 1-3 - frontend saja (09_penjadwalan.html + styles.html) tanpa perubahan perilaku/kontrak backend: pengaturan collapsible + ringkasan, legenda warna, KPI Slot Paralel & selisih, badge status recap/progres paralel, badge TA Aktif, modal paralel dengan mapel ter-enroll per murid + indikator sel live, header/subjudul & microcopy matriks berikon; penanda versi dinaikkan; sinkron mirror & regen parts.
  * v5.9.63 02-01-2027: P0-P2 AUDIT PENJADWALAN & KONSUMEN - integritas data jadwal (sanitasi config/grid + kunci slot, dedupe baris kanonik & pembersihan duplikat saat simpan, cache Dashboard dibersihkan), payload Penjadwalan per kelas/TA, filter jadwal TA+semester di Jurnal & Dashboard, aksesibilitas slot/modal, cetak Penjadwalan A4 landscape (named page jdw-schedule), hapus TA/Kurikuler memeriksa seluruh relasi; sinkron mirror & regen parts.
  * v5.9.62 02-01-2027: KONTRAK RELASI KALENDER -> PENGORGANISASIAN -> PENJADWALAN - Jadwal wajib membaca target dari Pengorganisasian tersimpan (tanpa fallback matriks default), validasi rombel/TA/semester/pola/config/grid + wajib Pengorganisasian berisi mapel di savePenjadwalan, simpan metadata sumber (sourceOrgId/sourceOrgUpdatedAt/sourceTargetSig), normalisasi TA lintas Kalender/Pengorganisasian/Jadwal termasuk lookup/save Kalender, header aman via _ensureSheetHeaders_/_writeRowObjByHeader_, grid orphan ditandai tidak dihapus, dirty guard + beforeunload Penjadwalan, banner target basi & saran Kalender (non-mengikat); sinkron mirror & regen parts.
  * v5.9.61 02-01-2027: PERBAIKAN ORIENTASI CETAK PENGORGANISASIAN - named page org-matrix dipasang pada body:has(#page-pengorganisasian.active) sehingga A4 landscape langsung berlaku tanpa memicu halaman kosong pertama; hapus injeksi @page dinamis beforeprint yang tidak menimpa orientasi global; modul lain tetap A4 portrait; sinkron mirror & regen parts.
@@ -42,7 +43,7 @@
  * v5.9.15 31-12-2026: Sprint C Suite SLB — backend Asesmen Identifikasi Disabilitas, Asesmen Perkembangan, Asesmen Gaya Belajar, Rekap Asesmen (Kesiapan), Indikator TP, PPI, RPM SLB.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID (CP/TP/ATP/Prota/Promes/KKTP).
  */
-const STAMP_CODE = 'CODE v5.9.63 · 02-01-2027';
+const STAMP_CODE = 'CODE v5.9.64 · 02-01-2027';
 const APP_NAME = 'ARTHA v.2';
 const PARENT_FOLDER_NAME = '💝_WISNU_untuk_GURU_INDONESIA';
 // Nama folder lama yang terlanjur ter-mojibake (v3.0–v5.8.9); dipakai sebagai fallback agar data pengguna lama tidak terpecah.

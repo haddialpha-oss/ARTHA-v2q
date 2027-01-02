@@ -1,0 +1,14 @@
+  c.distribusi[muridId][field] = String(val || '');
+  jadwalDirty();
+  jdwRefreshCellIndicator_(key);
+}
+
+window.addEventListener('beforeunload', function(e) {
+  if (jadwalAdaPerubahan_()) {
+    e.preventDefault();
+    e.returnValue = 'Perubahan Penjadwalan belum disimpan.';
+    return e.returnValue;
+  }
+});
+
+</script>

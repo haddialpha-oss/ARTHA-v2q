@@ -1,20 +1,27 @@
 <script>
 /* ============================================================
-   PENGORGANISASIAN (R1 kanonik v5.1 + P0 v5.9.58)
-   - Mapel tanpa tingkat ikut selama fase cocok (fix PAIBP hilang)
-   - Filter Rombel Terkait dihormati untuk Intra/Koku/Ekskul
-   - Distribusi deterministik: KOLOM TOTAL per minggu KONSTAN
-     (koku dipecah ke SEMUA baris koku & disebar ke minggu kekurangan)
-   - Kelompok paralel dihitung sekali (tidak double-count)
-   - KPI dihitung dari target Data Kurikuler, bukan dari sel
+   PENGORGANISASIAN (kanonik v5.9.59)
+   - Sumber tunggal sebaran JP: orgDistributeRows_() dipakai
+     Pengorganisasian & fallback Penjadwalan.
+   - Mapel tanpa tingkat ikut selama fase cocok.
+   - Filter Rombel Terkait dihormati untuk Intra/Koku/Ekskul.
+   - Kelompok paralel dihitung sekali (tidak double-count).
+   - Data matriks/ekskul dimuat lazy per (rombel + TA).
+   - Kalender Pendidikan hanya memberi SARAN (tidak menimpa otomatis).
    ============================================================ */
 let orgData = null;
-let orgState = { kelasId:'', tahunAjaran:'', matrixRows:[], ekskulRows:[],
-  mingguSem1:20, mingguSem2:16, intraSem1:20, intraSem2:16, catatan:'', dirty:false, saving:false };
+let orgState = {
+  kelasId:'', tahunAjaran:'', matrixRows:[], ekskulRows:[],
+  mingguSem1:20, mingguSem2:16, intraSem1:20, intraSem2:16,
+  catatan:'', dirty:false, saving:false, loading:false,
+  lastSavedAt:'', kalSaran:null, compact:false
+};
 let orgLoadSeq_ = 0;
+let orgDraftTimer_ = null;
 
 /* ---------- util state & validasi ---------- */
 function orgNormKey_(s){ return String(s == null ? '' : s).toLowerCase().trim().replace(/\s+/g,' '); }
+function orgSafeArray_(v){ return Array.isArray(v) ? v : []; }
 function orgClampInt_(v, min, max, fallback){
   let n = Number(v);
   if (!isFinite(n)) n = Number(fallback);
@@ -24,6 +31,10 @@ function orgClampInt_(v, min, max, fallback){
 }
 function orgFindRombel_(id){
   return ((orgData && orgData.rombelList) || []).find(r => String(r.id) === String(id || '')) || null;
+}
+function orgJenisSekolah_(rm){
+  const s = (orgData && orgData.settings) || {};
+  return String((rm && rm.jenisSekolah) || s.JenisSekolah || '').trim();
 }
 function orgNormalizeTA_(v){
   const s = String(v == null ? '' : v).trim().replace(/\s+/g,'').replace(/-/g,'/');
@@ -56,8 +67,8 @@ function orgNormalizeWeekArray_(arr){
   return out;
 }
 function orgNormalizeLoadedRows_(rows){
-  return (Array.isArray(rows) ? rows : []).map(r => {
-    if (!r || typeof r !== 'object') return null;
+  return orgSafeArray_(rows).map(r => {
+    if (!r || typeof r !== 'object' || Array.isArray(r)) return null;
     const rawIntra = (r.jpIntraTahun !== undefined && r.jpIntraTahun !== null && r.jpIntraTahun !== '') ? r.jpIntraTahun : r.jpIntraThn;
     const rawKoku = (r.jpKoTahun !== undefined && r.jpKoTahun !== null && r.jpKoTahun !== '') ? r.jpKoTahun : r.jpKokuThn;
     const intra = Number(rawIntra || 0), koku = Number(rawKoku || 0);
@@ -71,6 +82,19 @@ function orgNormalizeLoadedRows_(rows){
       jpKoTahun: isFinite(koku) && koku > 0 ? Math.round(koku) : 0,
       w1: orgNormalizeWeekArray_(r.w1),
       w2: orgNormalizeWeekArray_(r.w2)
+    };
+  }).filter(Boolean);
+}
+function orgNormalizeEkskulLoaded_(rows){
+  return orgSafeArray_(rows).map(r => {
+    if (!r || typeof r !== 'object' || Array.isArray(r)) return null;
+    return {
+      kurikulerId: String(r.kurikulerId || '').trim(),
+      nama: String(r.nama || ''),
+      kode: String(r.kode || ''),
+      pembina: String(r.pembina || ''),
+      jadwal: String(r.jadwal || ''),
+      catatan: String(r.catatan || '')
     };
   }).filter(Boolean);
 }
@@ -92,14 +116,23 @@ function syncOrgWeekInputs_(){
   setVal('orgIntraSem1', orgState.intraSem1);
   setVal('orgIntraSem2', orgState.intraSem2);
 }
+function orgSetVisible_(id, show){
+  const n = el(id); if (!n) return;
+  n.hidden = !show;
+  if (!show) n.setAttribute('hidden', ''); else n.removeAttribute('hidden');
+}
 function orgPastikanBolehTinggalkan_(pesan){
   if (!orgState.dirty) return Promise.resolve(true);
   return confirmDialog('Perubahan belum disimpan',
     pesan || 'Ada perubahan pada Pengorganisasian yang belum disimpan. Lanjutkan?', 'Buang & lanjut')
-    .then(ok => { if (ok) orgState.dirty = false; return !!ok; });
+    .then(ok => { if (ok) orgTandaiBersih_(); return !!ok; });
 }
 function orgAdaPerubahan_(){ return !!(orgState && orgState.dirty); }
-function orgTandaiBersih_(){ if (orgState) orgState.dirty = false; }
+function orgTandaiBersih_(){
+  if (orgState) orgState.dirty = false;
+  orgDraftClear_();
+  orgUpdateSaveUI_();
+}
 
 function getSLBMetaByTingkat(jenisSekolah, tingkat) {
   const t = String(tingkat || '').trim().toUpperCase();
@@ -146,42 +179,49 @@ function orgBuildGroups_(rows, kelMap){
   });
   return groups;
 }
-function buildInitialMatrixForRombel(rm, srcDataOverride) {
-  const srcData = srcDataOverride || orgData || (typeof jadwalData !== 'undefined' && jadwalData ? jadwalData : {});
-  const items = srcData.kurikulerItems || [];
+function orgIsMatrixKurikuler_(item){
+  const j = orgNormKey_(item && item.jenis);
+  return j === 'intrakurikuler' || j === 'kokurikuler';
+}
+function orgMatchKurikulerByRombel_(item, rm){
+  if (!item || !rm || !orgIsMatrixKurikuler_(item)) return false;
+  if (!orgRombelTerkaitOk_(item, rm)) return false;
   const fNorm = String((rm && rm.fase) || '').trim().toLowerCase();
   const tNorm = String((rm && rm.tingkat) || '').trim().toLowerCase();
-  const matched = items.filter(k => {
-    const j = String(k.jenis || '').toLowerCase();
-    if (j !== 'intrakurikuler' && j !== 'kokurikuler') return false;
-    if (!orgRombelTerkaitOk_(k, rm)) return false;
-    const kf = String(k.fase || '').trim().toLowerCase();
-    const kt = String(k.tingkat || '').trim().toLowerCase();
-    if (fNorm && kf && kf !== fNorm) return false;
-    if (tNorm && kt && kt !== tNorm) return false;
-    return true;
-  });
-  const intraList = matched.filter(k => String(k.jenis || '').toLowerCase() === 'intrakurikuler');
-  const kokuList  = matched.filter(k => String(k.jenis || '').toLowerCase() === 'kokurikuler');
+  const kf = String(item.fase || '').trim().toLowerCase();
+  const kt = String(item.tingkat || '').trim().toLowerCase();
+  if (fNorm && kf && kf !== fNorm) return false;
+  if (tNorm && kt && kt !== tNorm) return false;
+  return true;
+}
+function buildInitialMatrixForRombel(rm, srcDataOverride) {
+  const srcData = srcDataOverride || orgData || (typeof jadwalData !== 'undefined' && jadwalData ? jadwalData : {});
+  const items = orgSafeArray_(srcData.kurikulerItems);
+  const matched = items.filter(k => orgMatchKurikulerByRombel_(k, rm));
+  const intraList = matched.filter(k => orgNormKey_(k.jenis) === 'intrakurikuler');
+  const kokuList  = matched.filter(k => orgNormKey_(k.jenis) === 'kokurikuler');
   const rows = intraList.map(m => ({
-    kurikulerId: m.id, jenis: 'Intrakurikuler', nama: m.namaKurikuler, kode: m.kode || '',
-    jpIntraTahun: Number(m.alokasiIntra || 0), jpKoTahun: Number(m.alokasiKoku || 0),
+    kurikulerId: String(m.id || '').trim(), jenis: 'Intrakurikuler', nama: m.namaKurikuler || '', kode: m.kode || '',
+    jpIntraTahun: Math.max(0, Math.round(Number(m.alokasiIntra || 0))),
+    jpKoTahun: Math.max(0, Math.round(Number(m.alokasiKoku || 0))),
     w1: Array(20).fill(0), w2: Array(20).fill(0)
   }));
   const sumKoFromMapel = rows.reduce((a, r) => a + r.jpKoTahun, 0);
   if (kokuList.length > 0) {
     kokuList.forEach(k => rows.push({
-      kurikulerId: k.id, jenis: 'Kokurikuler', nama: k.namaKurikuler, kode: k.kode || 'KO',
-      jpIntraTahun: 0, jpKoTahun: Number(k.alokasiKoku || k.totalJP || 0),
+      kurikulerId: String(k.id || '').trim(), jenis: 'Kokurikuler', nama: k.namaKurikuler || '', kode: k.kode || 'KO',
+      jpIntraTahun: 0,
+      jpKoTahun: Math.max(0, Math.round(Number(k.alokasiKoku || k.totalJP || 0))),
       w1: Array(20).fill(0), w2: Array(20).fill(0)
     }));
   } else if (sumKoFromMapel > 0) {
     rows.push({ kurikulerId: 'AUTO_KO', jenis: 'Kokurikuler', nama: 'Kokurikuler', kode: 'KO',
       jpIntraTahun: 0, jpKoTahun: sumKoFromMapel, w1: Array(20).fill(0), w2: Array(20).fill(0) });
   }
-  const ekskuls = items.filter(k => String(k.jenis || '').toLowerCase() === 'ekstrakurikuler' &&
-      orgRombelTerkaitOk_(k, rm))
-    .map(e => ({ kurikulerId: e.id, nama: e.namaKurikuler, kode: e.kode || '', pembina: e.guruMapel || '', jadwal: '', catatan: e.catatan || '' }));
+  const seenEx = {};
+  const ekskuls = items.filter(k => orgNormKey_(k.jenis) === 'ekstrakurikuler' && orgRombelTerkaitOk_(k, rm))
+    .filter(e => { const id = String(e.id || '').trim(); if (!id || seenEx[id]) return false; seenEx[id] = true; return true; })
+    .map(e => ({ kurikulerId: String(e.id || '').trim(), nama: e.namaKurikuler || '', kode: e.kode || '', pembina: e.guruMapel || '', jadwal: '', catatan: e.catatan || '' }));
   return { rows: orderRowsKokuLast(rows), ekskuls };
 }
 function orgAllocateProportional_(total, weights) {
@@ -205,15 +245,23 @@ function orgAllocateProportional_(total, weights) {
   for (let k = 0; k < order.length && rem > 0; k++) { out[order[k].i]++; rem--; }
   return out;
 }
-function autoDistributeJP(silent) {
-  const rm = orgFindRombel_(orgState.kelasId);
-  if (!rm) return;
-  const meta = getSLBMetaByTingkat(rm.jenisSekolah, rm.tingkat);
-  orgNormalizeWeekState_(meta);
-  const m1 = orgState.mingguSem1, m2 = orgState.mingguSem2;
-  const i1 = orgState.intraSem1, i2 = orgState.intraSem2;
-  const rows = orgState.matrixRows || [];
-  const groups = orgBuildGroups_(rows, orgGetKelMap_());
+
+/**
+ * Mesin tunggal sebaran JP mingguan (dipakai Pengorganisasian + fallback Penjadwalan).
+ * Mengembalikan salinan baris dengan w1/w2 baru (tanpa memutasi input).
+ */
+function orgDistributeRows_(sourceRows, opts) {
+  const o = opts || {};
+  const meta = o.meta || getSLBMetaByTingkat('', '');
+  const m1 = orgClampInt_(o.m1, 1, 20, meta.mingguSem1 || 20);
+  const m2 = orgClampInt_(o.m2, 1, 20, meta.mingguSem2 || 16);
+  const i1 = orgClampInt_(o.i1, 1, m1, Math.min(m1, meta.intraSem1 || m1));
+  const i2 = orgClampInt_(o.i2, 1, m2, Math.min(m2, meta.intraSem2 || m2));
+  const kelMap = o.kelMap || {};
+  const rows = (sourceRows || []).map(r => Object.assign({}, r, {
+    w1: Array(20).fill(0), w2: Array(20).fill(0)
+  }));
+  const groups = orgBuildGroups_(rows, kelMap);
   const intraGroups = groups.filter(g => g.anggota[0].jenis !== 'Kokurikuler');
   const kokuGroups  = groups.filter(g => g.anggota[0].jenis === 'Kokurikuler');
   const col1 = Array(20).fill(0), col2 = Array(20).fill(0);
@@ -234,7 +282,6 @@ function autoDistributeJP(silent) {
       for (let w = 0; w < a2; w++, idx++) { const v = base + (idx < rem ? 1 : 0); w2[w] = v; col2[w] += v; }
       if (T < 2 * n) underMin++;
     }
-    // Semua anggota kelompok paralel memakai sebaran yang sama (tanpa double-count).
     g.anggota.forEach(member => { member.w1 = w1.slice(); member.w2 = w2.slice(); });
   });
 
@@ -280,121 +327,74 @@ function autoDistributeJP(silent) {
     g.anggota.forEach(member => { member.w1 = w1.slice(); member.w2 = w2.slice(); });
   });
 
-  orgState.matrixRows = orderRowsKokuLast(rows);
-  if (!silent) {
-    orgState.dirty = true;
-    let msg = 'Sebaran disusun ulang — target ' + targetPerMinggu + ' JP/minggu konsisten.';
-    if (underMin > 0) msg += ' ' + underMin + ' mapel masih di bawah 2 JP/minggu karena alokasi tahunan belum mencukupi.';
-    toast(msg, underMin > 0 ? 'warn' : 'success');
-    renderOrgMatriks();
-  }
-}
-function loadOrgForSelectedRombel() {
-  const seq = ++orgLoadSeq_;
-  const rm = orgFindRombel_(orgState.kelasId);
-  if (!rm) {
-    orgState.matrixRows = []; orgState.ekskulRows = []; orgState.catatan = '';
-    orgState.dirty = false;
-    renderOrgMatriks();
-    return;
-  }
-  const meta = getSLBMetaByTingkat(rm.jenisSekolah, rm.tingkat);
-  const kelasId = String(rm.id).trim();
-  const ta = String(orgState.tahunAjaran || '').trim();
-  const saved = ta ? ((orgData.savedList || []).find(x =>
-    String(x.kelasId || '').trim() === kelasId &&
-    String(x.tahunAjaran || '').trim() === ta)) : null;
-
-  if (saved) {
-    if (saved.tahunAjaran) orgState.tahunAjaran = String(saved.tahunAjaran).trim();
-    orgState.mingguSem1 = saved.mingguSem1 || meta.mingguSem1;
-    orgState.mingguSem2 = saved.mingguSem2 || meta.mingguSem2;
-    orgState.intraSem1 = saved.intraSem1 || meta.intraSem1;
-    orgState.intraSem2 = saved.intraSem2 || meta.intraSem2;
-    orgNormalizeWeekState_(meta);
-    orgState.matrixRows = orgNormalizeLoadedRows_(saved.matrixRows);
-    // auto-heal: nama/kode ikut sumber Kurikuler live (cegah nama basi dari MatrixJson)
-    const liveK = {}; (orgData.kurikulerItems || []).forEach(it => { liveK[String(it.id)] = it; });
-    orgState.matrixRows.forEach(r => {
-      const src = liveK[String(r.kurikulerId || '')];
-      if (src) { r.nama = src.namaKurikuler || r.nama; r.kode = src.kode || r.kode; }
-    });
-    orgState.ekskulRows = (Array.isArray(saved.ekskulRows) ? saved.ekskulRows : []).map(r => ({
-      kurikulerId: String((r && r.kurikulerId) || '').trim(),
-      nama: String((r && r.nama) || ''),
-      kode: String((r && r.kode) || ''),
-      pembina: String((r && r.pembina) || ''),
-      jadwal: String((r && r.jadwal) || ''),
-      catatan: String((r && r.catatan) || '')
-    }));
-    orgState.catatan = saved.catatan || '';
-    const kosong = orgState.matrixRows.every(r => r.w1.every(v => !v) && r.w2.every(v => !v));
-    if (kosong) autoDistributeJP(true);
-    orgState.dirty = false;
-    renderOrgMatriks();
-    return;
-  }
-
-  // Belum ada data untuk TA ini: siapkan state segar lalu ambil default minggu efektif.
-  orgState.matrixRows = []; orgState.ekskulRows = []; orgState.catatan = '';
-  orgState.mingguSem1 = meta.mingguSem1; orgState.mingguSem2 = meta.mingguSem2;
-  orgState.intraSem1 = meta.intraSem1; orgState.intraSem2 = meta.intraSem2;
-  orgNormalizeWeekState_(meta);
-  orgState.dirty = false;
-  syncOrgWeekInputs_();
-  setHTML('orgMatrixThead', orgRenderMatrixHeader_(orgState.mingguSem1, orgState.mingguSem2));
-  setHTML('orgMatrixTbody', '<tr><td colspan="49" style="text-align:center;padding:20px"><span class="spinner"></span> Memuat...</td></tr>');
-  setHTML('orgMatrixTfoot', '');
-  setDisplay('orgKpiGrid', false);
-  setText('orgInfoPill', 'Memuat...');
-  setHTML('orgEkskulStatus', '<div class="loading"><span class="spinner"></span>Memuat...</div>');
-  setHTML('orgEkskulTbody', '');
-  setDisplay('orgEkskulTableWrap', false);
-  fillOrgPrintFields_();
-
-  const applyDefault = (def) => {
-    if (seq !== orgLoadSeq_) return;
-    const src = def || {};
-    orgState.mingguSem1 = src.mingguSem1 || meta.mingguSem1;
-    orgState.mingguSem2 = src.mingguSem2 || meta.mingguSem2;
-    orgState.intraSem1 = src.intraSem1 || meta.intraSem1;
-    orgState.intraSem2 = src.intraSem2 || meta.intraSem2;
-    orgNormalizeWeekState_(meta);
-    const init = buildInitialMatrixForRombel(rm);
-    orgState.matrixRows = init.rows;
-    orgState.ekskulRows = init.ekskuls;
-    orgState.catatan = '';
-    autoDistributeJP(true);
-    orgState.dirty = false;
-    renderOrgMatriks();
+  return {
+    rows: orderRowsKokuLast(rows),
+    underMin: underMin,
+    targetPerMinggu: targetPerMinggu,
+    grandIntra: grandIntra,
+    grandKo: grandKo,
+    col1: col1,
+    col2: col2
   };
-  rpc('getDefaultMingguEfektif', rm.id).then(applyDefault).catch(() => applyDefault(meta));
 }
-function syncMatrixWithKurikuler() {
-  const rm = orgFindRombel_(orgState.kelasId);
-  if (!rm) { toast('Pilih rombel dulu', 'error'); return; }
-  const fresh = buildInitialMatrixForRombel(rm);
-  const oldMap = {};
-  (orgState.matrixRows || []).forEach(r => { oldMap[r.kurikulerId || r.nama] = r; });
-  const merged = fresh.rows.map(fr => {
-    const old = oldMap[fr.kurikulerId || fr.nama];
-    if (!old) return fr;
-    return { ...fr, w1: (old.w1 || []).length === 20 ? old.w1 : fr.w1, w2: (old.w2 || []).length === 20 ? old.w2 : fr.w2 };
+
+/* ---------- auto-heal data dari Data Kurikuler ---------- */
+function orgBuildKurikulerMap_(){
+  const map = {};
+  orgSafeArray_(orgData && orgData.kurikulerItems).forEach(it => {
+    if (it && it.id) map[String(it.id).trim()] = it;
   });
-  orgState.matrixRows = orderRowsKokuLast(merged);
-  orgState.dirty = true;
-  toast('Daftar mapel disinkronkan dengan Data Kurikuler.', 'success');
-  renderOrgMatriks();
+  return map;
 }
-function applySLBPattern() {
-  const rm = orgFindRombel_(orgState.kelasId);
-  if (!rm) { toast('Pilih rombel dulu', 'error'); return; }
-  const meta = getSLBMetaByTingkat('Sekolah Luar Biasa', rm.tingkat);
-  orgState.mingguSem1 = meta.mingguSem1; orgState.mingguSem2 = meta.mingguSem2;
-  orgState.intraSem1 = meta.intraSem1;   orgState.intraSem2 = meta.intraSem2;
-  orgNormalizeWeekState_(meta);
-  const origJenis = rm.jenisSekolah; rm.jenisSekolah = 'Sekolah Luar Biasa';
-  autoDistributeJP(true); rm.jenisSekolah = origJenis;
-  orgState.dirty = true;
-  toast('Pola SLB diterapkan (' + meta.jenjangSLB + ': ' + meta.intraSem1 + '/' + meta.intraSem2 + ' minggu intra).', 'success');
-  renderOrgMatriks();
+function orgHealMatrixRows_(rows){
+  const map = orgBuildKurikulerMap_();
+  const items = orgSafeArray_(orgData && orgData.kurikulerItems).filter(orgIsMatrixKurikuler_);
+  let changed = false;
+  const out = [];
+  orgSafeArray_(rows).forEach(raw => {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return;
+    const row = Object.assign({}, raw);
+    let src = row.kurikulerId ? map[String(row.kurikulerId).trim()] : null;
+    if (src && !orgIsMatrixKurikuler_(src)) src = null;
+    if (!src) {
+      const nm = orgNormKey_(row.nama);
+      if (nm) {
+        const byName = items.find(it => orgNormKey_(it.namaKurikuler) === nm);
+        if (byName) {
+          const oldId = row.kurikulerId;
+          row.kurikulerId = String(byName.id || '').trim();
+          if (oldId !== row.kurikulerId) changed = true;
+          src = byName;
+        }
+      }
+    }
+    if (src) {
+      const isKoku = orgNormKey_(src.jenis) === 'kokurikuler';
+      const nama = String(src.namaKurikuler || row.nama || '');
+      const kode = String(src.kode || row.kode || '');
+      const jenis = isKoku ? 'Kokurikuler' : 'Intrakurikuler';
+      const targetIntra = isKoku ? 0 : Math.max(0, Math.round(Number(src.alokasiIntra || 0)));
+      const targetKoku = Math.max(0, Math.round(Number(isKoku ? (src.alokasiKoku || src.totalJP || 0) : (src.alokasiKoku || 0))));
+      if (row.nama !== nama) { row.nama = nama; changed = true; }
+      if (row.kode !== kode) { row.kode = kode; changed = true; }
+      if (row.jenis !== jenis) { row.jenis = jenis; changed = true; }
+      if (Number(row.jpIntraTahun || 0) !== targetIntra) { row.jpIntraTahun = targetIntra; changed = true; }
+      if (Number(row.jpKoTahun || 0) !== targetKoku) { row.jpKoTahun = targetKoku; changed = true; }
+    }
+    out.push(row);
+  });
+  return { rows: orderRowsKokuLast(out), changed: changed };
+}
+function getEkskulMaster() {
+  return orgSafeArray_(orgData && orgData.kurikulerItems).filter(k => orgNormKey_(k.jenis) === 'ekstrakurikuler');
+}
+function matchEkskulMaster(ek, master) {
+  if (!ek) return null;
+  const list = master || getEkskulMaster();
+  const id = String(ek.kurikulerId || '').trim();
+  if (id) {
+    const byId = list.find(m => String(m.id) === id);
+    if (byId) return byId;
+  }
+  const nm = orgNormKey_(ek.nama);
+  if (!nm) return null;

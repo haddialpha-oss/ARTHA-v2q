@@ -1,107 +1,3 @@
-  ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();
-  const settings = getSettingsMap_(ss);
-  const ta = String(settings.TahunAjaranAktif || '').trim();
-  let f = String(fase || '').trim().toUpperCase();
-  if (!f) {
-    const rombels = getRombelList();
-    const ka = String(settings.KelasAktif || '').trim();
-    const t = rombels.find(r => r.namaKelas === ka) || rombels[0];
-    f = t ? String(t.fase || '').trim().toUpperCase() : 'F';
-  }
-  const mapelList = getMapelTersediaUntukFase(f);
-  const cp = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_CP))
-    .filter(r => String(r.Fase || '').trim().toUpperCase() === f &&
-      (!ta || !String(r.TahunAjaran || '').trim() || String(r.TahunAjaran || '').trim() === ta))
-    .map(r => ({ id: String(r.ID), kurikulerId: String(r.KurikulerID || ''), elemen: String(r.Elemen || ''),
-      capaian: String(r.Capaian || ''), urutan: Number(r.Urutan || 0) }));
-  const tp = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_TP))
-    .filter(r => String(r.Fase || '').trim().toUpperCase() === f &&
-      (!ta || !String(r.TahunAjaran || '').trim() || String(r.TahunAjaran || '').trim() === ta))
-    .map(r => ({ id: String(r.ID), kurikulerId: String(r.KurikulerID || ''), cpId: String(r.CP_ID || ''),
-      kodeTP: String(r.KodeTP || ''), deskripsiTP: String(r.DeskripsiTP || ''),
-      lingkupMateri: String(r.LingkupMateri || ''), urutTP: Number(r.UrutTP || 0), tingkat: String(r.Tingkat || ''),
-      urutan: Number(r.Urutan || 0) }));
-  return { success: true, settings: settings, fase: f, tahunAjaran: ta,
-    semester: String(settings.SemesterAktif || 'Ganjil').trim(),
-    rombelList: getRombelList(), mapelList: mapelList, cpList: cp, tpList: tp,
-    orgList: getPengorganisasianListMapped_(ss).map(o => ({
-      kelasId: o.kelasId, tahunAjaran: o.tahunAjaran,
-      mingguSem1: o.mingguSem1, mingguSem2: o.mingguSem2,
-      intraSem1: o.intraSem1, intraSem2: o.intraSem2
-    })) };
-}
-
-function savePerencanaanCP(payload) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const aktif = _sekolahAktif_(ss);
-    const headers = ['ID','Fase','TahunAjaran','KurikulerID','Elemen','Capaian','Urutan','UpdatedAt','SekolahID'];
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_CP, headers);
-    const hdrs = _ensureSheetHeaders_(sh, headers, headers);
-    const nCol = hdrs.length;
-    const fase = String(payload.fase || '').trim().toUpperCase();
-    const ta = String(payload.tahunAjaran || '').trim();
-    const kid = String(payload.kurikulerId || '').trim();
-    if (!fase || !kid) throw new Error('Fase/mapel belum dipilih.');
-    const col = n => hdrs.indexOf(n);
-    const lama = {}; const lamaSid = {};
-    if (sh.getLastRow() > 1) {
-      sh.getRange(2, 1, sh.getLastRow() - 1, nCol).getValues().forEach((r, i) => {
-        if (String(r[col('Fase')] || '').trim().toUpperCase() !== fase) return;
-        if (String(r[col('TahunAjaran')] || '') !== ta || String(r[col('KurikulerID')] || '') !== kid) return;
-        const sid = col('SekolahID') >= 0 ? String(r[col('SekolahID')] || '').trim() : '';
-        if (sid && sid !== aktif) return;
-        const id = String(r[col('ID')] || '').trim(); if (id) { lama[id] = i + 2; lamaSid[id] = sid; }
-      });
-    }
-    const dipakai = {}; const tambahan = [];
-    (payload.rows || []).forEach((row, idx) => {
-      const id = String(row.id || '').trim() || ['CP', fase, ta, kid, idx + 1].join('|');
-      dipakai[id] = true;
-      const src = [id, fase, ta, kid, String(row.elemen || ''), String(row.capaian || ''), idx + 1, new Date().toISOString(), lamaSid[id] || aktif];
-      const vals = hdrs.map(h => { const i = headers.indexOf(h); return i === -1 ? '' : src[i]; });
-      if (lama[id]) sh.getRange(lama[id], 1, 1, nCol).setValues([vals]); else tambahan.push(vals);
-    });
-    Object.keys(lama).filter(id => !dipakai[id]).map(id => lama[id]).sort((a, b) => b - a)
-      .forEach(rr => { if (rr > 1 && rr <= sh.getLastRow()) sh.deleteRow(rr); });
-    if (tambahan.length) {
-      const start = sh.getLastRow() + 1;
-      if (sh.getMaxRows() < start + tambahan.length - 1) sh.insertRowsAfter(sh.getMaxRows(), tambahan.length);
-      sh.getRange(start, 1, tambahan.length, nCol).setValues(tambahan);
-    }
-    return { success: true, count: Object.keys(dipakai).length,
-      sheet: SHEET_NAMES.PERENCANAAN_CP, barisTotal: sh.getLastRow() - 1,
-      hdr: hdrs.filter(Boolean).join(',') };
-  });
-}
-
-function savePerencanaanTP(payload) {
-  return _withLock_(() => {
-    ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();
-    const aktif = _sekolahAktif_(ss);
-    const headers = ['ID','Fase','TahunAjaran','KurikulerID','CP_ID','KodeTP','DeskripsiTP','LingkupMateri','UrutTP','Tingkat','Urutan','UpdatedAt','SekolahID'];
-    const sh = _getOrCreateSheet_(ss, SHEET_NAMES.PERENCANAAN_TP, headers);
-    const hdrs = _ensureSheetHeaders_(sh, headers, headers);
-    const nCol = hdrs.length;
-    const fase = String(payload.fase || '').trim().toUpperCase();
-    const ta = String(payload.tahunAjaran || '').trim();
-    const kid = String(payload.kurikulerId || '').trim();
-    if (!fase || !kid) throw new Error('Fase/mapel belum dipilih.');
-    const col = n => hdrs.indexOf(n);
-    const lama = {}; const lamaSid = {};
-    if (sh.getLastRow() > 1) {
-      sh.getRange(2, 1, sh.getLastRow() - 1, nCol).getValues().forEach((r, i) => {
-        if (String(r[col('Fase')] || '').trim().toUpperCase() !== fase) return;
-        if (String(r[col('TahunAjaran')] || '') !== ta || String(r[col('KurikulerID')] || '') !== kid) return;
-        const sid = col('SekolahID') >= 0 ? String(r[col('SekolahID')] || '').trim() : '';
-        if (sid && sid !== aktif) return;
-        const id = String(r[col('ID')] || '').trim(); if (id) { lama[id] = i + 2; lamaSid[id] = sid; }
-      });
-    }
-    const dipakai = {}; const tambahan = [];
     (payload.rows || []).forEach((row, idx) => {
       const id = String(row.id || '').trim() || ['TP', fase, ta, kid, idx + 1].join('|');
       dipakai[id] = true;
@@ -241,25 +137,30 @@ function savePerencanaanProta(payload) {
   });
 }
 
-function getPromesData(kelasId, semester, kurikulerId) {
+function getPromesData(kelasId, semester, kurikulerId, tahunAjaran) {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
   const settings = getSettingsMap_(ss);
-  const ta = String(settings.TahunAjaranAktif || '').trim();
+  const taInput = String(tahunAjaran || '').trim();
+  const ta = taInput || String(settings.TahunAjaranAktif || '').trim();
   const kid = String(kurikulerId || '').trim();
   const kelasIdN = String(kelasId || '').trim();
   const sem = String(semester || 'Ganjil').trim();
   let mingguTotal = 0;
   const taNorm = _normTAStr_(ta) || ta;
-  const org = taNorm ? getPengorganisasianListMapped_(ss).find(o =>
+  const org = taNorm ? getPengorganisasianIndex_(ss).find(o =>
     String(o.kelasId || '').trim() === kelasIdN && String(o.tahunAjaran || '').trim() === taNorm) : null;
   if (org) mingguTotal = sem === 'Genap' ? Number(org.mingguSem2 || 0) : Number(org.mingguSem1 || 0);
   const rows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_PROMES))
-    .filter(r => String(r.KelasID || '') === kelasIdN && String(r.TahunAjaran || '') === ta &&
+    .filter(r => String(r.KelasID || '') === kelasIdN &&
+                 ((_normTAStr_(r.TahunAjaran) || String(r.TahunAjaran || '').trim()) === taNorm) &&
                  String(r.Semester || '') === sem && String(r.KurikulerID || '') === kid);
-  const saved = rows.length ? parseJsonSafe_(rows[0].PromesJson, {}) : {};
-  return { success: true, mingguTotal: mingguTotal, map: saved.map || {},
-    stsWeek: Number(saved.stsWeek || 0), sasWeek: Number(saved.sasWeek || 0), acts: saved.acts || [] };
+  const rawSaved = rows.length ? parseJsonSafe_(rows[0].PromesJson, {}) : {};
+  const saved = (rawSaved && typeof rawSaved === 'object' && !Array.isArray(rawSaved)) ? rawSaved : {};
+  return { success: true, tahunAjaran: taNorm || ta, mingguTotal: mingguTotal,
+    map: (saved.map && typeof saved.map === 'object' && !Array.isArray(saved.map)) ? saved.map : {},
+    stsWeek: Number(saved.stsWeek || 0), sasWeek: Number(saved.sasWeek || 0),
+    acts: Array.isArray(saved.acts) ? saved.acts : [] };
 }
 
 function savePerencanaanPromes(payload) {
@@ -398,3 +299,102 @@ function saveKKTP(payload) {
         KurikulerID: kid, TP_ID: tp, KKTP: val, UpdatedAt: nowIso, Fase: f,
         IntervalJson: JSON.stringify({ names: o.names || ['', '', '', ''], ket: o.ket || '', skala: Array.isArray(o.skala) && o.skala.length === 3 ? o.skala.map(Number) : null }),
         SekolahID: lamaSid[tp] || aktif };
+      const vals = hdrs.map(h => (obj[h] === undefined ? '' : String(obj[h])));
+      if (lama[tp]) sh.getRange(lama[tp], 1, 1, nCol).setValues([vals]);
+      else { const start = sh.getLastRow() + 1; if (sh.getMaxRows() < start) sh.insertRowsAfter(sh.getMaxRows(), 1); sh.getRange(start, 1, 1, nCol).setValues([vals]); }
+    });
+    Object.keys(lama).filter(tp => !dipakai[tp]).map(tp => lama[tp]).sort((a, b) => b - a)
+      .forEach(rr => { if (rr > 1 && rr <= sh.getLastRow()) sh.deleteRow(rr); });
+    return { success: true, count: Object.keys(dipakai).length };
+  });
+}
+/** Simpan skala interval KKTP (4 pasangan min-max, 1..100, urut, tanpa tumpang tindih). */
+function saveKKTPSkala(payload) {
+  return _withLock_(() => {
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const p = Array.isArray(payload && payload.skala) ? payload.skala : [];
+    if (p.length !== 4) throw new Error('Skala harus 4 interval.');
+    let prev = 0;
+    p.forEach(x => {
+      const a = Number(x[0]), b = Number(x[1]);
+      if (!(a >= 1 && b <= 100 && a <= b)) throw new Error('Interval ' + a + '-' + b + ' tidak valid (1-100).');
+      if (a <= prev) throw new Error('Interval harus urut & tidak tumpang tindih.');
+      prev = b;
+    });
+    const settings = getSettingsMap_(ss);
+    settings.KKTPSkala = JSON.stringify(p.map(x => [Number(x[0]), Number(x[1])]));
+    saveSettingsMap_(ss, settings);
+    return { success: true, skala: JSON.parse(settings.KKTPSkala) };
+  });
+}
+/* ================= R4.5 JEMBATAN: AMBIL TP DARI ANALISIS (tulis langsung, kode fuzzy) ================= */
+/** Ambil TP dari PerencanaanTP untuk rombel ini (filter ATP: tingkat + semester; fallback split),
+ *  tulis langsung ke TPIntrakurikuler: hapus baris rombel+TA+semester ini, appendRow baru.
+ *  Kode ditulis ke SEMUA header yang mengandung "kode" (KodeTP/Kode/Kode_TP/...); bila nihil, dibuat. */
+function ambilTPDariAnalisis(kelasId, semester) {
+  return _withLock_(() => {
+    const pick = (o, names) => {
+      for (const n of names) {
+        const v = o[n];
+        if (v !== undefined && v !== null && String(v).trim() !== '') return v;
+      }
+      return '';
+    };
+    ensureSheetsInitialized_();
+    const ss = _getSpreadsheet_();
+    const kelasIdN = String(kelasId || '').trim();
+    if (!kelasIdN) throw new Error('Rombel belum dipilih.');
+    const rm = getRombelList().find(r => r.id === kelasIdN);
+    if (!rm) throw new Error('Rombel tidak ditemukan.');
+    const tingkat = String(rm.tingkat || '').trim().toUpperCase();
+    const fase = String(rm.fase || '').trim().toUpperCase();
+    if (!fase) throw new Error('Rombel ' + rm.namaKelas + ' belum punya Fase di Data Rombel.');
+    const settings = getSettingsMap_(ss);
+    const sekolahAktif = String(settings.SekolahAktif || SEKOLAH_DEFAULT_);
+    const ta = String(settings.TahunAjaranAktif || '').trim();
+    const sem = String(semester || settings.SemesterAktif || 'Ganjil').trim();
+    const semKey = sem.toUpperCase();
+    const tpAll = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_TP))
+      .filter(r => String(r.Fase || '').trim().toUpperCase() === fase && String(r.TahunAjaran || '') === ta);
+    if (!tpAll.length) throw new Error('Belum ada TP di Perencanaan untuk Fase ' + fase + ' TA ' + ta + '. Isi tab 2 Analisis CP→TP lalu Simpan TP.');
+    const prefix = 'ATP|' + fase + '|' + ta + '|';
+    const atpRows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_ATP))
+      .filter(r => String(r.ID || '').indexOf(prefix) === 0);
+    const tpIdSet = {}; const kidAtpOk = {}; let fromAtp = 0, fromTp = 0;
+    atpRows.forEach(r => {
+      let list = [];
+      try { list = JSON.parse(String(r.ATPJson || '[]')); } catch (e) { /* ATPJson kosong/rusak: lewati baris */ }
+      if (!Array.isArray(list) || !list.length) return;
+      kidAtpOk[String(r.KurikulerID || '')] = true;
+      list.forEach(a => {
+        if (String(a.tingkat || '').trim().toUpperCase() === tingkat &&
+            String(a.semester || '').trim().toUpperCase() === semKey) {
+          const tid = String(a.tpId || '');
+          if (tid) { tpIdSet[tid] = true; fromAtp++; }
+        }
+      });
+    });
+    const byKid = {};
+    tpAll.forEach(t => { const k = String(t.KurikulerID || ''); (byKid[k] = byKid[k] || []).push(t); });
+    Object.keys(byKid).forEach(kid => {
+      if (kidAtpOk[kid]) return;
+      const arr = (byKid[kid] || []).filter(t => String(t.Tingkat || '').trim().toUpperCase() === tingkat)
+        .sort((a, b) => (Number(a.UrutTP) || 9999) - (Number(b.UrutTP) || 9999) ||
+          String(pick(a, ['KodeTP', 'Kode TP', 'Kode'])).localeCompare(String(pick(b, ['KodeTP', 'Kode TP', 'Kode']))));
+      const half = Math.ceil(arr.length / 2);
+      arr.forEach((t, i) => {
+        if ((semKey === 'GENAP') === (i >= half)) { tpIdSet[String(t.ID)] = true; fromTp++; }
+      });
+    });
+    const tpRows = tpAll.filter(t => tpIdSet[String(t.ID || '')])
+      .sort((a, b) => String(a.KurikulerID).localeCompare(String(b.KurikulerID)) ||
+        (Number(pick(a, ['Urutan', 'Urut', 'urutan'])) || 0) - (Number(pick(b, ['Urutan', 'Urut', 'urutan'])) || 0));
+    // v5.4.45: fallback kode — TP-<NoElemen>.<NoUrutDalamElemen> bila KodeTP sumber kosong
+    const cpRows = _filterSekolahAktif_(readSheetObjects_(ss, SHEET_NAMES.PERENCANAAN_CP))
+      .filter(r => String(r.Fase || '').trim().toUpperCase() === fase && String(r.TahunAjaran || '') === ta)
+      .sort((a, b) => (Number(a.Urutan) || 0) - (Number(b.Urutan) || 0));
+    const cpNo = {}; cpRows.forEach((c, i) => { cpNo[String(c.ID || '')] = i + 1; });
+    const seqCounter = {};
+    tpAll.slice().sort((a, b) => String(a.KurikulerID || '').localeCompare(String(b.KurikulerID || '')) ||
+        (Number(a.Urutan) || 0) - (Number(b.Urutan) || 0))

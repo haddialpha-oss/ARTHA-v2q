@@ -1,3 +1,14 @@
+    renderPerencanaan();
+  }).catch(() => renderPerencanaan());
+}
+function prmSemester(v) { rencState.promesSem = v; prmKelas(rencState.promesKelas); }
+function prmToggle(tpId, w) {
+  const map = rencState.promesMap = rencState.promesMap || {};
+  if (tpId === 'STS') { rencState.promesSts = rencState.promesSts === w ? 0 : w; rencMarkDirty(); renderPerencanaan(); return; }
+  if (tpId === 'SAS') { rencState.promesSas = rencState.promesSas === w ? 0 : w; rencMarkDirty(); renderPerencanaan(); return; }
+  const arr = map[tpId] || (map[tpId] = []);
+  const i = arr.indexOf(w); if (i === -1) arr.push(w); else arr.splice(i, 1);
+  rencMarkDirty(); renderPerencanaan();
 }
 function prmAuto() {
   const sem = (rencState.promesSem || 'Ganjil').toUpperCase();

@@ -7,36 +7,16 @@ let jadwalData = null;
 let jadwalState = { kelasId:'', tahunAjaran:'', semester:'Ganjil', pola:'POLA_1', config:{}, grid:{}, dirty:false };
 const JDW_ALL_DAYS = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 
-/* ---- distribusi JP ke dalam array mingguan (min 2 JP per minggu aktif) ---- */
-function distributeMin2JPAligned(total, active1, active2){
-  const w1 = Array(20).fill(0);
-  const w2 = Array(20).fill(0);
-  const target = Math.max(0, Math.round(Number(total || 0)));
-  const a1 = Math.max(0, Math.min(20, Math.round(Number(active1 || 0))));
-  const a2 = Math.max(0, Math.min(20, Math.round(Number(active2 || 0))));
-  const totW = a1 + a2;
-  if (target <= 0 || totW <= 0) return { w1: w1, w2: w2 };
-  if (target < 2 * totW){
-    const slotsNeeded = Math.max(1, Math.round(target / 2));
-    const s1Slots = Math.min(a1, Math.round(slotsNeeded * (a1 / totW)));
-    const s2Slots = Math.min(a2, Math.max(0, slotsNeeded - s1Slots));
-    for (let w = 0; w < s1Slots; w++) w1[w] = 2;
-    for (let w = 0; w < s2Slots; w++) w2[w] = 2;
-    return { w1: w1, w2: w2 };
-  }
-  const rawPerWeek = target / totW;
-  const evenBase = Math.max(2, Math.floor(rawPerWeek / 2) * 2);
-  for (let w = 0; w < a1; w++) w1[w] = evenBase;
-  for (let w = 0; w < a2; w++) w2[w] = evenBase;
-  let sisa = target - (evenBase * totW);
-  const extraPairs = Math.floor(sisa / 2);
-  if (extraPairs > 0){
-    const extra1 = Math.min(a1, Math.round(extraPairs * (a1 / totW)));
-    const extra2 = Math.min(a2, Math.max(0, extraPairs - extra1));
-    for (let w = 0; w < extra1; w++) w1[w] += 2;
-    for (let w = 0; w < extra2; w++) w2[w] += 2;
-  }
-  return { w1: w1, w2: w2 };
+/* ---- kunci item stabil: kurikulerId; fallback deterministik tanpa indeks baris ---- */
+function jdwNormKey_(s){
+  return String(s == null ? '' : s).trim().toLowerCase().replace(/\s+/g, ' ');
+}
+function jdwStableItemKey_(r){
+  const kid = String((r && r.kurikulerId) || '').trim();
+  if (kid) return kid;
+  const nm = jdwNormKey_(r && r.nama);
+  const kd = jdwNormKey_(r && r.kode);
+  return 'ROW:' + nm + (kd ? ':' + kd : '');
 }
 
 /* ---- migrasi bentuk grid lama (intra/koku/nonjp + kunci) ---- */
@@ -156,26 +136,36 @@ function getTargetJPMapForActiveSchedule(){
   const activeWeeks = isSem2 ? m2 : m1;
   const intraWeeks = isSem2 ? i2 : i1;
   const isPola2 = meta.isSLB && meta.isTingkatAtas && jadwalState.pola === 'POLA_2' && activeWeeks > intraWeeks;
+  const kelT = {};
+  ((jadwalData && jadwalData.mapelKelompok) || []).forEach(it => {
+    if (it && it.kelompok) kelT[String(it.id)] = String(it.kelompok).trim().toUpperCase();
+  });
   let rows = [];
   if (savedOrg && Array.isArray(savedOrg.matrixRows) && savedOrg.matrixRows.length > 0){
-    rows = savedOrg.matrixRows;
+    rows = (typeof orgNormalizeLoadedRows_ === 'function')
+      ? orgNormalizeLoadedRows_(savedOrg.matrixRows)
+      : savedOrg.matrixRows.slice();
   } else {
     const init = buildInitialMatrixForRombel(rm, jadwalData);
-    rows = init.rows;
-    rows.filter(r => r.jenis !== 'Kokurikuler').forEach(row => {
-      const useFull = !meta.isSLB || !meta.isTingkatAtas || isSLBKelompokPenuh(row.nama);
-      const dist = distributeMin2JPAligned(row.jpIntraTahun, useFull ? m1 : i1, useFull ? m2 : i2);
-      row.w1 = dist.w1; row.w2 = dist.w2;
-    });
-    rows.filter(r => r.jenis === 'Kokurikuler').forEach(row => {
-      const distK = distributeMin2JPAligned(row.jpKoTahun, m1, m2);
-      row.w1 = distK.w1; row.w2 = distK.w2;
-    });
+    // Sebaran fallback memakai mesin tunggal yang sama dengan Pengorganisasian
+    // (orgDistributeRows_), bukan algoritma terpisah.
+    if (typeof orgDistributeRows_ === 'function') {
+      const res = orgDistributeRows_(init.rows, {
+        meta: meta, m1: m1, m2: m2, i1: i1, i2: i2, kelMap: kelT
+      });
+      rows = res.rows;
+    } else {
+      rows = init.rows;
+    }
   }
-  const kelT = {}; ((jadwalData && jadwalData.mapelKelompok) || []).forEach(it => { if (it.kelompok) kelT[String(it.id)] = String(it.kelompok).trim().toUpperCase(); });
   const kelSeenT = {};
-  rows.forEach((r, idx) => {
-    const key = (r.kurikulerId || 'ROW') + '_' + idx + '_' + r.nama;
+  const usedKeys = {};
+  rows.forEach(r => {
+    const baseKey = jdwStableItemKey_(r);
+    let key = baseKey;
+    let seq = 1;
+    while (usedKeys[key]) key = baseKey + '#' + (++seq);
+    usedKeys[key] = true;
     const kel = kelT[String(r.kurikulerId || '')] || '';
     if (kel) { if (kelSeenT[kel]) return; kelSeenT[kel] = true; }
     const weekArr = isSem2 ? (r.w2 || []) : (r.w1 || []);
@@ -197,9 +187,60 @@ function getTargetJPMapForActiveSchedule(){
         weeklyTarget = modeVal;
       }
     }
-    targets[key] = { key, nama: r.nama, kode: r.kode || '', jenis: r.jenis || 'Intrakurikuler', kelompok: kel, targetMinggu: Math.max(0, weeklyTarget) };
+    targets[key] = {
+      key: key, kurikulerId: String(r.kurikulerId || '').trim(),
+      nama: r.nama, kode: r.kode || '', jenis: r.jenis || 'Intrakurikuler',
+      kelompok: kel, targetMinggu: Math.max(0, weeklyTarget)
+    };
   });
   return targets;
+}
+
+/**
+ * Migrasi kunci grid lama "<kurikulerId|ROW>_<idx>_<nama>" ke kunci stabil,
+ * sekaligus menyegarkan nama/kode/jenis dari target terbaru. Mengembalikan true bila berubah.
+ */
+function jdwMigrateGridKeys_(targetMap){
+  const grid = jadwalState.grid || {};
+  const keys = Object.keys(targetMap || {});
+  if (!keys.length) return false;
+  let changed = false;
+  Object.keys(grid).forEach(slotKey => {
+    const cell = grid[slotKey];
+    if (!cell || cell.tipe !== 'MAPEL') return;
+    const oldKey = String(cell.itemKey || '').trim();
+    let newKey = oldKey && targetMap[oldKey] ? oldKey : '';
+    if (!newKey && oldKey) {
+      // format lama diawali ID karikuler + "_"
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        const kid = String(targetMap[k].kurikulerId || '').trim();
+        if (kid && (oldKey === kid || oldKey.indexOf(kid + '_') === 0)) { newKey = k; break; }
+      }
+    }
+    if (!newKey) {
+      // cocokkan lewat nama mapel tersimpan (format lama ROW_/nama berubah)
+      const nm = jdwNormKey_(cell.nama);
+      if (nm) {
+        for (let i = 0; i < keys.length; i++) {
+          if (jdwNormKey_(targetMap[keys[i]].nama) === nm) { newKey = keys[i]; break; }
+        }
+      }
+    }
+    if (!newKey) {
+      // mapel sudah dihapus dari Data Kurikuler/Pengorganisasian -> buang sel basi
+      delete grid[slotKey];
+      changed = true;
+      return;
+    }
+    const t = targetMap[newKey];
+    if (cell.itemKey !== newKey) { cell.itemKey = newKey; changed = true; }
+    if (String(cell.nama || '') !== String(t.nama || '')) { cell.nama = t.nama; changed = true; }
+    if (String(cell.kode || '') !== String(t.kode || '')) { cell.kode = t.kode; changed = true; }
+    if (String(cell.jenis || '') !== String(t.jenis || '')) { cell.jenis = t.jenis; changed = true; }
+    if (!!cell.paralel !== !!t.kelompok) { cell.paralel = !!t.kelompok; changed = true; }
+  });
+  return changed;
 }
 
 /* ---- kegiatan rutin otomatis ---- */
@@ -230,12 +271,15 @@ function loadJadwalForSelection(){
     const g = {};
     Object.keys(found.grid || {}).forEach(k => { g[k] = jdNormCell_(found.grid[k]); });
     jadwalState.grid = g;
+    const targetMap = getTargetJPMapForActiveSchedule();
+    const migrated = jdwMigrateGridKeys_(targetMap);
+    jadwalState.dirty = !!migrated;
   } else {
     jadwalState.config = defCfg;
     const slots = buildTimeSlots(defCfg);
     jadwalState.grid = applyDefaultRoutinesToGrid({}, defCfg, defCfg.days, slots);
+    jadwalState.dirty = false;
   }
-  jadwalState.dirty = false;
 }
 
 /* ---- SUSUN OTOMATIS v2 (600 percobaan, blok 2-3 JP, aturan lunak) ---- */
@@ -354,47 +398,3 @@ function autoGenerateSchedule(){
       for (let t = 0; t < 14; t++){
         const res = layoutDay(d, shuffleArray(list));
         if (!res) continue;
-        const sc = res.reduce((a,p) => a + scorePlacement(p), 0);
-        if (sc < bestScore){ bestScore = sc; best = res; }
-      }
-      if (!best) best = layoutDay(d, list.slice().sort((a,b) => b.size - a.size));
-      if (best) best.forEach(p => placements.push(p));
-    });
-    let score = unplaced.reduce((a,b) => a + b.size, 0) * 1000;
-    placements.forEach(p => { score += scorePlacement(p); });
-    const perKeyBlocks = {}, perKeyDay = {};
-    placements.forEach(p => {
-      perKeyBlocks[p.key] = (perKeyBlocks[p.key] || 0) + 1;
-      perKeyDay[p.key + '|' + p.day] = (perKeyDay[p.key + '|' + p.day] || 0) + 1;
-      if (p.size === 1) score += 30;
-    });
-    Object.keys(perKeyDay).forEach(kd => {
-      const key = kd.split('|')[0];
-      const allowed = Math.ceil(perKeyBlocks[key] / days.length);
-      score += Math.max(0, perKeyDay[kd] - allowed) * 10;
-    });
-    return { placements, unplaced, score };
-  }
-  let best = null;
-  for (let i = 0; i < 600; i++){
-    const r = attempt();
-    if (!best || r.score < best.score) best = r;
-    if (i >= 149 && best.unplaced.length === 0) break;
-  }
-  const newGrid = {};
-  Object.keys(baseGrid).forEach(k => { newGrid[k] = Object.assign({}, baseGrid[k]); });
-  best.placements.forEach(p => {
-    const m = targetMap[p.key];
-    for (let i = 0; i < p.size; i++)
-      newGrid[p.day + '_' + (p.start + i)] = { tipe:'MAPEL', itemKey:p.key, nama:m.nama, kode:m.kode, jenis:m.jenis, locked:false };
-  });
-  jadwalState.grid = newGrid;
-  const unplacedJP = best.unplaced.reduce((a,b) => a + b.size, 0);
-  if (unplacedJP > 0){
-    const names = Array.from(new Set(best.unplaced.map(b => (targetMap[b.key] || {}).nama))).slice(0,3).join(', ');
-    toast('Jadwal tersusun, tetapi ' + unplacedJP + ' JP (' + names + ') belum muat. Klik lagi atau kurangi target.', 'warn');
-  } else if (capacity > demand){
-    toast('Jadwal tersusun. Target ' + demand + ' JP dari ' + capacity + ' slot, ' + (capacity - demand) + ' slot kosong di akhir hari. Klik lagi untuk variasi.', 'success');
-  } else {
-    toast('Susunan jadwal baru berhasil dibuat. Klik lagi jika ingin variasi lain.', 'success');
-  }

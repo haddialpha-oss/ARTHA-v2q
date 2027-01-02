@@ -1,3 +1,4 @@
+    'Pendidikan Agama Islam dan Budi Pekerti',
     'Pendidikan Agama Kristen dan Budi Pekerti',
     'Pendidikan Agama Katolik dan Budi Pekerti',
     'Pendidikan Agama Buddha dan Budi Pekerti',
@@ -387,7 +388,9 @@ function deleteKurikuler(id, force) {
             let berubah = false;
             Object.keys(grid).forEach(k => {
               const c = grid[k];
-              if (c && c.tipe === 'MAPEL' && String(c.itemKey || '').trim() === idN2) {
+              const ck = String((c && c.itemKey) || '').trim();
+              // itemKey stabil = kurikulerId; dukung juga kunci lama "<id>_<idx>_<nama>".
+              if (c && c.tipe === 'MAPEL' && idN2 && (ck === idN2 || ck.indexOf(idN2 + '_') === 0)) {
                 delete grid[k];
                 berubah = true;
               }
@@ -395,6 +398,3 @@ function deleteKurikuler(id, force) {
             if (berubah) {
               shRel.getRange(rn, iGrid + 1).setValue(JSON.stringify(grid));
               dihapusTerkait++;
-            }
-          });
-        } else if (x.sheet === SHEET_NAMES.NILAI_EKSKUL) {

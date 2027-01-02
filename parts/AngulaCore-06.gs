@@ -1,3 +1,6 @@
+            }
+          });
+        } else if (x.sheet === SHEET_NAMES.NILAI_EKSKUL) {
           // Satu baris = nilai semua ekskul 1 murid; hapus hanya kunci ekskul yang dihapus.
           const vals = shRel.getRange(1, 1, shRel.getLastRow(), Math.max(1, shRel.getLastColumn())).getValues();
           const hdrs = vals[0].map(v => String(v == null ? '' : v).trim());
@@ -217,7 +220,7 @@ function getKelengkapanKurikulerData() {
     tpList: getTPListMapped_(ss),
     dplList: getDPLListMapped_(ss),
     ekskulKompList: getEkskulKompListMapped_(ss),
-    orgList: getPengorganisasianListMapped_(ss).map(o => ({
+    orgList: getPengorganisasianListMapped_(ss, { matrix: false, ekskul: true }).map(o => ({
       kelasId: o.kelasId, tahunAjaran: o.tahunAjaran, ekskulRows: o.ekskulRows
     }))
   };
@@ -395,6 +398,3 @@ function saveKompetensiEkskul(payload) {
         dipakai[id] = true;
         _writeRowObjByHeader_(sh, lama.row, rowObj, hdrs);
       } else {
-        tambahan.push(hdrs.map(h => rowObj[h] !== undefined ? rowObj[h] : ''));
-      }
-    });

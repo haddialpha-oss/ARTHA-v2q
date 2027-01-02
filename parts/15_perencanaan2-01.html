@@ -19,9 +19,20 @@ function prmMingguEfektif() {
 function prmBulanDist(sem, n) {
   const names = sem === 'Genap' ? ['Januari','Februari','Maret','April','Mei','Juni']
                                  : ['Juli','Agustus','September','Oktober','November','Desember'];
+  const total = Math.max(1, Math.min(30, Math.round(Number(n) || 20)));
+  const counts = [0, 0, 0, 0, 0, 0];
+  let sisa = total;
+  while (sisa > 0) {
+    let lanjut = false;
+    for (let i = 0; i < 6 && sisa > 0; i++) {
+      if (counts[i] < 5) { counts[i]++; sisa--; lanjut = true; }
+    }
+    if (!lanjut) break;
+  }
+  let no = 0;
   return names.map((nm, mi) => {
     const weeks = [];
-    for (let k = 0; k < 5; k++) weeks.push(mi * 5 + k + 1);
+    for (let k = 0; k < counts[mi]; k++) weeks.push(++no);
     return { nm: nm, weeks: weeks };
   });
 }
@@ -293,11 +304,11 @@ function rencTabPromes() {
   const tpsSem = rencState.atp.filter(a => (a.semester || 'GANJIL') === sem.toUpperCase() &&
       String(a.tingkat || '').toUpperCase() === lv && byId[a.tpId] && cpById[byId[a.tpId].cpId] !== undefined)
     .sort((a, b) => (Number(a.urut) || 0) - (Number(b.urut) || 0));
-  const bulan = prmBulanDist(sem, n);
+  const bulan = prmBulanDist(sem, n).filter(b => b.weeks.length > 0);
   let head1 = '<th rowspan="2" style="width:40px">NO</th><th rowspan="2" style="min-width:200px">TP</th><th rowspan="2" style="width:80px">JUMLAH MINGGU</th>';
   let head2 = '';
-  bulan.forEach(b => { head1 += '<th colspan="5" style="text-align:center;border-left:2px solid #334155">' + b.nm + '</th>';
-    b.weeks.forEach((w, i) => head2 += '<th class="prm-wk">M' + (i + 1) + '</th>'); });
+  bulan.forEach(b => { head1 += '<th colspan="' + b.weeks.length + '" style="text-align:center;border-left:2px solid #334155">' + b.nm + '</th>';
+    b.weeks.forEach((w) => head2 += '<th class="prm-wk">M' + w + '</th>'); });
   let rows = '';
   tpsSem.forEach((a, ri) => {
     const t = byId[a.tpId]; const ci = cpById[t.cpId];
@@ -383,18 +394,7 @@ function prmKelas(v) {
   rencState.promesKelas = v;
   rencState.promesMap = {}; rencState.promesActs = []; rencState.promesSts = 0; rencState.promesSas = 0;
   rencState.promesMingguTotal = 0;
-  rpc('getPromesData', v, rencState.promesSem, rencState.kurikulerId).then(r => {
+  rpc('getPromesData', v, rencState.promesSem, rencState.kurikulerId, rencData.tahunAjaran).then(r => {
     if (r) { rencState.promesMap = r.map || {}; rencState.promesActs = r.acts || [];
       rencState.promesSts = Number(r.stsWeek) || 0; rencState.promesSas = Number(r.sasWeek) || 0;
       rencState.promesMingguTotal = Number(r.mingguTotal) || 0; }
-    renderPerencanaan();
-  }).catch(() => renderPerencanaan());
-}
-function prmSemester(v) { rencState.promesSem = v; prmKelas(rencState.promesKelas); }
-function prmToggle(tpId, w) {
-  const map = rencState.promesMap = rencState.promesMap || {};
-  if (tpId === 'STS') { rencState.promesSts = rencState.promesSts === w ? 0 : w; rencMarkDirty(); renderPerencanaan(); return; }
-  if (tpId === 'SAS') { rencState.promesSas = rencState.promesSas === w ? 0 : w; rencMarkDirty(); renderPerencanaan(); return; }
-  const arr = map[tpId] || (map[tpId] = []);
-  const i = arr.indexOf(w); if (i === -1) arr.push(w); else arr.splice(i, 1);
-  rencMarkDirty(); renderPerencanaan();

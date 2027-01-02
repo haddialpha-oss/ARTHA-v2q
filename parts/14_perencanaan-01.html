@@ -136,7 +136,7 @@ function rencGantiTab(t) {
     if (!rencState.promesSem) rencState.promesSem = String(rencData.semester || 'Ganjil');
     rencState.promesMap = null;
     rencState.promesMingguTotal = 0;
-    rpc('getPromesData', rencState.promesKelas, rencState.promesSem, rencState.kurikulerId).then(r => {
+    rpc('getPromesData', rencState.promesKelas, rencState.promesSem, rencState.kurikulerId, rencData.tahunAjaran).then(r => {
       rencState.promesMap = (r && r.map) || {}; rencState.promesSts = (r && r.stsWeek) || 0; rencState.promesSas = (r && r.sasWeek) || 0;
       rencState.promesMingguTotal = Number(r && r.mingguTotal) || 0;
       if (rencState.tab === 'promes') renderPerencanaan();

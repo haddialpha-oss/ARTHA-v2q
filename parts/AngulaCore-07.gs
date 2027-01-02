@@ -1,3 +1,6 @@
+        tambahan.push(hdrs.map(h => rowObj[h] !== undefined ? rowObj[h] : ''));
+      }
+    });
 
     Object.keys(periodeRows)
       .filter(id => !dipakai[id])
@@ -395,6 +398,3 @@ function saveKaihHarian(payload) {
     Object.keys(entries).forEach(muridId => {
       const e = entries[muridId] || {};
       const src = Array.isArray(e.k) ? e.k : [];
-      const k = [];
-      for (let i = 0; i < 7; i++) k.push(kaihNormCell_(src[i]));
-      const catatan = String(e.catatan || '').trim().slice(0, 500);

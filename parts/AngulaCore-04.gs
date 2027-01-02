@@ -1,3 +1,4 @@
+  _getOrCreateSheet_(ss, SHEET_NAMES.KOMP_EKSKUL, [
     'ID', 'KelasID', 'TahunAjaran', 'Semester', 'NamaEkskul',
     'KompetensiJson', 'UpdatedAt'
   ]);
@@ -397,4 +398,3 @@ const MAPEL_SEED_VERSION_ = 1;
 function getDefaultMapelList_() {
   return [
     // === AGAMA & BUDI PEKERTI ===
-    'Pendidikan Agama Islam dan Budi Pekerti',

@@ -21,6 +21,15 @@ function showPage(id,btn){
     });
     return;
   }
+  if (prevPage === 'penjadwalan' && id !== 'penjadwalan' && typeof jadwalAdaPerubahan_ === 'function' && jadwalAdaPerubahan_()) {
+    confirmDialog('Perubahan belum disimpan', 'Ada perubahan pada Penjadwalan yang belum disimpan. Tinggalkan halaman ini?', 'Tinggalkan').then(ok => {
+      if (ok) {
+        if (typeof jadwalTandaiBersih_ === 'function') jadwalTandaiBersih_();
+        showPage(id, btn);
+      }
+    });
+    return;
+  }
   try { localStorage.setItem('ARTHA_PAGE', id); } catch (e) { /* localStorage tidak tersedia */ }
   if (prevPage && prevPage !== id && typeof dashCatatKerja_ === 'function') {
     try { dashCatatKerja_(prevPage); } catch (e) { /* abaikan */ }

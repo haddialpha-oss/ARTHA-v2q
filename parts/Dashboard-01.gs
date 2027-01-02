@@ -94,8 +94,8 @@ function getDashboardRingkasan(force) {
   }
   const ss = _getSpreadsheet_();
   const st = getSettingsMap_(ss);
-  const taAktif = String(st.TahunAjaranAktif || '').trim();
-  const smt = String(st.SemesterAktif || 'Ganjil').trim() || 'Ganjil';
+  const taAktif = (_normTAStr_(st.TahunAjaranAktif) || String(st.TahunAjaranAktif || '').trim());
+  const smt = _jdwNormSemester_(st.SemesterAktif || 'Ganjil');
   const sekolahAktif = String(st.SekolahAktif || SEKOLAH_DEFAULT_).trim() || SEKOLAH_DEFAULT_;
   const TZ = 'Asia/Jakarta';
   const now = new Date();
@@ -237,8 +237,8 @@ function getDashboardRingkasan(force) {
   Object.keys(peta).forEach(kid => {
     const k = peta[kid];
     const rec = jadwalAll
-      .filter(j => j.kelasId === kid && j.semester === smt && (!j.tahunAjaran || !taAktif || j.tahunAjaran === taAktif))
-      .sort((a, b) => (String(a.updatedAt || '') < String(b.updatedAt || '') ? 1 : -1))[0];
+      .filter(j => j.kelasId === kid && j.semester === smt && j.tahunAjaran === taAktif)
+      .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))[0];
     if (rec) {
       const h = k.hariIni;
       const grid = rec.grid || {};

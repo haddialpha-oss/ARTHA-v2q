@@ -1,6 +1,6 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.9.61 · 02-01-2027'; // LOG: Perbaikan orientasi cetak Pengorganisasian (v5.9.61) - pindahkan named page org-matrix ke body agar A4 landscape berlaku tanpa halaman kosong pertama; hapus injeksi @page dinamis; sinkron mirror & regen parts.
+window.ARTHA_UI_VERSION = '5.9.63 · 02-01-2027'; // LOG: P0-P2 AUDIT PENJADWALAN & KONSUMEN (v5.9.63) - Integritas data jadwal (sanitasi config/grid & validasi kunci slot server-side, dedupe baris kanonik + pembersihan duplikat saat simpan, filter konteks per kelas/TA), perbaikan UI (dirty pada istirahat, paralel saat susun otomatis, normalisasi/clamp config, migrasi kunci tersimpan, toast tanpa double-escape, modal paralel baca data per kelas tanpa mutasi), aksesibilitas tombol slot/modal, cetak landscape named page jdw-schedule, filter TA+semester pada Jurnal/Dashboard, hapus TA/Kurikuler memeriksa relasi termasuk kunci duplikat; sinkron mirror & regen parts.
 function el(id){ return document.getElementById(id); }
 function setText(id,v){ const n=el(id); if(n) n.textContent=(v===undefined||v===null)?'':String(v); }
 function setHTML(id,v){ const n=el(id); if(n) n.innerHTML=v; }

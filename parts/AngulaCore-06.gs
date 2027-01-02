@@ -1,3 +1,24 @@
+        } else if (x.sheet === SHEET_NAMES.PENJADWALAN) {
+          // Jangan hapus baris (satu baris = jadwal 1 kelas); kosongkan slot yang memakai mapel ini.
+          const vals = shRel.getRange(1, 1, shRel.getLastRow(), Math.max(1, shRel.getLastColumn())).getValues();
+          const hdrs = vals[0].map(v => String(v == null ? '' : v).trim());
+          const iGrid = hdrs.indexOf('GridJson');
+          if (iGrid < 0) return;
+          x.rowNumbers.forEach(rn => {
+            if (rn < 2 || rn > vals.length) return;
+            const grid = parseJsonSafe_(vals[rn - 1][iGrid], {});
+            if (!grid || typeof grid !== 'object') return;
+            let berubah = false;
+            Object.keys(grid).forEach(k => {
+              const c = grid[k];
+              const ck = String((c && c.itemKey) || '').trim();
+              // itemKey stabil = kurikulerId; dukung kunci lama "<id>_<idx>_<nama>" dan sufiks duplikat "<id>#2".
+              if (c && c.tipe === 'MAPEL' && idN2 && (ck === idN2 || ck.indexOf(idN2 + '_') === 0 || ck.indexOf(idN2 + '#') === 0)) {
+                delete grid[k];
+                berubah = true;
+              }
+            });
+            if (berubah) {
               shRel.getRange(rn, iGrid + 1).setValue(JSON.stringify(grid));
               dihapusTerkait++;
             }
@@ -377,24 +398,3 @@ function saveKompetensiEkskul(payload) {
         perNama[String(row[iNama] || '').toLowerCase().trim()] = id;
       });
     }
-
-    const dipakai = {};
-    const tambahan = [];
-    groups.forEach((g, i) => {
-      const namaEkskul = String(g.namaEkskul || '').trim();
-      if (!namaEkskul) return;
-      const idKirim = String(g.id || '').trim();
-      const id = (idKirim && periodeRows[idKirim]) ? idKirim : (perNama[namaEkskul.toLowerCase()] || '');
-      const rowObj = {
-        ID: id || ('EKSK-' + Date.now() + '-' + i),
-        KelasID: kelasId,
-        TahunAjaran: tahunAjaran,
-        Semester: semester,
-        NamaEkskul: namaEkskul,
-        KompetensiJson: JSON.stringify(Array.isArray(g.kompetensiList) ? g.kompetensiList : []),
-        UpdatedAt: nowIso,
-        SekolahID: sekolahId
-      };
-      const lama = id ? periodeRows[id] : null;
-      if (lama) {
-        dipakai[id] = true;

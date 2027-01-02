@@ -1,3 +1,19 @@
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'SesiID',
+    'Tanggal', 'Label', 'MuridID', 'Status', 'Catatan', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.KAIH, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'Tanggal', 'MuridID',
+    'K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'Catatan', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.JURNAL, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'Tanggal',
+    'EntriesJson', 'CatatanUmum', 'TindakLanjut', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.TP_INTRA, [
+    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID',
+    'KodeTP', 'DeskripsiTP', 'Urutan', 'UpdatedAt'
+  ]);
+  _getOrCreateSheet_(ss, SHEET_NAMES.DPL_KOKU, [
     'ID', 'KelasID', 'TahunAjaran', 'Semester', 'DplJson', 'UpdatedAt'
   ]);
   _getOrCreateSheet_(ss, SHEET_NAMES.KOMP_EKSKUL, [
@@ -382,19 +398,3 @@ function driveFileToDataUrl_(fileId, fallbackMime) {
     const blob = file.getBlob();
     const mime = blob.getContentType() || fallbackMime || 'image/png';
     return 'data:' + mime + ';base64,' + Utilities.base64Encode(blob.getBytes());
-  } catch (e) {
-    return '';
-  }
-}
-
-/* ================= KURIKULER & MASTER MAPEL (M3.4) ================= */
-/** Naikkan angka ini bila daftar getDefaultMapelList_() berubah → semua guru ikut ter-update otomatis. */
-const MAPEL_SEED_VERSION_ = 1;
-
-/*
- * Database mapel dari ARUNDA (lebih lengkap, mencakup SLB)
- * Struktur kurikuler dari ANGULA (Fase, Tingkat, JP, KKTP)
- */
-
-/** Database mapel fresh ARTHA (bukan dari ARUNDA). Dipakai untuk seed awal. */
-function getDefaultMapelList_() {

@@ -1,3 +1,5 @@
+    return { semesterAktif: sem, tahunAjaranAktif: _taTahunNorm_(settings.TahunAjaranAktif) };
+  });
 }
 
 /* ===== ROLLOVER TA ===== */
@@ -31,6 +33,20 @@ function deleteTahunAjaran(id) {
     const terikat = readSheetObjects_(ss, SHEET_NAMES.ROMBEL)
       .filter(r => _eqNorm_(r.TahunAjaran, tahun)).length;
     if (terikat > 0) throw new Error('Tidak bisa hapus: masih ada ' + terikat + ' rombel terikat TA ' + tahun + '. Hapus atau pindahkan rombel tersebut dahulu.');
+    const hitungRelasiTA = (sheetName) => {
+      try {
+        return readSheetObjects_(ss, sheetName)
+          .filter(r => (_normTAStr_(r.TahunAjaran) || String(r.TahunAjaran || '').trim()) === tahun).length;
+      } catch (e) { return 0; }
+    };
+    const orgTA = hitungRelasiTA(SHEET_NAMES.PENGORGANISASIAN);
+    const jdwTA = hitungRelasiTA(SHEET_NAMES.PENJADWALAN);
+    if (orgTA > 0 || jdwTA > 0) {
+      const rel = [];
+      if (orgTA > 0) rel.push(orgTA + ' pengorganisasian');
+      if (jdwTA > 0) rel.push(jdwTA + ' penjadwalan');
+      throw new Error('Tidak bisa hapus: masih ada data terikat TA ' + tahun + ' (' + rel.join(', ') + '). Hapus data tersebut terlebih dahulu.');
+    }
     const settings = getSettingsMap_(ss);
     const aktifTerhapus = _eqNorm_(settings.TahunAjaranAktif, tahun) ||
       rows.some(r => _taTahunNorm_(r.Tahun) === tahun && String(r.Status || '') === 'Aktif');
@@ -381,20 +397,4 @@ function getMuridListMapped_(ss, skipFoto, rombelList) {
       catatan: String(r.Catatan || '')
     };
   });
-}
-
-function getRiwayatMuridMapped_(ss) {
-  const rows = readSheetObjects_(ss, SHEET_NAMES.RIWAYAT_MURID);
-  return rows.map(r => ({
-    id: String(r.ID || ''),
-    muridId: String(r.MuridID || ''),
-    jenisPeristiwa: String(r.JenisPeristiwa || ''),
-    kelasId: String(r.KelasID || ''),
-    namaKelas: String(r.NamaKelas || ''),
-    tahunAjaran: String(r.TahunAjaran || ''),
-    semester: String(r.Semester || ''),
-    tanggalMulai: formatDateYMD_(r.TanggalMulai),
-    status: String(r.Status || ''),
-    catatan: String(r.Catatan || '')
-  }));
 }

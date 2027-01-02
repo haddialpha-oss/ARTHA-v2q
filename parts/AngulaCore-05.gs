@@ -1,3 +1,19 @@
+  } catch (e) {
+    return '';
+  }
+}
+
+/* ================= KURIKULER & MASTER MAPEL (M3.4) ================= */
+/** Naikkan angka ini bila daftar getDefaultMapelList_() berubah → semua guru ikut ter-update otomatis. */
+const MAPEL_SEED_VERSION_ = 1;
+
+/*
+ * Database mapel dari ARUNDA (lebih lengkap, mencakup SLB)
+ * Struktur kurikuler dari ANGULA (Fase, Tingkat, JP, KKTP)
+ */
+
+/** Database mapel fresh ARTHA (bukan dari ARUNDA). Dipakai untuk seed awal. */
+function getDefaultMapelList_() {
   return [
     // === AGAMA & BUDI PEKERTI ===
     'Pendidikan Agama Islam dan Budi Pekerti',
@@ -219,6 +235,11 @@ function _pindaiRelasiKurikuler_(ss, id, nama, jenis, sekolahId) {
   };
   if (!idN) return [];
   const idQuoted = JSON.stringify(idN);
+  const idHashPrefix = idQuoted.slice(0, -1) + '#';
+  const idUnderPrefix = idQuoted.slice(0, -1) + '_';
+  const cocokJson = txt => String(txt == null ? '' : txt).indexOf(idQuoted) !== -1 ||
+    String(txt == null ? '' : txt).indexOf(idHashPrefix) !== -1 ||
+    String(txt == null ? '' : txt).indexOf(idUnderPrefix) !== -1;
   const sid = String(sekolahId || '').trim();
   const isEks = /ekstra/i.test(String(jenis || ''));
   const namaTrim = String(nama || '').trim();
@@ -267,13 +288,13 @@ function _pindaiRelasiKurikuler_(ss, id, nama, jenis, sekolahId) {
     { sheet: SHEET_NAMES.PENGORGANISASIAN, cols: ['MatrixJson', 'EkskulJson'], label: 'Pengorganisasian Kelas' },
     { sheet: SHEET_NAMES.PENJADWALAN, cols: ['GridJson', 'ConfigJson'], label: 'Jadwal Pelajaran' }
   ];
-  jsonSheets.forEach(def => scanKolom(def, txt => txt.indexOf(idQuoted) !== -1, false));
+  jsonSheets.forEach(def => scanKolom(def, cocokJson, false));
 
   // Ekskul juga dikenali lewat nama (data lama yang menyimpan nama, bukan ID) — hanya baris sekolah yang sama.
   if (isEks && namaTrim) {
     scanKolom({ sheet: SHEET_NAMES.PENGORGANISASIAN, cols: ['EkskulJson'], label: 'Pengorganisasian Kelas' },
       (txt, colName) => colName === 'EkskulJson' &&
-        (txt.indexOf(idQuoted) !== -1 || (namaQuoted && txt.indexOf(namaQuoted) !== -1)), true);
+        (cocokJson(txt) || (namaQuoted && String(txt || '').indexOf(namaQuoted) !== -1)), true);
     if (namaKey) {
       scanKolom({ sheet: SHEET_NAMES.NILAI_EKSKUL, cols: ['NilaiJson'], label: 'Nilai Ekstrakurikuler' },
         txt => txt.indexOf(namaKey) !== -1, true);
@@ -377,24 +398,3 @@ function deleteKurikuler(id, force) {
             }
             if (berubah) dihapusTerkait++;
           });
-        } else if (x.sheet === SHEET_NAMES.PENJADWALAN) {
-          // Jangan hapus baris (satu baris = jadwal 1 kelas); kosongkan slot yang memakai mapel ini.
-          const vals = shRel.getRange(1, 1, shRel.getLastRow(), Math.max(1, shRel.getLastColumn())).getValues();
-          const hdrs = vals[0].map(v => String(v == null ? '' : v).trim());
-          const iGrid = hdrs.indexOf('GridJson');
-          if (iGrid < 0) return;
-          x.rowNumbers.forEach(rn => {
-            if (rn < 2 || rn > vals.length) return;
-            const grid = parseJsonSafe_(vals[rn - 1][iGrid], {});
-            if (!grid || typeof grid !== 'object') return;
-            let berubah = false;
-            Object.keys(grid).forEach(k => {
-              const c = grid[k];
-              const ck = String((c && c.itemKey) || '').trim();
-              // itemKey stabil = kurikulerId; dukung juga kunci lama "<id>_<idx>_<nama>".
-              if (c && c.tipe === 'MAPEL' && idN2 && (ck === idN2 || ck.indexOf(idN2 + '_') === 0)) {
-                delete grid[k];
-                berubah = true;
-              }
-            });
-            if (berubah) {

@@ -1,4 +1,20 @@
 
+function getRiwayatMuridMapped_(ss) {
+  const rows = readSheetObjects_(ss, SHEET_NAMES.RIWAYAT_MURID);
+  return rows.map(r => ({
+    id: String(r.ID || ''),
+    muridId: String(r.MuridID || ''),
+    jenisPeristiwa: String(r.JenisPeristiwa || ''),
+    kelasId: String(r.KelasID || ''),
+    namaKelas: String(r.NamaKelas || ''),
+    tahunAjaran: String(r.TahunAjaran || ''),
+    semester: String(r.Semester || ''),
+    tanggalMulai: formatDateYMD_(r.TanggalMulai),
+    status: String(r.Status || ''),
+    catatan: String(r.Catatan || '')
+  }));
+}
+
 function getMuridData() {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
@@ -382,19 +398,3 @@ function ensureSheetsInitialized_() {
     'ConfigJson', 'GridJson', 'UpdatedAt'
   ]);
   _getOrCreateSheet_(ss, SHEET_NAMES.PRESENSI, [
-    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'SesiID',
-    'Tanggal', 'Label', 'MuridID', 'Status', 'Catatan', 'UpdatedAt'
-  ]);
-  _getOrCreateSheet_(ss, SHEET_NAMES.KAIH, [
-    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'Tanggal', 'MuridID',
-    'K1', 'K2', 'K3', 'K4', 'K5', 'K6', 'K7', 'Catatan', 'UpdatedAt'
-  ]);
-  _getOrCreateSheet_(ss, SHEET_NAMES.JURNAL, [
-    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'Tanggal',
-    'EntriesJson', 'CatatanUmum', 'TindakLanjut', 'UpdatedAt'
-  ]);
-  _getOrCreateSheet_(ss, SHEET_NAMES.TP_INTRA, [
-    'ID', 'KelasID', 'TahunAjaran', 'Semester', 'KurikulerID',
-    'KodeTP', 'DeskripsiTP', 'Urutan', 'UpdatedAt'
-  ]);
-  _getOrCreateSheet_(ss, SHEET_NAMES.DPL_KOKU, [

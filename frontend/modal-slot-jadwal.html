@@ -1,12 +1,12 @@
 <div id="modal-slot-jadwal" class="modal-backdrop">
-  <div class="modal-content narrow">
-    <div class="modal-header"><span id="modalSlotTitle">Atur Slot Jadwal</span><button class="modal-close" onclick="closeModalSlotJadwal()" data-icon="x"></button></div>
+  <div class="modal-content narrow" role="dialog" aria-modal="true" aria-labelledby="modalSlotTitle">
+    <div class="modal-header"><span id="modalSlotTitle">Atur Slot Jadwal</span><button type="button" class="modal-close" aria-label="Tutup" onclick="closeModalSlotJadwal()" data-icon="x"></button></div>
     <div class="modal-body">
       <input type="hidden" id="slotHariKey">
       <input type="hidden" id="slotJamIdx">
       <div id="slotInfoBanner" style="background:var(--brand-soft);color:var(--brand-dark);padding:10px 14px;border-radius:12px;margin-bottom:14px;font-size:12.5px;font-weight:700;">-</div>
       <div class="form-group">
-        <label class="form-label">Tipe Pengisian Slot</label>
+        <label class="form-label" for="slotTipe">Tipe Pengisian Slot</label>
         <select class="form-input" id="slotTipe" onchange="onSlotTipeChange()">
           <option value="MAPEL">Mata Pelajaran / Kokurikuler (Menghitung JP)</option>
           <option value="KEGIATAN">Kegiatan Rutin / Pembiasaan / Ekskul (Non-JP)</option>
@@ -14,11 +14,11 @@
         </select>
       </div>
       <div class="form-group" id="slotMapelGroup">
-        <label class="form-label">Pilih Mata Pelajaran / Kokurikuler</label>
+        <label class="form-label" for="slotMapelSelect">Pilih Mata Pelajaran / Kokurikuler</label>
         <select class="form-input" id="slotMapelSelect"></select>
       </div>
       <div class="form-group" id="slotKegiatanGroup" style="display:none;">
-        <label class="form-label">Pilih Preset atau Ketik Nama Kegiatan</label>
+        <label class="form-label" for="slotKegiatanPreset">Pilih Preset atau Ketik Nama Kegiatan</label>
         <select class="form-input" id="slotKegiatanPreset" style="margin-bottom:8px;" onchange="onSlotKegiatanPresetChange()">
           <option value="">-- Pilih Kegiatan Umum / Ekskul --</option>
           <option value="Upacara Bendera">Upacara Bendera</option>
@@ -28,15 +28,15 @@
           <option value="Pramuka">Pramuka (Ekstrakurikuler)</option>
           <option value="Ekstrakurikuler">Ekstrakurikuler</option>
         </select>
-        <input type="text" class="form-input" id="slotKegiatanCustom" placeholder="Atau ketik nama kegiatan lain (misal: Bimbingan Khusus / Refleksi)...">
+        <input type="text" class="form-input" id="slotKegiatanCustom" aria-label="Nama kegiatan lainnya" placeholder="Atau ketik nama kegiatan lain (misal: Bimbingan Khusus / Refleksi)...">
       </div>
-      <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;cursor:pointer;">
+      <label for="slotLocked" style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;cursor:pointer;">
         <input type="checkbox" id="slotLocked"> Kunci slot ini agar tidak berubah saat klik "Susun Otomatis"
       </label>
     </div>
     <div class="modal-footer">
-      <button class="btn btn-white" onclick="closeModalSlotJadwal()">Batal</button>
-      <button class="btn btn-slate" onclick="applySlotJadwalForm()"><span data-icon="check"></span> Terapkan ke Slot</button>
+      <button type="button" class="btn btn-white" onclick="closeModalSlotJadwal()">Batal</button>
+      <button type="button" class="btn btn-slate" onclick="applySlotJadwalForm()"><span data-icon="check"></span> Terapkan ke Slot</button>
     </div>
   </div>
 </div>

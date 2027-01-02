@@ -21,6 +21,15 @@ function showPage(id,btn){
     });
     return;
   }
+  if (prevPage === 'penjadwalan' && id !== 'penjadwalan' && typeof jadwalAdaPerubahan_ === 'function' && jadwalAdaPerubahan_()) {
+    confirmDialog('Perubahan belum disimpan', 'Ada perubahan pada Penjadwalan yang belum disimpan. Tinggalkan halaman ini?', 'Tinggalkan').then(ok => {
+      if (ok) {
+        if (typeof jadwalTandaiBersih_ === 'function') jadwalTandaiBersih_();
+        showPage(id, btn);
+      }
+    });
+    return;
+  }
   try { localStorage.setItem('ARTHA_PAGE', id); } catch (e) { /* localStorage tidak tersedia */ }
   if (prevPage && prevPage !== id && typeof dashCatatKerja_ === 'function') {
     try { dashCatatKerja_(prevPage); } catch (e) { /* abaikan */ }
@@ -389,12 +398,3 @@ function dashKalenderHtml_(tampil){
     (dashKelasFilter ? 'kelas terpilih' : aktif.length + ' kelas') + '</span></div>' +
     '<div class="dsh-cal-head">' + ['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(x => '<span>' + x + '</span>').join('') + '</div>' +
     '<div class="dsh-cal-grid">' + sel + '</div>' +
-    '<div class="dsh-cal-leg"><span><i style="background:var(--brand-frame)"></i>Lengkap ' + ok + '</span>' +
-    '<span><i style="background:#f3c66b"></i>Sebagian ' + sebagian + '</span>' +
-    '<span><i style="background:var(--danger)"></i>Terlewat ' + bolong + '</span>' +
-    '<span><i style="background:#cbd5e1"></i>Libur</span></div>' +
-    liburLine + '<div class="dsh-meta" style="margin-top:6px">' + esc(info) + '</div></div>';
-}
-
-function dashKalKlik_(tgl){
-  const r = dashHome;

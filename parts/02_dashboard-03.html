@@ -1,3 +1,12 @@
+  'Foto murid yang lengkap membuat dokumen rapor identitas lebih rapi saat dicetak.',
+  'Isi nomor HP orang tua di Data Murid agar ucapan ulang tahun bisa dikirim lewat WhatsApp dari dashboard.',
+  'Mengisi presensi dan jurnal di hari yang sama menjaga kalender tetap hijau dan data rapor akurat.',
+  'Lengkapi tanggal mulai dan selesai semester di Tahun Ajaran agar kemajuan semester dan kesiapan rapor muncul.',
+  'Tombol Segarkan di kanan atas memuat ulang dashboard setelah Anda mengubah data dari perangkat lain.',
+  'Buat backup data secara berkala dari kartu Backup di dashboard atau menu Pengaturan, terutama sebelum pergantian semester.'
+];
+function dashTipsHtml_(){
+  const d = new Date();
   const hariKe = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 86400000);
   return '<div class="dsh-tip"><b>Tahukah Anda?</b>' + esc(DASH_TIPS_[hariKe % DASH_TIPS_.length]) + '</div>';
 }
@@ -389,12 +398,3 @@ const PROFIL_MEDIA = [
   { t: 'logoDinas',   label: 'Logo Dinas Pendidikan',     ph: 'D', round: false },
   { t: 'logoTutWuri', label: 'Logo Tut Wuri Handayani',   ph: 'T', round: false },
   { t: 'fotoGuru',    label: 'Foto Profil Guru',          ph: 'G', round: true  },
-  { t: 'ttdGuru',     label: 'Tanda Tangan Digital',      ph: 'T', round: false }
-];
-const MEDIA_URL_KEY = {
-  logo: 'LogoUrl', logoDinas: 'LogoDinasUrl', logoTutWuri: 'LogoTutWuriUrl',
-  fotoGuru: 'FotoGuruUrl', ttdGuru: 'TtdGuruUrl'
-};
-const KELENGKAPAN_KEYS = [
-  'NamaSekolah','NPSN','Jenjang','AlamatSekolah','Kabupaten','Provinsi',
-  'NamaKepsek','NamaGuru','NIP','Penugasan',

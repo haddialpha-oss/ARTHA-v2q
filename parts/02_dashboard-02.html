@@ -1,3 +1,12 @@
+    '<div class="dsh-cal-leg"><span><i style="background:var(--brand-frame)"></i>Lengkap ' + ok + '</span>' +
+    '<span><i style="background:#f3c66b"></i>Sebagian ' + sebagian + '</span>' +
+    '<span><i style="background:var(--danger)"></i>Terlewat ' + bolong + '</span>' +
+    '<span><i style="background:#cbd5e1"></i>Libur</span></div>' +
+    liburLine + '<div class="dsh-meta" style="margin-top:6px">' + esc(info) + '</div></div>';
+}
+
+function dashKalKlik_(tgl){
+  const r = dashHome;
   if (!r) return;
   const t = String(tgl || '');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return;
@@ -389,12 +398,3 @@ const DASH_TIPS_ = [
   'Pilih "Semua Kelas" di bagian atas dashboard untuk melihat presensi dan jurnal seluruh kelas sekaligus.',
   'Tombol "Lanjutkan pekerjaan" membawa Anda kembali ke menu dan kelas yang terakhir dikerjakan.',
   'Murid yang sering alpa atau nilainya di bawah KKTP muncul di kartu Murid Perlu Perhatian, lengkap dengan pintasan Panggilan Orangtua dan Bimbingan.',
-  'Foto murid yang lengkap membuat dokumen rapor identitas lebih rapi saat dicetak.',
-  'Isi nomor HP orang tua di Data Murid agar ucapan ulang tahun bisa dikirim lewat WhatsApp dari dashboard.',
-  'Mengisi presensi dan jurnal di hari yang sama menjaga kalender tetap hijau dan data rapor akurat.',
-  'Lengkapi tanggal mulai dan selesai semester di Tahun Ajaran agar kemajuan semester dan kesiapan rapor muncul.',
-  'Tombol Segarkan di kanan atas memuat ulang dashboard setelah Anda mengubah data dari perangkat lain.',
-  'Buat backup data secara berkala dari kartu Backup di dashboard atau menu Pengaturan, terutama sebelum pergantian semester.'
-];
-function dashTipsHtml_(){
-  const d = new Date();

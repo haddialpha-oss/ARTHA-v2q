@@ -281,11 +281,30 @@ function jurnalKehadiranRingkas_(tanggal){
   return 'H '+cnt.H+' • S '+cnt.S+' • I '+cnt.I+' • A '+cnt.A;
 }
 
+function jurnalNormTA_(v){
+  if (typeof orgNormalizeTA_ === 'function') return orgNormalizeTA_(v);
+  const s = String(v == null ? '' : v).trim().replace(/\s+/g,'').replace(/-/g,'/');
+  let m = /^(\d{4})\/(\d{4})$/.exec(s);
+  if (m && Number(m[2]) === Number(m[1]) + 1) return m[1] + '/' + m[2];
+  m = /^(\d{4})\/(\d{2})$/.exec(s);
+  if (m) { const next = String(Number(m[1]) + 1); if (m[2] === next.slice(-2)) return m[1] + '/' + next; }
+  return '';
+}
+function jurnalNormSem_(v){
+  return String(v || '').trim().toLowerCase().indexOf('genap') === 0 ? 'Genap' : 'Ganjil';
+}
 function jurnalIsiDariJadwal(){
   if(!jurnalState.kelasId){ toast('Pilih rombel dulu','error'); return; }
-  const sem = String((jurnalData.settings||{}).SemesterAktif || 'Ganjil');
-  const rec = (jurnalData.jadwalList||[]).find(j => j.kelasId===jurnalState.kelasId && j.semester===sem);
-  if(!rec || !rec.grid || !Object.keys(rec.grid).length){ toast('Belum ada jadwal tersimpan untuk rombel & semester ini. Susun dulu di menu Penjadwalan.','error'); return; }
+  const st = jurnalData.settings || {};
+  const ta = jurnalNormTA_(st.TahunAjaranAktif || '');
+  const sem = jurnalNormSem_(st.SemesterAktif || 'Ganjil');
+  const daftar = (jurnalData.jadwalList||[]).filter(j =>
+    String(j.kelasId) === String(jurnalState.kelasId) &&
+    jurnalNormSem_(j.semester) === sem &&
+    jurnalNormTA_(j.tahunAjaran) === ta);
+  daftar.sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
+  const rec = daftar[0];
+  if(!rec || !rec.grid || !Object.keys(rec.grid).length){ toast('Belum ada jadwal tersimpan untuk rombel, TA & semester ini. Susun dulu di menu Penjadwalan.','error'); return; }
   const hari=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
   const dt=new Date(jurnalState.tanggal+'T00:00:00');
   if(isNaN(dt.getTime())){ toast('Tanggal tidak valid','error'); return; }
@@ -293,7 +312,9 @@ function jurnalIsiDariJadwal(){
   const slots=[];
   Object.keys(rec.grid).forEach(k=>{
     const i=k.lastIndexOf('_'); if(k.slice(0,i)!==namaHari) return;
-    const c=rec.grid[k]; if(!c || !c.nama || c.tipe==='nonjp') return;
+    const c=rec.grid[k]; if(!c || !c.nama) return;
+    const tipe=String(c.tipe||'');
+    if(tipe==='KEGIATAN' || tipe==='nonjp') return;
     slots.push({ jp:Number(k.slice(i+1)), nama:c.nama });
   });
   slots.sort((a,b)=>a.jp-b.jp);

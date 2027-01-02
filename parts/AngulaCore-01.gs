@@ -2,6 +2,8 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.9.63 02-01-2027: P0-P2 AUDIT PENJADWALAN & KONSUMEN - getPenjadwalanListMapped_ kanonik (normalisasi semester/pola, dedupe per kelas+TA+semester+pola berdasar UpdatedAt terbaru, filter kelas/TA), savePenjadwalan sanitasi ketat config/grid + validasi kunci slot + batas distribusi + metadata sumber server-side, bersihkan baris duplikat fisik, clear cache Dashboard; getPenjadwalanData payload ringkas tanpa kurikulerItems dan filter konteks kelas/TA; getJurnalData filter jadwal TA+semester aktif; deleteTahunAjaran cek relasi Pengorganisasian/Penjadwalan; pindai & bersihkan relasi kurikuler mendukung kunci duplikat ID# dan ID_; sinkron mirror & regen parts.
+ * v5.9.62 02-01-2027: KONTRAK RELASI PENJADWALAN - savePenjadwalan memvalidasi rombel/TA (_normTAStr_)/semester/pola/config/grid dan mewajibkan Pengorganisasian rombel+TA tersimpan berisi mapel, menyimpan sourceOrgId/sourceOrgUpdatedAt/sourceTargetSig di config, menulis berbasis header, batas ukuran JSON & ID unik; getPenjadwalanListMapped_ menormalisasi TA & objek JSON aman; getKalenderData/saveKalenderData menormalisasi TA & lookup baris lama; sinkron mirror & regen parts.
  * v5.9.61 02-01-2027: PERBAIKAN ORIENTASI CETAK PENGORGANISASIAN - penanda versi dinaikkan mengikuti perbaikan frontend (named page org-matrix dipasang di body, A4 landscape tanpa halaman kosong); tidak ada perubahan perilaku backend; sinkron mirror & regen parts.
  * v5.9.60 02-01-2027: PERBAIKAN CETAK PDF PENGORGANISASIAN - penanda versi dinaikkan mengikuti perbaikan frontend (named page org-matrix dihapus, @page landscape diinjeksi dinamis saat cetak Pengorganisasian aktif); tidak ada perubahan perilaku backend; sinkron mirror & regen parts.
  * v5.9.59 02-01-2027: P1+P2 PENGORGANISASIAN & INTEGRITAS LINTAS MODUL - endpoint ringkas + lazy entry (getPengorganisasianEntry) tanpa muat penuh matriks/ekskul per load/save; validasi & auto-heal ekskul terhadap master Data Kurikuler + tolak duplikat ID/nama; deleteKurikuler bersihkan sel grid kunci stabil (kurikulerId) maupun format lama; Promes memakai tahunAjaran + mingguTotal Pengorganisasian; fallback distribusi Penjadwalan memakai orgDistributeRows_ + migrasi kunci grid stabil; guard hapus rombel mencakup PENGORGANISASIAN; sinkron mirror & regen parts.
@@ -23,7 +25,7 @@
  * v5.9.14 31-12-2026: Penilaian per SekolahID — baca Nilai Intra/Koku/Ekskul terfilter sekolah aktif, batchAssign & simpan nilai stempel SekolahID (edit preservasi pemilik), enrollment MapelMurid di getPenilaianData terfilter sekolah.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID — PerencanaanCP/TP/ATP/Prota/Promes/KKTPPerTP terfilter per sekolah aktif, stempel SekolahID saat simpan & preservasi saat edit, ambilTPDariAnalisis menulis SekolahID ke TPIntrakurikuler, migrasi v2 (flag MigrasiSekolahIDv2) untuk data lama, RaporMurid siap SekolahID.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.9.61 · 02-01-2027';
+const STAMP_ANGULACORE = 'ANGULACORE v5.9.63 · 02-01-2027';
 
 /* ================= MIGRASI ROMBEL TAHUNAN ================= */
 function migrasiRombelTahunan() {
@@ -396,5 +398,3 @@ function setSemesterAktif(semester) {
     const sem = _taSemNorm_(semester);
     settings.SemesterAktif = sem;
     saveSettingsMap_(ss, settings);
-    return { semesterAktif: sem, tahunAjaranAktif: _taTahunNorm_(settings.TahunAjaranAktif) };
-  });

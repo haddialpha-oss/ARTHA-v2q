@@ -1,3 +1,259 @@
+    '<button type="button" class="btn btn-slate btn-sm" onclick="savePenjadwalanForm()"><span data-icon="save"></span> Simpan Jadwal</button>' +
+    '</div></div></div>' +
+    polaTabsHtml +
+    notifHtml +
+    '<div class="kpi-grid no-print">' +
+    '<div class="kpi-card"><div class="kpi-label">Target JP / Minggu</div><div class="kpi-value">' + totalTargetJp + ' JP</div><div class="kpi-desc">' + esc(jadwalState.semester) + ' • ' + (meta.isSLB ? (jadwalState.pola === 'POLA_2' ? 'Pola 2 (Blok Koku)' : 'Pola 1 (Fase Intra)') : 'Reguler') + '</div></div>' +
+    '<div class="kpi-card"><div class="kpi-label">JP Mapel Terpasang</div><div class="kpi-value">' + totalMapelJp + ' JP</div><div class="kpi-desc">Selisih: ' + (totalMapelJp - totalTargetJp) + ' JP</div></div>' +
+    '<div class="kpi-card"><div class="kpi-label">Kegiatan Rutin / Ekskul</div><div class="kpi-value">' + totalKegiatanSlots + ' Slot</div><div class="kpi-desc">Tidak mengurangi target JP mapel</div></div>' +
+    '<div class="kpi-card"><div class="kpi-label">Durasi per JP</div><div class="kpi-value">' + cfg.jpDuration + ' Menit</div><div class="kpi-desc">Mulai ' + esc(cfg.startTime) + ' • ' + (breaksList.length ? breaksList.map(b => b.label + ' ' + b.duration + 'mnt').join(' + ') : 'Tanpa Istirahat') + '</div></div></div>' +
+    '<div class="card jdw-print-card" style="padding:0;overflow:hidden;margin-bottom:18px;">' +
+    '<div style="padding:16px 20px;border-bottom:1px solid var(--border-light);" class="no-print"><h2 style="margin:0"><span data-icon="calendar"></span> Matriks Jadwal Pelajaran Mingguan</h2></div>' +
+    '<div class="table-wrap" style="border:none;border-radius:0;max-height:none;"><table class="jdw-table"><thead><tr><th style="width:115px;">JAM / WAKTU</th>' + dayHeadersHtml + '</tr></thead><tbody>' + gridRowsHtml + '</tbody></table></div></div>' +
+    '<div class="card no-print"><h2><span data-icon="layers"></span> Kontrol Keterpenuhan JP Mingguan per Mapel / Kokurikuler</h2>' +
+    '<div class="table-wrap" style="max-height:none;"><table><thead><tr><th style="width:45px;">NO</th><th>MATA PELAJARAN / TEMA</th><th>KODE</th><th>JENIS</th><th style="text-align:center;">TARGET / MG</th><th style="text-align:center;">TERPASANG</th><th style="text-align:center;">STATUS</th></tr></thead><tbody>' +
+    (recapRowsHtml || '<tr><td colspan="7" style="text-align:center;padding:18px;color:var(--text-muted)">Belum ada target JP — isi & simpan Pengorganisasian dulu.</td></tr>') + '</tbody></table></div></div>' +
+    '<div class="print-only-signatures"><div><div>Mengetahui,</div><div>Kepala Sekolah</div><div style="height:55px;"></div>' +
+    '<div><strong><u>' + esc(s.NamaKepsek || '....................................') + '</u></strong></div><div>NIP. ' + esc(s.NIPKepsek || '-') + '</div></div>' +
+    '<div><div>' + esc(kota ? kota + (tglTTD ? ', ' + tglTTD : '') : '.......................... 20....') + '</div><div>' + jdSebutan_() + ' ' + esc(rm.namaKelas) + '</div><div style="height:55px;"></div>' +
+    '<div><strong><u>' + esc(rm.waliKelas || s.NamaGuru || '....................................') + '</u></strong></div><div>NIP. ' + esc(s.NIP || '-') + '</div></div></div>';
+  hydrateIcons(container);
 }
+function jadwalPola(p){
+  if (!p || p === jadwalState.pola) return;
+  const terapkan = () => { jadwalState.pola = p; loadJadwalForSelection(); renderPenjadwalanWorkspace(); };
+  if (jadwalState.dirty) confirmDialog('Perubahan belum disimpan','Buang perubahan jadwal yang belum disimpan?','Buang & lanjut').then(ok => { if (ok) terapkan(); });
+  else terapkan();
+}
+function jadwalDirty(){ jadwalState.dirty = true; const b = el('jadDirtyBadge'); if (b) b.style.display = ''; }
+function jdwSetStartTime_(v){
+  const s = String(v || '').trim();
+  if (/^([01]\d|2[0-3]):[0-5]\d$/.test(s)) jadwalState.config.startTime = s;
+  jadwalDirty();
+  renderPenjadwalanWorkspace();
+}
+function jdwSetJpDuration_(v){
+  jadwalState.config.jpDuration = Math.max(15, Math.min(120, Math.round(Number(v) || 35)));
+  jadwalDirty();
+  renderPenjadwalanWorkspace();
+}
+function jdwSetJpPerDay_(v){
+  jadwalState.config.jpPerDay = Math.max(1, Math.min(14, Math.round(Number(v) || 9)));
+  jadwalDirty();
+  renderPenjadwalanWorkspace();
+}
+function toggleJadwalDay(day, checked){
+  const cur = Array.isArray(jadwalState.config.days) ? jadwalState.config.days.slice() : ['Senin','Selasa','Rabu','Kamis','Jumat'];
+  const next = checked ? JDW_ALL_DAYS.filter(d => cur.indexOf(d) !== -1 || d === day) : cur.filter(d => d !== day);
+  if (!next.length){ toast('Minimal pilih 1 hari efektif.', 'error'); renderPenjadwalanWorkspace(); return; }
+  jadwalState.config.days = next;
+  jadwalDirty();
+  renderPenjadwalanWorkspace();
+}
+function savePenjadwalanForm(){
+  if (!jadwalState.kelasId){ toast('Pilih rombel terlebih dahulu.', 'error'); return; }
+  if (!jdwOrgReady_()){ toast('Pengorganisasian rombel & TA ini belum tersedia. Lengkapi & simpan Pengorganisasian terlebih dahulu.', 'error'); return; }
+  const org = jdwFindSavedOrg_();
+  const tm = getTargetJPMapForActiveSchedule();
+  jadwalState.config.sourceTargetSig = jdwTargetSig_(tm);
+  if (org) jadwalState.config.sourceOrgUpdatedAt = String(org.updatedAt || '');
+  rpc('savePenjadwalan', {
+    kelasId: jadwalState.kelasId,
+    tahunAjaran: jadwalState.tahunAjaran || '',
+    semester: jadwalState.semester,
+    polaJadwal: jadwalState.pola,
+    config: jadwalState.config,
+    grid: jadwalState.grid
+  }).then(res => {
+    if (res && res.jadwalList) {
+      jadwalData.jadwalList = res.jadwalList;
+      const saved = (res.jadwalList || []).find(x =>
+        x.kelasId === jadwalState.kelasId &&
+        jdwNormTA_(x.tahunAjaran) === jdwNormTA_(jadwalState.tahunAjaran) &&
+        x.semester === jadwalState.semester && (x.polaJadwal || 'POLA_1') === jadwalState.pola);
+      if (saved) {
+        const rmNow = (jadwalData.rombelList || []).find(r => r.id === jadwalState.kelasId);
+        const defCfg = getDefaultJadwalConfig(rmNow);
+        if (saved.config) jadwalState.config = normalizeJadwalConfig_(Object.assign({}, jadwalState.config, saved.config), defCfg);
+        if (saved.grid) {
+          const g = {};
+          Object.keys(saved.grid || {}).forEach(k => { const c = jdNormCell_(saved.grid[k]); if (c) g[k] = c; });
+          jadwalState.grid = g;
+        }
+      }
+    }
+    jadwalState.dirty = false;
+    renderPenjadwalanWorkspace();
+    toast('Jadwal pelajaran berhasil disimpan.', 'success');
+  }).catch(e => toast('Gagal: ' + e.message, 'error'));
+}
+function jdwTandaiTargetSesuai(){
+  const org = jdwFindSavedOrg_();
+  if (!org){ toast('Pengorganisasian tidak ditemukan.', 'error'); return; }
+  const tm = getTargetJPMapForActiveSchedule();
+  jadwalState.config.sourceOrgUpdatedAt = String(org.updatedAt || '');
+  jadwalState.config.sourceTargetSig = jdwTargetSig_(tm);
+  jadwalDirty();
+  renderPenjadwalanWorkspace();
+  toast('Target JP ditandai sudah ditinjau. Sel yang belum sesuai tetap perlu disesuaikan manual.', 'info');
+}
+function jdwMuatSaranKalender_(){
+  const ta = jdwNormTA_(jadwalState.tahunAjaran);
+  const seq = ++jadwalState._kalSeq;
+  if (!ta || typeof kalHitungMingguEfektif_ !== 'function'){ jadwalState.kalSaran = null; return; }
+  rpc('getKalenderData', ta).then(kal => {
+    if (seq !== jadwalState._kalSeq) return;
+    const kalTa = jdwNormTA_(kal && kal.tahunAjaran);
+    if (!kal || kalTa !== ta){ jadwalState.kalSaran = null; return; }
+    const events = Array.isArray(kal.events) ? kal.events : [];
+    if (!kal.updatedAt && !events.length){ jadwalState.kalSaran = null; return; }
+    let sum = null;
+    try { sum = kalHitungMingguEfektif_(kalTa, kal.hariKerja, events); } catch (e) { sum = null; }
+    if (!sum){ jadwalState.kalSaran = null; return; }
+    const s1 = Number(sum.ganjil && sum.ganjil.mingguEfektif) || 0;
+    const s2 = Number(sum.genap && sum.genap.mingguEfektif) || 0;
+    jadwalState.kalSaran = (s1 || s2) ? { tahunAjaran: kalTa, mingguSem1: s1, mingguSem2: s2 } : null;
+    if (el('jdwWorkspace')) renderPenjadwalanWorkspace();
+  }).catch(() => { if (seq === jadwalState._kalSeq) jadwalState.kalSaran = null; });
+}
+/* alias nama lama (dipakai Index.html) */
+function jadwalSusunOtomatis(){ autoGenerateSchedule(); }
+function simpanJadwal(){ savePenjadwalanForm(); }
+function jadwalRenderGrid(){ renderPenjadwalanWorkspace(); }
+
+/* ---- load & filter dengan guard dirty + persist ---- */
+function jdwTampilkanMemuat_(){
+  const c = el('jdwWorkspace');
+  if (c) c.innerHTML = '<div class="loading"><span class="spinner"></span>Memuat data penjadwalan...</div>';
+}
+function jdwMuatKonteks_(kelasId, tahunAjaran){
+  return rpc('getPenjadwalanData', String(kelasId || ''), jdwNormTA_(tahunAjaran) || '').then(res => {
+    if (!res || !jadwalData) return res;
+    if (Array.isArray(res.orgList)) jadwalData.orgList = res.orgList;
+    if (Array.isArray(res.jadwalList)) jadwalData.jadwalList = res.jadwalList;
+    if (Array.isArray(res.mapelKelompok) && res.mapelKelompok.length) jadwalData.mapelKelompok = res.mapelKelompok;
+    if (res.settings) jadwalData.settings = res.settings;
+    if (Array.isArray(res.rombelList) && res.rombelList.length) jadwalData.rombelList = res.rombelList;
+    return res;
+  });
+}
+function jdwPastikanMapelKelompok_(){
+  if (!jadwalData) return;
+  if (Array.isArray(jadwalData.mapelKelompok) && jadwalData.mapelKelompok.length) return;
+  rpc('getMapelMuridData', jadwalState.kelasId || '',
+      String((jadwalData.settings || {}).TahunAjaranAktif || ''),
+      jadwalState.semester || 'Ganjil')
+    .then(m => {
+      if (!m || !Array.isArray(m.mapelKelompok) || !m.mapelKelompok.length) return;
+      jadwalData.mapelKelompok = m.mapelKelompok;
+      if (jdwOrgReady_() && jdwMigrateGridKeys_(getTargetJPMapForActiveSchedule())) jadwalDirty();
+      renderPenjadwalanWorkspace();
+    }).catch(() => {});
+}
+function loadPenjadwalan(){
+  jdwTampilkanMemuat_();
+  const prefKelas = jadwalState.kelasId || bacaKelasLokal_('jadwal') || '';
+  rpc('getPenjadwalanData', prefKelas, '').then(res => {
+    jadwalData = res || { rombelList: [], mapelKelompok: [], orgList: [], jadwalList: [], settings: {} };
+    if (!Array.isArray(jadwalData.orgList)) jadwalData.orgList = [];
+    if (!Array.isArray(jadwalData.jadwalList)) jadwalData.jadwalList = [];
+    if (!Array.isArray(jadwalData.mapelKelompok)) jadwalData.mapelKelompok = [];
+    if (!Array.isArray(jadwalData.rombelList)) jadwalData.rombelList = [];
+    if (!jadwalData.settings) jadwalData.settings = {};
+    sinkronPeriodeAktif_(jadwalState, String((jadwalData.settings || {}).SemesterAktif || 'Ganjil'));
+    const list = jadwalData.rombelList || [];
+    const taAktif = jdwNormTA_(String((jadwalData.settings || {}).TahunAjaranAktif || ''));
+    if (!jadwalState.tahunAjaran && taAktif) jadwalState.tahunAjaran = taAktif;
+    jadwalState.kelasId = pilihKelasPrioritas_(jadwalState.kelasId, list, 'jadwal', String(jadwalData.settings.KelasAktif || '').trim());
+    const rmSel = list.find(r => r.id === jadwalState.kelasId);
+    if (rmSel) jadwalState.tahunAjaran = jdwNormTA_(rmSel.tahunAjaran) || taAktif || jdwNormTA_(jadwalState.tahunAjaran);
+    const konteksSiap = !!(prefKelas && res && String(res.konteksKelasId || '') === String(jadwalState.kelasId));
+    const selesai = () => {
+      loadJadwalForSelection();
+      renderPenjadwalanWorkspace();
+      jdwMuatSaranKalender_();
+      jdwPastikanMapelKelompok_();
+    };
+    if (konteksSiap) { selesai(); return; }
+    jdwMuatKonteks_(jadwalState.kelasId, jadwalState.tahunAjaran).then(selesai).catch(e => {
+      const c = el('jdwWorkspace');
+      if (c) c.innerHTML = '<div class="empty-state"><p style="color:var(--danger)">' + esc(e.message) + '</p></div>';
+    });
+  }).catch(e => {
+    const c = el('jdwWorkspace');
+    if (c) c.innerHTML = '<div class="empty-state"><p style="color:var(--danger)">' + esc(e.message) + '</p></div>';
+  });
+}
+function jadwalKelasChange(){
+  const nb = String((el('jadKelas') || {}).value || '');
+  const batal = () => { const s = el('jadKelas'); if (s) s.value = jadwalState.kelasId; };
+  const terapkan = () => {
+    jadwalState.kelasId = nb;
+    simpanKelasLokal_('jadwal', nb);
+    const rm = (jadwalData.rombelList || []).find(r => r.id === nb);
+    const taAktif = jdwNormTA_(String(((jadwalData || {}).settings || {}).TahunAjaranAktif || ''));
+    jadwalState.tahunAjaran = jdwNormTA_(rm && rm.tahunAjaran) || taAktif;
+    jdwTampilkanMemuat_();
+    jdwMuatKonteks_(jadwalState.kelasId, jadwalState.tahunAjaran).then(() => {
+      loadJadwalForSelection();
+      renderPenjadwalanWorkspace();
+      jdwMuatSaranKalender_();
+      jdwPastikanMapelKelompok_();
+    }).catch(e => {
+      toast('Gagal memuat konteks kelas: ' + e.message, 'error');
+      renderPenjadwalanWorkspace();
+    });
+  };
+  if (jadwalState.dirty) confirmDialog('Perubahan belum disimpan','Ada jadwal yang belum disimpan. Melanjutkan akan membuangnya. Lanjutkan?','Buang & lanjut').then(ok => { if (ok) terapkan(); else batal(); });
+  else terapkan();
+}
+function jadwalSemesterChange(v){
+  const terapkan = () => { jadwalState.semester = v; loadJadwalForSelection(); renderPenjadwalanWorkspace(); };
+  if (jadwalState.dirty) confirmDialog('Perubahan belum disimpan','Buang perubahan jadwal yang belum disimpan?','Buang & lanjut').then(ok => { if (ok) terapkan(); else renderPenjadwalanWorkspace(); });
+  else terapkan();
+}
+
+/* ---------- BOOT ---------- */
+loadPenjadwalan();
+
+function openSlotParalelModal(day, jpNum, cell, item) {
+  const key = day + '_' + jpNum;
+  const dist = cell.distribusi || {};
+  rpc('getMapelMuridData', jadwalState.kelasId || '', jadwalState.tahunAjaran || '', jadwalState.semester || 'Ganjil').then(res => {
+    if (res && Array.isArray(res.mapelKelompok) && res.mapelKelompok.length) jadwalData.mapelKelompok = res.mapelKelompok;
+    const muridList = (res && res.muridList || []).slice().sort((a, b) => String(a.namaPesertaDidik || '').localeCompare(String(b.namaPesertaDidik || ''), 'id'));
+    if (!muridList.length) { toast('Belum ada murid aktif di rombel ini.', 'warn'); return; }
+    const rowsHtml = muridList.map(m => {
+      const d = dist[m.id] || {};
+      return '<tr><td style="font-weight:700">' + esc(m.namaPesertaDidik) + '</td>' +
+        '<td><input class="form-input" style="padding:4px 6px;font-size:11.5px" aria-label="Ruang untuk ' + esc(m.namaPesertaDidik) + '" value="' + esc(d.ruang || '') + '" placeholder="mis. 101" onchange="jdwSetDist(\'' + key + '\',\'' + esc(m.id) + '\',\'ruang\',this.value)"></td>' +
+        '<td><input class="form-input" style="padding:4px 6px;font-size:11.5px" aria-label="Guru untuk ' + esc(m.namaPesertaDidik) + '" value="' + esc(d.guru || '') + '" placeholder="mis. Ust. Ahmad" onchange="jdwSetDist(\'' + key + '\',\'' + esc(m.id) + '\',\'guru\',this.value)"></td></tr>';
+    }).join('');
+    const modal = document.createElement('div');
+    modal.className = 'modal-backdrop active';
+    modal.innerHTML = '<div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="jdwParalelTitle" style="max-width:640px">' +
+      '<div class="modal-header"><span id="jdwParalelTitle">Slot Paralel: ' + esc(day) + ' • JP ' + jpNum + '</span><button type="button" class="modal-close" aria-label="Tutup" onclick="this.closest(\'.modal-backdrop\').remove()" data-icon="x"></button></div>' +
+      '<div class="modal-body"><p style="font-size:12.5px;color:var(--text-muted);margin-bottom:12px">Slot <strong>' + esc(item.nama) + '</strong> = kelompok <strong>' + esc(item.kelompok) + '</strong> — ' + muridList.length + ' murid, mapel bisa berbeda. Ruang/Guru tersimpan bersama jadwal.</p>' +
+      '<div class="table-wrap" style="max-height:340px"><table><thead><tr><th>Murid</th><th style="width:130px">Ruang</th><th style="width:180px">Guru</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div></div>' +
+      '<div class="modal-footer"><button type="button" class="btn btn-white" onclick="this.closest(\'.modal-backdrop\').remove()">Tutup</button></div></div>';
+    document.body.appendChild(modal);
+    hydrateIcons(modal);
+  }).catch(e => toast('Gagal memuat murid: ' + e.message, 'error'));
+}
+function jdwSetDist(key, muridId, field, val) {
+  const c = jadwalState.grid[key]; if (!c) return;
+  if (!c.distribusi) c.distribusi = {};
+  if (!c.distribusi[muridId]) c.distribusi[muridId] = {};
+  c.distribusi[muridId][field] = String(val || '');
+  jadwalDirty();
+}
+
+window.addEventListener('beforeunload', function(e) {
+  if (jadwalAdaPerubahan_()) {
+    e.preventDefault();
+    e.returnValue = 'Perubahan Penjadwalan belum disimpan.';
+    return e.returnValue;
+  }
+});
 
 </script>

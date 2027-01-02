@@ -1,3 +1,4 @@
+    if (fotoUrl.indexOf('data:') === 0 && skipFoto) fotoUrl = '';
     const fotoFileId = String(r.FotoFileId || '');
     if (fotoFileId && !skipFoto) {
       const fresh = driveFileToDataUrl_(fotoFileId, 'image/jpeg');
@@ -397,4 +398,3 @@ function ensureSheetsInitialized_() {
       const hdrs = shK.getRange(1, 1, 1, shK.getLastColumn()).getValues()[0]
         .map(x => String(x == null ? '' : x).trim());
       if (hdrs.indexOf('Kelompok') === -1) {
-        const catIdx = hdrs.indexOf('Catatan');

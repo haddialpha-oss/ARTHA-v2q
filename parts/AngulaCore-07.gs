@@ -1,3 +1,4 @@
+
     const rowDpl = _findRowById_(sh, id);
     _writeRowObjByHeader_(sh, rowDpl > 1 ? rowDpl : 0, rowObj, headers);
 
@@ -397,4 +398,3 @@ EntriesJson = array entri pembelajaran: [{ id, jam, mapel, materi, kegiatan, cat
 Kehadiran TIDAK disimpan di sini: dibaca langsung dari sheet Presensi saat ditampilkan.
 */
 const JURNAL_HEADERS_ = [
-  'ID', 'KelasID', 'TahunAjaran', 'Semester', 'Tanggal',

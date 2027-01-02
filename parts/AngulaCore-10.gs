@@ -1,3 +1,4 @@
+  const ss = _getSpreadsheet_();
   const f = String(fase || '').trim().toUpperCase();
   const items = getKurikulerItemsMapped_(ss, getRombelList());
   const kelBy = {}; getMapelKelompokLangsung_(ss).forEach(k => { kelBy[k.id] = k.kelompok; });
@@ -397,4 +398,3 @@ function saveMapelMurid(payload) {
         UpdatedAt: nowIso, SekolahID: sekolahId
       };
       if (existing[key]) {
-        _writeRowObjByHeader_(sh, existing[key], rowObj, headers);

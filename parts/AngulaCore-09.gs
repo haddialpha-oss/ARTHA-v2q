@@ -1,3 +1,4 @@
+      if (!r || typeof r !== 'object' || Array.isArray(r)) throw new Error('Baris matriks ke-' + (idx + 1) + ' tidak valid.');
       const nama = String(r.nama || '').trim();
       if (!nama) throw new Error('Baris matriks ke-' + (idx + 1) + ' belum memiliki nama mapel.');
       const nonNeg = (v, label) => {
@@ -397,4 +398,3 @@ function getMapelTersediaUntukRombel(kelasId) {
 /** Daftar mapel Intrakurikuler untuk satu FASE (Perencanaan fase-based, tanpa rombel). */
 function getMapelTersediaUntukFase(fase) {
   ensureSheetsInitialized_();
-  const ss = _getSpreadsheet_();

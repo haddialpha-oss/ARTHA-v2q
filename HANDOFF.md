@@ -1,7 +1,7 @@
 # HANDOFF SESI — ARTHA v.2
 
 Dokumen ini merangkum status terkini agar percakapan bisa dilanjutkan tanpa kehilangan konteks.
-Status acuan: **v5.9.73** (02-01-2027) - perbaikan textarea Deskripsi CP Perencanaan (sebelumnya kotak default browser berbingkai hitam; kini border berwarna lavender, sudut membulat 14px, latar gradasi lembut, hover & focus ring ungu); tindak lanjut v5.9.72 (ATP Tabel: baris urutan alami Elemen/CP, kolom ATP alur urutTP dengan badge nomor/kode/Tingkat), v5.9.71 (topbar/tab ikut scroll, textarea CP proporsional, pekan Promes sinkron Kalender 4/5), redesign v5.9.70, audit P0-P2 v5.9.69 & Kalender v5.9.68 sudah final. Riwayat rilis lengkap: `git log` dan header `Code.gs`/`AngulaCore.gs`.
+Status acuan: **v5.9.74** (02-01-2027) - perbaikan Cetak/PDF Perencanaan (zoom print normal agar garis kanan tabel ATP/KKTP tampil, tabel fixed-layout 100%, placeholder "Catatan" tidak tercetak, Promes otomatis A4 landscape); tindak lanjut v5.9.73 (textarea Deskripsi CP berbingkai lavender & sudut membulat), v5.9.72 (ATP Tabel: baris urutan alami Elemen/CP, kolom ATP alur urutTP dengan badge nomor/kode/Tingkat), v5.9.71 (topbar/tab ikut scroll, textarea CP proporsional, pekan Promes sinkron Kalender 4/5), redesign v5.9.70, audit P0-P2 v5.9.69 & Kalender v5.9.68 sudah final. Riwayat rilis lengkap: `git log` dan header `Code.gs`/`AngulaCore.gs`.
 Estimasi selesai; untuk detail lengkap baca `TIMELINE.md`.
 
 ---

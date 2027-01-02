@@ -1,3 +1,4 @@
+    const shR = ss.getSheetByName(SHEET_NAMES.ROMBEL);
     if (shR && shR.getLastRow() > 1) {
       const hR = shR.getRange(1, 1, 1, shR.getLastColumn()).getValues()[0].map(x => String(x == null ? '' : x).trim());
       const sCol = hR.indexOf('SekolahID');
@@ -397,4 +398,3 @@ function getRPMData(mapel, fase, tpVal, tingkat, semester, rombel) {
  * @param {string} semester - Ganjil/Genap/Semua
  * @param {string} rombel - ID atau nama rombel
  */
-function getRPMBundleData(mapel, fase, tingkat, semester, rombel) {

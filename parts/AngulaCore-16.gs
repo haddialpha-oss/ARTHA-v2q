@@ -1,3 +1,4 @@
+        row[col('MuridID')] = muridId;
         if (col('SekolahID') >= 0) row[col('SekolahID')] = aktif;
         index[id] = data.length;
         data.push(row);
@@ -397,4 +398,3 @@ function getPembimbinganData(jenis, kelasId) {
     semesterAktif: String(settings.SemesterAktif || 'Ganjil'),
     rombelList: rombelList,
     muridList: muridList,
-    items: items,

@@ -1,3 +1,4 @@
+      const namaLow = namaRaw.toLowerCase();
       const isEks = /ekstra/i.test(String((raw && raw.Jenis) || ''));
       scan.forEach(x => {
         const shRel = ss.getSheetByName(x.sheet);
@@ -397,4 +398,3 @@ function saveDPLKokurikuler(payload) {
       UpdatedAt: nowIso,
       SekolahID: sekolahId
     };
-

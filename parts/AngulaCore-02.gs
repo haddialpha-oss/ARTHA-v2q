@@ -1,3 +1,4 @@
+
 /** Pilih semester aktif (Ganjil/Genap) untuk Tahun Ajaran aktif. */
 function setSemesterAktif(semester) {
   return _withLock_(() => {
@@ -397,4 +398,3 @@ function getMuridListMapped_(ss, skipFoto, rombelList) {
   return rows.map(r => {
     const kelasId = String(r.KelasID || '');
     let fotoUrl = String(r.FotoUrl || '');
-    if (fotoUrl.indexOf('data:') === 0 && skipFoto) fotoUrl = '';

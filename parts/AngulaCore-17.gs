@@ -1,3 +1,4 @@
+    items: items,
     settings: settings,
     sekolahInfo: sekolahInfo
   };

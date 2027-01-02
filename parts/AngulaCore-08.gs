@@ -1,3 +1,4 @@
+  'ID', 'KelasID', 'TahunAjaran', 'Semester', 'Tanggal',
   'EntriesJson', 'CatatanUmum', 'TindakLanjut', 'UpdatedAt', 'SekolahID'
 ];
 
@@ -397,4 +398,3 @@ function savePengorganisasian(payload) {
     if (!Array.isArray(p.matrixRows)) throw new Error('Data matriks JP tidak valid.');
     if (p.matrixRows.length > 500) throw new Error('Jumlah baris matriks melebihi batas.');
     const matrixRows = p.matrixRows.map((r, idx) => {
-      if (!r || typeof r !== 'object' || Array.isArray(r)) throw new Error('Baris matriks ke-' + (idx + 1) + ' tidak valid.');

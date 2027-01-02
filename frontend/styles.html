@@ -727,7 +727,7 @@ textarea.form-input{resize:vertical}
 .atp-ting-chip{position:absolute;right:12px;top:12px;font-size:10px;font-weight:700;color:var(--brand-dark);background:var(--brand-soft);border:1px solid #ddd2f2;padding:3px 9px;border-radius:7px}
 .atp-legend{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;padding:12px;border:1px solid var(--border-light);border-radius:10px;background:var(--canvas-bg);margin-bottom:14px}
 @media print{
-  #page-perencanaan{zoom:1.3}
+  #page-perencanaan{zoom:1}
   #page-perencanaan .no-print{display:none!important}
   #page-perencanaan .table-wrap{overflow:visible!important;max-height:none!important;border:none!important}
   #page-perencanaan .atp-tl-item,#page-perencanaan tr{page-break-inside:avoid}
@@ -2044,7 +2044,10 @@ textarea.form-input{resize:vertical}
 }
 
 /* ---------- Print ---------- */
+/* Named page landscape khusus Promes Perencanaan (pola sama dengan org-matrix/jdw-schedule). */
+@page prm-landscape{size:A4 landscape;margin:8mm}
 @media print{
+  body:has(#rencTabPanel[aria-labelledby="rencTabBtn_promes"]){page:prm-landscape}
   #page-perencanaan .prm-topbar,#page-perencanaan .prm-seg-nav,#page-perencanaan .prm-tab-panel>.prm-view>.prm-page-head,
   #page-perencanaan .prm-dirtybar,#page-perencanaan .prm-drawer,#page-perencanaan .prm-drawer-backdrop,
   #page-perencanaan .prm-toolbar,#page-perencanaan .prm-alloc-grid,#page-perencanaan .prm-kktp-summary,
@@ -2070,5 +2073,41 @@ textarea.form-input{resize:vertical}
   #page-perencanaan .atp-grafis-card{padding:0!important}
   #page-perencanaan .prm-kktp-cell,#page-perencanaan .prm-kktp-interval-head{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   #page-perencanaan .prm-promes-exam td,#page-perencanaan .prm-promes-act td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  /* v5.9.74: tabel tidak terpotong di kanan, placeholder tidak tercetak, Promes landscape */
+  #page-perencanaan{zoom:1!important}
+  #page-perencanaan .prm-tbl{width:100%!important;max-width:100%!important;table-layout:fixed!important;border-collapse:collapse!important;box-sizing:border-box!important}
+  #page-perencanaan .prm-tbl th,#page-perencanaan .prm-tbl td{min-width:0!important;max-width:none!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:break-word!important;box-sizing:border-box!important;padding:5px 4px!important}
+  #page-perencanaan .prm-tbl th{font-size:8.5px!important}
+  #page-perencanaan .prm-input::placeholder,#page-perencanaan .prm-textarea::placeholder{color:transparent!important;opacity:0!important}
+  #page-perencanaan .prm-tbl-atp th:nth-child(1){width:4%!important}
+  #page-perencanaan .prm-tbl-atp th:nth-child(2){width:12%!important}
+  #page-perencanaan .prm-tbl-atp th:nth-child(3){width:20%!important}
+  #page-perencanaan .prm-tbl-atp th:nth-child(4){width:23%!important}
+  #page-perencanaan .prm-tbl-atp th:nth-child(5){width:27%!important}
+  #page-perencanaan .prm-tbl-atp th:nth-child(6){width:14%!important}
+  #page-perencanaan .prm-tbl-atp .prm-cell-text{font-size:9.5px!important;line-height:1.4!important}
+  #page-perencanaan .prm-tbl-atp .prm-ting-chip{font-size:8.5px!important;padding:1px 5px!important;white-space:normal!important}
+  #page-perencanaan .prm-tbl-kktp th:nth-child(1){width:4%!important}
+  #page-perencanaan .prm-tbl-kktp th:nth-child(2){width:13%!important}
+  #page-perencanaan .prm-tbl-kktp th:nth-child(3){width:27%!important}
+  #page-perencanaan .prm-tbl-kktp th:nth-child(4){width:42%!important}
+  #page-perencanaan .prm-tbl-kktp th:nth-child(5){width:14%!important}
+  #page-perencanaan .prm-tbl-kktp th{font-size:8px!important}
+  #page-perencanaan .prm-tbl-kktp td{font-size:8.5px!important}
+  #page-perencanaan .prm-kktp-int-sub{font-size:7.5px!important;line-height:1.25!important}
+  #page-perencanaan .prm-promes-table{width:100%!important;min-width:0!important;table-layout:fixed!important;font-size:8px!important}
+  #page-perencanaan .prm-promes-table th:nth-child(1){width:32px!important}
+  #page-perencanaan .prm-promes-table th:nth-child(2){width:24%!important;min-width:0!important}
+  #page-perencanaan .prm-promes-table th:nth-child(3){width:38px!important}
+  #page-perencanaan .prm-promes-table th,#page-perencanaan .prm-promes-table td{padding:2px 1px!important}
+  #page-perencanaan .prm-promes-table .prm-wk{min-width:0!important}
+  #page-perencanaan .prm-promes-tp{max-width:none!important;font-size:8px!important;line-height:1.3!important}
+  #page-perencanaan .prm-promes-desc{display:block!important;-webkit-line-clamp:unset!important;overflow:visible!important}
+  #page-perencanaan .prm-promes-wrap .prm-cell{height:16px!important;min-width:0!important;padding:2px 1px!important}
+  #page-perencanaan .prm-promes-exam-lbl{white-space:normal!important;font-size:8px!important}
+  #page-perencanaan .prm-promes-table .prm-kode-badge{font-size:7.5px!important;padding:1px 3px!important}
+  #page-perencanaan .prm-act-row{display:block!important}
+  #page-perencanaan .prm-act-input{border:0!important;padding:0!important;font-size:8px!important}
+  #page-perencanaan .prm-act-row .prm-icon-btn{display:none!important}
 }
 

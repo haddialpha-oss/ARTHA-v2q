@@ -1,3 +1,4 @@
+    return {
       urut: i + 1, tpId: a.tpId,
       elemenIdx: elemenMap[String(tp.cpId || '')] || -1,
       semester: _prmSemUpper_(a.semester),
@@ -397,4 +398,3 @@ function savePerencanaanPromes(payload) {
       const sid = iSid >= 0 ? String(row[iSid] || '').trim() : '';
       return !sid || sid === aktif;
     }, [_prmNilaiBaris_(hdrs, obj)]);
-    _applySekolahAktifSync_(ss);

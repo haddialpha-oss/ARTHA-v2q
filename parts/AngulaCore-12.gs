@@ -1,3 +1,4 @@
+      });
       shTP.appendRow(vals);
       written++;
     });
@@ -397,4 +398,3 @@ function _getProfilSekolah_(ss, sekolahAktif, st) {
   const sh = ss.getSheetByName('Sekolah');
   let namaSek='', kepsek='', nipKep='', jenisSek='';
   if (sh && sh.getLastRow() > 1) {
-    const hs = sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(x=>String(x==null?'':x).trim());

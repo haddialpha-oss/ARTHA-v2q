@@ -1,3 +1,4 @@
+  catatan: ['CatatanWali', 'DeskripsiKoku'],
   kenaikan: ['Keputusan', 'KelasTujuan', 'KeputusanCatatan'],
   serah: ['TglSerah', 'Penerima', 'Hubungan', 'KetSerah']
 };
@@ -397,4 +398,3 @@ function savePembimbinganItem(payload) {
     if (!judul) throw new Error('Judul / topik wajib diisi.');
     if (!p.muridId) throw new Error('Murid wajib dipilih.');
     if (!p.tanggal) throw new Error('Tanggal wajib diisi.');
-

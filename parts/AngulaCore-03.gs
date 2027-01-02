@@ -1,3 +1,4 @@
+  return {
     success: true,
     muridList: getMuridListMapped_(ss, false, rombelList),
     riwayatList: getRiwayatMuridMapped_(ss),
@@ -397,4 +398,3 @@ function ensureSheetsInitialized_() {
   _getOrCreateSheet_(ss, SHEET_NAMES.KOMP_EKSKUL, [
     'ID', 'KelasID', 'TahunAjaran', 'Semester', 'NamaEkskul',
     'KompetensiJson', 'UpdatedAt'
-  ]);

@@ -2,6 +2,7 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.9.57 02-01-2027: PERBAIKAN PADDING LUAR Kelompok Paralel — konten diberi jarak dari tepi kartu utama (judul, context bar, panel kiri/kanan) agar tidak mepet/terpotong; sinkron mirror & regen parts (backend tidak berubah perilaku).
  * v5.9.56 02-01-2027: PERAPIAN SPASI UI Kelompok Paralel — pemisah header, padding card/grup/baris murid, jarak panel & tombol, badge jumlah mapel jadi warna brand, judul panel kanan diringkas; sinkron mirror & regen parts (backend tidak berubah perilaku).
  * v5.9.55 02-01-2027: PERBAIKAN UI Kelompok Paralel — teks header tidak terpotong (reset scroll saat tab dibuka + line-height/wrapping aman), badge ARTHA v2 dihapus; sinkron mirror & regen parts (backend tidak berubah perilaku).
  * v5.9.54 02-01-2027: DUKUNGAN KELOMPOK PARALEL PROGSUS — autoSeedMapelMurid mengenali kelompok PROGSUS (alias PKK lama) untuk murid dengan jenisKebutuhanKhusus; sinkron mirror & regen parts.
@@ -18,7 +19,7 @@
  * v5.9.14 31-12-2026: Penilaian per SekolahID — baca Nilai Intra/Koku/Ekskul terfilter sekolah aktif, batchAssign & simpan nilai stempel SekolahID (edit preservasi pemilik), enrollment MapelMurid di getPenilaianData terfilter sekolah.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID — PerencanaanCP/TP/ATP/Prota/Promes/KKTPPerTP terfilter per sekolah aktif, stempel SekolahID saat simpan & preservasi saat edit, ambilTPDariAnalisis menulis SekolahID ke TPIntrakurikuler, migrasi v2 (flag MigrasiSekolahIDv2) untuk data lama, RaporMurid siap SekolahID.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.9.56 · 02-01-2027';
+const STAMP_ANGULACORE = 'ANGULACORE v5.9.57 · 02-01-2027';
 
 /* ================= MIGRASI ROMBEL TAHUNAN ================= */
 function migrasiRombelTahunan() {
@@ -397,4 +398,3 @@ function setSemesterAktif(semester) {
 
 /* ===== ROLLOVER TA ===== */
 function gandakanSemesterTA(id) {
-  const list = getTahunAjaranList();

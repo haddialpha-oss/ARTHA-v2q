@@ -1,3 +1,4 @@
+      .forEach(r => { if (r > 1 && r <= sh.getLastRow()) sh.deleteRow(r); });
 
     if (tambahan.length > 0) {
       const start = sh.getLastRow() + 1;
@@ -397,4 +398,3 @@ function saveKaihHarian(payload) {
       const rowObj = {
         ID: id, KelasID: kelasId, TahunAjaran: tahunAjaran, Semester: semester,
         Tanggal: tanggal, MuridID: muridId,
-        SekolahID: String(getSettingsMap_(ss).SekolahAktif || 'SCH-001'),

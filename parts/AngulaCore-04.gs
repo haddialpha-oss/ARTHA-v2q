@@ -1,3 +1,4 @@
+  ]);
   _getOrCreateSheet_(ss, SHEET_NAMES.RAPOR_MURID, [
     'ID', 'KelasID', 'TahunAjaran', 'Semester', 'MuridID',
     'CatatanWali', 'Keputusan', 'KelasTujuan', 'KeputusanCatatan',
@@ -397,4 +398,3 @@ function getDefaultMapelList_() {
     'Pendidikan Agama Islam dan Budi Pekerti',
     'Pendidikan Agama Kristen dan Budi Pekerti',
     'Pendidikan Agama Katolik dan Budi Pekerti',
-    'Pendidikan Agama Buddha dan Budi Pekerti',

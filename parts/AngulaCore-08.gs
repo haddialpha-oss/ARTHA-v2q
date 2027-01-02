@@ -1,3 +1,4 @@
+        SekolahID: String(getSettingsMap_(ss).SekolahAktif || 'SCH-001'),
         K1: k[0], K2: k[1], K3: k[2], K4: k[3], K5: k[4], K6: k[5], K7: k[6],
         Catatan: catatan, UpdatedAt: nowIso
       };
@@ -397,4 +398,3 @@ function getMapelKelompokLangsung_(ss) {
     });
   } catch (e) { Logger.log('⚠ getMapelKelompokLangsung_: ' + e.message); }
   return out;
-}

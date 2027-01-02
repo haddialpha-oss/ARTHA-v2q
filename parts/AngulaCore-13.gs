@@ -1,3 +1,4 @@
+    const hs = sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0].map(x=>String(x==null?'':x).trim());
     const iId=hs.indexOf('ID'),iN=hs.indexOf('Nama'),iK=hs.indexOf('KepalaSekolah'),iNk=hs.indexOf('NIPKepsek'),iJ=hs.indexOf('JenisSekolah');
     const rows=sh.getRange(2,1,sh.getLastRow()-1,Math.max(1,hs.length)).getValues();
     for (let i=0;i<rows.length;i++) if (String(rows[i][iId])===sekolahAktif) {
@@ -397,4 +398,3 @@ const RAPOR_HEADERS_ = [
   'TglSerah', 'Penerima', 'Hubungan', 'KetSerah', 'UpdatedAt', 'DeskripsiKoku', 'SekolahID'
 ];
 const RAPOR_JENIS_ = {
-  catatan: ['CatatanWali', 'DeskripsiKoku'],

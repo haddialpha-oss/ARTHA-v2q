@@ -1,3 +1,4 @@
+        const n = Number(v === undefined || v === null || v === '' ? 0 : v);
         if (!isFinite(n) || n < 0) throw new Error(label + ' pada baris "' + nama + '" tidak valid.');
         return Math.round(n);
       };
@@ -397,4 +398,3 @@ function getMapelTersediaUntukFase(fase) {
   const f = String(fase || '').trim().toUpperCase();
   const items = getKurikulerItemsMapped_(ss, getRombelList());
   const kelBy = {}; getMapelKelompokLangsung_(ss).forEach(k => { kelBy[k.id] = k.kelompok; });
-  return items.filter(it => {

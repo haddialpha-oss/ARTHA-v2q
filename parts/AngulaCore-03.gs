@@ -1,3 +1,4 @@
+      if (fresh) fotoUrl = fresh;
     }
     return {
       id: String(r.ID || ''),
@@ -397,4 +398,3 @@ function ensureSheetsInitialized_() {
         const insertAt = catIdx >= 0 ? (catIdx + 1) : (hdrs.length + 1);
         shK.insertColumnBefore(insertAt);
         shK.getRange(1, insertAt).setValue('Kelompok');
-      }

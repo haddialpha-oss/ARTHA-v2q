@@ -1,25 +1,305 @@
-    return '<tr><td style="text-align:center;color:var(--text-muted)">' + (i + 1) + '</td>' +
-      '<td><input class="form-input" style="padding:6px 9px" value="' + esc(c.elemen) + '" placeholder="mis. Menyimak, Membaca" oninput="rencCPSet(' + i + ',\'elemen\',this.value)"></td>' +
-      '<td><textarea class="form-input" rows="3" style="min-height:64px" placeholder="Tuliskan Capaian Pembelajaran elemen ini..." oninput="rencCPSet(' + i + ',\'capaian\',this.value)">' + esc(c.capaian) + '</textarea></td>' +
-      '<td style="text-align:center"><button class="btn btn-sm btn-danger btn-icon" title="Hapus" aria-label="Hapus elemen CP ' + (i + 1) + '" onclick="rencCPDel(' + i + ')"><span data-icon="trash" data-size="12"></span></button></td></tr>';
+  const buttons = defs.map((d, idx) => {
+    const st = stats[d.id] || { value: 0, sub: '' };
+    const isActive = active === d.id;
+    const isDirty = !!(rencState.dirtyTab && rencState.dirtyTab[d.dirtyKey]);
+    return '<button type="button" class="prm-seg-tab' + (isActive ? ' active' : '') + (isDirty ? ' has-dirty' : '') +
+      '" role="tab" id="rencTabBtn_' + d.id + '" aria-selected="' + (isActive ? 'true' : 'false') +
+      '" aria-controls="rencTabPanel" tabindex="' + (isActive ? '0' : '-1') + '" data-tab-id="' + d.id +
+      '" data-dirty-key="' + d.dirtyKey + '" onclick="rencGantiTab(\'' + d.id + '\')">' +
+      '<span class="prm-tab-body"><span class="prm-tab-text"><span class="prm-tab-label">' + (idx + 1) + '. ' + esc(d.label) + '</span>' +
+      '<span class="prm-tab-value" id="rencTabVal_' + d.id + '">' + esc(st.value) + '</span><span class="prm-tab-sub" id="rencTabSub_' + d.id + '">' + esc(st.sub) + '</span></span>' +
+      '<span class="prm-tab-icon"><span data-icon="' + d.icon + '" data-size="18"></span></span></span>' +
+      '<span class="prm-tab-bar"></span><span class="prm-tab-dirty" title="Ada perubahan belum disimpan"></span></button>';
   }).join('');
-  return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">' +
-    '<h2 style="margin:0"><span data-icon="book"></span> Elemen &amp; Capaian Pembelajaran  -  ' + esc(m.namaKurikuler) + '</h2></div>' +
-    '<p style="font-size:12px;color:var(--text-muted);margin-bottom:12px">Isi CP per elemen sesuai fase rombel (' + esc(m.fase || '-') + '). CP menjadi dasar penurunan TP di tab berikutnya.</p>' +
-    '<div class="table-wrap" style="max-height:none"><table><thead><tr><th style="width:44px">No</th><th style="width:220px">Elemen</th><th>Capaian Pembelajaran</th><th style="width:56px"></th></tr></thead>' +
-    '<tbody>' + rows + '</tbody></table></div>' +
-    '<div style="display:flex;justify-content:flex-end;margin-top:12px;gap:8px">' +
-    '<button class="btn btn-white btn-sm" onclick="rencCPAdd()"' + (busy ? ' disabled' : '') + '><span data-icon="plus"></span> Tambah Elemen</button>' +
-    '<button class="btn btn-slate btn-sm" onclick="simpanCP()"' + (busy ? ' disabled' : '') + '><span data-icon="save"></span> ' + (busy ? 'Menyimpan...' : 'Simpan CP') + '</button></div></div>' +
-    '<div class="card"><h2><span data-icon="file"></span> Prompt untuk AI (ChatGPT / Gemini)</h2>' +
-    '<p style="font-size:12px;color:var(--text-muted);margin-bottom:10px">Salin prompt ini ke ChatGPT/Gemini untuk menyusun TP, lingkup materi, ATP, dan indikator dari elemen &amp; CP di atas.</p>' +
-    '<div style="display:flex;gap:8px;margin-bottom:10px">' +
-    '<button class="btn btn-white btn-sm" onclick="rencBuatUlangPrompt()"><span data-icon="refresh"></span> Buat Ulang Prompt</button>' +
-    '<button class="btn btn-primary btn-sm" onclick="rencSalinPrompt()"><span data-icon="edit"></span> Salin Prompt</button></div>' +
-    '<textarea id="rencPromptText" class="form-input" rows="12" style="font-size:11.5px;font-family:ui-monospace,Menlo,Consolas,monospace" readonly>' +
-    esc(rencBuildPrompt()) + '</textarea></div>';
+  return '<nav class="prm-seg-nav no-print" aria-label="Tahapan perencanaan">' +
+    '<div id="rencTablist" class="prm-seg" role="tablist" onkeydown="rencTabKeydown(event)">' + buttons + '</div></nav>';
 }
-function rencCPSet(i, f, v) { const c = rencCPs()[i]; if (!c) return; c[f] = v; rencMarkDirty('cp'); rencRefreshPrompt(); }
+function rencPromptDrawerMarkup_() {
+  const open = !!rencState.promptOpen;
+  return '<div id="rencPromptBackdrop" class="prm-drawer-backdrop no-print' + (open ? ' open' : '') + '" onclick="rencTutupPrompt()"></div>' +
+    '<aside id="rencPromptDrawer" class="prm-drawer no-print' + (open ? ' open' : '') + '" role="dialog" aria-modal="true" aria-labelledby="rencPromptTitle" aria-hidden="' + (open ? 'false' : 'true') + '" onkeydown="if(event.key===\'Escape\'){event.stopPropagation();rencTutupPrompt();}">' +
+    '<div class="prm-drawer-head"><div class="prm-drawer-title-wrap"><span class="prm-drawer-ic" data-icon="edit" data-size="18"></span>' +
+    '<div><h3 id="rencPromptTitle">AI Prompt Builder</h3><p>Salin ke ChatGPT / Gemini untuk menyusun TP, ATP &amp; Indikator SOLO</p></div></div>' +
+    '<button type="button" class="prm-icon-btn" aria-label="Tutup prompt" onclick="rencTutupPrompt()"><span data-icon="x" data-size="18"></span></button></div>' +
+    '<div class="prm-drawer-body"><div class="prm-drawer-tools"><span>Prompt otomatis disusun dari Elemen &amp; CP aktif.</span><div class="prm-drawer-btns">' +
+    '<button type="button" class="btn btn-white btn-sm" onclick="rencBuatUlangPrompt()"><span data-icon="refresh"></span> Regenerate</button>' +
+    '<button type="button" class="btn btn-primary btn-sm" onclick="rencSalinPrompt()"><span data-icon="copy"></span> Salin Prompt</button></div></div>' +
+    '<textarea id="rencPromptText" class="prm-prompt-textarea" readonly aria-label="Isi prompt AI">' + esc(rencBuildPrompt()) + '</textarea></div></aside>';
+}
+function renderPerencanaan() {
+  const host = el('rencHost'); if (!host || !rencData) return;
+  const mapelOpts = (rencData.mapelList || []).map(m =>
+    '<option value="' + esc(m.id) + '"' + (m.id === rencState.kurikulerId ? ' selected' : '') + '>' +
+    esc(m.namaKurikuler) + (m.kode ? ' (' + esc(m.kode) + ')' : '') + (m.kelompok ? ' *' + m.kelompok : '') + '</option>').join('');
+  const faseOpts = ['A','B','C','D','E','F'].map(x => {
+    const lv = (typeof TINGKAT_BY_FASE_ !== 'undefined' && TINGKAT_BY_FASE_[x]) ? TINGKAT_BY_FASE_[x] : [];
+    return '<option value="' + x + '"' + (x === rencData.fase ? ' selected' : '') + '>Fase ' + x + (lv.length ? ' (' + lv.join('–') + ')' : '') + '</option>';
+  }).join('');
+  const active = rencAktifTab_();
+  let body = '';
+  if (active === 'cp') body = rencTabCP();
+  else if (active === 'tp') body = rencTabAnalisis();
+  else if (active === 'atp') body = rencTabATP();
+  else if (active === 'prota') body = rencTabProta();
+  else if (active === 'promes') body = rencTabPromes();
+  else if (active === 'kktp') body = rencTabKKTP();
+  else body = '';
+  const stats = rencTabStats_();
+  const dirty = rencAdaPerubahan_();
+  const statusCls = rencState.saving ? 'is-saving' : (dirty ? 'is-dirty' : 'is-saved');
+  const saveLabel = rencState.saving ? 'Menyimpan...' : (dirty ? 'Simpan Perubahan' : 'Simpan');
+  const topbar = '<div class="prm-topbar no-print">' +
+    '<div class="prm-topbar-main">' +
+      '<div class="prm-brand"><div class="prm-brand-ic"><span data-icon="book" data-size="20"></span></div>' +
+      '<div class="prm-brand-text"><h1>Perencanaan Pembelajaran</h1><p>Kurikulum Merdeka • Modul Terpadu CP–KKTP</p></div></div>' +
+      '<div class="prm-top-controls">' +
+        '<label class="prm-top-field"><span>Fase</span><select onchange="rencGantiFase(this.value)" aria-label="Fase"' + (rencState.saving ? ' disabled' : '') + '>' + faseOpts + '</select></label>' +
+        '<label class="prm-top-field prm-top-mapel"><span>Mapel</span><select onchange="rencGantiMapel(this.value)" aria-label="Mata pelajaran"' + (rencState.saving ? ' disabled' : '') + '>' + (mapelOpts || '<option value="">-- belum ada mapel --</option>') + '</select></label>' +
+        '<span class="prm-ta-badge" title="Berlaku untuk semua rombel se-fase"><span class="prm-dot-ok"></span> TA ' + esc(rencData.tahunAjaran || '-') + '</span>' +
+      '</div>' +
+      '<div class="prm-top-actions">' +
+        '<span id="rencStatusBadge" class="prm-status ' + statusCls + '" aria-live="polite">' + rencStatusBadgeHtml_() + '</span>' +
+        '<button type="button" class="prm-btn prm-btn-ai" onclick="rencBukaPrompt()" aria-expanded="' + (rencState.promptOpen ? 'true' : 'false') + '"><span data-icon="edit" data-size="14"></span><span class="prm-btn-txt">AI Prompt</span></button>' +
+        '<button type="button" class="prm-btn prm-btn-soft" onclick="rencCetakAktif()"><span data-icon="printer" data-size="14"></span><span class="prm-btn-txt">Cetak</span></button>' +
+        '<button type="button" id="rencSaveTop" class="prm-btn prm-btn-dark" onclick="simpanPerencanaanGlobal()"' + (rencState.saving ? ' disabled' : '') + '><span data-icon="save" data-size="14"></span><span id="rencSaveTopLabel">' + saveLabel + '</span></button>' +
+      '</div>' +
+    '</div></div>';
+  const tabsHtml = rencTabsMarkup_(stats);
+  const panel = '<div id="rencTabPanel" class="prm-tab-panel" role="tabpanel" aria-labelledby="rencTabBtn_' + active + '" tabindex="0">' + body + '</div>';
+  const dirtyBar = '<div id="rencDirtyBar" class="prm-dirtybar no-print' + (dirty ? ' show' : '') + '" role="status" aria-live="polite">' +
+    '<div class="prm-dirtybar-inner"><div class="prm-dirtybar-text"><span class="prm-dirty-dot"></span><span id="rencDirtyBarText">Ada perubahan yang belum disimpan</span></div>' +
+    '<div class="prm-dirtybar-actions"><button type="button" id="rencDirtyCancel" class="prm-dirty-cancel" onclick="rencBatalkanPerubahan_()"' + (rencState.saving ? ' disabled' : '') + '>Batalkan</button>' +
+    '<button type="button" id="rencDirtySave" class="prm-dirty-save" onclick="simpanPerencanaanGlobal()"' + (rencState.saving ? ' disabled' : '') + '>Simpan Perubahan</button></div></div></div>';
+  const drawer = rencPromptDrawerMarkup_();
+
+  const scrolls = [];
+  host.querySelectorAll('.table-wrap, .prm-table-wrap').forEach(w => { if (w.scrollLeft) scrolls.push({ el: w, pos: w.scrollLeft }); });
+  host.innerHTML = topbar + '<div class="prm-page-body">' + tabsHtml + panel + '</div>' + dirtyBar + drawer;
+  hydrateIcons(host);
+  scrolls.forEach(x => { try { x.el.scrollLeft = x.pos; } catch (e) { /* elemen lama */ } });
+  rencAutoGrowAll_(host);
+  rencUpdateDirtyUI_();
+}
+function rencGantiAtpView(v) {
+  if (rencState.saving) return;
+  const nv = v === 'timeline' ? 'timeline' : 'table';
+  if (rencState.atpView === nv) return;
+  rencState.atpView = nv;
+  renderPerencanaan();
+}
+function rencToggleCollapseCP(cpId) {
+  const k = String(cpId || '');
+  if (!rencState.collapsedCp) rencState.collapsedCp = {};
+  rencState.collapsedCp[k] = !rencState.collapsedCp[k];
+  renderPerencanaan();
+}
+function rencBukaPrompt() {
+  if (!rencData) return;
+  rencState.promptOpen = true;
+  rencRefreshPrompt();
+  const d = el('rencPromptDrawer'), b = el('rencPromptBackdrop');
+  if (d) { d.classList.add('open'); d.setAttribute('aria-hidden', 'false'); }
+  if (b) b.classList.add('open');
+  const btn = document.querySelector('#rencHost .prm-btn-ai[aria-expanded]');
+  if (btn) btn.setAttribute('aria-expanded', 'true');
+  setTimeout(function () { const t = el('rencPromptText'); if (t) { try { t.focus(); } catch (e) {} } }, 60);
+}
+function rencTutupPrompt() {
+  rencState.promptOpen = false;
+  const d = el('rencPromptDrawer'), b = el('rencPromptBackdrop');
+  if (d) { d.classList.remove('open'); d.setAttribute('aria-hidden', 'true'); }
+  if (b) b.classList.remove('open');
+  const btn = document.querySelector('#rencHost .prm-btn-ai[aria-expanded]');
+  if (btn) { btn.setAttribute('aria-expanded', 'false'); try { btn.focus(); } catch (e) {} }
+}
+function rencBatalkanPerubahan_() {
+  if (rencState.saving) { toast('Sedang menyimpan... tunggu hingga selesai.', 'info'); return; }
+  if (!rencAdaPerubahan_()) { renderPerencanaan(); return; }
+  confirmDialog('Batalkan Perubahan', 'Batalkan semua perubahan yang belum disimpan? Form akan dimuat ulang dari data tersimpan.', 'Batalkan')
+    .then(ok => {
+      if (!ok) return;
+      toast('Perubahan dibatalkan. Memuat ulang data tersimpan...', 'info');
+      loadPerencanaan();
+    });
+}
+function rencCetakAktif() {
+  if (rencState.saving) { toast('Sedang menyimpan... tunggu hingga selesai.', 'info'); return; }
+  try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) { /* abaikan */ }
+  window.print();
+}
+function simpanPerencanaanGlobal() {
+  if (rencState.saving) { toast('Sedang menyimpan... tunggu hingga selesai.', 'info'); return; }
+  if (!rencData || !rencState.kurikulerId) { toast('Pilih mata pelajaran terlebih dahulu.', 'warn'); return; }
+  const keys = Object.keys(rencState.dirtyTab || {}).filter(k => rencState.dirtyTab[k]);
+  if (!keys.length) { toast('Tidak ada perubahan yang perlu disimpan.', 'info'); return; }
+  rencState._globalSaving = true;
+  const activeProta = rencAktifTab_() === 'prota';
+  const labels = { cp: 'CP', tp: 'TP', atp: activeProta ? 'Prota' : 'ATP', promes: 'Promes', kktp: 'KKTP' };
+  const todo = ['cp', 'tp', 'atp', 'promes', 'kktp'].filter(k => keys.indexOf(k) !== -1);
+  let okCount = 0, failed = '';
+  (async function () {
+    try {
+      for (let i = 0; i < todo.length; i++) {
+        const k = todo[i];
+        if (!rencState.dirtyTab || !rencState.dirtyTab[k]) continue;
+        let fn = null;
+        if (k === 'cp') fn = simpanCP;
+        else if (k === 'tp') fn = simpanTP;
+        else if (k === 'atp') fn = (rencAktifTab_() === 'prota' && typeof simpanProta === 'function') ? simpanProta : simpanATP;
+        else if (k === 'promes') fn = simpanPromes;
+        else if (k === 'kktp') fn = simpanKKTP;
+        if (!fn) continue;
+        let ok = false;
+        try { ok = !!(await fn()); } catch (e) { ok = false; }
+        if (ok && !(rencState.dirtyTab && rencState.dirtyTab[k])) okCount++;
+        else if (!ok) { failed = labels[k] || k; break; }
+      }
+    } finally {
+      rencState._globalSaving = false;
+      if (typeof rencUpdateDirtyUI_ === 'function') rencUpdateDirtyUI_();
+    }
+    if (failed) toast('Simpan global berhenti di ' + failed + '. Perbaiki lalu coba lagi.', 'error');
+    else if (okCount > 0) toast('Semua perubahan tersimpan (' + okCount + ' bagian).', 'success');
+  })();
+}
+function rencUrutDupInfo_() {
+  const cnt = {};
+  rencTPs().forEach(t => { const n = Number(t.urutTP) || 0; if (n > 0) cnt[n] = (cnt[n] || 0) + 1; });
+  const dups = Object.keys(cnt).filter(n => cnt[n] > 1).map(Number).sort((a, b) => a - b);
+  return { cnt: cnt, dups: dups };
+}
+function rencDupBannerHtml_() {
+  const info = rencUrutDupInfo_();
+  if (info.dups.length) return '<div class="prm-banner is-err"><span data-icon="alert" data-size="16"></span><span>Duplikat No Urut: <b>' + esc(info.dups.join(', ')) + '</b> — perbaiki sebelum menyimpan.</span></div>';
+  return '<div class="prm-banner is-ok"><span data-icon="check" data-size="16"></span><span>Semua No Urut unik</span></div>';
+}
+function rencRefreshStatsUI_() {
+  if (!rencData) return;
+  const stats = rencTabStats_();
+  Object.keys(stats).forEach(id => {
+    const v = el('rencTabVal_' + id), s = el('rencTabSub_' + id);
+    if (v) v.textContent = String(stats[id].value);
+    if (s) s.textContent = String(stats[id].sub);
+  });
+}
+function rencTabKeydown(ev) {
+  const k = ev && ev.key;
+  if (!k || ['ArrowRight', 'ArrowLeft', 'Home', 'End'].indexOf(k) === -1) return;
+  const btn = ev.target && ev.target.closest ? ev.target.closest('[role="tab"]') : null;
+  if (!btn) return;
+  ev.preventDefault();
+  const list = Array.prototype.slice.call(document.querySelectorAll('#rencTablist [role="tab"]'));
+  const cur = list.indexOf(btn);
+  if (cur < 0) return;
+  let ni = cur;
+  if (k === 'ArrowRight') ni = (cur + 1) % list.length;
+  else if (k === 'ArrowLeft') ni = (cur - 1 + list.length) % list.length;
+  else if (k === 'Home') ni = 0;
+  else if (k === 'End') ni = list.length - 1;
+  const id = list[ni] && list[ni].getAttribute('data-tab-id');
+  if (!id) return;
+  rencGantiTab(id);
+  setTimeout(function () { const nb = el('rencTabBtn_' + id); if (nb) { try { nb.focus(); } catch (e) {} } }, 0);
+}
+
+function rencGantiFase(v) {
+  if (rencState.saving) { toast('Sedang menyimpan... tunggu hingga selesai.', 'info'); renderPerencanaan(); return; }
+  if (String(v).toUpperCase() === String(rencState.fase || '').toUpperCase()) return;
+  const apply = () => {
+    rencState.fase = String(v || '').toUpperCase();
+    rencState.kurikulerId = '';
+    rencState.kktp = null;
+    loadPerencanaan();
+  };
+  if (rencAdaPerubahan_()) {
+    confirmDialog('Perubahan belum disimpan', 'Ada perubahan pada Perencanaan yang belum disimpan. Ganti fase dan buang perubahan?', 'Ganti Fase')
+      .then(ok => { if (ok) apply(); else renderPerencanaan(); });
+    return;
+  }
+  apply();
+}
+function rencGantiTab(t) {
+  if (rencState.saving) { toast('Sedang menyimpan... tunggu hingga selesai.', 'info'); return; }
+  let tab = String(t || '');
+  let forcedView = '';
+  if (tab === 'atpgrafis') { tab = 'atp'; forcedView = 'timeline'; }
+  if (tab === rencState.tab && !forcedView) return;
+  const apply = () => {
+    rencState.tab = tab;
+    if (forcedView) rencState.atpView = forcedView;
+    if ((tab === 'atp' || tab === 'prota') && !rencState.atpLoaded && !rencState.atpLoading)
+      rencMuatATPProta_();
+    if (tab === 'promes' && !rencState.promesLoaded && !rencState.promesLoading)
+      rencMuatPromes_();
+    if (tab === 'kktp' && !rencState.kktpLoaded && !rencState.kktpLoading)
+      rencMuatKKTP_();
+    renderPerencanaan();
+  };
+  if (rencAdaPerubahan_()) {
+    confirmDialog('Perubahan belum disimpan', 'Ada perubahan yang belum disimpan. Pindah tab? Perubahan tetap tersimpan di form sampai Anda menekan Simpan.', 'Pindah Tab')
+      .then(ok => { if (ok) apply(); });
+    return;
+  }
+  apply();
+}
+function rencGantiMapel(v) {
+  if (rencState.saving) { toast('Sedang menyimpan... tunggu hingga selesai.', 'info'); renderPerencanaan(); return; }
+  if (String(v) === String(rencState.kurikulerId || '')) return;
+  const apply = () => {
+    rencState.kurikulerId = v;
+    rencState.kktp = null;
+    loadPerencanaan();
+  };
+  if (rencAdaPerubahan_()) {
+    confirmDialog('Perubahan belum disimpan', 'Ada perubahan pada Perencanaan yang belum disimpan. Ganti mata pelajaran dan buang perubahan?', 'Ganti Mapel')
+      .then(ok => { if (ok) apply(); else renderPerencanaan(); });
+    return;
+  }
+  apply();
+}
+
+/* ---------- TAB CP ---------- */
+function rencTabCP() {
+  const m = rencMapel();
+  if (!m) return '<div class="empty-state"><p>Pilih mata pelajaran terlebih dahulu.</p></div>';
+  const cps = rencCPs();
+  const busy = !!rencState.saving;
+  const tpsAll = rencTPs();
+  const tpCountByCp = {};
+  tpsAll.forEach(t => {
+    if (!t.cpId) return;
+    if (t.kodeTP || t.deskripsiTP || t.lingkupMateri) tpCountByCp[t.cpId] = (tpCountByCp[t.cpId] || 0) + 1;
+  });
+  const cards = cps.map((c, i) => {
+    const col = rencElemPalette(i);
+    return '<article class="prm-cp-card" style="border-left:4px solid ' + col.solid + '">' +
+      '<div class="prm-cp-head">' +
+        '<div class="prm-cp-title">' +
+          '<span class="prm-cp-num" style="background:' + col.bg + ';color:' + col.text + ';border-color:' + col.border + '">' + (i + 1) + '</span>' +
+          '<div class="prm-cp-name-wrap"><label class="prm-field-label">Nama Elemen</label>' +
+          '<input type="text" class="prm-cp-name" value="' + esc(c.elemen || '') + '" placeholder="Mis. Bilangan, Aljabar dan Fungsi..." aria-label="Nama elemen CP ' + (i + 1) + '" oninput="rencCPSet(' + i + ',\'elemen\',this.value)"></div>' +
+        '</div>' +
+        '<div class="prm-cp-actions">' +
+          '<span class="prm-pill prm-pill-tp" title="Jumlah TP yang diturunkan dari elemen ini">' + (tpCountByCp[c.id] || 0) + ' TP diturunkan</span>' +
+          '<button type="button" class="prm-icon-btn is-danger" title="Hapus elemen" aria-label="Hapus elemen CP ' + (i + 1) + '" onclick="rencCPDel(' + i + ')"' + (busy ? ' disabled' : '') + '><span data-icon="trash" data-size="15"></span></button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="prm-cp-body"><label class="prm-field-label">Deskripsi Capaian Pembelajaran (CP)</label>' +
+      '<textarea class="prm-textarea prm-autogrow" rows="3" placeholder="Tuliskan deskripsi lengkap Capaian Pembelajaran untuk elemen ini..." aria-label="Capaian Pembelajaran elemen ' + (i + 1) + '" oninput="rencCPSet(' + i + ',\'capaian\',this.value); rencAutoGrow(this)">' + esc(c.capaian || '') + '</textarea></div>' +
+    '</article>';
+  }).join('');
+  return '<div class="prm-view">' +
+    '<div class="prm-page-head">' +
+      '<div><h2>Elemen &amp; Capaian Pembelajaran</h2><p>Kelola elemen CP untuk <strong>' + esc(m.namaKurikuler) + '</strong> • Fase ' + esc(rencData.fase || '-') + ' (' + esc(rencTingkatArr().join(', ') || '-') + '). CP menjadi dasar penurunan TP di tab berikutnya.</p></div>' +
+      '<div class="prm-head-actions no-print">' +
+        '<button type="button" class="prm-btn prm-btn-ai" onclick="rencBukaPrompt()"><span data-icon="edit" data-size="14"></span> Buka Prompt AI</button>' +
+        '<button type="button" class="prm-btn prm-btn-dark" onclick="rencCPAdd()"' + (busy ? ' disabled' : '') + '><span data-icon="plus" data-size="14"></span> Tambah Elemen</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="prm-stack">' + (cards || '<div class="prm-empty-card">Belum ada elemen CP. Klik <strong>+ Tambah Elemen</strong> untuk memulai.</div>') + '</div>' +
+  '</div>';
+}
+function rencCPSet(i, f, v) { const c = rencCPs()[i]; if (!c) return; c[f] = v; rencMarkDirty('cp'); rencRefreshPrompt(); rencRefreshStatsUI_(); }
 function rencCPAdd() {
   if (rencState.saving) return;
   rencData.cpList.push({ id: 'CP-' + Date.now() + '-' + Math.floor(Math.random() * 1e4),
@@ -62,14 +342,14 @@ function rencCPDel(i) {
   doDel();
 }
 function simpanCP() {
-  if (rencState.saving) { toast('Sedang menyimpan... tunggu hingga selesai.', 'info'); return; }
-  if (!rencState.kurikulerId) { toast('Pilih mata pelajaran terlebih dahulu.', 'warn'); return; }
+  if (rencState.saving) { toast('Sedang menyimpan... tunggu hingga selesai.', 'info'); return Promise.resolve(false); }
+  if (!rencState.kurikulerId) { toast('Pilih mata pelajaran terlebih dahulu.', 'warn'); return Promise.resolve(false); }
   const kid = rencState.kurikulerId, fase = rencData.fase, ta = rencData.tahunAjaran, ctx = rencState._ctxSeq;
   const rowsSrc = rencCPs().filter(c => String(c.elemen || '').trim() || String(c.capaian || '').trim());
   const rows = rowsSrc.map((c, i) => ({ id: c.id, elemen: c.elemen, capaian: c.capaian, urutan: i + 1 }));
   rencState.saving = true; renderPerencanaan();
-  rpc('savePerencanaanCP', { tahunAjaran: ta, fase: fase, kurikulerId: kid, rows: rows }).then(r => {
-    if (ctx !== rencState._ctxSeq || kid !== rencState.kurikulerId) return;
+  return rpc('savePerencanaanCP', { tahunAjaran: ta, fase: fase, kurikulerId: kid, rows: rows }).then(r => {
+    if (ctx !== rencState._ctxSeq || kid !== rencState.kurikulerId) return false;
     const rr = (r && Array.isArray(r.rows)) ? r.rows : [];
     rowsSrc.forEach((c, i) => {
       const x = rr[i]; if (!x) return;
@@ -85,316 +365,36 @@ function simpanCP() {
     if (r && r.deletedTp) msg += ' ' + r.deletedTp + ' TP terkait ikut dihapus.';
     toast(msg, 'success');
     renderPerencanaan();
+    return true;
   }).catch(e => {
     if (ctx === rencState._ctxSeq) { rencState.saving = false; renderPerencanaan(); }
     toast('Gagal: ' + e.message, 'error');
+    return false;
   });
 }
 
 /* ---------- TAB 2: Analisis CP -> TP ---------- */
 function rencTabAnalisis() {
   const m = rencMapel();
+  if (!m) return '<div class="empty-state"><p>Pilih mata pelajaran terlebih dahulu.</p></div>';
   const cps = rencCPs().filter(c => c.id || String(c.elemen || '').trim() || String(c.capaian || '').trim());
   if (!cps.length) return '<div class="card"><div class="empty-state"><p>Belum ada CP. Isi dulu di tab <b>1. Capaian Pembelajaran</b>.</p></div></div>';
   const levels = rencTingkatArr();
   const busy = !!rencState.saving;
-  const cnt = {};
-  rencTPs().forEach(t => { const n = Number(t.urutTP) || 0; if (n > 0) cnt[n] = (cnt[n] || 0) + 1; });
-  let html = '<div class="card"><h2><span data-icon="layers"></span> Analisis CP -> TP  -  ' + esc(m.namaKurikuler) + '</h2>' +
-    '<p style="font-size:12px;color:var(--text-muted);margin-bottom:12px">No Urut TP <b>unik untuk seluruh mapel</b> (tidak diulang dari 1 tiap elemen)  -  <span style="color:var(--danger);font-weight:700">merah bila duplikat</span>. Tingkat otomatis sesuai Fase: A (I-II)  |  B (III-IV)  |  C (V-VI)  |  D (VII-VIII-IX)  |  E (X)  |  F (XI-XII).</p>';
-  cps.forEach((c, ci) => {
-    const tps = rencTPs().filter(t => t.cpId === c.id);
+  const dupInfo = rencUrutDupInfo_();
+  const cnt = dupInfo.cnt;
+  const tpsAll = rencTPs();
+  const sections = cps.map((c, ci) => {
+    const col = rencElemPalette(ci);
+    const key = c.id || ('__idx' + ci);
+    const collapsed = !!(rencState.collapsedCp && rencState.collapsedCp[key]);
+    const tps = tpsAll.filter(t => t.cpId === c.id);
     const rows = tps.map(t => {
       const gi = rencData.tpList.indexOf(t);
       const n = Number(t.urutTP) || 0;
       const dup = n > 0 && cnt[n] > 1;
-      return '<tr>' +
-        '<td><input class="form-input" style="padding:5px 8px;width:96px" value="' + esc(t.kodeTP) + '" placeholder="TP-' + (ci + 1) + '.1" oninput="rencTPSet(' + gi + ',\'kodeTP\',this.value)"></td>' +
-        '<td><textarea class="form-input" rows="2" style="min-height:40px" placeholder="Tujuan Pembelajaran (kata kerja operasional...)" oninput="rencTPSet(' + gi + ',\'deskripsiTP\',this.value)">' + esc(t.deskripsiTP) + '</textarea></td>' +
-        '<td><input class="form-input" style="padding:5px 8px" value="' + esc(t.lingkupMateri || '') + '" placeholder="Lingkup materi" oninput="rencTPSet(' + gi + ',\'lingkupMateri\',this.value)"></td>' +
-        '<td style="text-align:center"><input type="number" min="1" max="99" class="form-input prm-urut-tp" style="width:60px;padding:5px 6px;text-align:center;' + (dup ? 'border-color:var(--danger);background:#fdecea;color:var(--danger);font-weight:800' : '') + '" value="' + (t.urutTP || '') + '" oninput="rencTPSet(' + gi + ',\'urutTP\',this.value,this)"></td>' +
-        '<td><select class="form-input" style="padding:5px 6px;width:84px" onchange="rencTPSet(' + gi + ',\'tingkat\',this.value)"><option value="">-</option>' +
-        levels.map(l => '<option' + (l === t.tingkat ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></td>' +
-        '<td style="text-align:center"><button class="btn btn-sm btn-danger btn-icon" title="Hapus TP" aria-label="Hapus TP baris ' + (gi + 1) + '" onclick="rencTPDel(' + gi + ')"><span data-icon="trash" data-size="12"></span></button></td></tr>';
-    }).join('');
-    html += '<div style="border:1px solid var(--border-light);border-radius:12px;padding:12px 14px;margin-bottom:12px">' +
-      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px">' +
-      '<strong style="font-size:13px;color:var(--text-heading)">' + esc(c.elemen || ('Elemen ' + (ci + 1))) + '</strong>' +
-      '<button class="btn btn-white btn-sm" onclick="rencTPAdd(' + rencArg_(c.id) + ')"><span data-icon="plus"></span> Tambah TP untuk: ' + esc(c.elemen || ('Elemen ' + (ci + 1))) + '</button></div>' +
-      '<div class="table-wrap" style="max-height:none"><table><thead><tr><th style="width:100px">Kode TP</th><th>TP (Tujuan Pembelajaran)</th><th style="min-width:150px">Lingkup Materi</th><th style="width:70px">No Urut TP</th><th style="width:90px">Tingkat</th><th style="width:44px">Aksi</th></tr></thead>' +
-      '<tbody>' + (rows || '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:10px">Belum ada TP.</td></tr>') + '</tbody></table></div></div>';
-  });
-  html += '<div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn btn-slate btn-sm" onclick="simpanTP()"' + (busy ? ' disabled' : '') + '><span data-icon="save"></span> ' + (busy ? 'Menyimpan...' : 'Simpan TP') + '</button></div></div>';
-  return html;
-}
-function rencRefreshUrutDup_() {
-  const cnt = {};
-  rencTPs().forEach(t => { const n = Number(t.urutTP) || 0; if (n > 0) cnt[n] = (cnt[n] || 0) + 1; });
-  document.querySelectorAll('#rencHost .prm-urut-tp').forEach(inp => {
-    const n = Number(inp.value) || 0;
-    const dup = n > 0 && cnt[n] > 1;
-    inp.style.borderColor = dup ? 'var(--danger)' : '';
-    inp.style.background = dup ? '#fdecea' : '';
-    inp.style.color = dup ? 'var(--danger)' : '';
-    inp.style.fontWeight = dup ? '800' : '';
-  });
-}
-function rencTPSet(i, f, v, inputEl) {
-  const t = rencData.tpList[i]; if (!t) return;
-  if (f === 'urutTP') {
-    let n = Math.round(Number(v) || 0);
-    if (!isFinite(n) || n < 0) n = 0;
-    if (n > 99) n = 99;
-    t.urutTP = n;
-    if (inputEl && String(inputEl.value) !== String(n || '')) inputEl.value = n || '';
-  } else t[f] = v;
-  rencMarkDirty('tp');
-  if (f === 'urutTP') rencRefreshUrutDup_();
-}
-function rencTPAdd(cpId) {
-  if (rencState.saving) return;
-  if (!cpId) { toast('Simpan CP dulu sebelum menambah TP pada elemen baru.', 'warn'); return; }
-  const cps = rencCPs(); const ci = cps.findIndex(c => c.id === cpId);
-  if (ci < 0) { toast('Elemen CP tidak ditemukan.', 'warn'); return; }
-  const cntHere = rencTPs().filter(t => t.cpId === cpId && (t.kodeTP || t.deskripsiTP)).length;
-  const nextUrut = Math.min(99, rencTPs().reduce((mx, x) => Math.max(mx, Number(x.urutTP) || 0), 0) + 1);
-  rencData.tpList.push({ id: 'TP-' + Date.now() + '-' + Math.floor(Math.random() * 1e4),
-    kurikulerId: rencState.kurikulerId, cpId: cpId,
-    kodeTP: 'TP-' + (ci + 1) + '.' + (cntHere + 1), deskripsiTP: '', lingkupMateri: '',
-    urutTP: nextUrut, tingkat: rencTingkatArr()[0] || '', urutan: 0 });
-  rencMarkDirty('tp'); renderPerencanaan();
-}
-function rencTPDel(i) {
-  const t = rencData.tpList[i]; if (!t) return;
-  if (rencState.saving) { toast('Sedang menyimpan... tunggu hingga selesai.', 'info'); return; }
-  const adaIsi = !!(t.id || String(t.kodeTP || '').trim() || String(t.deskripsiTP || '').trim() || String(t.lingkupMateri || '').trim());
-  const doDel = () => {
-    const idx = rencData.tpList.indexOf(t); if (idx < 0) return;
-    rencData.tpList.splice(idx, 1);
-    if (t.id) {
-      rencState.atp = (rencState.atp || []).filter(a => a.tpId !== t.id);
-      rencState.prota = (rencState.prota || []).filter(a => a.tpId !== t.id);
-      if (rencState.kktp && rencState.kktp.overrides) delete rencState.kktp.overrides[t.id];
-    }
-    rencMarkDirty('tp'); renderPerencanaan();
-    if (adaIsi) toast('TP dihapus dari form. Klik Simpan TP untuk menerapkan.', 'info');
-  };
-  if (adaIsi) {
-    confirmDialog('Hapus TP', 'Hapus TP ' + (t.kodeTP ? '"' + t.kodeTP + '" ' : '') + 'ini?', 'Hapus')
-      .then(ok => { if (ok) doDel(); });
-    return;
-  }
-  doDel();
-}
-function simpanTP() {
-  if (rencState.saving) { toast('Sedang menyimpan... tunggu hingga selesai.', 'info'); return; }
-  if (!rencState.kurikulerId) { toast('Pilih mata pelajaran terlebih dahulu.', 'warn'); return; }
-  const kid = rencState.kurikulerId, fase = rencData.fase, ta = rencData.tahunAjaran, ctx = rencState._ctxSeq;
-  const filled = rencTPs().filter(t => t.kodeTP || t.deskripsiTP || t.lingkupMateri);
-  if (filled.length > 500) { toast('Maksimal 500 TP per mapel/fase. Kurangi terlebih dahulu.', 'error'); return; }
-  if (filled.some(t => !t.cpId)) { toast('Ada TP pada elemen yang belum disimpan. Simpan CP dulu.', 'error'); return; }
-  const cnt = {};
-  filled.forEach(t => { const n = Number(t.urutTP) || 0; if (n > 0) cnt[n] = (cnt[n] || 0) + 1; });
-  const dups = Object.keys(cnt).filter(n => cnt[n] > 1);
-  if (dups.length) { toast('No Urut TP duplikat: ' + dups.join(', ') + '  -  perbaiki yang merah sebelum simpan.', 'error'); return; }
-  const rows = filled.map((t, i) => ({ id: t.id, cpId: t.cpId, kodeTP: t.kodeTP, deskripsiTP: t.deskripsiTP,
-    lingkupMateri: t.lingkupMateri, urutTP: Math.min(99, Math.max(0, Math.round(Number(t.urutTP) || 0))), tingkat: t.tingkat, urutan: i + 1 }));
-  rencState.saving = true; renderPerencanaan();
-  rpc('savePerencanaanTP', { fase: fase, tahunAjaran: ta, kurikulerId: kid, rows: rows }).then(r => {
-    if (ctx !== rencState._ctxSeq || kid !== rencState.kurikulerId) return;
-    const rr = (r && Array.isArray(r.rows)) ? r.rows : [];
-    filled.forEach((t, i) => {
-      const x = rr[i]; if (!x) return;
-      t.id = x.id || t.id;
-      if (x.kodeTP !== undefined) t.kodeTP = x.kodeTP;
-      if (x.deskripsiTP !== undefined) t.deskripsiTP = x.deskripsiTP;
-      if (x.lingkupMateri !== undefined) t.lingkupMateri = x.lingkupMateri;
-      if (x.urutTP !== undefined) t.urutTP = x.urutTP;
-      if (x.tingkat !== undefined) t.tingkat = x.tingkat;
-      t.urutan = x.urutan || i + 1;
-    });
-    if (r && Array.isArray(r.deletedTpIds)) rencBersihkanReferensiTpLokal_(r.deletedTpIds);
-    rencState.saving = false;
-    rencTandaiBersihTab_('tp');
-    let msg = 'TP tersimpan: ' + ((r && r.count) || 0) + ' baris.';
-    if (r && r.deletedTp) msg += ' ' + r.deletedTp + ' TP lama dihapus.';
-    toast(msg, 'success');
-    renderPerencanaan();
-  }).catch(e => {
-    if (ctx === rencState._ctxSeq) { rencState.saving = false; renderPerencanaan(); }
-    toast('Gagal: ' + e.message, 'error');
-  });
-}
-/* ---------- TAB 3: ATP (Info Tabel) ---------- */
-function rencTabATP() {
-  const m = rencMapel();
-  if (!m) return '<div class="empty-state"><p>Pilih mata pelajaran terlebih dahulu.</p></div>';
-  const guard = rencAtpGuardHtml_();
-  if (guard) return guard;
-  const tps = rencTPs().filter(t => t.kodeTP || t.deskripsiTP || t.lingkupMateri);
-  if (!tps.length) return '<div class="card"><div class="empty-state"><p>Belum ada TP. Isi dulu di tab <b>2. Analisis CP->TP</b>  -  ATP otomatis terbentuk dari sana.</p></div></div>';
-  rencPastikanAtpDraft_();
-  const s = rencData.settings || {};
-  const levels = rencTingkatArr();
-  const busy = !!rencState.saving;
-  const cps = rencCPs().filter(c => c.id && (c.elemen || c.capaian));
-  const atpByTp = {}; (rencState.atp || []).forEach(a => { atpByTp[a.tpId] = a; });
-  const cnt = {}; tps.forEach((t, i) => { const k = t.cpId; cnt[k] = (cnt[k] || 0) + 1; t._noTP = cnt[k]; });
-  // bangun daftar natural (baris) + daftar alur (seq) TANPA mengubah urutan baris
-  const allRows = [];
-  cps.forEach((c, ci) => {
-    const ct = tps.filter(t => t.cpId === c.id);
-    ct.forEach((t, ti) => { allRows.push({ t: t, c: c, ci: ci, ti: ti + 1, label: rencKodeTP(t, ci, ti + 1) }); });
-  });
-  const seqByTp = {};
-  allRows.slice().sort((a, b) => {
-    const ua = Number(a.t.urutTP) || 9999, ub = Number(b.t.urutTP) || 9999;
-    if (ua !== ub) return ua - ub;
-    return String(a.t.kodeTP).localeCompare(String(b.t.kodeTP));
-  }).forEach(r => {
-    seqByTp[r.t.id] = {
-      label: rencKodeTP(r.t, r.ci, r.ti),
-      text: r.t.deskripsiTP || r.t.kodeTP || '-',
-      tingkat: (atpByTp[r.t.id] && atpByTp[r.t.id].tingkat) || r.t.tingkat || ''
-    };
-  });
-
-  let rows = '';
-  allRows.forEach((r, idx) => {
-    const no = idx + 1;
-    const sq = seqByTp[r.t.id] || {};
-    const a = atpByTp[r.t.id] || {};
-    rows += '<tr>' +
-      '<td style="text-align:center;font-weight:700;color:var(--text-muted)">' + no + '</td>' +
-      '<td style="font-weight:700;vertical-align:top">' + esc(r.c.elemen) + '</td>' +
-      '<td style="vertical-align:top;font-size:11.5px">' + esc(r.c.capaian || '-') + '</td>' +
-      '<td style="font-size:11.5px;vertical-align:top"><strong>' + esc(r.label) + '</strong> ' + esc(r.t.deskripsiTP || r.t.kodeTP || '-') + '</td>' +
-      '<td style="font-size:11.5px;vertical-align:top"><strong>' + esc(sq.label || '-') + '</strong> ' + esc(sq.text || '-') +
-        ' <span class="badge badge-aktif" style="font-size:9px">' + esc(sq.tingkat || '-') + '</span></td>' +
-      '<td><input class="form-input" style="padding:4px 6px;font-size:11px" value="' + esc(a.ket || '') + '" placeholder="Catatan" onchange="rencATPSetKet(' + rencArg_(r.t.id) + ',this.value)"></td>' +
-      '</tr>';
-  });
-  return '<div class="card"><div class="jdw-print-head" style="text-align:center;margin-bottom:12px">' +
-    '<div class="jdw-print-title">ANALISIS CAPAIAN PEMBELAJARAN (CP) DAN PENJABARANNYA</div>' +
-    '<div class="jdw-print-sub">KEDALAM TUJUAN PEMBELAJARAN (TP) DAN ALUR TUJUAN PEMBELAJARAN (ATP)</div></div>' +
-    '<table class="jdw-print-info" style="width:100%;font-size:11.5px;border-collapse:collapse;margin-bottom:14px"><tr>' +
-    '<td>Satuan Pendidikan</td><td>: <strong>' + esc(s.NamaSekolah || '-') + '</strong></td>' +
-    '<td>Mata Pelajaran</td><td>: <strong>' + esc(m.namaKurikuler) + ' - FASE ' + esc(rencData.fase || '-') + '</strong></td></tr>' +
-    '<tr><td>Nama Guru</td><td>: <strong>' + esc(s.NamaGuru || '-') + '</strong></td><td>Fase</td><td>: <strong>' + esc(rencData.fase || '-') + '</strong></td></tr>' +
-    '<tr><td>NIP</td><td>: <strong>' + esc(s.NIP || '-') + '</strong></td><td>Tahun Ajaran</td><td>: <strong>' + esc(rencData.tahunAjaran || '-') + '</strong></td></tr></table>' +
-    '<div class="kpi-grid no-print" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">' +
-    '<div class="kpi-card"><div class="kpi-value" style="color:var(--brand-dark)">' + cps.length + '</div><div class="kpi-label">TOTAL ELEMEN</div></div>' +
-    '<div class="kpi-card"><div class="kpi-value" style="color:var(--brand-dark)">' + tps.length + '</div><div class="kpi-label">TOTAL TP</div></div>' +
-    '<div class="kpi-card"><div class="kpi-value" style="color:var(--brand-dark)">' + esc(levels.join(', ') || '-') + '</div><div class="kpi-label">TINGKAT KELAS</div></div></div>' +
-    '<div class="table-wrap" style="max-height:none"><table><thead><tr>' +
-    '<th style="width:44px">NO</th><th style="min-width:130px">ELEMEN</th><th style="min-width:170px">CP (CAPAIAN PEMBELAJARAN)</th>' +
-    '<th style="min-width:190px">TP (TUJUAN PEMBELAJARAN)</th><th style="min-width:190px">ATP (ALUR TUJUAN PEMBELAJARAN)</th><th style="min-width:110px">KET</th>' +
-    '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
-    rencSignHtml() +
-    '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px" class="no-print">' +
-    '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-    '<button class="btn btn-white btn-sm" onclick="rencATPRegen()"' + (busy ? ' disabled' : '') + '><span data-icon="refresh"></span> Regenerate dari TP</button>' +
-    '<button class="btn btn-slate btn-sm" onclick="simpanATP()"' + (busy ? ' disabled' : '') + '><span data-icon="save"></span> ' + (busy ? 'Menyimpan...' : 'Simpan ATP') + '</button></div>' +
-    '<button class="btn btn-white btn-sm" onclick="window.print()"><span data-icon="printer"></span> Cetak / PDF</button></div></div>';
-}
-function rencSinkronProtaDariAtp_() {
-  rencState.prota = (rencState.atp || []).map(a => ({
-    tpId: a.tpId, urut: a.urut, tingkat: a.tingkat, semester: a.semester, minggu: a.minggu, ket: a.ket || ''
-  }));
-}
-function rencATPSetKet(tpId, v) {
-  if (rencState.saving) return;
-  let a = (rencState.atp || []).find(x => x.tpId === tpId);
-  if (!a) { a = { tpId: tpId, urut: 0, tingkat: '', semester: 'GANJIL', minggu: 0, ket: '' }; (rencState.atp = rencState.atp || []).push(a); }
-  a.ket = String(v || ''); rencSinkronProtaDariAtp_(); rencMarkDirty('atp');
-}
-function rencATPAuto() {
-  const levels = rencTingkatArr();
-  const tps = rencTPs().filter(t => t.kodeTP || t.deskripsiTP)
-    .slice().sort((a, b) => (Number(a.urutTP) || 9999) - (Number(b.urutTP) || 9999));
-  const groups = {}; levels.forEach(l => groups[l] = []);
-  tps.forEach((t, i) => {
-    let lv = String(t.tingkat || '').trim().toUpperCase();
-    if (!groups[lv]) lv = levels[Math.min(levels.length - 1, Math.floor(i * levels.length / tps.length))];
-    groups[lv].push(t);
-  });
-  const out = []; let urut = 1;
-  levels.forEach(lv => {
-    const g = groups[lv]; if (!g.length) return;
-    const wk = rencAlokasiTingkat(lv);
-    const half = Math.ceil(g.length / 2);
-    [[0, half], [half, g.length]].forEach(([from, to], si) => {
-      const seg = g.slice(from, to); if (!seg.length) return;
-      const total = wk[si]; const base = Math.max(1, Math.floor(total / seg.length));
-      seg.forEach((t, i) => {
-        out.push({ tpId: t.id, urut: urut++, tingkat: lv, semester: si === 0 ? 'GANJIL' : 'GENAP',
-          minggu: i === seg.length - 1 ? Math.max(1, total - base * (seg.length - 1)) : base, ket: '' });
-      });
-    });
-  });
-  return out;
-}
-function rencATPRegen() {
-  if (rencState.saving) { toast('Sedang menyimpan... tunggu hingga selesai.', 'info'); return; }
-  if (!rencState.atpLoaded) { toast('ATP belum termuat. Muat ulang tab ini.', 'warn'); return; }
-  confirmDialog('Susun Ulang ATP', 'Susun ulang ATP dari TP sesuai alokasi minggu? Perubahan alokasi/semester/catatan yang belum disimpan akan ditimpa.', 'Susun Ulang')
-    .then(ok => {
-      if (!ok) return;
-      rencState.atp = rencATPAuto();
-      rencSinkronProtaDariAtp_();
-      rencMarkDirty('atp'); renderPerencanaan(); toast('ATP disusun ulang dari TP. Klik Simpan ATP untuk menerapkan.', 'success');
-    });
-}
-function simpanATP() {
-  if (rencState.saving) { toast('Sedang menyimpan... tunggu hingga selesai.', 'info'); return; }
-  if (!rencState.kurikulerId) { toast('Pilih mata pelajaran terlebih dahulu.', 'warn'); return; }
-  if (!rencState.atpLoaded) { toast('ATP belum termuat. Tunggu data selesai dimuat lalu coba lagi.', 'warn'); return; }
-  const kid = rencState.kurikulerId, fase = rencData.fase, ta = rencData.tahunAjaran, ctx = rencState._ctxSeq;
-  const atp = (rencState.atp || []).map((a, i) => ({ tpId: a.tpId, urut: i + 1, tingkat: a.tingkat, semester: a.semester,
-    minggu: Math.max(0, Math.min(40, Math.round(Number(a.minggu) || 0))), ket: a.ket || '' }));
-  const alok = (rencState.alokasiCustom && typeof rencState.alokasiCustom === 'object') ? rencState.alokasiCustom : null;
-  rencState.saving = true; renderPerencanaan();
-  rpc('savePerencanaanATP', { fase: fase, tahunAjaran: ta, kurikulerId: kid, atp: atp, alokasiCustom: alok })
-    .then(r => {
-      if (ctx !== rencState._ctxSeq || kid !== rencState.kurikulerId) return;
-      if (r && Array.isArray(r.atp)) rencState.atp = r.atp;
-      if (r && Array.isArray(r.prota)) rencState.prota = r.prota;
-      rencState.saving = false;
-      rencTandaiBersihTab_('atp');
-      toast('ATP tersimpan: ' + ((r && r.count) || atp.length) + ' TP.', 'success');
-      renderPerencanaan();
-    })
-    .catch(e => {
-      if (ctx === rencState._ctxSeq) { rencState.saving = false; renderPerencanaan(); }
-      toast('Gagal: ' + ((e && e.message) || e), 'error');
-    });
-}
-function rencElemColor(ci) { return ['#1d4ed8','#16a34a','#f59e0b','#7c3aed','#e05252','#0891b2','#c026d3','#65a30d'][ci % 8]; }
-
-function rencATPSet(tpId, f, v) {
-  if (rencState.saving) return;
-  let a = (rencState.atp || []).find(x => x.tpId === tpId);
-  if (!a) { a = { tpId: tpId, urut: 0, tingkat: '', semester: 'GANJIL', minggu: 0, ket: '' }; (rencState.atp = rencState.atp || []).push(a); }
-  if (f === 'minggu') {
-    let n = Math.round(Number(v) || 0);
-    if (!isFinite(n) || n < 0) n = 0;
-    if (n > 40) n = 40;
-    a.minggu = n;
-  } else a[f] = v;
-  rencSinkronProtaDariAtp_();
-  rencMarkDirty('atp'); renderPerencanaan();
-}
-
-/* ---------- Prompt generator ---------- */
-function rencBuildPrompt() {
-  const m = rencMapel(); if (!m) return 'Pilih mata pelajaran terlebih dahulu.';
-  const cps = rencCPs().filter(c => String(c.elemen || '').trim() || String(c.capaian || '').trim());
-  if (!cps.length) return 'Belum ada elemen & CP. Isi Elemen dan Capaian Pembelajaran di Bagian CP atas, lalu klik "Buat Ulang Prompt".';
-  const s = rencData.settings || {};
-  const slb = /luar biasa/i.test(String(s.JenisSekolah || ''));
-  const levels = rencTingkatArr().join(', ');
-  let el = '';
-  cps.forEach((c, i) => { el += (i + 1) + '. Elemen ' + (i + 1) + ': ' + (c.elemen || '-') + ' , dengan CP: ' + (c.capaian || '-') + '\n'; });
-  return '"Kamu adalah seorang guru profesional dan ahli dalam mata pelajaran ' + m.namaKurikuler + ' - FASE ' + (rencData.fase || '-') + ' Tingkat: ' + levels +
-  '\ndi ' + (slb ? 'Sekolah Luar Biasa (' : 'Sekolah Reguler (') + (s.NamaSekolah || 'Sekolah') + '), berdasarkan informasi elemen dan Capaian Pembelajaran (CP) berikut:\n' + el +
-  '\nTugas kamu adalah:\n' +
+      return '<tr' + (dup ? ' class="prm-row-dup"' : '') + '>' +
+        '<td><input class="prm-input prm-kode-input" style="background:' + col.bg + ';border-color:' + col.border + ';color:' + col.text + '" value="' + esc(t.kodeTP) + '" placeholder="TP-' + (ci + 1) + '.1" aria-label="Kode TP baris ' + (gi + 1) + '" oninput="rencTPSet(' + gi + ',\'kodeTP\',this.value)"></td>' +
+        '<td><textarea class="prm-input prm-textarea prm-autogrow" rows="2" placeholder="Tujuan Pembelajaran (kata kerja operasional...)" aria-label="Deskripsi TP baris ' + (gi + 1) + '" oninput="rencTPSet(' + gi + ',\'deskripsiTP\',this.value); rencAutoGrow(this)">' + esc(t.deskripsiTP) + '</textarea></td>' +
+        '<td><input class="prm-input" value="' + esc(t.lingkupMateri || '') + '" placeholder="Lingkup materi" aria-label="Lingkup materi TP baris ' + (gi + 1) + '" oninput="rencTPSet(' + gi + ',\'lingkupMateri\',this.value)"></td>' +
+        '<td class="prm-center"><div class="prm-urut-wrap"><input type="number" min="1" max="99" class="prm-input prm-urut-tp' + (dup ? ' is-dup' : '') + '" value="' + (t.urutTP || '') + '" aria-label="No urut TP baris ' + (gi + 1) + '" oninput="rencTPSet(' + gi + ',\'urutTP\',this.value,this)">' + (dup ? '<span class="prm-dup-flag">Duplikat!</span>' : '') + '</div></td>' +

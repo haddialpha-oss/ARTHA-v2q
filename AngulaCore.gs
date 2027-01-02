@@ -2,6 +2,7 @@
  * ANGULA CORE — TA, Rombel, Murid, Kurikuler, Kelengkapan, Presensi, Profil
  * ════════════════════════════════════════════════════
  * LOG (3 entri terakhir; riwayat lengkap: git log)
+ * v5.9.70 02-01-2027: REDESIGN UI/UX PERENCANAAN PEMBELAJARAN - penanda versi dinaikkan mengikuti redesign frontend Perencanaan Pembelajaran v5.9.70 (topbar sticky, tab stat-card, CP kartu, ATP toggle Tabel/Grafis + legenda filter, Prota/Promes/KKTP bergaya baru); tidak ada perubahan perilaku backend; sinkron mirror & regen parts.
  * v5.9.69 02-01-2027: TINDAK LANJUT AUDIT PERENCANAAN PEMBELAJARAN P0-P2 - backend: ID deterministik per SekolahID untuk CP/TP/ATP/Prota/Promes/KKTP + migrasi baris legacy, tulis batch via _tulisUlangScope_, validasi/clamp payload (alokasi, urut TP duplikat, CP_ID scope, minggu 0-40, 500 TP), Prota/ATP satu sumber, alokasiCustom persisten di Settings, skala KKTP per sekolah, cascade hapus CP->TP + bersih referensi, cleanup Perencanaan saat hapus TA/Rombel; sinkron mirror & regen parts.
  * v5.9.68 02-01-2027: TAB KALENDER PENDIDIKAN MODEL STAT-CARD - penanda versi dinaikkan mengikuti penyempurnaan frontend Kalender (tab Kalender/Matriks/Minggu Efektif menjadi segmented stat-card seperti Data Kurikuler); tidak ada perubahan perilaku backend; sinkron mirror & regen parts.
  * v5.9.67 02-01-2027: PENYEMPURNAAN KALENDER PENDIDIKAN - penanda versi dinaikkan mengikuti penyempurnaan frontend Kalender (legenda interaktif sorot kategori + kode kategori sel hari + tombol Cetak/PDF header + pengerasan CSS cetak + sel akhir pekan Matriks dapat diklik + tooltip/aria pekan + hint toolbar + perbaikan label preset + tombol Kosongkan Semua Kegiatan dengan konfirmasi&undo); tidak ada perubahan perilaku backend; sinkron mirror & regen parts.
@@ -30,7 +31,7 @@
  * v5.9.14 31-12-2026: Penilaian per SekolahID — baca Nilai Intra/Koku/Ekskul terfilter sekolah aktif, batchAssign & simpan nilai stempel SekolahID (edit preservasi pemilik), enrollment MapelMurid di getPenilaianData terfilter sekolah.
  * v5.9.13 31-12-2026: Audit Perencanaan per SekolahID — PerencanaanCP/TP/ATP/Prota/Promes/KKTPPerTP terfilter per sekolah aktif, stempel SekolahID saat simpan & preservasi saat edit, ambilTPDariAnalisis menulis SekolahID ke TPIntrakurikuler, migrasi v2 (flag MigrasiSekolahIDv2) untuk data lama, RaporMurid siap SekolahID.
  */
-const STAMP_ANGULACORE = 'ANGULACORE v5.9.69 · 02-01-2027';
+const STAMP_ANGULACORE = 'ANGULACORE v5.9.70 · 02-01-2027';
 
 /* ================= MIGRASI ROMBEL TAHUNAN ================= */
 function migrasiRombelTahunan() {

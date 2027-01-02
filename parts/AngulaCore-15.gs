@@ -1,3 +1,4 @@
+  const sekolahAktif = String(st.SekolahAktif || 'SCH-001');
   const tahunAjaran = String(st.TahunAjaranAktif || '2026/2027');
   const semNorm = _normTP_(semester);
 
@@ -397,4 +398,3 @@ function saveRaporMurid(payload) {
         if (col('SekolahID') >= 0) row[col('SekolahID')] = aktif;
         index[id] = data.length;
         data.push(row);
-      } else {

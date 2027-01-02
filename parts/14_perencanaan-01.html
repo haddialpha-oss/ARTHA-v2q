@@ -41,13 +41,29 @@ function rencSignHtml() {
     '<div>NIP. ' + esc(s.NIP || '-') + '</div></div></div>';
 }
 const MINGGU_KELAS_ = 32;
+/* Palet warna elemen konsisten lintas CP/TP/ATP/Prota/Promes/KKTP (adaptasi referensi UI). */
+const RENC_ELEM_PALETTE_ = [
+  { name: 'Indigo',  bg: '#eef2ff', border: '#c7d2fe', text: '#3730a3', solid: '#4f46e5' },
+  { name: 'Emerald', bg: '#ecfdf5', border: '#a7f3d0', text: '#065f46', solid: '#10b981' },
+  { name: 'Amber',   bg: '#fffbeb', border: '#fde68a', text: '#92400e', solid: '#f59e0b' },
+  { name: 'Violet',  bg: '#f5f3ff', border: '#ddd6fe', text: '#5b21b6', solid: '#7c3aed' },
+  { name: 'Rose',    bg: '#fff1f2', border: '#fecdd3', text: '#9f1239', solid: '#e11d48' },
+  { name: 'Cyan',    bg: '#ecfeff', border: '#a5f3fc', text: '#155e75', solid: '#06b6d4' },
+  { name: 'Sky',     bg: '#f0f9ff', border: '#bae6fd', text: '#075985', solid: '#0284c7' },
+  { name: 'Lime',    bg: '#f7fee7', border: '#d9f99d', text: '#3f6212', solid: '#65a30d' }
+];
+function rencElemPalette(ci) {
+  const i = Math.abs(Math.floor(Number(ci) || 0));
+  return RENC_ELEM_PALETTE_[i % RENC_ELEM_PALETTE_.length];
+}
 let rencData = null;
 function rencStateBaru_(prev) {
   const p = prev || {};
   return {
     fase: '', kurikulerId: '', tab: 'cp', dirty: false, dirtyTab: {}, req: (p.req || 0) + 1,
-    saving: false, _ctxSeq: (p._ctxSeq || 0) + 1,
+    saving: false, _globalSaving: false, _ctxSeq: (p._ctxSeq || 0) + 1,
     atp: [], prota: [], atpLoaded: false, atpLoading: false, atpErr: '',
+    atpView: 'table', atpFilterElemen: '', collapsedCp: {}, promptOpen: false,
     protaTingkat: 'SEMUA', alokasiCustom: null,
     promesKelas: '', promesSem: '', promesMap: null, promesSts: 0, promesSas: 0, promesActs: [], promesMingguTotal: 0,
     promesLoaded: false, promesLoading: false, promesErr: '', _promesSeq: (p._promesSeq || 0) + 1,
@@ -72,16 +88,58 @@ function rencAdaPerubahan_() {
   return Object.keys(rencState.dirtyTab).some(k => rencState.dirtyTab[k]);
 }
 function perencanaanAdaPerubahan_() { return rencAdaPerubahan_(); }
+function rencJumlahDirty_() {
+  if (!rencState || !rencState.dirtyTab) return 0;
+  return Object.keys(rencState.dirtyTab).filter(k => rencState.dirtyTab[k]).length;
+}
+function rencStatusBadgeHtml_() {
+  if (rencState.saving) return '<span class="prm-status-dot"></span> Menyimpan...';
+  if (rencAdaPerubahan_()) {
+    const n = rencJumlahDirty_();
+    return '<span class="prm-status-dot"></span> Belum disimpan' + (n > 1 ? ' (' + n + ')' : '');
+  }
+  return '<span class="prm-status-dot"></span> Tersimpan';
+}
+function rencUpdateDirtyUI_() {
+  const dirty = rencAdaPerubahan_();
+  const badge = el('rencStatusBadge');
+  if (badge) {
+    badge.className = 'prm-status ' + (rencState.saving ? 'is-saving' : (dirty ? 'is-dirty' : 'is-saved'));
+    badge.innerHTML = rencStatusBadgeHtml_();
+  }
+  const bar = el('rencDirtyBar');
+  if (bar) bar.classList.toggle('show', dirty);
+  const barTxt = el('rencDirtyBarText');
+  if (barTxt) {
+    const n = rencJumlahDirty_();
+    barTxt.textContent = rencState.saving ? 'Sedang menyimpan perubahan...' :
+      ('Ada perubahan yang belum disimpan' + (n > 1 ? ' (' + n + ' bagian)' : ''));
+  }
+  const topSave = el('rencSaveTop');
+  if (topSave) {
+    topSave.disabled = !!rencState.saving;
+    const lbl = el('rencSaveTopLabel');
+    if (lbl) lbl.textContent = rencState.saving ? 'Menyimpan...' : (dirty ? 'Simpan Perubahan' : 'Simpan');
+  }
+  const dirtySave = el('rencDirtySave');
+  if (dirtySave) dirtySave.disabled = !!rencState.saving;
+  const dirtyCancel = el('rencDirtyCancel');
+  if (dirtyCancel) dirtyCancel.disabled = !!rencState.saving;
+  document.querySelectorAll('#rencTablist .prm-seg-tab').forEach(btn => {
+    const key = btn.getAttribute('data-dirty-key') || '';
+    btn.classList.toggle('has-dirty', !!(key && rencState.dirtyTab && rencState.dirtyTab[key]));
+  });
+}
 function rencTandaiBersih_() {
   rencState.dirtyTab = {}; rencState.dirty = false;
-  const b = document.querySelector('#rencHost .badge-warm'); if (b) b.style.display = 'none';
+  rencUpdateDirtyUI_();
 }
 function perencanaanTandaiBersih_() { rencTandaiBersih_(); }
 function rencTandaiBersihTab_(key) {
   if (!rencState.dirtyTab) rencState.dirtyTab = {};
   delete rencState.dirtyTab[key];
   rencState.dirty = rencAdaPerubahan_();
-  const b = document.querySelector('#rencHost .badge-warm'); if (b) b.style.display = rencState.dirty ? '' : 'none';
+  rencUpdateDirtyUI_();
 }
 function rencResetState_() {
   rencData = null;
@@ -91,7 +149,7 @@ function rencMarkDirty(key) {
   rencState.dirty = true;
   if (!rencState.dirtyTab) rencState.dirtyTab = {};
   rencState.dirtyTab[key || rencDirtyKey_()] = true;
-  const b = document.querySelector('#rencHost .badge-warm'); if (b) b.style.display = '';
+  rencUpdateDirtyUI_();
 }
 function rencLoadingHtml_(msg) {
   return '<div class="card"><div class="loading"><span class="spinner"></span>' + esc(msg || 'Memuat data...') + '</div></div>';
@@ -244,6 +302,7 @@ function rencMuatKonteks_() {
   rencState._ctxSeq = (rencState._ctxSeq || 0) + 1;
   const ctx = rencState._ctxSeq;
   rencState.atp = []; rencState.prota = []; rencState.atpLoaded = false; rencState.atpLoading = false; rencState.atpErr = '';
+  rencState.atpView = 'table'; rencState.atpFilterElemen = ''; rencState.collapsedCp = {}; rencState.promptOpen = false;
   rencState.alokasiCustom = null; rencState.protaTingkat = 'SEMUA';
   rencState.promesMap = null; rencState.promesActs = []; rencState.promesSts = 0; rencState.promesSas = 0;
   rencState.promesMingguTotal = 0; rencState.promesLoaded = false; rencState.promesLoading = false; rencState.promesErr = '';
@@ -264,7 +323,7 @@ function loadPerencanaan() {
   rencState._promesSeq = (rencState._promesSeq || 0) + 1;
   rencState._kktpSeq = (rencState._kktpSeq || 0) + 1;
   rencState.kalSaran = null;
-  rencState.saving = false;
+  rencState.saving = false; rencState._globalSaving = false;
   rencTandaiBersih_();
   setHTML('rencHost', '<div class="loading"><span class="spinner"></span>Memuat data perencanaan...</div>');
   rpc('getPerencanaanData', rencState.fase).then(res => {
@@ -294,107 +353,48 @@ function rencEnsureGhosts() {
   });
 }
 
-function renderPerencanaan() {
-  const host = el('rencHost'); if (!host || !rencData) return;
-  const mapelOpts = (rencData.mapelList || []).map(m =>
-    '<option value="' + esc(m.id) + '"' + (m.id === rencState.kurikulerId ? ' selected' : '') + '>' +
-    esc(m.namaKurikuler) + (m.kode ? ' (' + esc(m.kode) + ')' : '') + (m.kelompok ? ' *' + m.kelompok : '') + '</option>').join('');
-  const faseOpts = ['A','B','C','D','E','F'].map(x =>
-    '<option value="' + x + '"' + (x === rencData.fase ? ' selected' : '') + '>Fase ' + x + '</option>').join('');
-  const tabs = [['cp','1. Capaian Pembelajaran (CP)','book'],
-    ['tp','2. Analisis CP -> TP','layers'],
-    ['atp','3. ATP (Info Tabel)','file'],
-    ['atpgrafis','3b. ATP (Info Grafis)','file'],
-    ['prota','4. Prota','calendar'],
-    ['promes','5. Promes','calendar'],
-    ['kktp','6. KKTP','target']];
-  let body = '';
-  if (rencState.tab === 'cp') body = rencTabCP();
-  else if (rencState.tab === 'tp') body = rencTabAnalisis();
-  else if (rencState.tab === 'atp') body = rencTabATP();
-  else if (rencState.tab === 'atpgrafis') body = rencTabATPGrafis();
-  else if (rencState.tab === 'prota') body = rencTabProta();
-  else if (rencState.tab === 'promes') body = rencTabPromes();
-  else if (rencState.tab === 'kktp') body = rencTabKKTP();
-  else body = '';
-
-  const scrolls = {};
-  host.querySelectorAll('.table-wrap').forEach((w, i) => { if (w.scrollLeft) scrolls[i] = w.scrollLeft; });
-  host.innerHTML =
-    '<div class="header"><div><h1>Perencanaan Pembelajaran</h1>' +
-    '<p>CP -> TP -> ATP -> Prota -> Promes -> KKTP, per mata pelajaran (termasuk mapel paralel seperti PAI/PAKR)</p></div></div>' +
-    '<div class="card no-print" style="padding:16px 20px">' +
-    '<div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">' +
-    '<div class="form-group" style="margin:0;min-width:150px"><label class="form-label">Fase</label>' +
-    '<select class="form-input" onchange="rencGantiFase(this.value)"' + (rencState.saving ? ' disabled' : '') + '>' + faseOpts + '</select></div>' +
-    '<div class="form-group" style="margin:0;min-width:260px"><label class="form-label">Mata Pelajaran</label>' +
-    '<select class="form-input" onchange="rencGantiMapel(this.value)"' + (rencState.saving ? ' disabled' : '') + '>' + (mapelOpts || '<option value="">-- belum ada mapel --</option>') + '</select></div>' +
-    '<span class="badge badge-aktif" style="padding:8px 14px;font-size:12px">Fase ' + esc(rencData.fase || '-') + '  |  TA ' + esc(rencData.tahunAjaran || '-') + '  |  berlaku untuk semua rombel se-fase</span>' +
-    '<span class="badge badge-warm" style="padding:8px 14px;font-size:12px' + (rencState.dirty ? '' : ';display:none') + '">* Belum disimpan</span>' +
-    '</div></div>' +
-    '<div class="tabs no-print">' + tabs.map(t => '<button class="tab-btn' + (rencState.tab === t[0] ? ' active' : '') +
-      '" onclick="rencGantiTab(\'' + t[0] + '\')" aria-label="' + esc(t[1]) + '"><span data-icon="' + t[2] + '"></span> ' + t[1] + '</button>').join('') + '</div>' +
-    body;
-  hydrateIcons(host);
-  host.querySelectorAll('.table-wrap').forEach((w, i) => { if (scrolls[i]) w.scrollLeft = scrolls[i]; });
+function rencAktifTab_() {
+  const t = String(rencState.tab || 'cp');
+  return t === 'atpgrafis' ? 'atp' : t;
 }
-
-function rencGantiFase(v) {
-  if (rencState.saving) { toast('Sedang menyimpan... tunggu hingga selesai.', 'info'); renderPerencanaan(); return; }
-  if (String(v).toUpperCase() === String(rencState.fase || '').toUpperCase()) return;
-  const apply = () => {
-    rencState.fase = String(v || '').toUpperCase();
-    rencState.kurikulerId = '';
-    rencState.kktp = null;
-    loadPerencanaan();
+function rencAutoGrow(ta) {
+  if (!ta) return;
+  try {
+    ta.style.height = 'auto';
+    ta.style.height = Math.max(ta.scrollHeight, 64) + 'px';
+  } catch (e) { /* abaikan */ }
+}
+function rencAutoGrowAll_(root) {
+  if (!root) return;
+  root.querySelectorAll('textarea.prm-autogrow').forEach(ta => rencAutoGrow(ta));
+}
+function rencTabStats_() {
+  const cpsFilled = rencCPs().filter(c => c.id || String(c.elemen || '').trim() || String(c.capaian || '').trim());
+  const tpsFilled = rencTPs().filter(t => t.kodeTP || t.deskripsiTP || t.lingkupMateri);
+  const levels = rencTingkatArr();
+  const atpCount = rencState.atpLoaded ? (rencState.atp || []).length : tpsFilled.length;
+  const protaRows = (typeof rencAlokasiRows_ === 'function') ? rencAlokasiRows_() : [];
+  const protaWeeks = (protaRows || []).reduce((s, a) => s + (Number(a && a.minggu) || 0), 0);
+  const promesWeeks = Object.keys(rencState.promesMap || {}).reduce((s, k) =>
+    s + (((rencState.promesMap || {})[k] || []).length), 0) +
+    (Number(rencState.promesSts) > 0 ? 1 : 0) + (Number(rencState.promesSas) > 0 ? 1 : 0);
+  const dupInfo = rencUrutDupInfo_();
+  return {
+    cp: { value: cpsFilled.length, sub: tpsFilled.length + ' TP diturunkan' },
+    tp: { value: tpsFilled.length, sub: dupInfo.dups.length ? ('Duplikat No Urut: ' + dupInfo.dups.join(', ')) : 'No Urut unik' },
+    atp: { value: atpCount, sub: 'alur & timeline' },
+    prota: { value: rencState.atpLoaded ? protaWeeks : '—', sub: 'minggu • ' + levels.length + ' tingkat' },
+    promes: { value: rencState.promesLoaded ? promesWeeks : '—', sub: 'minggu terisi' },
+    kktp: { value: tpsFilled.length, sub: 'TP dinilai' }
   };
-  if (rencAdaPerubahan_()) {
-    confirmDialog('Perubahan belum disimpan', 'Ada perubahan pada Perencanaan yang belum disimpan. Ganti fase dan buang perubahan?', 'Ganti Fase')
-      .then(ok => { if (ok) apply(); else renderPerencanaan(); });
-    return;
-  }
-  apply();
 }
-function rencGantiTab(t) {
-  if (rencState.saving) { toast('Sedang menyimpan... tunggu hingga selesai.', 'info'); return; }
-  if (t === rencState.tab) return;
-  const apply = () => {
-    rencState.tab = t;
-    if ((t === 'atp' || t === 'atpgrafis' || t === 'prota') && !rencState.atpLoaded && !rencState.atpLoading)
-      rencMuatATPProta_();
-    if (t === 'promes' && !rencState.promesLoaded && !rencState.promesLoading)
-      rencMuatPromes_();
-    if (t === 'kktp' && !rencState.kktpLoaded && !rencState.kktpLoading)
-      rencMuatKKTP_();
-    renderPerencanaan();
-  };
-  if (rencAdaPerubahan_()) {
-    confirmDialog('Perubahan belum disimpan', 'Ada perubahan yang belum disimpan. Pindah tab? Perubahan tetap tersimpan di form sampai Anda menekan Simpan.', 'Pindah Tab')
-      .then(ok => { if (ok) apply(); });
-    return;
-  }
-  apply();
-}
-function rencGantiMapel(v) {
-  if (rencState.saving) { toast('Sedang menyimpan... tunggu hingga selesai.', 'info'); renderPerencanaan(); return; }
-  if (String(v) === String(rencState.kurikulerId || '')) return;
-  const apply = () => {
-    rencState.kurikulerId = v;
-    rencState.kktp = null;
-    loadPerencanaan();
-  };
-  if (rencAdaPerubahan_()) {
-    confirmDialog('Perubahan belum disimpan', 'Ada perubahan pada Perencanaan yang belum disimpan. Ganti mata pelajaran dan buang perubahan?', 'Ganti Mapel')
-      .then(ok => { if (ok) apply(); else renderPerencanaan(); });
-    return;
-  }
-  apply();
-}
-
-/* ---------- TAB CP ---------- */
-function rencTabCP() {
-  const m = rencMapel();
-  if (!m) return '<div class="empty-state"><p>Pilih mata pelajaran terlebih dahulu.</p></div>';
-  const cps = rencCPs();
-  const busy = !!rencState.saving;
-  const rows = cps.map((c, i) => {
+function rencTabsMarkup_(stats) {
+  const defs = [
+    { id: 'cp',     label: 'Capaian (CP)', icon: 'book',     dirtyKey: 'cp' },
+    { id: 'tp',     label: 'Analisis TP',  icon: 'layers',   dirtyKey: 'tp' },
+    { id: 'atp',    label: 'ATP',          icon: 'file',     dirtyKey: 'atp' },
+    { id: 'prota',  label: 'Prota',        icon: 'calendar', dirtyKey: 'atp' },
+    { id: 'promes', label: 'Promes',       icon: 'grid',     dirtyKey: 'promes' },
+    { id: 'kktp',   label: 'KKTP',         icon: 'target',   dirtyKey: 'kktp' }
+  ];
+  const active = rencAktifTab_();

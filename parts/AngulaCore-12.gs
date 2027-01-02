@@ -1,3 +1,4 @@
+      minggu: _prmInt_(a.minggu, 0, 40, 0),
       tingkat: String(a.tingkat || '').trim().toUpperCase(),
       ket: String(a.ket || '').trim()
     };
@@ -397,4 +398,3 @@ function savePerencanaanPromes(payload) {
     _dashCacheClear_();
     return { success: true, id: id, tahunAjaran: ta, semester: sem };
   });
-}

@@ -1,3 +1,4 @@
+    ensureSheetsInitialized_();
     const ss = _getSpreadsheet_();
     const settings = getSettingsMap_(ss);
     const sem = _taSemNorm_(semester);
@@ -397,4 +398,3 @@ function getMuridListMapped_(ss, skipFoto, rombelList) {
     const fotoFileId = String(r.FotoFileId || '');
     if (fotoFileId && !skipFoto) {
       const fresh = driveFileToDataUrl_(fotoFileId, 'image/jpeg');
-      if (fresh) fotoUrl = fresh;

@@ -1,7 +1,7 @@
 # HANDOFF SESI — ARTHA v.2
 
 Dokumen ini merangkum status terkini agar percakapan bisa dilanjutkan tanpa kehilangan konteks.
-Status acuan: **v5.9.69** (02-01-2027) — tindak lanjut audit Perencanaan Pembelajaran P0–P2 (backend + frontend); rilis Kalender Pendidikan v5.9.68 sudah final. Riwayat rilis lengkap: `git log` dan header `Code.gs`/`AngulaCore.gs`.
+Status acuan: **v5.9.70** (02-01-2027) - redesign UI/UX Perencanaan Pembelajaran (frontend: topbar sticky, tab stat-card, CP kartu, ATP satu tab dengan toggle Tabel/Grafis + legenda filter, Prota/Promes/KKTP bergaya baru); rilis audit P0-P2 v5.9.69 & Kalender Pendidikan v5.9.68 sudah final. Riwayat rilis lengkap: `git log` dan header `Code.gs`/`AngulaCore.gs`.
 Estimasi selesai; untuk detail lengkap baca `TIMELINE.md`.
 
 ---

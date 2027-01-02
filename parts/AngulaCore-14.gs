@@ -1,3 +1,4 @@
+      if (sCol >= 0) {
         const rows = shR.getRange(2, 1, shR.getLastRow() - 1, Math.max(1, sCol + 1)).getValues();
         for (let i = 0; i < rows.length; i++) {
           if (String(rows[i][sCol]) === String(id))
@@ -397,4 +398,3 @@ function getRPMBundleData(mapel, fase, tingkat, semester, rombel) {
   ensureSheetsInitialized_();
   const ss = _getSpreadsheet_();
   const st = getSettingsMap_(ss);
-  const sekolahAktif = String(st.SekolahAktif || 'SCH-001');

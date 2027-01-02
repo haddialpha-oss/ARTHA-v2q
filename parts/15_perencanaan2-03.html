@@ -1,3 +1,120 @@
+    '<div class="prm-page-head no-print">' +
+      '<div><h2>Kriteria Ketercapaian Tujuan Pembelajaran (KKTP)</h2>' +
+      '<p>Skala interval nilai default: <span class="prm-scale-inline">' + skalaPills + '</span></p></div>' +
+      '<div class="prm-head-actions">' +
+        '<button type="button" class="prm-btn prm-btn-ai" onclick="rencSkalaModal()"' + (busy ? ' disabled' : '') + '><span data-icon="target" data-size="14"></span> Atur Skala Default</button>' +
+        '<button type="button" class="prm-btn prm-btn-soft" onclick="rencCetakAktif()"><span data-icon="printer" data-size="13"></span> Cetak / PDF</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="prm-kktp-summary no-print">' +
+      '<span class="prm-pill prm-pill-soft"><strong>' + elemAktif + '</strong> Elemen</span>' +
+      '<span class="prm-pill prm-pill-soft"><strong>' + tps.length + '</strong> Tujuan Pembelajaran</span>' +
+      '<span class="prm-pill prm-pill-soft">Skala default: ' + defSkala.map(x => x[0] + '–' + x[1]).join(' • ') + '</span>' +
+    '</div>' +
+    '<div class="prm-card prm-doc-card">' +
+      '<div class="jdw-print-head" style="text-align:center;margin-bottom:12px">' +
+      '<div class="jdw-print-title">KRITERIA KETERCAPIAN TUJUAN PEMBELAJARAN (KKTP)</div></div>' +
+      '<table class="jdw-print-info" style="width:100%;font-size:11.5px;border-collapse:collapse;margin-bottom:14px"><tr>' +
+      '<td>Satuan Pendidikan</td><td>: <strong>' + esc(s.NamaSekolah || '-') + '</strong></td>' +
+      '<td>Mata Pelajaran</td><td>: <strong>' + esc(m.namaKurikuler) + ' - FASE ' + esc(rencData.fase || '-') + '</strong></td></tr>' +
+      '<tr><td>Nama Guru</td><td>: <strong>' + esc(s.NamaGuru || '-') + '</strong></td><td>Fase</td><td>: <strong>' + esc(rencData.fase || '-') + '</strong></td></tr>' +
+      '<tr><td>NIP</td><td>: <strong>' + esc(s.NIP || '-') + '</strong></td><td>Tahun Ajaran</td><td>: <strong>' + esc(rencData.tahunAjaran || '-') + '</strong></td></tr></table>' +
+      '<div class="prm-tbl-wrap"><table class="prm-tbl prm-tbl-kktp">' +
+      '<thead><tr>' +
+        '<th rowspan="2" style="width:40px" class="prm-center">No</th>' +
+        '<th rowspan="2" style="min-width:130px">Elemen</th>' +
+        '<th rowspan="2" style="min-width:230px">Tujuan Pembelajaran</th>' +
+        '<th colspan="4" class="prm-center prm-kktp-int-span">Interval Nilai Ketuntasan</th>' +
+        '<th rowspan="2" style="min-width:150px">Catatan</th>' +
+      '</tr><tr>' + intervalHead + '</tr></thead>' +
+      '<tbody>' + (rows || '<tr><td colspan="8" class="prm-empty-row">Belum ada TP untuk dinilai.</td></tr>') + '</tbody>' +
+      '</table></div>' +
+      '<div class="prm-doc-foot no-print"><span class="prm-doc-hint">Perubahan skala &amp; catatan tersimpan lewat tombol <strong>Simpan Perubahan</strong> di atas.</span></div>' +
+      rencSignHtml() +
+    '</div></div>';
+}
+function rencKKTPSkala(tpId, idx, v) {
+  if (rencState.saving) return;
+  if (!rencState.kktpLoaded) { toast('KKTP belum termuat. Tunggu data selesai dimuat lalu coba lagi.', 'warn'); return; }
+  if (!rencState.kktp) rencState.kktp = { overrides: {}, skala: KKTP_SKALA_DEFAULT };
+  if (!rencState.kktp.overrides) rencState.kktp.overrides = {};
+  const o = rencState.kktp.overrides[tpId] = rencState.kktp.overrides[tpId] || { kktp: '', names: ['', '', '', ''], ket: '', skala: null };
+  const def = rencState.kktp.skala || KKTP_SKALA_DEFAULT;
+  let sk = Array.isArray(o.skala) && o.skala.length === 3 ? o.skala.map(Number) : [Number(def[0][1]), Number(def[1][1]), Number(def[2][1])];
+  // normalisasi agar selalu 1 <= sk[0] < sk[1] < sk[2] <= 99
+  let a = Math.round(Number(sk[0]) || 0), b = Math.round(Number(sk[1]) || 0), c = Math.round(Number(sk[2]) || 0);
+  a = Math.max(1, Math.min(97, a));
+  b = Math.max(a + 1, Math.min(98, b));
+  c = Math.max(b + 1, Math.min(99, c));
+  sk = [a, b, c];
+  const n = Math.round(Number(v) || 0);
+  if (idx === 0) sk[0] = Math.max(1, Math.min(sk[1] - 1, n));
+  else if (idx === 1) sk[1] = Math.max(sk[0] + 1, Math.min(sk[2] - 1, n));
+  else sk[2] = Math.max(sk[1] + 1, Math.min(99, n));
+  o.skala = sk;
+  rencMarkDirty('kktp'); renderPerencanaan();
+}
+function rencKKTPKet(tpId, v) {
+  if (rencState.saving) return;
+  if (!rencState.kktpLoaded) { toast('KKTP belum termuat. Tunggu data selesai dimuat lalu coba lagi.', 'warn'); return; }
+  if (!rencState.kktp) rencState.kktp = { overrides: {}, skala: KKTP_SKALA_DEFAULT };
+  if (!rencState.kktp.overrides) rencState.kktp.overrides = {};
+  const o = rencState.kktp.overrides[tpId] = rencState.kktp.overrides[tpId] || { kktp: '', names: ['', '', '', ''], ket: '', skala: null };
+  o.ket = v === undefined ? '' : String(v);
+  rencMarkDirty('kktp');
+}
+function rencKktpOverridesPayload_() {
+  const k = rencState.kktp || {};
+  return Object.keys(k.overrides || {}).map(tpId => {
+    const o = k.overrides[tpId] || {};
+    return { tpId: tpId, kktp: o.kktp || '', names: Array.isArray(o.names) ? o.names : ['', '', '', ''],
+      ket: o.ket || '', skala: (Array.isArray(o.skala) && o.skala.length === 3) ? o.skala.map(Number) : null };
+  }).filter(o => o.kktp !== '' || (o.names || []).some(x => x) || o.ket || Array.isArray(o.skala));
+}
+function rencSkalaModal() {
+  const k = rencState.kktp || { skala: [[1,70],[71,74],[75,85],[86,100]] };
+  const sk = (k.skala || [[1,70],[71,74],[75,85],[86,100]]).map(x => Number(x[1]));
+  const old = el('modal-kktp-skala'); if (old) old.remove();
+  const div = document.createElement('div');
+  div.id = 'modal-kktp-skala'; div.className = 'modal-backdrop active';
+  const mWarna = ['#fde68a', '#fed7aa', '#bbf7d0', '#86efac'];
+  const mTxt = ['#78350f', '#7c2d12', '#14532d', '#052e16'];
+  const mBorder = ['#fcd34d', '#fdba74', '#86efac', '#4ade80'];
+  div.innerHTML = '<div class="modal-content narrow prm-skala-modal"><div class="modal-header">' +
+    '<span class="prm-skala-title"><span data-icon="target" data-size="18"></span> Atur Skala Default Interval KKTP</span>' +
+    '<button class="modal-close" aria-label="Tutup" onclick="closeModal(\'modal-kktp-skala\')" data-icon="x"></button></div>' +
+    '<div class="modal-body"><p class="prm-skala-note">Nilai minimum tiap interval <b>otomatis</b> (batas atas interval sebelumnya + 1). Cukup atur batas atas (s/d); interval 4 selalu berakhir di 100.</p>' +
+    '<div class="prm-skala-list">' +
+    [0,1,2,3].map(i => '<div class="prm-skala-row" style="background:' + mWarna[i] + ';border-color:' + mBorder[i] + ';color:' + mTxt[i] + '">' +
+      '<div class="prm-skala-info"><strong>Interval ' + (i + 1) + '</strong><small>' + KKTP_LABEL_[i] + '</small></div>' +
+      '<div class="prm-skala-inputs">' +
+      '<input type="number" id="skMin' + i + '" class="prm-skala-input is-readonly" aria-label="Nilai minimum interval ' + (i + 1) + '" value="' + (i === 0 ? 1 : sk[i - 1] + 1) + '" readonly tabindex="-1">' +
+      '<span class="prm-skala-sep">s/d</span>' +
+      (i === 3
+        ? '<input type="number" id="skMax3" class="prm-skala-input is-readonly" aria-label="Nilai maksimum interval 4" value="100" readonly tabindex="-1">'
+        : '<input type="number" id="skMax' + i + '" min="2" max="99" class="prm-skala-input" aria-label="Batas atas interval ' + (i + 1) + '" value="' + sk[i] + '" oninput="rencSkalaSync(' + i + ',this.value)">') +
+      '</div></div>').join('') +
+    '</div></div><div class="modal-footer"><button class="btn btn-white" onclick="closeModal(\'modal-kktp-skala\')">Batal</button>' +
+    '<button class="btn btn-primary" onclick="rencSkalaSimpan()"><span data-icon="save"></span> Simpan Skala</button></div></div>';
+  document.body.appendChild(div);
+  hydrateIcons(div);
+}
+/** Batas atas diedit → min interval berikutnya otomatis, clamp agar urut & tak tumpang tindih. */
+function rencSkalaSync(i, v) {
+  const prevMax = i === 0 ? 0 : (Number(el('skMax' + (i - 1)).value) || 0);
+  let mx = Math.max(prevMax + 1, Math.min(99, Number(v) || 0));
+  const nextMax = i < 3 ? (Number(el('skMax' + (i + 1)).value) || 100) : 100;
+  if (mx >= nextMax) mx = nextMax - 1;
+  el('skMax' + i).value = mx;
+  for (let j = i + 1; j <= 3; j++) el('skMin' + j).value = (Number(el('skMax' + (j - 1)).value) || 0) + 1;
+}
+function rencSkalaSimpan() {
+  if (rencState.saving) { toast('Sedang menyimpan... tunggu hingga selesai.', 'info'); return; }
+  const skala = [0, 1, 2, 3].map(i => [Math.round(Number((el('skMin' + i) || {}).value) || 0), Math.round(Number((el('skMax' + i) || {}).value) || 0)]);
+  let prev = 0, valid = true;
+  skala.forEach(x => {
+    if (!(x[0] >= 1 && x[1] <= 100 && x[0] <= x[1] && x[0] > prev)) valid = false;
+    prev = x[1];
   });
   if (!valid || skala[3][1] !== 100) { toast('Skala harus urut, tidak tumpang tindih, dan dalam rentang 1-100.', 'error'); return; }
   rencState.saving = true;
@@ -41,24 +158,26 @@ function prmBersihkan() {
   });
 }
 function simpanKKTP() {
-  if (rencState.saving) { toast('Sedang menyimpan... tunggu hingga selesai.', 'info'); return; }
-  if (!rencState.kurikulerId) { toast('Pilih mata pelajaran terlebih dahulu.', 'warn'); return; }
-  if (!rencState.kktpLoaded || !rencState.kktp) { toast('Data KKTP belum termuat. Tunggu selesai memuat lalu coba lagi.', 'warn'); return; }
+  if (rencState.saving) { toast('Sedang menyimpan... tunggu hingga selesai.', 'info'); return Promise.resolve(false); }
+  if (!rencState.kurikulerId) { toast('Pilih mata pelajaran terlebih dahulu.', 'warn'); return Promise.resolve(false); }
+  if (!rencState.kktpLoaded || !rencState.kktp) { toast('Data KKTP belum termuat. Tunggu selesai memuat lalu coba lagi.', 'warn'); return Promise.resolve(false); }
   const kid = rencState.kurikulerId, fase = rencData.fase, ta = rencData.tahunAjaran, ctx = rencState._ctxSeq;
   const k = rencState.kktp;
   const overrides = rencKktpOverridesPayload_();
   rencState.saving = true; renderPerencanaan();
-  rpc('saveKKTP', { fase: fase, tahunAjaran: ta, kurikulerId: kid, mapel: k.mapel || '', overrides: overrides })
+  return rpc('saveKKTP', { fase: fase, tahunAjaran: ta, kurikulerId: kid, mapel: k.mapel || '', overrides: overrides })
     .then(r => {
-      if (ctx !== rencState._ctxSeq || kid !== rencState.kurikulerId) return;
+      if (ctx !== rencState._ctxSeq || kid !== rencState.kurikulerId) return false;
       rencState.saving = false;
       rencTandaiBersihTab_('kktp');
       toast('KKTP tersimpan (' + ((r && r.count) || overrides.length) + ' TP).', 'success');
       renderPerencanaan();
+      return true;
     })
     .catch(e => {
       if (ctx === rencState._ctxSeq) { rencState.saving = false; renderPerencanaan(); }
       toast('Gagal: ' + ((e && e.message) || e), 'error');
+      return false;
     });
 }
 </script>

@@ -1,3 +1,4 @@
+  return items.filter(it => {
     if (_normStr_(it.jenis) !== 'intrakurikuler') return false;
     const itF = String(it.fase || '').trim().toUpperCase();
     return !f || !itF || itF === f;
@@ -397,4 +398,3 @@ function saveMapelMurid(payload) {
       } else {
         _writeRowObjByHeader_(sh, 0, rowObj, headers);
       }
-    });

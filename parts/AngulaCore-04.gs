@@ -1,3 +1,4 @@
+      }
     }
   } catch (e) { Logger.log('⚠ migrasi kolom Kelompok: ' + e.message); }
   const shMapel = _getOrCreateSheet_(ss, SHEET_NAMES.MASTER_MAPEL, [
@@ -397,4 +398,3 @@ function saveSettings(payload) {
 function uploadFile(payload) {
   return _withLock_(() => {
     ensureSheetsInitialized_();
-    const ss = _getSpreadsheet_();

@@ -1,3 +1,4 @@
+    const ss = _getSpreadsheet_();
     const current = getSettingsMap_(ss);
     const m = MEDIA_TARGETS_[payload && payload.target];
     if (!m) throw new Error('Target unggahan tidak valid.');
@@ -397,4 +398,3 @@ function deleteKurikuler(id, force) {
       const isEks = /ekstra/i.test(String((raw && raw.Jenis) || ''));
       scan.forEach(x => {
         const shRel = ss.getSheetByName(x.sheet);
-        if (!shRel) return;

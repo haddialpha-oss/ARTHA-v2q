@@ -1,3 +1,4 @@
+      } else {
         row = data[index[id]];
       }
       fields.forEach(f => { if (col(f) !== -1) row[col(f)] = nilai[f]; });
@@ -397,4 +398,3 @@ function getPembimbinganData(jenis, kelasId) {
     settings: settings,
     sekolahInfo: sekolahInfo
   };
-}

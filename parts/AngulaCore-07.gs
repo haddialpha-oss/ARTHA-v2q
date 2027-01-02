@@ -1,3 +1,4 @@
+    return { success: true, dplList: getDPLListMapped_(ss) };
   });
 }
 
@@ -397,4 +398,3 @@ const JURNAL_HEADERS_ = [
   'EntriesJson', 'CatatanUmum', 'TindakLanjut', 'UpdatedAt', 'SekolahID'
 ];
 
-const KAIH_HEADERS_ = [

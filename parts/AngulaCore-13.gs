@@ -1,3 +1,4 @@
+}
 /* ================= R4.4 KKTP DUAL-MODE ================= */
 function getKKTPData(fase, kurikulerId) {
   ensureSheetsInitialized_();
@@ -397,4 +398,3 @@ function deleteSekolah(id) {
     if (shR && shR.getLastRow() > 1) {
       const hR = shR.getRange(1, 1, 1, shR.getLastColumn()).getValues()[0].map(x => String(x == null ? '' : x).trim());
       const sCol = hR.indexOf('SekolahID');
-      if (sCol >= 0) {

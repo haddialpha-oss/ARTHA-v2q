@@ -1,3 +1,4 @@
+    });
     const curLast = sh.getLastRow();
     if (curLast > 1) {
       const toDelete = [];
@@ -397,4 +398,3 @@ function _prmBarisProtaDariAlokasi_(alokasi, elemenMap, tpById) {
       urut: i + 1, tpId: a.tpId,
       elemenIdx: elemenMap[String(tp.cpId || '')] || -1,
       semester: _prmSemUpper_(a.semester),
-      minggu: _prmInt_(a.minggu, 0, 40, 0),

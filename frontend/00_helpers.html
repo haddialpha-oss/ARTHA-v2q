@@ -1,6 +1,6 @@
 <script>
 'use strict';
-window.ARTHA_UI_VERSION = '5.9.69 · 02-01-2027'; // LOG: TINDAK LANJUT AUDIT PERENCANAAN PEMBELAJARAN P0-P2 (v5.9.69) - State per konteks bertoken/seq (fase/mapel/tab), guard loading-error-retry & konfirmasi dirty, cascade hapus CP->TP + bersih referensi ATP/Prota/KKTP, batch tulis backend + respons rows, Prota/ATP satu sumber + alokasiCustom persisten, filter tingkat Prota tanpa render ulang + cetak bersih, Promes auto-distribusi terkonfirmasi & normalisasi payload, KKTP interval tervalidasi + skala default tersimpan per sekolah, target sentuh/a11y + guard navigasi & ganti sekolah.
+window.ARTHA_UI_VERSION = '5.9.70 · 02-01-2027'; // LOG: REDESIGN UI/UX PERENCANAAN PEMBELAJARAN (v5.9.70) - topbar sticky + 6 tab segmented stat-card live + floating dirty bar + drawer prompt, CP kartu per elemen, TP accordion + banner duplikat, ATP satu tab (toggle Info Tabel / Info Grafis timeline + legenda elemen clickable sebagai filter + cetak selalu semua elemen), Prota kartu alokasi + filter tingkat, Promes toolbar + grid berwarna + legenda, KKTP ringkasan interval berwarna + modal skala kartu, CSS .prm-*/.atp-* scoped #page-perencanaan + cetak/a11y; perilaku & kontrak backend tetap.
 function el(id){ return document.getElementById(id); }
 function setText(id,v){ const n=el(id); if(n) n.textContent=(v===undefined||v===null)?'':String(v); }
 function setHTML(id,v){ const n=el(id); if(n) n.innerHTML=v; }
